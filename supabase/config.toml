@@ -1,0 +1,8 @@
+[functions.tpv]
+verify_jwt = false
+
+[functions.personal]
+verify_jwt = true
+
+[functions.enviar-push]
+verify_jwt = true

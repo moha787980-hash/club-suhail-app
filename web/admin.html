@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestión · Club Suhail</title>
+<link rel="stylesheet" href="css/club.css">
+<link rel="stylesheet" href="css/tema.css">
+<style>
+body{background:#E9ECF1}
+.desk{max-width:1180px;margin:0 auto;padding:20px}
+.dh{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}.dh img{height:46px}
+.dh h1{font-family:Anton;font-weight:400;font-size:26px;color:var(--navy)}.dh .sp{flex:1}
+.who{background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:12px;color:var(--mut)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{background:#fff;padding:10px 14px;border-radius:12px;font-weight:800;font-size:13px;color:var(--mut);min-height:40px}.tabs button.on{background:var(--navy);color:#fff}
+.panel{background:#fff;border-radius:18px;padding:18px;margin-bottom:16px}.panel h3{font-weight:900;font-size:16px;margin-bottom:10px}
+.panel .hint{color:var(--mut);font-weight:600;font-size:13px;margin:-4px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border-radius:16px;padding:16px}.stat small{font-weight:700;color:var(--mut);font-size:12px;text-transform:uppercase}
+.stat b{display:block;font-family:Anton;font-weight:400;font-size:30px;color:var(--navy)}
+.scroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
+table.t td{padding:9px 8px;border-bottom:1px solid var(--line);font-weight:600;vertical-align:middle}
+table.t td.n{text-align:right;white-space:nowrap}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 14px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar input,.bar select{padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:15px;flex:1;min-width:180px}
+.thumb{width:46px;height:46px;border-radius:10px;background:#EEF2FA center/cover;flex:none}
+.cta.inline{display:inline-block;width:auto;padding:11px 18px;margin-top:0}
+.login{max-width:420px;margin:60px auto;background:#fff;border-radius:20px;padding:26px}.login img{height:80px;display:block;margin:0 auto 10px}
+.meter{height:8px;background:#EEF2FA;border-radius:6px;overflow:hidden;min-width:80px}.meter i{display:block;height:100%;background:var(--red)}
+</style></head>
+<body>
+<div class="login" id="vLogin" hidden>
+  <img src="img/logo-super.webp" alt="Supermercado Suhail"><h2 class="t" style="text-align:center">Gestión · Club Suhail</h2>
+  <label class="fld"><span>Correo</span><input id="lEmail" type="email" autocomplete="username"></label>
+  <label class="fld"><span>Contraseña</span><input id="lPass" type="password" autocomplete="current-password"></label>
+  <button class="cta red" id="bLogin">Entrar</button><div class="err" id="lErr"></div>
+</div>
+<div class="desk" id="vAdmin" hidden>
+  <div class="dh"><img src="img/logo-super.webp" alt=""><h1>Gestión · Club Suhail</h1><span class="sp"></span><a class="sm" href="caja.html">Ir a la caja</a><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="body"></div>
+</div>
+<script>window.CLUB_CONFIG_APP='admin'</script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+{
+const TABS=[['resumen','Resumen'],['clientes','Clientes'],['tarjetas','Tarjetas'],['reglas','Reglas de puntos'],['premios','Premios'],['ofertas','Ofertas'],['negocios','Negocios'],['mensajes','Mensajes'],['personal','Personal'],['historial','Historial']];
+let tab=(location.hash||'#resumen').slice(1),yo=null;
+const B=()=>$('#body');
+async function init(){
+  if(!Api.ses){$('#vLogin').hidden=false;return}
+  try{const st=await Api.sel('staff','select=*&user_id=eq.'+Api.ses.user.id);yo=st[0];if(!yo||!yo.activo||yo.rol!=='admin')throw new Error('Solo el administrador puede entrar aquí')}
+  catch(e){await Api.salir();$('#vLogin').hidden=false;$('#lErr').textContent=e.message;return}
+  $('#vLogin').hidden=true;$('#vAdmin').hidden=false;$('#who').textContent=yo.nombre+' · encargado';
+  $('#tabs').innerHTML=TABS.map(([k,v])=>`<button data-t="${k}">${v}</button>`).join('');pinta();
+}
+$('#bLogin').onclick=e=>seguro(async()=>{await Api.entrarPassword($('#lEmail').value.trim(),$('#lPass').value);await init()},e.target);
+$('#bSalir').onclick=()=>Api.salir().then(()=>location.reload());
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;history.replaceState(null,'','#'+tab);pinta()}};
+async function pinta(){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));B().innerHTML='<div class="panel empty">Cargando…</div>';
+  try{await (V[tab]||V.resumen)()}catch(e){B().innerHTML=`<div class="panel err">${esc(e.message)}</div>`}}
+const fotoInput=(id,url)=>`<div class="bar" style="margin-top:12px"><div class="thumb" id="${id}T" style="${url?`background-image:url('${esc(url)}')`:''}"></div><input type="file" id="${id}" accept="image/*"><input type="hidden" id="${id}U" value="${esc(url||'')}"></div>`;
+function enlazarFoto(id){$('#'+id).onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>3e6){toast('La foto pesa más de 3 MB',true);return}
+  seguro(async()=>{const u=await Api.subirFoto(f);$('#'+id+'U').value=u;$('#'+id+'T').style.backgroundImage=`url('${u}')`;toast('Foto subida')})}}
+const V={};
+
+V.resumen=async()=>{const r=await Api.rpc('admin_resumen');const t=r.tarjetas||{};
+  const maxc=Math.max(1,...r.ofertas.map(o=>o.clics));
+  B().innerHTML=`<div class="stats"><div class="stat"><small>Socios</small><b>${num(r.socios)}</b></div><div class="stat"><small>Aceptan ofertas</small><b>${num(r.socios_ofertas)}</b></div>
+   <div class="stat"><small>Ventas con tarjeta (30 días)</small><b>${eur(r.ventas_30d_cent)}</b></div><div class="stat"><small>Compras (30 días)</small><b>${num(r.compras_30d)}</b></div>
+   <div class="stat"><small>Puntos sin gastar</small><b>${num(r.puntos_vivos)}</b></div><div class="stat"><small>Premios por recoger</small><b>${num(r.canjes_pendientes)}</b></div>
+   <div class="stat"><small>Tarjetas libres / activas / bloqueadas</small><b>${num(t.disponible)} / ${num(t.activa)} / ${num(t.bloqueada)}</b></div></div>
+   <div class="panel"><h3>Ofertas que mejor funcionan</h3><div class="scroll"><table class="t"><tr><th>Oferta</th><th>Vistas</th><th>Clics</th><th></th></tr>${r.ofertas.map(o=>`<tr><td>${esc(o.titulo)}</td><td class="n">${num(o.vistas)}</td><td class="n">${num(o.clics)}</td><td><div class="meter"><i style="width:${o.clics/maxc*100}%"></i></div></td></tr>`).join('')}</table></div></div>
+   <div class="panel"><h3>Premios más canjeados</h3>${r.top_premios.length?`<table class="t">${r.top_premios.map(x=>`<tr><td>${esc(x.nombre)}</td><td class="n">${num(x.n)}</td></tr>`).join('')}</table>`:'<p class="sub">Aún no hay canjes.</p>'}</div>
+   <div class="panel"><h3>Caducidad de puntos</h3><p class="hint">Se aplica a los clientes que llevan sin comprar los meses puestos en Reglas. Lo normal es programarlo cada noche (ver guía); también puedes lanzarlo aquí.</p><button class="cta inline ghost" id="bCad">Aplicar caducidad ahora</button></div>`;
+  $('#bCad').onclick=e=>seguro(async()=>{const n=await Api.rpc('caducar_puntos');toast(n+' clientes actualizados')},e.target)};
+
+V.clientes=async()=>{
+  B().innerHTML=`<div class="panel"><h3>Clientes</h3><div class="bar"><input id="q" placeholder="Buscar por nombre, teléfono o correo"><button class="cta inline ghost" id="bCsv">Exportar lista de ofertas (CSV)</button></div><div class="scroll" style="margin-top:12px"><table class="t" id="tab"></table></div></div>`;
+  const draw=async()=>{const q=$('#q').value.trim().replace(/[,()*]/g,'');
+    const f=q?`&or=(nombre.ilike.*${encodeURIComponent(q)}*,telefono.ilike.*${encodeURIComponent(q)}*,email.ilike.*${encodeURIComponent(q)}*)`:'';
+    const cs=await Api.sel('clientes','select=*,tarjetas(codigo,estado)&baja=is.null&order=alta.desc&limit=200'+f);
+    $('#tab').innerHTML=`<tr><th>Nombre</th><th>Teléfono</th><th>Tarjeta</th><th>Tipo</th><th>Puntos</th><th>Ofertas</th><th>Alta</th><th></th></tr>`+cs.map(c=>`<tr><td>${esc(c.nombre)} ${esc(c.apellidos||'')}</td><td>${esc(c.telefono||'')}</td><td>${esc((c.tarjetas.find(t=>t.estado==='activa')||{}).codigo||'—')}</td><td>${esc(c.tipo)}</td><td class="n">${num(c.puntos)}</td><td>${c.acepta_ofertas?'Sí':'No'}</td><td>${fecha(c.alta)}</td>
+     <td style="white-space:nowrap"><button class="sm" data-aj="${c.id}" data-n="${esc(c.nombre)}">Puntos</button> <button class="sm" data-mv="${c.id}">Historial</button> <button class="sm r" data-baja="${c.id}" data-n="${esc(c.nombre)}">Baja</button></td></tr>`).join('');
+  };
+  let tmo;$('#q').oninput=()=>{clearTimeout(tmo);tmo=setTimeout(()=>seguro(draw),300)};await draw();
+  $('#bCsv').onclick=e=>seguro(async()=>{const l=await Api.rpc('admin_lista_ofertas');const csv='nombre;telefono;email;tipo\n'+l.map(x=>[x.nombre,x.telefono,x.email,x.tipo].map(v=>(v||'').replace(/;/g,',')).join(';')).join('\n');
+    const s=modal(`<h3>Socios que aceptan ofertas (${l.length})</h3><p class="sub">Copia la lista para tu campaña. Solo salen los que han dado permiso.</p><textarea style="width:100%;height:220px;margin-top:10px;font-family:monospace;font-size:12px">${esc(csv)}</textarea><button class="cta" id="cp">Copiar</button>`);
+    $('#cp',s).onclick=()=>navigator.clipboard.writeText(csv).then(()=>toast('Copiado'))},e.target);
+  $('#tab').onclick=e=>{const a=e.target.closest('[data-aj]'),m=e.target.closest('[data-mv]'),bj=e.target.closest('[data-baja]');
+    if(a){const s=modal(`<h3>Ajustar puntos</h3><p class="sub">${esc(a.dataset.n)}</p><label class="fld"><span>Puntos (+ para sumar, − para quitar)</span><input id="p" type="number"></label><label class="fld"><span>Motivo (obligatorio)</span><input id="m"></label><button class="cta" id="ok">Guardar</button>`);
+      $('#ok',s).onclick=ev=>seguro(async()=>{await Api.rpc('admin_ajuste',{p_cliente:a.dataset.aj,p_puntos:parseInt($('#p',s).value),p_motivo:$('#m',s).value});cerrarModal();toast('Guardado');draw()},ev.target)}
+    if(m)seguro(async()=>{const ms=await Api.sel('movimientos','select=*&cliente_id=eq.'+m.dataset.mv+'&order=fecha.desc&limit=100');
+      modal(`<h3>Historial</h3><div class="scroll"><table class="t"><tr><th>Fecha</th><th>Tipo</th><th>Importe</th><th>Puntos</th><th>Detalle</th></tr>${ms.map(x=>`<tr><td>${fechaHora(x.fecha)}</td><td>${esc(x.tipo)}</td><td class="n">${x.importe_cent?eur(x.importe_cent):''}${x.descuento_cent?' −'+eur(x.descuento_cent):''}</td><td class="n">${num(x.puntos)}</td><td>${esc(x.detalle||x.ticket||'')}</td></tr>`).join('')}</table></div>`)});
+    if(bj){const s=modal(`<h3>Dar de baja</h3><p class="sub">Se borran los datos personales de ${esc(bj.dataset.n)} y se bloquea su tarjeta. El historial de compras queda sin nombre. No se puede deshacer.</p><button class="cta red" id="ok">Dar de baja</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+      $('#ok',s).onclick=ev=>seguro(async()=>{await Api.rpc('admin_baja_cliente',{p_cliente:bj.dataset.baja});cerrarModal();toast('Cliente dado de baja');draw()},ev.target)}};
+};
+
+V.tarjetas=async()=>{const r=await Api.rpc('admin_resumen');const t=r.tarjetas||{};
+  B().innerHTML=`<div class="stats"><div class="stat"><small>Disponibles</small><b>${num(t.disponible)}</b></div><div class="stat"><small>Activas</small><b>${num(t.activa)}</b></div><div class="stat"><small>Bloqueadas</small><b>${num(t.bloqueada)}</b></div></div>
+  <div class="panel"><h3>Buscar tarjeta</h3><div class="bar"><input id="q" placeholder="Escanea o escribe el código" inputmode="numeric"><select id="fs"><option value="">Todas</option><option>disponible</option><option>activa</option><option>bloqueada</option></select><button class="cta inline" id="bq">Buscar</button></div><div class="scroll" style="margin-top:12px"><table class="t" id="tt"></table></div></div>
+  <div class="panel"><h3>Añadir tarjetas</h3><p class="hint">Pega los códigos (uno por línea), escanéalos uno a uno, o sube el CSV de la imprenta. Solo se aceptan códigos de 13 cifras; los que fallen salen abajo para corregirlos a mano.</p>
+   <div class="bar"><select id="ser"><option value="supermercado">Supermercado (roja)</option><option value="restaurante">Restaurantes (blanca)</option><option value="premium">Premium (dorada)</option><option value="personal">Personal (negra)</option></select><input type="file" id="csv" accept=".csv,.txt"></div>
+   <textarea id="imp" rows="5" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px solid var(--line)" placeholder="0000000000550"></textarea><button class="cta inline" id="bi">Importar</button><div class="info" id="ir"></div></div>`;
+  const draw=async()=>{const q=$('#q').value.replace(/\D/g,''),fs=$('#fs').value;
+    const ts=await Api.sel('tarjetas','select=*,clientes(nombre,apellidos)&order=codigo.asc&limit=100'+(q?'&codigo=like.*'+q+'*':'')+(fs?'&estado=eq.'+fs:''));
+    const pill={disponible:'p-av',activa:'p-ok',bloqueada:'p-bl'};
+    $('#tt').innerHTML='<tr><th>Código</th><th>Serie</th><th>Estado</th><th>Cliente</th><th></th></tr>'+ts.map(x=>`<tr><td>${esc(x.codigo)}</td><td>${esc(x.serie)}</td><td><span class="pill ${pill[x.estado]}">${x.estado}</span>${x.motivo?`<br><small>${esc(x.motivo)}</small>`:''}</td><td>${x.clientes?esc(x.clientes.nombre+' '+(x.clientes.apellidos||'')):'—'}</td>
+     <td style="white-space:nowrap">${x.estado==='activa'?`<button class="sm r" data-a="bloquear" data-c="${x.codigo}">Bloquear (perdida)</button> <button class="sm" data-a="sustituir" data-c="${x.codigo}">Sustituir</button>`:''}${x.estado==='bloqueada'?`<button class="sm" data-a="desbloquear" data-c="${x.codigo}">Desbloquear</button>`:''}</td></tr>`).join('')};
+  $('#bq').onclick=()=>seguro(draw);$('#q').onkeydown=e=>{if(e.key==='Enter')seguro(draw)};$('#fs').onchange=()=>seguro(draw);await draw();
+  $('#tt').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=b.dataset.c,a=b.dataset.a;
+    if(a==='sustituir'){const s=modal(`<h3>Sustituir tarjeta</h3><p class="sub">Pasa la tarjeta NUEVA. Los puntos se quedan con el cliente y la vieja se bloquea.</p><label class="fld"><span>Código de la tarjeta nueva</span><input id="n" inputmode="numeric"></label><button class="cta" id="ok">Sustituir</button>`);
+      $('#ok',s).onclick=ev=>seguro(async()=>{await Api.rpc('admin_tarjeta',{p_codigo:c,p_accion:'sustituir',p_nuevo:$('#n',s).value.trim()});cerrarModal();toast('Tarjeta sustituida');draw()},ev.target)}
+    else seguro(async()=>{await Api.rpc('admin_tarjeta',{p_codigo:c,p_accion:a});toast('Hecho');draw()},b)};
+  $('#csv').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>$('#imp').value=t.split(/\r?\n/).map(l=>l.split(/[;,]/)[0]).filter(x=>/\d/.test(x)).join('\n'))};
+  $('#bi').onclick=e=>seguro(async()=>{const cods=$('#imp').value.split(/\s+/).filter(Boolean);if(!cods.length)throw new Error('No hay códigos');
+    const r=await Api.rpc('admin_importar_tarjetas',{p_codigos:cods,p_serie:$('#ser').value});
+    $('#ir').innerHTML=`Nuevas: <b>${r.nuevas}</b> · ya existían: <b>${r.repetidas}</b>${r.revisar.length?` · <span style="color:var(--red)">revisar a mano: ${r.revisar.map(esc).join(', ')}</span>`:''}`;draw()},e.target);
+};
+
+V.reglas=async()=>{const r=(await Api.sel('reglas','negocio=eq.supermercado&select=*'))[0];const dias=r.multiplicador_dias||{};
+  const D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  B().innerHTML=`<div class="panel"><h3>Reglas de puntos del supermercado</h3><p class="hint">Los cambios valen desde la siguiente compra. Los puntos que ya tienen los clientes no cambian.</p><div class="f2">
+   <label class="fld"><span>Cada cuántos € se gana (€)</span><input id="r1" type="number" step="0.5" min="0.5" value="${r.centimos_por_tramo/100}"></label>
+   <label class="fld"><span>Puntos que se ganan</span><input id="r2" type="number" min="0" value="${r.puntos_por_tramo}"></label>
+   <label class="fld"><span>Valor de 1 punto (€)</span><input id="r3" type="number" step="0.001" min="0.001" value="${r.valor_punto_centimos/100}"></label>
+   <label class="fld"><span>Compra mínima para sumar (€)</span><input id="r4" type="number" step="0.5" min="0" value="${r.minimo_compra_cent/100}"></label>
+   <label class="fld"><span>Mínimo de puntos para canjear</span><input id="r5" type="number" min="1" value="${r.minimo_canje_puntos}"></label>
+   <label class="fld"><span>Canjear de X en X puntos</span><input id="r6" type="number" min="1" value="${r.paso_canje_puntos}"></label>
+   <label class="fld"><span>Puntos de bienvenida</span><input id="r7" type="number" min="0" value="${r.puntos_bienvenida}"></label>
+   <label class="fld"><span>Caducan tras X meses sin comprar (0 = nunca)</span><input id="r8" type="number" min="0" value="${r.caducidad_meses}"></label></div>
+   <h3 style="margin-top:16px">Promoción por días (multiplicador)</h3><div class="f2">${D.map((d,i)=>`<label class="fld"><span>${d}</span><select data-d="${i}">${[1,2,3].map(m=>`<option ${(dias[i]||1)==m?'selected':''} value="${m}">${m===1?'Normal':'x'+m+' puntos'}</option>`).join('')}</select></label>`).join('')}</div>
+   <p class="info" id="ex"></p><button class="cta inline" id="ok">Guardar reglas</button></div>`;
+  const ex=()=>{const tr=+$('#r1').value,pp=+$('#r2').value,v=+$('#r3').value,st=+$('#r6').value;$('#ex').textContent=`Ejemplo: compra de 40 € → ${Math.floor(40/tr)*pp} puntos. ${st} puntos = ${(st*v).toFixed(2).replace('.',',')} € de descuento. Devuelves al cliente un ${(pp/tr*v*100).toFixed(1).replace('.',',')} % de lo que compra.`};
+  ex();$$('#body input').forEach(i=>i.oninput=ex);
+  $('#ok').onclick=e=>seguro(async()=>{const md={};$$('[data-d]').forEach(s=>{if(+s.value>1)md[s.dataset.d]=+s.value});
+    await Api.upd('reglas','negocio=eq.supermercado',{centimos_por_tramo:Math.round(+$('#r1').value*100),puntos_por_tramo:+$('#r2').value,valor_punto_centimos:+(+$('#r3').value*100).toFixed(3),
+      minimo_compra_cent:Math.round(+$('#r4').value*100),minimo_canje_puntos:+$('#r5').value,paso_canje_puntos:+$('#r6').value,puntos_bienvenida:+$('#r7').value,caducidad_meses:+$('#r8').value,multiplicador_dias:md,actualizado:new Date().toISOString()});
+    toast('Reglas guardadas')},e.target)};
+
+V.premios=async()=>{const rs=await Api.sel('recompensas','select=*&order=orden.asc,puntos.asc');
+  B().innerHTML=`<div class="panel"><h3>Catálogo de premios</h3><button class="cta inline" id="nuevo">Añadir premio</button><div class="scroll" style="margin-top:12px"><table class="t"><tr><th></th><th>Producto</th><th>Categoría</th><th>Puntos</th><th>Stock</th><th>Fechas</th><th>Estado</th><th></th></tr>
+   ${rs.map(x=>`<tr><td><div class="thumb" style="${x.foto_url?`background-image:url('${esc(x.foto_url)}')`:''}"></div></td><td>${esc(x.nombre)}</td><td>${esc(x.categoria)}</td><td class="n">${num(x.puntos)}</td><td class="n">${num(x.stock)}</td><td>${x.desde?fecha(x.desde):''}${x.hasta?' → '+fecha(x.hasta):''}</td><td><span class="pill ${x.activa?'p-ok':'p-gr'}">${x.activa?'Activo':'Oculto'}</span></td><td><button class="sm" data-e="${x.id}">Editar</button></td></tr>`).join('')}</table></div></div>`;
+  const form=(x)=>{x=x||{nombre:'',categoria:'Alimentación',puntos:50,stock:10,activa:true};
+    const s=modal(`<h3>${x.id?'Editar':'Nuevo'} premio</h3><div class="f2"><label class="fld"><span>Producto</span><input id="n" value="${esc(x.nombre)}"></label><label class="fld"><span>Categoría</span><input id="c" list="cats" value="${esc(x.categoria)}"><datalist id="cats"><option>Alimentación<option>Limpieza<option>Higiene<option>Dulces<option>Bebidas</datalist></label>
+     <label class="fld"><span>Puntos necesarios</span><input id="p" type="number" min="1" value="${x.puntos}"></label><label class="fld"><span>Stock</span><input id="st" type="number" min="0" value="${x.stock}"></label>
+     <label class="fld"><span>Válido desde</span><input id="d1" type="date" value="${x.desde||''}"></label><label class="fld"><span>Válido hasta</span><input id="d2" type="date" value="${x.hasta||''}"></label></div>
+     ${fotoInput('f',x.foto_url)}<label class="chk"><input type="checkbox" id="a" ${x.activa?'checked':''}> Visible en la app</label><button class="cta" id="ok">Guardar</button>${x.id?'<button class="cta ghost" id="del">Borrar</button>':''}`);
+    enlazarFoto('f');
+    $('#ok',s).onclick=e=>seguro(async()=>{const d={nombre:$('#n',s).value.trim(),categoria:$('#c',s).value.trim()||'Otros',puntos:+$('#p',s).value,stock:+$('#st',s).value,desde:$('#d1',s).value||null,hasta:$('#d2',s).value||null,foto_url:$('#fU').value||null,activa:$('#a',s).checked};
+      if(!d.nombre||!(d.puntos>0))throw new Error('Pon nombre y puntos');x.id?await Api.upd('recompensas','id=eq.'+x.id,d):await Api.ins('recompensas',d);cerrarModal();toast('Guardado');V.premios()},e.target);
+    if(x.id)$('#del',s).onclick=e=>seguro(async()=>{try{await Api.del('recompensas','id=eq.'+x.id)}catch(er){await Api.upd('recompensas','id=eq.'+x.id,{activa:false});toast('Tiene canjes: se ha ocultado en vez de borrar')}cerrarModal();V.premios()},e.target)};
+  $('#nuevo').onclick=()=>form();$('#body').onclick=e=>{const b=e.target.closest('[data-e]');if(b)form(rs.find(x=>x.id==b.dataset.e))};
+};
+
+V.ofertas=async()=>{const [os,ng]=await Promise.all([Api.sel('ofertas','select=*&order=destacada.desc,creado.desc'),Api.sel('negocios','select=id,nombre')]);
+  const hoy=new Date().toISOString().slice(0,10),vig=o=>o.activa&&o.desde<=hoy&&(!o.hasta||o.hasta>=hoy);
+  B().innerHTML=`<div class="panel"><h3>Ofertas y promociones</h3><p class="hint">La oferta <b>destacada</b> sale en grande nada más entrar en la app. Si no hay ninguna vigente, sale una bienvenida normal.</p><button class="cta inline" id="nuevo">Nueva oferta</button>
+   <div class="scroll" style="margin-top:12px"><table class="t"><tr><th></th><th>Oferta</th><th>Negocio</th><th>Precio</th><th>Fechas</th><th>Para</th><th>Vistas / clics</th><th>Estado</th><th></th></tr>
+   ${os.map(o=>`<tr><td><div class="thumb" style="${o.foto_url?`background-image:url('${esc(o.foto_url)}')`:''}"></div></td><td>${o.destacada?'<span class="pill p-bl">DESTACADA</span><br>':''}${esc(o.titulo)}</td><td>${esc(o.negocio)}</td><td>${esc(o.precio_ahora||'')} ${o.precio_antes?`<s>${esc(o.precio_antes)}</s>`:''}</td><td>${fecha(o.desde)}${o.hasta?' → '+fecha(o.hasta):''}</td><td>${esc(o.segmento)}</td><td class="n">${num(o.vistas)} / ${num(o.clics)}</td><td><span class="pill ${vig(o)?'p-ok':'p-gr'}">${vig(o)?'Vigente':'No vigente'}</span></td><td><button class="sm" data-e="${o.id}">Editar</button></td></tr>`).join('')}</table></div></div>`;
+  const form=(o)=>{o=o||{titulo:'',negocio:'supermercado',desde:hoy,activa:true,segmento:'todos'};
+    const s=modal(`<h3>${o.id?'Editar':'Nueva'} oferta</h3><div class="f2"><label class="fld"><span>Título</span><input id="ti" value="${esc(o.titulo)}"></label><label class="fld"><span>Negocio</span><select id="ne">${ng.map(n=>`<option value="${n.id}" ${n.id===o.negocio?'selected':''}>${esc(n.nombre)}</option>`).join('')}</select></label>
+     <label class="fld"><span>Descripción</span><input id="de" value="${esc(o.descripcion||'')}"></label><label class="fld"><span>Precio anterior</span><input id="pa" value="${esc(o.precio_antes||'')}" placeholder="9,58 €"></label><label class="fld"><span>Precio actual</span><input id="pn" value="${esc(o.precio_ahora||'')}" placeholder="2x9 €"></label>
+     <label class="fld"><span>Desde</span><input id="d1" type="date" value="${o.desde||hoy}"></label><label class="fld"><span>Hasta</span><input id="d2" type="date" value="${o.hasta||''}"></label>
+     <label class="fld"><span>Texto del botón (opcional)</span><input id="bt" value="${esc(o.boton_texto||'')}"></label><label class="fld"><span>El botón lleva a</span><select id="bd">${['ofertas','premios','negocios','tarjeta','puntos'].map(x=>`<option ${o.boton_destino===x?'selected':''}>${x}</option>`).join('')}</select></label>
+     <label class="fld"><span>Quién la ve</span><select id="sg">${[['todos','Todos los socios'],['con_ofertas','Solo los que aceptan ofertas'],['normal','Solo tarjeta normal'],['restaurante','Solo restaurantes'],['premium','Solo premium']].map(([v,t])=>`<option value="${v}" ${o.segmento===v?'selected':''}>${t}</option>`).join('')}</select></label></div>
+     ${fotoInput('f',o.foto_url)}<label class="chk"><input type="checkbox" id="ac" ${o.activa?'checked':''}> Activa</label><label class="chk"><input type="checkbox" id="ds" ${o.destacada?'checked':''}> Destacada (sale en grande al entrar)</label>
+     <button class="cta" id="ok">Guardar</button>${o.id?'<button class="cta ghost" id="del">Borrar</button>':''}`);
+    enlazarFoto('f');
+    $('#ok',s).onclick=e=>seguro(async()=>{const d={titulo:$('#ti',s).value.trim(),negocio:$('#ne',s).value,descripcion:$('#de',s).value||null,precio_antes:$('#pa',s).value||null,precio_ahora:$('#pn',s).value||null,desde:$('#d1',s).value||hoy,hasta:$('#d2',s).value||null,
+      boton_texto:$('#bt',s).value||null,boton_destino:$('#bd',s).value,segmento:$('#sg',s).value,foto_url:$('#fU').value||null,activa:$('#ac',s).checked,destacada:$('#ds',s).checked};
+      if(!d.titulo)throw new Error('Pon un título');
+      if(d.destacada)await Api.upd('ofertas','destacada=eq.true'+(o.id?'&id=neq.'+o.id:''),{destacada:false});
+      o.id?await Api.upd('ofertas','id=eq.'+o.id,d):await Api.ins('ofertas',d);cerrarModal();toast('Guardado');V.ofertas()},e.target);
+    if(o.id)$('#del',s).onclick=e=>seguro(async()=>{await Api.del('ofertas','id=eq.'+o.id);cerrarModal();V.ofertas()},e.target)};
+  $('#nuevo').onclick=()=>form();$('#body').onclick=e=>{const b=e.target.closest('[data-e]');if(b)form(os.find(x=>x.id==b.dataset.e))};
+};
+
+V.negocios=async()=>{const ns=await Api.sel('negocios','select=*&order=orden.asc');
+  B().innerHTML=`<div class="panel"><h3>Negocios</h3><p class="hint">Añade negocios nuevos sin tocar el código. Los enlaces de pedidos solo aparecen en la app si están puestos aquí.</p><button class="cta inline" id="nuevo">Añadir negocio</button>
+   <div class="scroll" style="margin-top:12px"><table class="t"><tr><th>Negocio</th><th>Estado</th><th>Dirección</th><th>Enlaces</th><th></th></tr>${ns.map(n=>`<tr><td>${esc(n.nombre)}</td><td><span class="pill ${n.estado==='activo'?'p-ok':n.estado==='proximamente'?'p-av':'p-gr'}">${n.estado}</span></td><td>${esc(n.direccion||'')}</td><td>${Object.keys(n.enlaces||{}).filter(k=>n.enlaces[k]).map(esc).join(', ')||'—'}</td><td><button class="sm" data-e="${n.id}">Editar</button></td></tr>`).join('')}</table></div></div>`;
+  const form=(n)=>{const nuevo=!n;n=n||{id:'',nombre:'',tipo:'tienda',estado:'proximamente',enlaces:{},menu:[],orden:ns.length+1};const en=n.enlaces||{};
+    const s=modal(`<h3>${nuevo?'Nuevo':'Editar'} negocio</h3><div class="f2">${nuevo?`<label class="fld"><span>Identificador (sin espacios)</span><input id="id" placeholder="panaderia"></label>`:''}<label class="fld"><span>Nombre</span><input id="no" value="${esc(n.nombre)}"></label>
+     <label class="fld"><span>Estado</span><select id="es">${[['activo','Activo'],['proximamente','Próximamente'],['oculto','Oculto']].map(([v,t])=>`<option value="${v}" ${n.estado===v?'selected':''}>${t}</option>`).join('')}</select></label>
+     <label class="fld"><span>Dirección</span><input id="di" value="${esc(n.direccion||'')}"></label><label class="fld"><span>Teléfono</span><input id="te" value="${esc(n.telefono||'')}"></label><label class="fld"><span>Horario</span><input id="ho" value="${esc(n.horario||'')}" placeholder="L-D 12:00-24:00"></label>
+     <label class="fld"><span>Orden en la app</span><input id="or" type="number" value="${n.orden}"></label></div>
+     <label class="fld"><span>Descripción</span><textarea id="de" rows="2">${esc(n.descripcion||'')}</textarea></label>
+     <h3 style="margin-top:14px;font-size:18px">Enlaces (solo enlaces reales que empiecen por https://)</h3><div class="f2">${['glovo','ubereats','justeat','web','whatsapp','maps'].map(k=>`<label class="fld"><span>${k}</span><input data-l="${k}" value="${esc(en[k]||'')}" placeholder="https://"></label>`).join('')}</div>
+     <label class="fld"><span>Carta / catálogo (formato JSON, opcional)</span><textarea id="me" rows="4" style="font-family:monospace;font-size:12px">${esc(JSON.stringify(n.menu||[],null,1))}</textarea></label>
+     <p class="info">Logo</p>${fotoInput('lg',n.logo_url)}<p class="info">Foto grande</p>${fotoInput('fo',n.foto_url)}<button class="cta" id="ok">Guardar</button>`);
+    enlazarFoto('lg');enlazarFoto('fo');
+    $('#ok',s).onclick=e=>seguro(async()=>{const enl={};$$('[data-l]',s).forEach(i=>{const v=i.value.trim();if(v){if(!/^https:\/\//.test(v))throw new Error('El enlace de '+i.dataset.l+' debe empezar por https://');enl[i.dataset.l]=v}});
+      let menu;try{menu=JSON.parse($('#me',s).value||'[]')}catch(er){throw new Error('La carta no tiene un formato válido')}
+      const d={nombre:$('#no',s).value.trim(),estado:$('#es',s).value,direccion:$('#di',s).value||null,telefono:$('#te',s).value||null,horario:$('#ho',s).value||null,orden:+$('#or',s).value,descripcion:$('#de',s).value||null,enlaces:enl,menu,logo_url:$('#lgU').value||null,foto_url:$('#foU').value||null};
+      if(nuevo){const id=$('#id',s).value.trim().toLowerCase();if(!/^[a-z0-9-]{3,}$/.test(id))throw new Error('Identificador: letras minúsculas, números o guiones');await Api.ins('negocios',Object.assign({id,tipo:'tienda'},d))}else await Api.upd('negocios','id=eq.'+n.id,d);
+      cerrarModal();toast('Guardado');V.negocios()},e.target)};
+  $('#nuevo').onclick=()=>form();$('#body').onclick=e=>{const b=e.target.closest('[data-e]');if(b)form(ns.find(x=>x.id==b.dataset.e))};
+};
+
+V.mensajes=async()=>{const ms=await Api.sel('mensajes','select=*&order=creado.desc&limit=50');
+  B().innerHTML=`<div class="panel"><h3>Mensajes y novedades</h3><p class="hint">Salen en la pantalla de inicio de la app y, si pulsas «Enviar aviso al móvil», llegan como notificación a quien tenga los avisos activados. Con «Solo los que aceptan ofertas» se respeta el permiso de cada cliente (RGPD).</p>
+   <label class="fld"><span>Título</span><input id="ti"></label><label class="fld"><span>Texto</span><textarea id="tx" rows="3"></textarea></label>
+   <label class="fld"><span>Para</span><select id="sg"><option value="con_ofertas">Solo los que aceptan ofertas</option><option value="todos">Todos (solo avisos del servicio, no publicidad)</option><option value="premium">Solo premium</option><option value="restaurante">Solo restaurantes</option></select></label>
+   <button class="cta inline" id="ok">Publicar</button></div>
+   <div class="panel"><h3>Publicados</h3><table class="t">${ms.map(m=>`<tr><td>${fechaHora(m.creado)}</td><td><b>${esc(m.titulo)}</b><br><small>${esc(m.texto)}</small></td><td>${esc(m.segmento)}</td><td style="white-space:nowrap">${m.enviados?`<span class="pill p-ok">Avisados ${num(m.enviados)}</span> `:`<button class="sm g" data-p="${m.id}">Enviar aviso al móvil</button> `}<button class="sm r" data-d="${m.id}">Borrar</button></td></tr>`).join('')||'<tr><td class="empty">Ninguno todavía</td></tr>'}</table></div>`;
+  $('#ok').onclick=e=>seguro(async()=>{const d={titulo:$('#ti').value.trim(),texto:$('#tx').value.trim(),segmento:$('#sg').value,creado_por:Api.ses.user.id};if(!d.titulo||!d.texto)throw new Error('Pon título y texto');await Api.ins('mensajes',d);toast('Publicado');V.mensajes()},e.target);
+  $('#body').onclick=e=>{const b=e.target.closest('[data-d]');if(b)seguro(async()=>{await Api.del('mensajes','id=eq.'+b.dataset.d);V.mensajes()});
+    const p=e.target.closest('[data-p]');if(p)seguro(async()=>{const r=await Api.req('POST','/functions/v1/enviar-push',{mensaje:+p.dataset.p});toast('Aviso enviado a '+r.enviados+' móviles');V.mensajes()},p)};
+};
+
+V.personal=async()=>{const st=await Api.sel('staff','select=*&order=creado.asc');
+  B().innerHTML=`<div class="panel"><h3>Personal y permisos</h3><p class="hint"><b>Encargado</b>: todo. <b>Cajero</b>: solo la caja (pasar tarjetas, altas, cobrar y entregar premios). Un cajero no puede cambiar puntos, reglas, ofertas ni ver estadísticas.</p>
+   <table class="t"><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th></th></tr>${st.map(x=>`<tr><td>${esc(x.nombre)}</td><td>${x.rol==='admin'?'Encargado':'Cajero'}</td><td><span class="pill ${x.activo?'p-ok':'p-gr'}">${x.activo?'Activo':'Desactivado'}</span></td><td>${x.user_id!==Api.ses.user.id?`<button class="sm ${x.activo?'r':''}" data-t="${x.user_id}" data-a="${x.activo}">${x.activo?'Desactivar':'Activar'}</button>`:''}</td></tr>`).join('')}</table></div>
+   <div class="panel"><h3>Nuevo trabajador</h3><div class="f2"><label class="fld"><span>Nombre</span><input id="n"></label><label class="fld"><span>Correo</span><input id="e" type="email"></label><label class="fld"><span>Contraseña (8 o más)</span><input id="p" type="text"></label><label class="fld"><span>Rol</span><select id="r"><option value="cajero">Cajero</option><option value="admin">Encargado</option></select></label></div><button class="cta inline" id="ok">Crear</button></div>`;
+  $('#body').onclick=e=>{const b=e.target.closest('[data-t]');if(b)seguro(async()=>{await Api.upd('staff','user_id=eq.'+b.dataset.t,{activo:b.dataset.a!=='true'});V.personal()})};
+  $('#ok').onclick=e=>seguro(async()=>{await Api.req('POST','/functions/v1/personal',{nombre:$('#n').value.trim(),email:$('#e').value.trim(),password:$('#p').value,rol:$('#r').value});toast('Trabajador creado');V.personal()},e.target);
+};
+
+V.historial=async()=>{const a=await Api.sel('auditoria','select=*&order=fecha.desc&limit=200');
+  B().innerHTML=`<div class="panel"><h3>Historial de operaciones</h3><p class="hint">Todo lo que se cambia en la gestión queda aquí y no se puede borrar desde la app.</p><div class="scroll"><table class="t"><tr><th>Fecha</th><th>Operación</th><th>Detalle</th></tr>${a.map(x=>`<tr><td style="white-space:nowrap">${fechaHora(x.fecha)}</td><td>${esc(x.accion)}</td><td><small>${esc(JSON.stringify(x.detalle).slice(0,160))}</small></td></tr>`).join('')}</table></div></div>`;
+};
+init();
+}
+</script>
+</body></html>

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#E8361E"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Club Suhail">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png">
+<title>Club Suhail</title>
+<link rel="stylesheet" href="css/club.css">
+<link rel="stylesheet" href="css/tema.css">
+<style>
+.phone{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);padding-bottom:90px}
+.top{background:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.top img{height:38px}.top .sp{flex:1}
+.ptsbtn{background:#FFF1EC;color:var(--red);font-family:Anton;font-size:18px;padding:6px 12px;border-radius:999px}
+.ptsbtn small{font-family:Montserrat;font-weight:800;font-size:10px;color:var(--navy);margin-left:3px}
+.me{width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;font-family:Anton;font-size:17px}
+.scr{display:none;padding:18px 16px}.scr.on{display:block}
+.hello{font-family:Anton;font-size:30px;line-height:1.05}.hello span{color:var(--red)}
+.mini{display:block;margin-top:14px;aspect-ratio:auto;height:140px;cursor:pointer}
+.mini .nm{bottom:14px}.mini .tap{position:absolute;right:16px;bottom:16px;font-size:11px;font-weight:700;opacity:.9}
+.hero{margin-top:16px;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(20,30,60,.10)}
+.hero .img{height:170px;background:var(--navy) center/cover no-repeat;position:relative;display:flex;align-items:center;justify-content:center}
+.hero .tag{position:absolute;left:14px;top:14px;background:var(--red);color:#fff;font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px;letter-spacing:.05em}
+.hero .bd{padding:16px}.hero h3{font-family:Anton;font-weight:400;font-size:25px;line-height:1.05}
+.hero p{color:var(--mut);font-size:14px;margin-top:6px;font-weight:600}
+.pr{display:flex;align-items:baseline;gap:10px;margin-top:8px}.pr .now{font-family:Anton;font-size:36px;color:var(--red)}.pr .old{color:#9aa0a8;text-decoration:line-through;font-weight:700}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.kpi{background:#fff;border-radius:16px;padding:14px}.kpi small{font-weight:700;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.kpi b{display:block;font-family:Anton;font-weight:400;font-size:28px;color:var(--navy);margin-top:4px}.kpi b.r{color:var(--red)}
+.sec{margin-top:22px;display:flex;justify-content:space-between;align-items:center}.sec h4{font-weight:900;font-size:16px}.sec a{color:var(--blue);font-weight:800;font-size:13px;cursor:pointer}
+.hs{display:flex;gap:12px;overflow-x:auto;margin:12px -16px 0;padding:0 16px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.tile{flex:0 0 150px;background:#fff;border-radius:16px;padding:12px;scroll-snap-align:start}
+.ph{height:84px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:Anton;font-size:19px;text-align:center;padding:6px;line-height:1.05;background:var(--blue) center/cover no-repeat}
+.tile .n{font-weight:800;font-size:13px;margin-top:8px;min-height:34px}.tile .p{font-family:Anton;color:var(--red);font-size:20px}
+.big{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:20px;padding:20px}
+.big small{font-weight:700;opacity:.85;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.big b{display:block;font-family:Anton;font-weight:400;font-size:50px;line-height:1.05}.big .eq{font-weight:800;color:#FFD36B}
+.prog{height:10px;background:rgba(255,255,255,.2);border-radius:9px;margin-top:14px;overflow:hidden}.prog i{display:block;height:100%;background:#FFD36B}
+.big .nx{font-size:13px;font-weight:600;margin-top:8px;opacity:.9}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
+.chip{flex:0 0 auto;background:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line)}.chip.on{background:var(--navy);color:#fff;box-shadow:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rw{background:#fff;border-radius:16px;padding:12px;display:flex;flex-direction:column}
+.rw .n{font-weight:800;font-size:13px;margin-top:9px;flex:1}.rw .p{font-family:Anton;font-size:20px;color:var(--navy);margin-top:4px}
+.rw .p small{font-family:Montserrat;font-weight:700;font-size:11px;color:var(--mut)}
+.rw button{margin-top:8px;background:var(--red);color:#fff;font-weight:800;font-size:13px;padding:10px;border-radius:10px}.rw button[disabled]{background:#E6E8EC;color:#9aa0a8}
+.biz{background:#fff;border-radius:18px;overflow:hidden;margin-bottom:14px}
+.biz .hd{padding:16px;display:flex;gap:14px;align-items:center}.biz .hd img{height:50px}.biz .hd b{font-weight:900;font-size:16px;display:block}.biz .hd small{color:var(--mut);font-weight:600;font-size:12px}
+.biz .foto{height:160px;background:center/cover}.biz .bd{padding:4px 16px 16px}
+.menu{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.menu th{font-family:Anton;font-weight:400;color:#fff;background:var(--red);padding:7px;font-size:16px}
+.menu td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;font-weight:700}.menu td:first-child{text-align:left}.menu .pz{font-family:Anton;color:var(--red);font-size:18px}
+.soon{background:linear-gradient(135deg,#7A1010,#B21A1A);color:#fff;text-align:center;padding:34px 16px}
+.soon b{font-family:Anton;font-weight:400;font-size:30px;display:block;line-height:1}.soon small{font-weight:800;letter-spacing:.2em;font-size:12px;color:#FFD36B}
+.info{font-size:13px;color:var(--mut);font-weight:600;line-height:1.5;margin-top:8px}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:20}
+.nav button{background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:#8b919a;min-height:44px}
+.nav svg{width:24px;height:24px}.nav button.on{color:var(--red)}
+.login{padding:34px 22px}.login img{height:92px;display:block;margin:6px auto 18px}
+.pass{margin-top:12px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#E8361E,#C5240F);color:#fff}
+
+/* ---- diseño ---- */
+.ph.foto{background-color:#fff;background-size:contain;background-repeat:no-repeat;background-position:center;border:1px solid #F0F1F4}
+.ph.foto.cover{background-size:cover;border:0}
+.tile.wide{flex-basis:230px;cursor:pointer}.tile.wide .ph{height:110px;font-size:16px}
+.hero .img.foto{background-color:#fff;background-size:contain}
+.gal .tile{flex-basis:130px;box-shadow:none;background:#F7F8FA}.gal .ph{height:96px}
+body{background:#F4F5F7}
+.lhero{position:relative;overflow:hidden;background:linear-gradient(160deg,#F2502E 0%,#E0301A 50%,#B81C0B 100%);color:#fff;padding:28px 22px 110px;text-align:center}
+.lhero .bigS,.homehead .bigS{position:absolute;left:-30px;top:-40px;font-weight:900;font-size:320px;line-height:1;color:rgba(255,255,255,.07)}
+.lpill{display:inline-block;background:#fff;border-radius:60px;padding:8px 18px;position:relative;box-shadow:0 8px 20px rgba(0,0,0,.15)}.lpill img{height:58px;display:block}
+.ltit{font-family:Montserrat;font-weight:500;font-size:36px;margin-top:16px;position:relative}.ltit b{font-weight:900}
+.lsub{font-weight:800;letter-spacing:.14em;font-size:12px;color:#FFD36B;position:relative;text-transform:uppercase}
+.lcard{position:relative;z-index:2;margin:-92px auto -70px;transform:rotate(-4deg);width:78%;max-width:330px;aspect-ratio:1.586;border-radius:18px;background:linear-gradient(135deg,#FF6A47,#E0301A 60%,#C9230F);box-shadow:0 18px 40px rgba(80,10,0,.45);padding:16px;text-align:left;overflow:hidden}
+.lcard .club{font-size:22px;font-weight:600;position:relative}.lcard .club b{font-weight:900}
+.lcard img{position:absolute;right:12px;top:12px;height:44px}.lcard .nm{position:absolute;left:16px;bottom:44%;font-weight:800;letter-spacing:.12em;font-size:15px}
+.lcard .nm small{display:block;font-size:10px;opacity:.8;letter-spacing:.14em;font-weight:700}
+.lcard .bigS{position:absolute;font-weight:900;line-height:1;color:rgba(255,255,255,.1);font-size:200px;right:-20px;bottom:-70px}
+.lform{background:#fff;border-radius:26px 26px 0 0;position:relative;padding:92px 22px 30px;min-height:50vh}
+.lform h2.t{text-align:center}.pin{letter-spacing:.5em;font-family:Anton;font-size:24px!important;text-align:center}
+.homehead{position:relative;overflow:hidden;background:linear-gradient(160deg,#F2502E 0%,#E0301A 55%,#B81C0B 100%);color:#fff;margin:-18px -16px 0;padding:20px 16px 92px;border-radius:0 0 28px 28px}
+.homehead .hello{color:#fff;position:relative}.homehead .hello span{color:#FFD36B}
+.homehead .sub2{position:relative;font-weight:700;opacity:.9;font-size:14px}
+.mini{margin:-80px 4px 0;position:relative;box-shadow:0 18px 34px rgba(120,20,0,.35);border:2px solid rgba(255,255,255,.25)}
+.top{background:rgba(255,255,255,.96);backdrop-filter:blur(8px)}
+.tile,.rw,.kpi,.list,.biz,.hero{box-shadow:0 4px 16px rgba(20,30,60,.06)}
+.tile{border-radius:18px}.ph{border-radius:14px}
+.kpi b.r{color:var(--red)}
+.nav{border-radius:22px 22px 0 0;box-shadow:0 -6px 20px rgba(20,30,60,.08);border-top:0}
+.nav button{position:relative}.nav button.on{color:var(--red)}
+.nav button.on::before{content:"";position:absolute;top:-2px;width:44px;height:30px;border-radius:12px;background:#FFF1EC;z-index:-1}
+.nav button svg{position:relative}
+.sec h4{font-size:17px}
+</style></head>
+<body>
+<div class="phone">
+  <!-- Entrar: teléfono + 4 últimas cifras de la tarjeta -->
+  <section id="vLogin" hidden>
+    <div class="lhero"><div class="bigS">S</div>
+      <div class="lpill"><img src="img/logo-super.webp" alt="Supermercado Suhail"></div>
+      <h1 class="ltit">Club <b>SUHAIL</b></h1><p class="lsub">Tu compra tiene recompensa</p>
+    </div>
+    <div class="lcard"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>TARJETA DE SOCIO</small>•••• •••• 0050</div></div>
+    <div class="lform">
+      <h2 class="t">Entra en tu cuenta</h2>
+      <label class="fld"><span>Tu número de teléfono</span><input id="lTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="600 00 00 00"></label>
+      <label class="fld"><span>Las 4 últimas cifras de tu tarjeta</span><input id="lUlt" inputmode="numeric" maxlength="4" placeholder="0000" class="pin"></label>
+      <p class="info">Son las 4 últimas cifras del número que hay debajo del código de barras.</p>
+      <button class="cta red" id="bEntrar">Entrar</button>
+      <p class="info" style="text-align:center">¿Aún no tienes tarjeta? Pídela gratis en la caja del Supermercado Suhail.</p>
+    </div>
+  </section>
+
+  <div id="vApp" hidden>
+    <header class="top"><img src="img/logo-super.webp" alt="Supermercado Suhail"><span class="sp"></span>
+      <button class="ptsbtn" data-go="puntos"><span id="topPts">0</span><small>PTS</small></button><button class="me" data-go="perfil" id="meIni" aria-label="Mi perfil">S</button></header>
+
+    <section class="scr on" id="s-inicio">
+      <div class="homehead"><div class="bigS">S</div><div class="hello">¡Hola, <span id="hiName"></span>!</div><div class="sub2" id="hiSub"></div></div>
+      <div class="card mini" id="miniCard" data-go="tarjeta"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>MIS PUNTOS</small><span class="anton" style="font-size:30px" id="miniPts"></span></div><div class="tap">Toca para ver el código</div></div>
+      <div id="hero"></div>
+      <div class="kpis"><div class="kpi"><small>Puntos</small><b id="kPts"></b></div><div class="kpi"><small>Para canjear</small><b class="r" id="kEur"></b></div></div>
+      <div id="novedades"></div>
+      <div class="sec"><h4>Ofertas</h4><a data-go="ofertas">Ver todas</a></div><div class="hs" id="hOfs"></div>
+      <div class="sec"><h4>Consigue con tus puntos</h4><a data-go="premios">Ver premios</a></div><div class="hs" id="hRws"></div>
+      <div class="sec"><h4>Nuestros negocios</h4><a data-go="negocios">Ver todos</a></div><div class="hs" id="hBiz"></div>
+    </section>
+
+    <section class="scr" id="s-tarjeta">
+      <div class="card" id="card"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>SOCIO</small><span id="cName"></span></div></div>
+      <div class="bar" style="margin-top:14px"><div id="barcode"></div><p class="sub" style="margin-top:6px">Enséñala en caja para sumar puntos</p></div>
+      <div class="list" style="margin-top:14px"><div class="row"><div><b>¿Has perdido tu tarjeta?</b><small>Pide en caja que la bloqueen y te den otra. Tus puntos pasan a la nueva.</small></div></div></div>
+    </section>
+
+    <section class="scr" id="s-puntos">
+      <h2 class="t">Mis puntos</h2>
+      <div class="big"><small>Tienes</small><b id="pBig"></b><div class="eq" id="pEq"></div><div class="prog"><i id="pBar"></i></div><div class="nx" id="pNext"></div></div>
+      <div id="pend"></div>
+      <div class="sec"><h4>Mis compras y movimientos</h4></div><div class="list" id="movs" style="margin-top:10px"></div>
+      <p class="info" id="reglasTxt"></p>
+    </section>
+
+    <section class="scr" id="s-premios">
+      <h2 class="t">Premios</h2>
+      <div class="list" style="margin-bottom:14px"><div class="row"><div><b>Descuento en tu compra</b><small id="dtoTxt"></small></div></div></div>
+      <div class="chips" id="chips"></div><div class="grid" id="rws"></div>
+    </section>
+
+    <section class="scr" id="s-ofertas"><h2 class="t">Ofertas</h2><div id="ofs"></div></section>
+    <section class="scr" id="s-negocios"><h2 class="t">Nuestros negocios</h2><div id="biz"></div></section>
+
+    <section class="scr" id="s-perfil">
+      <h2 class="t">Mi perfil</h2><div class="list" id="perfil"></div>
+      <div class="list" style="margin-top:12px"><label class="row"><div><b>Quiero recibir ofertas</b><small>Solo si nos das permiso. Puedes quitarlo cuando quieras.</small></div><input type="checkbox" id="optIn" style="width:24px;height:24px"></label></div>
+      <div class="list" style="margin-top:12px"><label class="row"><div><b>Avisos en el móvil</b><small id="pushTxt">Te avisamos de ofertas y novedades. En iPhone, primero añade la app a la pantalla de inicio.</small></div><input type="checkbox" id="pushOn" style="width:24px;height:24px"></label></div>
+      <p class="info">Tus datos solo se usan para el Club Suhail. Para borrarlos, pídelo en caja o escribe al supermercado.</p>
+      <button class="cta ghost" data-salir>Cerrar sesión</button>
+    </section>
+
+    <nav class="nav">
+      <button data-go="inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+      <button data-go="tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Tarjeta</button>
+      <button data-go="premios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zm0 0s2-5 4.5-3.5S15 8 12 8z"/></svg>Premios</button>
+      <button data-go="ofertas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Ofertas</button>
+      <button data-go="negocios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-5h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/></svg>Negocios</button>
+    </nav>
+  </div>
+</div>
+<script>window.CLUB_CONFIG_APP='cliente'</script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+{
+const LOGOS={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp',carniceria:'img/logo-super.webp'};
+const COLORES=['#1E4FA8','#E8361E','#138A4B','#8A4B12','#9B4DCA','#2A8FBD','#C48A00'];
+let D={yo:null,reglas:null,rws:[],ofs:[],biz:[]},cat='Todos';
+const show=(id)=>['vLogin','vApp'].forEach(v=>$('#'+v).hidden=v!==id);
+
+function go(s){$$('.scr').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===s));scrollTo(0,0);
+  if(location.hash!=='#'+s)history.replaceState(null,'','#'+s)}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go)}const o=e.target.closest('[data-salir]');if(o){Api.salir().then(()=>start())}});
+
+// ---- Entrar con teléfono + 4 cifras de la tarjeta ----
+$('#lUlt').onkeydown=e=>{if(e.key==='Enter')$('#bEntrar').click()};
+$('#bEntrar').onclick=e=>seguro(async()=>{const t=$('#lTel').value.replace(/\D/g,''),u=$('#lUlt').value.replace(/\D/g,'');
+  if(t.length<9)throw new Error('Escribe tu número de teléfono');if(u.length!==4)throw new Error('Escribe las 4 últimas cifras de tu tarjeta');
+  if(!Api.ses)await Api.entrarAnonimo();
+  const r=await Api.rpc('app_vincular',{p_telefono:t,p_ultimos4:u});if(r&&r.error)throw new Error(r.error);
+  await start()},e.target);
+
+async function start(){
+  if(!Api.ses){show('vLogin');return}
+  try{
+    const [yo,reg,rws,ofs,biz,msg]=await Promise.all([Api.rpc('app_yo'),Api.sel('reglas','negocio=eq.supermercado&select=*'),
+      Api.sel('recompensas','activa=eq.true&select=*&order=puntos.asc'),Api.rpc('app_ofertas'),Api.sel('negocios','select=*&order=orden.asc'),Api.rpc('app_mensajes').catch(()=>[])]);
+    if(!yo){show('vLogin');return}
+    const hoy=new Date().toISOString().slice(0,10);
+    D={yo,msg:msg||[],reglas:reg[0],rws:rws.filter(r=>(!r.desde||r.desde<=hoy)&&(!r.hasta||r.hasta>=hoy)),ofs,biz};
+    show('vApp');render();pushEstado();go((location.hash||'#inicio').slice(1)||'inicio');
+  }catch(e){toast(e.message,true);if(!Api.ses)show('vLogin')}
+}
+
+function render(){
+  const y=D.yo,r=D.reglas,p=y.puntos;
+  $('#topPts').textContent=num(p);$('#meIni').textContent=(y.nombre||'S')[0].toUpperCase();
+  $('#hiName').textContent=y.nombre;{const h=new Date().getHours();$('#hiSub').textContent=(h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches')+'. Tienes '+num(p)+' puntos ('+eur(y.valor_cent)+').'}$('#miniPts').textContent=num(p)+' pts';
+  $('#kPts').textContent=num(p);$('#kEur').textContent=eur(y.canjeable_cent);
+  for(const el of [$('#miniCard'),$('#card')]){el.classList.remove('premium','restaurante','personal');if(y.tipo!=='normal')el.classList.add(y.tipo)}
+  // oferta destacada
+  const h=D.ofs.find(o=>o.destacada);
+  $('#hero').innerHTML=h?`<div class="hero" data-of="${h.id}"><div class="img${h.foto_url&&!/tacos|kebab/.test(h.foto_url)?' foto':''}" style="${h.foto_url?`background-image:url('${esc(h.foto_url)}')`:''}"><span class="tag">OFERTA DESTACADA</span>${h.foto_url?'':`<span class="anton" style="color:#fff;font-size:60px">${esc(h.precio_ahora||'')}</span>`}</div>
+    <div class="bd"><h3>${esc(h.titulo)}</h3>${h.descripcion?`<p>${esc(h.descripcion)}</p>`:''}<div class="pr">${h.precio_ahora?`<span class="now">${esc(h.precio_ahora)}</span>`:''}${h.precio_antes?`<span class="old">${esc(h.precio_antes)}</span>`:''}</div>
+    ${h.hasta?`<p style="font-size:12px">Hasta el ${fecha(h.hasta)}</p>`:''}${h.boton_texto?`<button class="cta" data-clic="${h.id}" data-go="${esc(h.boton_destino||'ofertas')}">${esc(h.boton_texto)}</button>`:''}</div></div>`
+    :`<div class="hero"><div class="bd"><h3>Bienvenido a tu Club Suhail</h3><p>Pasa tu tarjeta en cada compra y suma puntos para descuentos y regalos.</p></div></div>`;
+  if(h)Api.rpc('app_oferta_evento',{p_id:h.id,p_tipo:'vista'}).catch(()=>{});
+  $('#novedades').innerHTML=D.msg.length?`<div class="sec"><h4>Novedades</h4></div><div class="list" style="margin-top:10px">${D.msg.slice(0,3).map(m=>`<div class="row"><div><b>${esc(m.titulo)}</b><small>${esc(m.texto)}</small></div></div>`).join('')}</div>`:'';
+  const ph=(o,i,txt)=>`<div class="ph${o.foto_url?' foto':''}" style="${o.foto_url?`background-image:url('${esc(o.foto_url)}')`:`background-color:${COLORES[i%COLORES.length]}`}">${o.foto_url?'':esc(txt)}</div>`;
+  $('#hOfs').innerHTML=D.ofs.map((o,i)=>`<div class="tile">${ph(o,i,o.precio_ahora||'Oferta')}<div class="n">${esc(o.titulo)}</div></div>`).join('')||'<p class="sub">Pronto habrá ofertas nuevas.</p>';
+  $('#hRws').innerHTML=D.rws.slice(0,8).map((x,i)=>`<div class="tile">${ph(x,i,x.categoria)}<div class="n">${esc(x.nombre)}</div><div class="p">${num(x.puntos)} pts</div></div>`).join('');
+  $('#hBiz').innerHTML=D.biz.map(b=>`<div class="tile wide" data-go="negocios"><div class="ph foto cover" style="${b.foto_url?`background-image:url('${esc(b.foto_url)}')`:'background-color:#7A1010'}">${b.foto_url?'':`<span>${b.estado==='proximamente'?'PRÓXIMAMENTE':''}</span>`}</div><div class="n">${esc(b.nombre)}</div><small class="sub">${b.estado==='proximamente'?'Muy pronto':esc((b.direccion||'').split('·')[0])}</small></div>`).join('');
+  // tarjeta
+  $('#cName').textContent=(y.nombre+' '+(y.apellidos||'')).toUpperCase();$('#barcode').innerHTML=y.tarjeta?codigoBarrasSVG(y.tarjeta):'<p class="sub">Sin tarjeta activa. Pídela en caja.</p>';
+  // puntos
+  const val=Number(r.valor_punto_centimos),paso=r.paso_canje_puntos;
+  $('#pBig').textContent=num(p)+' pts';$('#pEq').textContent='Valen '+eur(y.valor_cent)+' · puedes canjear '+eur(y.canjeable_cent);
+  const sig=Math.max(r.minimo_canje_puntos,(Math.floor(p/paso)+1)*paso);
+  $('#pBar').style.width=Math.min(100,(p%paso)/paso*100)+'%';$('#pNext').textContent='Te faltan '+num(sig-p)+' puntos para tener '+eur(Math.floor(sig*val));
+  const lab={compra:'Compra',descuento:'Descuento en caja',canje:'Premio canjeado',bono:'Regalo',ajuste:'Ajuste',caducidad:'Puntos caducados',devolucion:'Devolución'};
+  $('#movs').innerHTML=y.movimientos.map(m=>`<div class="row"><div><b>${lab[m.tipo]||m.tipo}${m.importe_cent?' · '+eur(m.importe_cent):''}${m.descuento_cent?' · −'+eur(m.descuento_cent):''}</b><small>${fechaHora(m.fecha)}${m.detalle?' · '+esc(m.detalle):''}</small></div><div class="v ${m.puntos>=0?'pos':'neg'}">${m.puntos>0?'+':''}${num(m.puntos)}</div></div>`).join('')||'<div class="empty">Todavía no hay movimientos.</div>';
+  const pen=y.canjes.filter(k=>k.estado==='pendiente');
+  $('#pend').innerHTML=pen.length?`<div class="sec"><h4>Premios para recoger</h4></div><div class="list" style="margin-top:10px">${pen.map(k=>`<div class="row"><div><b>${esc(k.recompensa)}</b><small>Enseña este código en caja</small></div><div class="anton" style="font-size:22px;color:var(--red);letter-spacing:.1em">${esc(k.codigo)}</div></div>`).join('')}</div>`:'';
+  const euroTramo=r.centimos_por_tramo/100;
+  $('#reglasTxt').textContent=`Ganas ${r.puntos_por_tramo} punto${r.puntos_por_tramo>1?'s':''} por cada ${euroTramo.toLocaleString('es-ES')} € de compra; lo que sobra se guarda para la siguiente. ${paso} puntos = ${eur(Math.floor(paso*val))} de descuento.${r.caducidad_meses?` Los puntos caducan si pasas ${r.caducidad_meses} meses sin comprar.`:''}`;
+  $('#dtoTxt').textContent=`Pide en caja usar tus puntos: cada ${paso} puntos = ${eur(Math.floor(paso*val))}. Ahora puedes descontar ${eur(y.canjeable_cent)}.`;
+  const cats=['Todos',...new Set(D.rws.map(x=>x.categoria))];
+  $('#chips').innerHTML=cats.map(k=>`<button class="chip ${k===cat?'on':''}" data-cat="${esc(k)}">${esc(k)}</button>`).join('');
+  $('#rws').innerHTML=D.rws.filter(x=>cat==='Todos'||x.categoria===cat).map((x,i)=>{const ok=p>=x.puntos&&x.stock>0;
+    return `<div class="rw">${ph(x,i,x.categoria)}<div class="n">${esc(x.nombre)}</div><div class="p">${num(x.puntos)} <small>puntos</small></div><button data-rw="${x.id}" ${ok?'':'disabled'}>${x.stock<=0?'Agotado':ok?'Canjear':'Te faltan '+num(x.puntos-p)}</button></div>`}).join('')||'<p class="sub">No hay premios en esta categoría.</p>';
+  $('#ofs').innerHTML=D.ofs.map(o=>`<div class="hero" style="margin:0 0 14px">${o.foto_url?`<div class="img" style="background-image:url('${esc(o.foto_url)}')"></div>`:''}<div class="bd"><h3>${esc(o.titulo)}</h3>${o.descripcion?`<p>${esc(o.descripcion)}</p>`:''}<div class="pr">${o.precio_ahora?`<span class="now">${esc(o.precio_ahora)}</span>`:''}${o.precio_antes?`<span class="old">${esc(o.precio_antes)}</span>`:''}</div>${o.hasta?`<p style="font-size:12px">Hasta el ${fecha(o.hasta)}</p>`:''}</div></div>`).join('')||'<div class="empty">No hay ofertas ahora mismo.</div>';
+  // negocios
+  const etiquetas={glovo:'Pedir en Glovo',ubereats:'Pedir en Uber Eats',justeat:'Pedir en Just Eat',web:'Pedir en nuestra web',whatsapp:'Pedir por WhatsApp',maps:'Cómo llegar'};
+  $('#biz').innerHTML=D.biz.map(b=>{
+    if(b.estado==='proximamente')return `<div class="biz"><div class="soon"><small>PRÓXIMAMENTE</small><b>${esc(b.nombre.toUpperCase())}</b><p class="info" style="color:#fff;opacity:.9">${esc(b.descripcion||'')}</p>${b.direccion?`<p class="info" style="color:#fff;opacity:.8">${esc(b.direccion)}</p>`:''}</div></div>`;
+    const menu=(b.menu||[]).map(m=>m.fotos?`<h4 style="margin:14px 0 8px;font-weight:900">${esc(m.seccion)}</h4><div class="hs gal">${m.fotos.map(f=>`<div class="tile"><div class="ph foto" style="background-image:url('${esc(f.img)}')"></div><div class="n">${esc(f.nombre)}</div></div>`).join('')}</div>`:`<table class="menu"><tr><th>${esc(m.seccion)}</th>${(m.columnas||[]).map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${(m.filas||[]).map(f=>`<tr><td>${esc(f.nombre)}</td>${(f.precios||[]).map(x=>`<td class="pz">${esc(x)}</td>`).join('')}</tr>`).join('')}</table>${m.nota?`<p class="info">${esc(m.nota)}</p>`:''}`).join('');
+    const links=Object.entries(b.enlaces||{}).filter(([k,u])=>/^https:\/\//.test(u)).map(([k,u])=>`<a class="cta ${k==='maps'?'ghost':'red'}" href="${esc(u)}" target="_blank" rel="noopener">${esc(etiquetas[k]||k)}</a>`).join('');
+    return `<div class="biz"><div class="hd"><img src="${esc(b.logo_url||LOGOS[b.id]||LOGOS.supermercado)}" alt=""><div><b>${esc(b.nombre)}</b><small>${esc(b.direccion||'')}</small></div></div>
+      ${b.foto_url||b.id==='kebab'?`<div class="foto" style="background-image:url('${esc(b.foto_url||'img/tacos.jpg')}')"></div>`:''}
+      <div class="bd">${b.descripcion?`<p class="info">${esc(b.descripcion)}</p>`:''}${b.horario?`<p class="info"><b>Horario:</b> ${esc(b.horario)}</p>`:''}${b.telefono?`<p class="info"><b>Tel.</b> ${esc(b.telefono)}</p>`:''}${menu}${links}</div></div>`}).join('');
+  // perfil
+  $('#perfil').innerHTML=`<div class="row"><div><b>${esc(y.nombre)} ${esc(y.apellidos||'')}</b><small>Socio desde ${fecha(y.alta)}</small></div></div><div class="row"><div><b>Teléfono</b><small>*** *** ${esc(y.telefono_fin||'')}</small></div></div><div class="row"><div><b>Tarjeta</b><small>${esc(y.tarjeta||'—')}</small></div></div>`;
+  $('#optIn').checked=!!y.acepta_ofertas;
+}
+$('#chips').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){cat=b.dataset.cat;render()}};
+document.addEventListener('click',e=>{const c=e.target.closest('[data-clic]');if(c)Api.rpc('app_oferta_evento',{p_id:+c.dataset.clic,p_tipo:'clic'}).catch(()=>{})});
+$('#optIn').onchange=e=>seguro(async()=>{await Api.rpc('app_preferencias',{p_acepta_ofertas:e.target.checked});D.yo.acepta_ofertas=e.target.checked;toast(e.target.checked?'Recibirás nuestras ofertas':'Ya no te enviaremos ofertas')});
+$('#rws').onclick=e=>{const b=e.target.closest('[data-rw]');if(!b)return;const x=D.rws.find(r=>r.id==b.dataset.rw);
+  const s=modal(`<h3>Canjear premio</h3><p class="sub" style="margin-top:6px">${esc(x.nombre)} por <b>${num(x.puntos)} puntos</b>. Se descuentan ahora y recoges el producto en caja con un código.</p><button class="cta red" id="ok">Confirmar canje</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+  $('#ok',s).onclick=ev=>seguro(async()=>{const k=await Api.rpc('app_canjear',{p_recompensa:x.id});
+    modal(`<h3>¡Premio reservado!</h3><p class="sub">Enseña este código en caja para recoger <b>${esc(k.recompensa)}</b>. Solo vale una vez.</p><div class="code">${esc(k.codigo)}</div><button class="cta" onclick="cerrarModal()">Hecho</button>`);await start()},ev.target)};
+// ---- Avisos en el móvil (push) ----
+const b64=(k)=>{const p='='.repeat((4-k.length%4)%4),r=atob((k+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&CFG.vapidPublic;
+async function pushEstado(){if(!pushOK()){$('#pushOn').disabled=true;$('#pushTxt').textContent=window.Capacitor?'En la app de Android los avisos aún no están activos. Puedes activarlos abriendo el Club Suhail en el navegador.':'Este móvil no permite avisos desde el navegador. En iPhone: Compartir → Añadir a pantalla de inicio y abre la app desde ahí.';return}
+  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();$('#pushOn').checked=!!sub&&Notification.permission==='granted'}catch(e){}}
+$('#pushOn').onchange=e=>seguro(async()=>{const reg=await navigator.serviceWorker.ready;
+  if(e.target.checked){const per=await Notification.requestPermission();if(per!=='granted'){e.target.checked=false;throw new Error('Has bloqueado los avisos. Actívalos en los ajustes del móvil.')}
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(CFG.vapidPublic)});const j=sub.toJSON();
+    await Api.rpc('app_push_guardar',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});toast('Avisos activados')}
+  else{const sub=await reg.pushManager.getSubscription();if(sub){await Api.rpc('app_push_borrar',{p_endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}toast('Avisos desactivados')}});
+addEventListener('hashchange',()=>{const s=location.hash.slice(1);if($('#s-'+s))go(s)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+start();
+}
+</script>
+</body></html>

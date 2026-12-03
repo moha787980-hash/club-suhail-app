@@ -1,0 +1,10 @@
+{
+  "appId": "es.suhail.club",
+  "appName": "Club Suhail",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#E8361E", "showSpinner": false },
+    "StatusBar": { "backgroundColor": "#E8361E", "style": "DARK" }
+  }
+}

@@ -1,0 +1,19 @@
+/* =============================================================
+   TEMA DE CLUB SUHAIL · aquí cambias colores y letras de toda la app
+   Cambia el valor de la derecha y guarda. No toques nada más.
+   ============================================================= */
+:root{
+  --red:   #E8361E;   /* rojo principal (botones, precios, tarjeta) */
+  --red2:  #C5240F;   /* rojo oscuro (degradados) */
+  --blue:  #1E4FA8;   /* azul de botones */
+  --navy:  #163A80;   /* azul de títulos */
+  --gold:  #E2B13C;   /* dorado */
+  --ink:   #16181D;   /* color del texto */
+  --bg:    #F4F5F7;   /* fondo de la app */
+  /* Letras: Montserrat para textos, Anton para títulos y precios.
+     Para usar otra, cambia el nombre (debe estar en Google Fonts o en la carpeta img) */
+  --letra-texto:  Montserrat, system-ui, sans-serif;
+  --letra-titulo: Anton, Impact, sans-serif;
+}
+body{font-family:var(--letra-texto)}
+.anton,h2.t,.hello,.hero h3,.pr .now,.kpi b,.big b,.code,.sheet h3{font-family:var(--letra-titulo)}

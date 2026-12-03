@@ -1,0 +1,37 @@
+# Crea la app de Android (APK) automáticamente cada vez que subes cambios a GitHub.
+# El APK aparece en la pestaña "Releases" del repositorio, listo para descargar e instalar.
+name: App Android (APK)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Instalar
+        working-directory: app-movil
+        run: npm ci
+      - name: Preparar la app con la web
+        working-directory: app-movil
+        run: npm run android
+      - name: Crear APK
+        working-directory: app-movil/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Renombrar
+        run: cp app-movil/android/app/build/outputs/apk/debug/app-debug.apk ClubSuhail.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: ClubSuhail-APK, path: ClubSuhail.apk }
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-${{ github.run_number }}
+          name: Club Suhail · versión ${{ github.run_number }}
+          files: ClubSuhail.apk

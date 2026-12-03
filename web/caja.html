@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caja · Club Suhail</title>
+<link rel="stylesheet" href="css/club.css">
+<link rel="stylesheet" href="css/tema.css">
+<style>
+body{background:#E9ECF1}
+.desk{max-width:1100px;margin:0 auto;padding:20px}
+.dh{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}.dh img{height:46px}
+.dh h1{font-family:Anton;font-weight:400;font-size:26px;color:var(--navy)}.dh .sp{flex:1}
+.who{background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:12px;color:var(--mut)}
+.panel{background:#fff;border-radius:18px;padding:18px;margin-bottom:16px}.panel h3{font-weight:900;font-size:16px;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.scan{display:flex;gap:10px}.scan input{flex:1;padding:16px;border-radius:14px;border:2px solid var(--blue);font-size:22px;font-weight:700;letter-spacing:.05em}
+.scan button{background:var(--blue);color:#fff;font-weight:800;padding:0 22px;border-radius:14px}
+.cli{display:flex;gap:16px;align-items:center;margin-top:14px;padding:14px;border-radius:14px;background:#F2F6FF}
+.cli .av{width:54px;height:54px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:22px;flex:none}
+.cli b{font-size:19px;font-weight:900;display:block}.cli small{color:var(--mut);font-weight:700}
+.cli .s{margin-left:auto;text-align:right}.cli .s b{font-family:Anton;font-weight:400;font-size:30px;color:var(--red)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ticket{font-family:'Courier New',monospace;font-size:13px;background:#FFFEF8;border:1px dashed #cfc7a8;border-radius:8px;padding:14px;white-space:pre-wrap;line-height:1.45;min-height:120px}
+.visor{background:#0F2C66;color:#fff;border-radius:14px;padding:22px;text-align:center;font-weight:700}
+.visor b{font-family:Anton;font-weight:400;font-size:32px;display:block;color:#FFD36B;margin-top:4px}
+.login{max-width:420px;margin:60px auto;background:#fff;border-radius:20px;padding:26px}.login img{height:80px;display:block;margin:0 auto 10px}
+/* modo visor (segunda pantalla para el cliente) */
+body.vmode{background:#0F2C66}body.vmode .desk,body.vmode .login{display:none}
+#visorFull{display:none;min-height:100vh;color:#fff;text-align:center;flex-direction:column;align-items:center;justify-content:center;padding:30px}
+body.vmode #visorFull{display:flex}#visorFull img{height:120px;margin-bottom:30px;background:#fff;border-radius:80px;padding:6px}
+#visorFull .l1{font-size:34px;font-weight:800}#visorFull .l2{font-family:Anton;font-size:80px;color:#FFD36B;line-height:1.05;margin-top:10px}
+</style></head>
+<body>
+<div class="login" id="vLogin" hidden>
+  <img src="img/logo-super.webp" alt="Supermercado Suhail"><h2 class="t" style="text-align:center">Caja · Club Suhail</h2>
+  <label class="fld"><span>Correo del trabajador</span><input id="lEmail" type="email" autocomplete="username"></label>
+  <label class="fld"><span>Contraseña</span><input id="lPass" type="password" autocomplete="current-password"></label>
+  <button class="cta red" id="bLogin">Entrar</button><div class="err" id="lErr"></div>
+</div>
+<div class="desk" id="vCaja" hidden>
+  <div class="dh"><img src="img/logo-super.webp" alt=""><h1>Caja · Club Suhail</h1><span class="sp"></span>
+    <button class="sm" id="bVisor">Abrir pantalla del cliente</button><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
+  <div class="cols">
+    <div>
+      <div class="panel"><h3>1. Pasar tarjeta o código de premio</h3>
+        <div class="scan"><input id="code" placeholder="Escanea la tarjeta" autocomplete="off" inputmode="numeric"><button id="bBuscar">Buscar</button></div>
+        <div class="err" id="cErr"></div><div id="cli"></div></div>
+      <div class="panel"><h3>2. Cobrar</h3>
+        <div class="f2"><label class="fld"><span>Total del ticket (€)</span><input id="amt" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label class="fld"><span>Usar puntos del cliente</span><select id="usar"><option value="0">No usar puntos</option></select></label></div>
+        <label class="fld"><span>Nº de ticket del TPV (opcional)</span><input id="tk" placeholder="Si lo dejas vacío se crea uno"></label>
+        <button class="cta red" id="bCobrar" disabled>Cobrar y sumar puntos</button></div>
+    </div>
+    <div>
+      <div class="panel"><h3>Pantalla del cliente</h3><div class="visor" id="visor">Pase su tarjeta Club Suhail<b>¡Gracias!</b></div></div>
+      <div class="panel"><h3>Texto para el ticket</h3><div class="ticket" id="ticket">—</div><button class="sm" id="bCopiar" style="margin-top:10px">Copiar texto</button></div>
+    </div>
+  </div>
+</div>
+<div id="visorFull"><img src="img/logo-super.webp" alt=""><div class="l1" id="vf1">Bienvenido al Club Suhail</div><div class="l2" id="vf2">Pase su tarjeta</div></div>
+<script>window.CLUB_CONFIG_APP='caja'</script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+{
+const canal=('BroadcastChannel' in window)?new BroadcastChannel('club-suhail-visor'):null;
+if(location.hash==='#visor'){document.body.classList.add('vmode');if(canal)canal.onmessage=e=>{$('#vf1').textContent=e.data.l1;$('#vf2').textContent=e.data.l2}}
+else init();
+function visor(l1,l2){$('#visor').innerHTML=esc(l1)+'<b>'+esc(l2)+'</b>';if(canal)canal.postMessage({l1,l2})}
+let actual=null,yo=null,cobrando=false;
+
+async function init(){
+  if(!Api.ses){$('#vLogin').hidden=false;$('#vCaja').hidden=true;return}
+  try{const st=await Api.sel('staff','select=*&user_id=eq.'+Api.ses.user.id);yo=st[0];if(!yo||!yo.activo)throw new Error('Este usuario no es trabajador de la caja')}
+  catch(e){await Api.salir();$('#vLogin').hidden=false;$('#lErr').textContent=e.message;return}
+  $('#vLogin').hidden=true;$('#vCaja').hidden=false;$('#who').textContent=yo.nombre+' · '+(yo.rol==='admin'?'encargado':'cajero');$('#code').focus();
+}
+$('#bLogin').onclick=e=>seguro(async()=>{await Api.entrarPassword($('#lEmail').value.trim(),$('#lPass').value);await init()},e.target);
+$('#bSalir').onclick=()=>Api.salir().then(()=>location.reload());
+$('#bVisor').onclick=()=>window.open(location.pathname+'#visor','visor','width=900,height=600');
+$('#bCopiar').onclick=()=>navigator.clipboard.writeText($('#ticket').textContent).then(()=>toast('Copiado'),()=>toast('No se pudo copiar',true));
+
+function limpiar(){actual=null;$('#cli').innerHTML='';$('#usar').innerHTML='<option value="0">No usar puntos</option>';$('#bCobrar').disabled=true}
+async function buscar(){
+  const c=$('#code').value.trim();if(!c)return;$('#cErr').textContent='';limpiar();
+  await seguro(async()=>{
+    const r=await Api.rpc('caja_identificar',{p_codigo:c});
+    if(r.tipo==='desconocido'){$('#cErr').textContent='Código no reconocido. No es una tarjeta del Club Suhail.';return}
+    if(r.tipo==='bloqueada'){$('#cErr').textContent='Tarjeta BLOQUEADA (perdida o sustituida). No sumar puntos.';return}
+    if(r.tipo==='canje'){
+      if(r.estado!=='pendiente'){$('#cErr').textContent=`Este premio YA se entregó (${fechaHora(r.entregado)}). No se puede usar dos veces.`;return}
+      $('#cli').innerHTML=`<div class="cli"><div class="av">P</div><div><b>Premio: ${esc(r.recompensa)}</b><small>Código ${esc(r.codigo)} · ${num(r.puntos)} puntos ya descontados</small></div><div class="s"><button class="sm g" id="bEnt">Entregar</button></div></div>`;
+      $('#bEnt').onclick=ev=>seguro(async()=>{const x=await Api.rpc('caja_entregar_canje',{p_codigo:r.codigo});
+        if(x.ok){toast('Premio entregado');visor('¡Disfruta tu premio!',x.recompensa);limpiar();$('#code').value=''}else $('#cErr').textContent='Ya estaba entregado'},ev.target);return}
+    if(r.tipo==='nueva'){
+      $('#cli').innerHTML=`<div class="cli"><div class="av">+</div><div><b>Tarjeta nueva</b><small>${esc(r.codigo)} · sin cliente todavía</small></div><div class="s"><button class="sm" id="bAlta">Dar de alta</button></div></div>`;
+      $('#bAlta').onclick=()=>alta(r.codigo);return}
+    ponerCliente(r.codigo,r.cliente);
+  });
+  $('#code').select();
+}
+function ponerCliente(codigo,c){
+  actual={codigo,c};
+  $('#cli').innerHTML=`<div class="cli"><div class="av">${esc((c.nombre||'?')[0])}</div><div><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b><small>Tarjeta ${esc(codigo)}${c.tipo!=='normal'?' · '+esc(c.tipo):''}</small></div><div class="s"><small>Puntos</small><b>${num(c.puntos)}</b><small>${eur(c.canjeable_cent)} para canjear</small></div></div>`;
+  const o=['<option value="0">No usar puntos</option>'];
+  for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)o.push(`<option value="${k}">${num(k)} puntos = −${eur(Math.round(k*c.canjeable_cent/Math.max(1,c.canjeable_puntos)))}</option>`);
+  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=false;visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();
+}
+$('#bBuscar').onclick=buscar;$('#code').onkeydown=e=>{if(e.key==='Enter')buscar()};
+$('#bCobrar').onclick=async e=>{
+  if(!actual||cobrando)return;const amt=Math.round(parseFloat(($('#amt').value||'').replace(',','.'))*100);
+  if(!(amt>=0)){toast('Pon el total del ticket',true);return}
+  cobrando=true;e.target.disabled=true;
+  const ticket=$('#tk').value.trim()||('WEB-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase());
+  try{
+    const r=await Api.rpc('caja_compra',{p_codigo:actual.codigo,p_importe_cent:amt,p_ticket:ticket,p_usar_puntos:+$('#usar').value});
+    const c=r.cliente;
+    $('#ticket').textContent=['--------------------------------','      TARJETA CLUB SUHAIL',c.nombre,'Ticket '+ticket,
+      r.descuento_cent?'Descuento con puntos: -'+eur(r.descuento_cent):null,'Total pagado: '+eur(r.total_cent??amt),
+      '¡Has conseguido '+r.ganados+' puntos!','Puntos acumulados: '+num(c.puntos),'Tu saldo equivale a '+eur(c.valor_cent),'para futuras compras.','--------------------------------'].filter(Boolean).join('\n');
+    visor('¡Has conseguido '+r.ganados+' puntos!',num(c.puntos)+' puntos · '+eur(c.valor_cent));
+    toast(r.repetido?'Este ticket ya estaba registrado: no se suman puntos otra vez':'Cobrado. +'+r.ganados+' puntos',r.repetido);
+    limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';$('#code').focus();
+  }catch(err){toast(err.message,true);e.target.disabled=false}
+  finally{cobrando=false}
+};
+function alta(codigo){
+  const s=modal(`<h3>Alta en Club Suhail</h3><p class="sub">Tarjeta ${esc(codigo)}</p>
+   <label class="fld"><span>Nombre</span><input id="aN" autocomplete="off"></label><label class="fld"><span>Apellidos</span><input id="aA" autocomplete="off"></label>
+   <label class="fld"><span>Teléfono móvil</span><input id="aT" inputmode="tel" maxlength="12"></label>
+   <label class="chk"><input type="checkbox" id="aC"> El cliente acepta que guardemos su nombre y teléfono solo para el Club Suhail</label>
+   <label class="chk"><input type="checkbox" id="aO"> Quiere recibir ofertas (opcional)</label>
+   <div class="err" id="aE"></div><button class="cta red" id="aOk">Crear socio</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+  $('#aOk',s).onclick=ev=>{const t=$('#aT',s).value.replace(/\D/g,'');
+    if(!$('#aN',s).value.trim()||t.length<9){$('#aE',s).textContent='Pon el nombre y un teléfono de 9 cifras';return}
+    if(!$('#aC',s).checked){$('#aE',s).textContent='Falta el permiso del cliente para guardar sus datos';return}
+    seguro(async()=>{const c=await Api.rpc('caja_alta',{p_codigo:codigo,p_nombre:$('#aN',s).value,p_apellidos:$('#aA',s).value,p_telefono:t,p_acepta_datos:true,p_acepta_ofertas:$('#aO',s).checked});
+      cerrarModal();toast('Socio creado');ponerCliente(codigo,c)},ev.target)};
+}
+}
+</script>
+</body></html>

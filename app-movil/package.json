@@ -1,0 +1,21 @@
+{
+  "name": "club-suhail-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App Club Suhail para Android (Capacitor). Usa la misma app web de ../web",
+  "scripts": {
+    "copiar-web": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.cpSync('../web','www',{recursive:true});fs.rmSync('www/caja.html');fs.rmSync('www/admin.html')\"",
+    "android": "npm run copiar-web && npx cap sync android",
+    "apk": "npm run android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/assets": "^3.0.5"
+  }
+}

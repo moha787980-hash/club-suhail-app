@@ -1,0 +1,163 @@
+"""Servidor de PRUEBAS que imita lo justo de Supabase (Auth + PostgREST + Storage + funciones)
+sobre el PostgreSQL local, para probar las páginas web de punta a punta con las reglas de seguridad reales (RLS).
+NO es para producción. Uso: python3 tests/mock_supabase.py  → http://localhost:8787"""
+import json, os, re, uuid, psycopg2, psycopg2.extras, mimetypes
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qsl, unquote
+DSN = "host=/tmp port=5499 user=postgres dbname=club"
+WEB = os.path.join(os.path.dirname(__file__), '..', 'web')
+UP = '/tmp/club_uploads'; os.makedirs(UP, exist_ok=True)
+EMBEDS = {('clientes', 'tarjetas'): "(select coalesce(jsonb_agg(jsonb_build_object({cols})),'[]') from tarjetas e where e.cliente_id = m.id)",
+          ('tarjetas', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)"}
+OPS = {'eq': '=', 'neq': '<>', 'like': 'like', 'ilike': 'ilike', 'gt': '>', 'gte': '>=', 'lt': '<', 'lte': '<='}
+
+def ident(s):
+    if not re.fullmatch(r'[a-z_][a-z0-9_]*', s): raise ValueError('nombre no válido ' + s)
+    return s
+
+def cond(col, expr, params):
+    op, _, val = expr.partition('.')
+    if op == 'is': return f"m.{ident(col)} is {'null' if val=='null' else ('true' if val=='true' else 'false')}"
+    if op in ('like', 'ilike'): val = val.replace('*', '%')
+    params.append(val); return f"m.{ident(col)}::text {OPS[op]} %s" if op in ('like','ilike') else f"m.{ident(col)} {OPS[op]} %s"
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def send(self, code, body=None, ctype='application/json'):
+        b = b'' if body is None else (body if isinstance(body, bytes) else json.dumps(body, default=str).encode())
+        self.send_response(code); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(b)))
+        self.send_header('Access-Control-Allow-Origin', '*'); self.end_headers(); self.wfile.write(b)
+    def body(self):
+        n = int(self.headers.get('Content-Length') or 0); return self.rfile.read(n) if n else b''
+    def user(self):
+        t = (self.headers.get('Authorization') or '').replace('Bearer ', '')
+        return t[4:] if t.startswith('tok-') else None
+    def db(self, uid):
+        c = psycopg2.connect(DSN); cur = c.cursor()
+        cur.execute('set role ' + ('authenticated' if uid else 'anon'))
+        cur.execute("select set_config('request.jwt.claim.sub', %s, true), set_config('request.jwt.claim.role', %s, true)", (uid or '', 'authenticated' if uid else 'anon'))
+        return c, cur
+    def sesion(self, uid, email):
+        return {'access_token': 'tok-' + uid, 'refresh_token': 'r', 'expires_at': 4102444800, 'user': {'id': uid, 'email': email}}
+    def do_OPTIONS(self):
+        self.send_response(204); self.send_header('Access-Control-Allow-Origin','*'); self.send_header('Access-Control-Allow-Headers','*'); self.send_header('Access-Control-Allow-Methods','GET,POST,PATCH,DELETE,OPTIONS'); self.end_headers()
+    def do_GET(self): self.route('GET')
+    def do_POST(self): self.route('POST')
+    def do_PATCH(self): self.route('PATCH')
+    def do_DELETE(self): self.route('DELETE')
+
+    def route(self, method):
+        u = urlparse(self.path); p = u.path
+        try:
+            if p.startswith('/auth/v1/'): return self.auth(p, u.query)
+            if p.startswith('/rest/v1/rpc/'): return self.rpc(p.split('/')[-1])
+            if p.startswith('/rest/v1/'): return self.rest(method, p.split('/')[-1], u.query)
+            if p.startswith('/storage/v1/object/public/fotos/'):
+                f = os.path.join(UP, os.path.basename(p)); return self.send(200, open(f, 'rb').read(), mimetypes.guess_type(f)[0] or 'image/jpeg')
+            if p.startswith('/storage/v1/object/fotos/'):
+                open(os.path.join(UP, os.path.basename(p)), 'wb').write(self.body()); return self.send(200, {'Key': p})
+            if p == '/functions/v1/personal': return self.personal()
+            if p == '/functions/v1/tpv': return self.tpv()
+            if p == '/js/config.js':
+                return self.send(200, b"window.CLUB_CONFIG={url:location.origin,anonKey:'anon',app:window.CLUB_CONFIG_APP||'cliente'};", 'application/javascript')
+            f = os.path.normpath(os.path.join(WEB, p.lstrip('/') or 'index.html'))
+            if not f.startswith(os.path.normpath(WEB)) or not os.path.isfile(f): return self.send(404, {'message': 'no existe'})
+            return self.send(200, open(f, 'rb').read(), mimetypes.guess_type(f)[0] or 'application/octet-stream')
+        except psycopg2.Error as e:
+            return self.send(400, {'message': (e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ', '')})
+        except Exception as e:
+            return self.send(400, {'message': str(e)})
+
+    def auth(self, p, query):
+        b = json.loads(self.body() or b'{}'); su = psycopg2.connect(DSN); su.autocommit = True; c = su.cursor()
+        if p.endswith('/otp'): return self.send(200, {})
+        if p.endswith('/signup'):
+            uid = str(uuid.uuid4()); c.execute('insert into auth.users values (%s,null)', (uid,)); return self.send(200, self.sesion(uid, None))
+        if p.endswith('/verify'):
+            if b.get('token') != '123456': return self.send(400, {'msg': 'Token has expired or is invalid'})
+            c.execute('select id from auth.users where email=%s', (b['email'],)); r = c.fetchone()
+            uid = str(r[0]) if r else str(uuid.uuid4())
+            if not r: c.execute('insert into auth.users values (%s,%s)', (uid, b['email']))
+            return self.send(200, self.sesion(uid, b['email']))
+        if p.endswith('/token'):
+            c.execute('select id from auth.users where email=%s', (b.get('email'),)); r = c.fetchone()
+            if not r or b.get('password') != 'clave1234': return self.send(400, {'error_description': 'Invalid login credentials'})
+            return self.send(200, self.sesion(str(r[0]), b['email']))
+        if p.endswith('/logout'): return self.send(204)
+
+    def rpc(self, fn):
+        args = json.loads(self.body() or b'{}'); uid = self.user(); c, cur = self.db(uid)
+        cur.execute("select proretset, prorettype::regtype::text from pg_proc where proname=%s", (ident(fn),)); retset, rtype = cur.fetchone()
+        named = ', '.join(f"{ident(k)} => %s" for k in args); vals = list(args.values())
+        if retset: cur.execute(f"select coalesce(jsonb_agg(x),'[]') from {fn}({named}) x", vals)
+        else: cur.execute(f"select to_jsonb({fn}({named}))", vals)
+        r = cur.fetchone()[0]; c.commit(); c.close()
+        return self.send(200, r) if r is not None else self.send(200 if rtype != 'void' else 204, None if rtype == 'void' else b'null')
+
+    def rest(self, method, table, query):
+        ident(table); uid = self.user(); c, cur = self.db(uid)
+        qs = parse_qsl(query, keep_blank_values=True); where = []; params = []; order = ''; limit = ''; sel = 'm.*'; extra = ''
+        for k, v in qs:
+            if k == 'select':
+                parts = re.findall(r'(\w+)\(([^)]*)\)', v)
+                for rel, cols in parts:
+                    cs = ','.join(f"'{ident(x)}', e.{ident(x)}" for x in cols.split(','))
+                    extra += ', ' + EMBEDS[(table, rel)].format(cols=cs) + f' as {rel}'
+            elif k == 'order':
+                order = ' order by ' + ', '.join(f"m.{ident(o.split('.')[0])} {'desc' if o.endswith('.desc') else 'asc'}" for o in v.split(','))
+            elif k == 'limit': limit = f' limit {int(v)}'
+            elif k == 'or':
+                ors = [cond(x.split('.', 1)[0], x.split('.', 1)[1], params) for x in v.strip('()').split(',')]
+                where.append('(' + ' or '.join(ors) + ')')
+            else: where.append(cond(k, v, params))
+        w = (' where ' + ' and '.join(where)) if where else ''
+        if method == 'GET':
+            cur.execute(f"select coalesce(jsonb_agg(z),'[]') from (select {sel}{extra} from {table} m{w}{order}{limit}) z", params)
+        elif method == 'POST':
+            row = json.loads(self.body()); cols = list(row)
+            cur.execute(f"with m as (insert into {table}({','.join(map(ident, cols))}) values ({','.join(['%s']*len(cols))}) returning *) select coalesce(jsonb_agg(m),'[]') from m",
+                        [json.dumps(x) if isinstance(x, (dict, list)) else x for x in row.values()])
+        elif method == 'PATCH':
+            row = json.loads(self.body()); sets = ', '.join(f"{ident(k)} = %s" for k in row)
+            cur.execute(f"with m as (update {table} m set {sets}{w} returning m.*) select coalesce(jsonb_agg(m),'[]') from m",
+                        [json.dumps(x) if isinstance(x, (dict, list)) else x for x in row.values()] + params)
+        elif method == 'DELETE':
+            cur.execute(f"delete from {table} m{w}", params); c.commit(); return self.send(204)
+        r = cur.fetchone()[0]; c.commit(); c.close(); return self.send(200, r)
+
+    def tpv(self):
+        # igual que supabase/functions/tpv: comprueba la caja y llama a las funciones como service_role
+        import hashlib
+        cid=self.headers.get('x-caja-id') or ''; cl=self.headers.get('x-caja-clave') or ''
+        su=psycopg2.connect(DSN); c=su.cursor(); c.execute("select negocio,clave_hash from cajas where id=%s and activa",(cid,)); r=c.fetchone()
+        if not r or r[1]!=hashlib.sha256(cl.encode()).hexdigest(): return self.send(401,{'error':'caja no autorizada'})
+        neg=r[0]; b=json.loads(self.body() or b'{}')
+        c.execute("set role service_role"); c.execute("select set_config('request.jwt.claim.role','service_role',true)")
+        a=b.get('accion')
+        try:
+            if a=='identificar': c.execute("select caja_identificar(%s,%s)",(str(b.get('codigo','')),neg))
+            elif a=='compra': c.execute("select caja_compra(%s,%s,%s,%s,%s,%s)",(str(b.get('codigo','')),round(float(b.get('importe_cent'))),cid+':'+str(b.get('ticket')),int(b.get('usar_puntos') or 0),neg,int(round(float(b.get('extra_cent') or 0)))))
+            elif a=='alta': c.execute("select caja_alta(%s,%s,%s,%s,%s,%s,%s)",(b.get('codigo',''),b.get('nombre',''),b.get('apellidos',''),b.get('telefono',''),b.get('acepta_datos') is True,b.get('acepta_ofertas') is True,neg))
+            elif a=='entregar': c.execute("select caja_entregar_canje(%s)",(str(b.get('codigo','')),))
+            elif a=='premios': c.execute("select jsonb_build_object('premios',coalesce(jsonb_agg(jsonb_build_object('nombre',nombre,'categoria',categoria,'puntos',puntos,'stock',stock) order by orden),'[]')) from recompensas where negocio=%s and activa and stock>0 and (desde is null or desde<=current_date) and (hasta is null or hasta>=current_date)",(neg,))
+            elif a=='reglas': c.execute("select jsonb_build_object('reglas',to_jsonb(r)) from reglas r where negocio=%s",(neg,))
+            elif a=='reglas_guardar':
+                g=b.get('reglas') or {}
+                c.execute("update reglas set centimos_por_tramo=%s,puntos_por_tramo=%s,valor_punto_centimos=%s,minimo_compra_cent=%s,minimo_canje_puntos=%s,paso_canje_puntos=%s,puntos_bienvenida=%s,caducidad_meses=%s,actualizado=now() where negocio=%s returning jsonb_build_object('reglas',to_jsonb(reglas))",
+                  (int(g['centimos_por_tramo']),int(g['puntos_por_tramo']),float(g['valor_punto_centimos']),int(g['minimo_compra_cent']),int(g['minimo_canje_puntos']),int(g['paso_canje_puntos']),int(g['puntos_bienvenida']),int(g['caducidad_meses']),neg))
+            else: return self.send(400,{'error':'acción desconocida'})
+            r=c.fetchone()[0]; su.commit(); return self.send(200,r)
+        except psycopg2.Error as e:
+            su.rollback(); return self.send(400,{'error':(e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ','')})
+
+    def personal(self):
+        uid = self.user(); b = json.loads(self.body() or b'{}')
+        su = psycopg2.connect(DSN); su.autocommit = True; c = su.cursor()
+        c.execute("select rol from staff where user_id=%s and activo", (uid,)); r = c.fetchone()
+        if not r or r[0] != 'admin': return self.send(403, {'error': 'solo administrador'})
+        nid = str(uuid.uuid4()); c.execute('insert into auth.users values (%s,%s)', (nid, b['email']))
+        c.execute("insert into staff(user_id,nombre,rol) values (%s,%s,%s)", (nid, b['nombre'], b['rol']))
+        return self.send(200, {'ok': True})
+
+if __name__ == '__main__':
+    print('http://localhost:8787'); ThreadingHTTPServer(('127.0.0.1', 8787), H).serve_forever()
