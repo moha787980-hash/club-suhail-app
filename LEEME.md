@@ -1,0 +1,119 @@
+# Club Suhail · sistema de fidelización
+
+App para clientes (se instala en el móvil desde el navegador), caja web y panel de gestión, conectados a una base de datos en Supabase.
+
+## Qué hay en esta carpeta
+
+| Carpeta / archivo | Qué es |
+|---|---|
+| `web/index.html` | App del cliente: inicio con «¡Hola, nombre!», oferta destacada, tarjeta digital, puntos, premios, ofertas, negocios con fotos y perfil. El cliente entra con su **teléfono + las 4 últimas cifras de su tarjeta** |
+| `app-movil/` | La **app de Android** (APK instalable). Se crea sola en GitHub con cada cambio |
+| `.github/workflows/` | Automático: publica la web y crea el APK de Android |
+| `web/caja.html` | Caja web: pasar tarjeta, alta de socio, cobrar con o sin puntos, entregar premios y pantalla para el cliente |
+| `web/admin.html` | Gestión (solo encargado): clientes, tarjetas, reglas de puntos, premios, ofertas, negocios, mensajes, personal, estadísticas e historial |
+| `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |
+| `supabase/seed.sql` | Datos iniciales: 3 negocios, reglas, las 601 tarjetas impresas, premios y ofertas de ejemplo |
+| `supabase/functions/tpv` | API para que tu TPV (Caja Suhail) sume puntos |
+| `supabase/functions/personal` | Alta de trabajadores desde la gestión |
+| `integracion-caja/club-suhail-tpv.js` | Módulo para pegar en Caja Suhail |
+| `tests/` | Pruebas automáticas (base de datos y navegador) |
+
+## Qué está terminado y probado
+
+Probado con pruebas automáticas en una base PostgreSQL real con las mismas reglas de seguridad que Supabase (47 pruebas de base de datos + 33 en navegador, todas correctas):
+
+- Puntos: 40 € → 8 puntos (1 punto cada 5 €). Lo que sobra se guarda para la siguiente compra (7 € → 1 punto y quedan 2 €).
+- Un mismo ticket nunca suma dos veces.
+- Dos cajas a la vez no pueden gastar los mismos puntos y el saldo nunca queda en negativo.
+- Descuento en caja: 10 puntos = 1 €, de 10 en 10.
+- Premios: se descuentan puntos y stock a la vez. El código del premio solo se entrega una vez.
+- Tarjetas: alta (solo con el permiso del cliente), bloquear, sustituir (los puntos pasan a la nueva), importar códigos y detectar los que no valen.
+- Permisos: el cajero solo usa la caja. Solo el encargado entra en la gestión y cambia puntos, reglas y ofertas. Cada cliente solo ve sus datos.
+- La app del cliente: entrar con teléfono + 4 últimas cifras de la tarjeta (con +34 o espacios también vale; 5 fallos bloquean ese teléfono una hora), canjear y ver la oferta destacada, las novedades y las fotos de premios y negocios.
+- La gestión: ajustar puntos, crear ofertas con foto, cambiar reglas (viernes x2), mensajes, crear un cajero y buscar tarjetas.
+
+## Qué depende de ti (no se puede probar sin tus cuentas)
+
+| Pendiente | Por qué |
+|---|---|
+| Crear el proyecto en Supabase y publicar la web | Necesita tu cuenta (gratis). Pasos abajo. |
+| Correo con el código de acceso | Supabase lo envía. En el plan gratis hay pocos correos por hora. Para muchos clientes, conecta un servicio de correo (por ejemplo Resend) en *Authentication → SMTP*. |
+| API del TPV y alta de trabajadores (`functions/`) | Están escritas, pero no probadas en vivo: se prueban al subirlas a Supabase. |
+| Conexión con Caja Suhail | No tengo el código actual de tu caja aquí. El módulo `club-suhail-tpv.js` está listo para añadirlo a la próxima versión. Mientras tanto, usa `caja.html` como caja del club. |
+| Glovo / Uber Eats | El botón solo sale cuando pegas el enlace real en Gestión → Negocios. No hay pedidos dentro de la app. |
+| App de Android | El proyecto y la creación automática del APK están hechos, pero **no he podido crear el APK aquí** (no tengo las herramientas de Android). Se crea en GitHub al subirlo (paso 7). |
+| Avisos en el móvil | Hechos (en la web y en el iPhone con la app añadida a inicio; en la app de Android necesitan Firebase, pendiente): el cliente los activa en Mi perfil y tú los mandas desde Gestión → Mensajes, solo a quien ha dado permiso. Se prueban en vivo cuando las funciones estén subidas. En iPhone solo funcionan con la app añadida a la pantalla de inicio (iOS 16.4 o más nuevo). |
+| Fotos de los premios | Se suben desde Gestión → Premios. Mientras no tengan foto, salen con su color y su categoría. |
+| Apple Wallet | Necesita la cuenta de desarrollador de Apple (99 €/año). |
+
+## Cómo ponerlo en marcha (una vez, unos 30 minutos)
+
+1. **Supabase**: entra en supabase.com con tu Gmail → *New project* → nombre `club-suhail`, región *Frankfurt (EU)*. Guarda la contraseña de la base de datos.
+2. **Base de datos**: abre *SQL Editor*, pega todo el archivo `supabase/INSTALAR_TODO.sql` y pulsa *Run*. Crea las tablas, la seguridad, los avisos, los 3 negocios, las 601 tarjetas, los premios y las ofertas.
+3. **Tu usuario de encargado**: en *Authentication → Users → Add user*, crea tu correo con una contraseña. Copia su *UID* y ejecuta en el SQL Editor:
+   `insert into staff(user_id,nombre,rol) values ('PEGA-EL-UID','Encargado','admin');`
+4. **Acceso de clientes con teléfono**: en *Authentication → Sign In / Providers*, activa **Allow anonymous sign-ins**. El cliente no necesita correo ni contraseña: entra con su teléfono y las 4 últimas cifras de su tarjeta (máximo 5 intentos por hora por teléfono).
+5. **Funciones** (3: `tpv`, `personal` y `enviar-push`). Hay dos formas de subirlas:
+   - **Sin instalar nada:** en *Edge Functions → Deploy a new function → Via Editor*, crea cada una con su nombre y pega el contenido de su `index.ts`. En `tpv`, desactiva *Verify JWT*.
+   - **Con el ordenador:** instala Supabase CLI (`npm i -g supabase`) y en esta carpeta ejecuta:
+   `supabase login`, después `supabase link --project-ref TU-REF` y por último `supabase functions deploy tpv --no-verify-jwt` `supabase functions deploy personal` y `supabase functions deploy enviar-push`. La de la caja va sin sesión de usuario porque usa su propia clave de caja.
+   Después, en *Edge Functions → Secrets*, añade las 3 claves de avisos que van en el archivo aparte `CLAVES-AVISOS-NO-PUBLICAR.txt` (`VAPID_PUBLIC`, `VAPID_PRIVATE` y `VAPID_EMAIL`). La clave pública ya está puesta en `web/js/config.js`.
+6. **Conectar la web**: en *Project Settings → API* copia la *Project URL* y la *anon key* en `web/js/config.js`. **Nunca pongas ahí la service_role.**
+7. **Subir a GitHub** (gratis): crea en tu GitHub (`moha787980-hash`) un repositorio nuevo `club-suhail` y sube **todo el contenido de esta carpeta** (incluida `.github`). En *Settings → Pages → Source* elige **GitHub Actions**. A partir de ahí, cada vez que subas algo:
+   - la web se publica sola en `https://moha787980-hash.github.io/club-suhail/` (la caja está en `/caja.html` y la gestión en `/admin.html`);
+   - la **app de Android** se crea sola. Descárgala en la pestaña *Releases*: archivo `ClubSuhail.apk`.
+8. **Instalar en el móvil**:
+   - **Android**: abre `ClubSuhail.apk` en el móvil y acepta «instalar apps de origen desconocido». Para que salga en Google Play hace falta una cuenta de desarrollador de Google (25 €, un solo pago).
+   - **iPhone**: abre la dirección web en Safari → Compartir → *Añadir a pantalla de inicio*. Queda con su icono, como una app. Para tenerla en la App Store hace falta la cuenta de desarrollador de Apple (99 €/año), lo mismo que para Wallet.
+9. **Trabajadores**: en Gestión → Personal, crea a Hakim, Bilal y Said como *Cajero*.
+10. **Caducidad automática** (opcional): en *Database → Extensions* activa `pg_cron` y ejecuta:
+    `select cron.schedule('caducar', '0 4 * * *', 'select caducar_puntos()');`
+
+## API para el TPV
+
+`POST https://TU-PROYECTO.supabase.co/functions/v1/tpv`, con las cabeceras `x-caja-id` y `x-caja-clave`.
+
+Para dar de alta una caja, ejecuta en el SQL Editor (cambia la clave por una tuya y larga):
+`insert into cajas(id,negocio,clave_hash) values ('super-caja-1','supermercado', encode(digest('MI-CLAVE-LARGA','sha256'),'hex'));`
+
+| accion | envías | recibes |
+|---|---|---|
+| `identificar` | `codigo` | `tipo` (cliente / nueva / bloqueada / canje / desconocido) y los datos del cliente con sus puntos |
+| `compra` | `codigo`, `importe_cent`, `ticket`, `usar_puntos` | `ganados`, `descuento_cent`, `total_cent` y el cliente con sus puntos actualizados |
+| `alta` | `codigo`, `nombre`, `apellidos`, `telefono`, `acepta_datos`, `acepta_ofertas` | el cliente nuevo |
+| `entregar` | `codigo` del premio | `ok` |
+
+Si el TPV repite un `ticket` (por ejemplo, al reintentar tras un corte de internet), la API devuelve `repetido: true` y no suma otra vez.
+
+## Tarjetas
+
+| Tipo | Códigos | Diseño |
+|---|---|---|
+| Personal (tuyas) | 0000000000000 y 9999999999999 | Negra |
+| Restaurantes | 0000000000001 → 0000000000049 | Blanca |
+| Supermercado | 0000000000050 → 0000000000549 | Roja |
+| Premium | 1000000000001 → 1000000000050 | Dorada |
+
+Para tarjetas nuevas, usa Gestión → Tarjetas → Añadir tarjetas.
+
+## Seguridad y datos (RGPD)
+
+- Solo se guardan el nombre, el teléfono, el correo (si usa la app) y las compras con tarjeta. No se guardan DNI, dirección ni datos bancarios.
+- El permiso para guardar datos y el permiso para recibir ofertas son dos casillas distintas, y queda guardada la fecha.
+- Baja de un cliente: se borran sus datos personales y su historial queda sin nombre (Gestión → Clientes → Baja).
+- Todo cambio en la gestión queda en el Historial y no se puede borrar desde la app.
+- Copias de seguridad: Supabase guarda copia diaria en los planes de pago. En el plan gratis, haz copia una vez por semana con `supabase db dump -f copia.sql`, o desde *Database → Backups*.
+- Pon un cartel en la caja que diga que los datos son solo para el Club Suhail y cómo pedir que se borren. Enséñaselo a tu gestor.
+
+## Cambiar las reglas de puntos
+
+En Gestión → Reglas: cada cuántos € se gana, cuántos puntos, el valor de cada punto, la compra mínima, de cuánto en cuánto se canjea, los puntos de bienvenida, la caducidad y los días con puntos dobles. Los cambios valen desde la siguiente compra.
+
+## Volver a pasar las pruebas (para quien programe)
+
+Hace falta PostgreSQL 16, Python, psycopg2 y Playwright:
+
+```
+sh tests/reset_db.sh && python3 tests/test_db.py
+sh tests/reset_db.sh && python3 tests/mock_supabase.py &  python3 tests/test_web.py
+```

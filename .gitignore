@@ -1,0 +1,4 @@
+node_modules/
+app-movil/www/
+app-movil/node_modules/
+__pycache__/
