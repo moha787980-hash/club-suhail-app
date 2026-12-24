@@ -97,7 +97,7 @@ Si el TPV repite un `ticket` (por ejemplo, al reintentar tras un corte de intern
 | Premium | 1000000000001 → 1000000000050 | Dorada |
 | Kebab | 963 + 9 cifras al azar + la de control, en un QR | Roja o azul, con el logo del Kebab |
 
-Las del Kebab son otras tarjetas: sus puntos los lleva la caja del Kebab, no esta base de datos, y no se mezclan con los del supermercado. Aquí no está la lista de sus números, porque este repositorio lo puede ver cualquiera.
+Las del Kebab son otras tarjetas: sus puntos los lleva la caja del Kebab, no esta base de datos, y no se mezclan con los del supermercado. Su regla es «cada 10 €, 1 €»: se pone en HioPOS, y la frase que ve el cliente está en `regla`, en `web/js/tarjeta-kebab.js`; si cambia, hay que cambiarla en los dos sitios. Aquí no está la lista de sus números, porque este repositorio lo puede ver cualquiera.
 
 Para tarjetas nuevas, usa Gestión → Tarjetas → Añadir tarjetas.
 

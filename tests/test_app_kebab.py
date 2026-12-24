@@ -67,11 +67,12 @@ with sync_playwright() as p:
         ve(q, 'index.html', ENTRADA); q.click('.psup'); q.wait_for_selector(LOGIN); q.click('.volver'); q.click('.pkeb'); q.wait_for_selector('.alta'); guarda(q); check('si el móvil no deja guardar nada, también funciona', visible(q, QR))
 
     def kebab():
-        print('El Kebab'); g = ve(movil(), 'kebab.html', '.alta')
+        print('El Kebab'); g = ve(movil(), 'kebab.html', '.alta'); regla = lambda s: 'Cada 10 €, 1 € para ti' in ' '.join(g.inner_text(s).split())
+        check('antes de guardar la tarjeta dice lo que se gana', regla('.alta'))
         for nombre, n in [('vacío', ''), ('una cifra mal', KEBAB[:-1] + str((int(KEBAB[-1]) + 1) % 10)), ('le falta una cifra', KEBAB[:-1]), ('tarjeta roja del súper', con_control('962000000051')), ('tarjeta antigua del súper', SUPER)]:
             g.fill('[data-kbn]', n); g.click('[data-kb=guardar]'); check('no guarda: ' + nombre, aviso(g, 'no es de una tarjeta del Kebab') and visible(g, '.alta')); g.evaluate("document.querySelector('#toast').className=''")
         g.fill('[data-kbn]', bonito(KEBAB)); g.press('[data-kbn]', 'Enter'); g.wait_for_selector(QR); check('guarda el número escrito con espacios', bonito(KEBAB) in g.inner_text('.qr') and aviso(g, 'Tarjeta guardada'))
-        check('el QR lleva el número de la tarjeta', lee(g.locator('.qr').screenshot()) == [KEBAB]); check('el número no se manda a ningún sitio', not any(KEBAB in x for x in enviado))
+        check('con la tarjeta guardada también lo dice', regla('.como')); check('el QR lleva el número de la tarjeta', lee(g.locator('.qr').screenshot()) == [KEBAB]); check('el número no se manda a ningún sitio', not any(KEBAB in x for x in enviado))
         ve(g, 'index.html', QR); check('al volver a abrir sale el QR', lee(g.locator('.qr').screenshot()) == [KEBAB])
         g.click('.nav [data-go=ofertas]'); g.wait_for_selector('.of'); t = g.inner_text('#ofs'); check('ofertas: solo las suyas', 'Tacos franceses' in t and 'Kebab Box' in t and g.locator('.of').count() == 2, t)
         g.click('.nav [data-go=carta]'); limpio = lambda x: re.sub(r'\s+', '', x).lower()
@@ -102,7 +103,8 @@ with sync_playwright() as p:
             r['entrada'] = q.evaluate("[...document.querySelectorAll('.puerta')].every(e=>{const l=e.querySelector('.lg').getBoundingClientRect(),f=e.querySelector('.fo').getBoundingClientRect(),x=e.getBoundingClientRect();return l.top>=x.top+8&&f.top>=l.bottom+8&&x.bottom<=innerHeight+1&&f.width>120})") and q.evaluate(ancho)
             entra(q); r['login'] = True; q.click('.nav [data-go=tarjeta]')
             r['barras'] = q.evaluate("()=>{const a=document.querySelector('#barcode svg').getBoundingClientRect();return a.top>0&&a.bottom<=document.querySelector('.nav').getBoundingClientRect().top+2}") and q.evaluate("([a,b])=>(%s)(a,b)" % sep, ['#card .club', '#card img']) and q.evaluate(ancho)
-            ve(q, 'kebab.html', '.alta'); guarda(q); nv = "document.querySelector('.nav').getBoundingClientRect().top"
+            ve(q, 'kebab.html', '.alta'); r['regla'] = q.evaluate("()=>{const p=document.querySelector('.alta .f p').getBoundingClientRect(),i=document.querySelector('.alta .f img').getBoundingClientRect(),f=document.querySelector('.alta .f').getBoundingClientRect();return p.width>90&&p.top>=f.top+6&&p.bottom<=f.bottom&&p.right<=f.right-12&&(!i.width||p.right<=i.left+12)}")
+            guarda(q); nv = "document.querySelector('.nav').getBoundingClientRect().top"
             r['qr'] = q.evaluate("document.querySelector('.qr').getBoundingClientRect().bottom<" + nv) and q.evaluate("document.querySelector('.qr path:last-child').getBoundingClientRect().width") >= 190 and q.evaluate("([a,b])=>(%s)(a,b)" % sep, ['.cab .club', '.cab img']) and q.evaluate(ancho)
             q.click('.nav [data-go=carta]'); q.wait_for_selector('.sec')
             r['carta'] = q.evaluate("[...document.querySelectorAll('.t:not(.cols),.l')].filter(f=>{const t=document.createRange();t.selectNodeContents(f.firstElementChild);const a=t.getBoundingClientRect(),p=f.closest('.panel').getBoundingClientRect();return [...f.querySelectorAll('b')].some(b=>{const c=b.getBoundingClientRect();return c.right>p.right-8||(a.right>c.left&&a.bottom>c.top+2&&a.top<c.bottom)})}).map(f=>f.textContent)") == [] and q.evaluate(ancho)

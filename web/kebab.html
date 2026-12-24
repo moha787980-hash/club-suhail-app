@@ -31,11 +31,11 @@ body[data-en=tarjeta] .panel{box-shadow:5px 6px 0 var(--navy)}
 .como{color:#fff;text-align:center;font-size:21px;line-height:1.2;margin:18px auto 0;text-wrap:balance}.como b{display:block;color:var(--gold);font-weight:600;margin-top:4px}
 .txt{display:block;margin:34px auto 0;min-height:44px;padding:0 14px;background:none;color:#fff;font-size:17px;text-decoration:underline;text-underline-offset:3px}
 /* sin tarjeta */
-.alta .f{background:var(--gold);height:132px;display:flex;justify-content:center;align-items:flex-end}.alta .f img{height:122px;margin-bottom:-6px}
+.alta .f{background:var(--gold);height:132px;display:flex;justify-content:space-between;align-items:center;gap:6px;padding-left:18px;overflow:hidden}.alta .f p{flex:none;font:400 29px/1.12 Anton,Impact,sans-serif;color:var(--red2)}.alta .f span{display:block}.alta .f span+span{color:var(--red)}.alta .f img{align-self:flex-end;height:112px;margin:0 -46px -6px 0}
 .alta .b{padding:16px 18px 20px}.alta h2{font:400 32px/1.05 Lobster,cursive;font-size:clamp(26px,8.2vw,32px);color:var(--red)}.alta h2+p{margin-top:6px}
 .aviso{background:var(--crema);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:17px;line-height:1.25}
-@media(max-height:690px){.cab{padding:8px 0 10px}.cab img{height:56px}.alta .f{height:104px}.alta .f img{height:98px}.alta .b{padding-top:12px}}
-@media(max-height:600px){.alta .f{display:none}.cab{padding:8px 0}.cab img{height:54px}.qr svg{width:min(calc(100vw - 44px),340px,calc(100dvh - 274px))}} /* móvil bajito: menos cabecera y el QR igual de grande */
+@media(max-height:690px){.cab{padding:8px 0 10px}.cab img{height:56px}.alta .f{height:104px}.alta .f img{height:92px}.alta .f p{font-size:26px}.alta .b{padding-top:12px}}
+@media(max-height:600px){.alta .f{height:auto;padding:9px 18px 11px}.alta .f p{font-size:23px}.alta .f span{display:inline}.alta .f img{display:none}.cab{padding:8px 0}.cab img{height:54px}.qr svg{width:min(calc(100vw - 44px),340px,calc(100dvh - 274px))}} /* móvil bajito: menos cabecera y el QR igual de grande */
 /* ofertas */
 .of img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}.of .b{padding:14px 16px 18px}.of h2,.sec h2{font:400 27px/1.1 Anton,Impact,sans-serif;color:var(--red2)}
 .of p{margin-top:4px}.pvp{display:flex;align-items:center;gap:12px;margin-top:12px!important}.pvp s{color:var(--mut)}

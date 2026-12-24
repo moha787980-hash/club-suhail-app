@@ -1,6 +1,7 @@
 /* Tarjeta del Kebab en el móvil (página kebab.html). No tiene nada que ver con la del supermercado: su número empieza por 963.
    El número se guarda solo en este móvil y se enseña como QR para pasarlo por el lector del kiosco. Funciona sin internet y sin cuenta. */
 const Kebab = {
+  regla: ['Cada 10 €,', '1 € para ti'], // lo que gana el cliente. Es solo el texto: la cuenta la lleva HioPOS, así que se cambia en los dos sitios
   clave: 'clubSuhail.kebab', memoria: '', cam: null, alCambiar: null,
   get numero() { let n = this.memoria; try { n = localStorage.getItem(this.clave) || n; } catch (e) {} return /^963\d{10}$/.test(n) ? n : ''; },
   set numero(v) { this.memoria = v; try { v ? localStorage.setItem(this.clave, v) : localStorage.removeItem(this.clave); } catch (e) {} },
@@ -19,9 +20,9 @@ const Kebab = {
     const iphone = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone;
     const n = this.numero, antes = Date.now() < Date.UTC(2026, 11, 31, 23); // el Club del Kebab empieza el 1 de enero de 2027
     return n ? `<div class="qr">${codigoQRSVG(n)}<p>${n[0]} ${n.slice(1, 7)} ${n.slice(7)}</p></div>
-      <p class="como">Pásala por el lector del kiosco al hacer tu pedido.${antes ? '<b>Empieza el 1 de enero.</b>' : ''}</p>
+      <p class="como">Pásala por el lector del kiosco al hacer tu pedido.<b>${this.regla.join(' ')}.${antes ? ' Empieza el 1 de enero.' : ''}</b></p>
       <button class="txt" data-kb="quitar">Quitar esta tarjeta</button>`
-      : `<div class="panel alta"><div class="f"><img src="img/kebab-corte.webp" alt=""></div><div class="b">
+      : `<div class="panel alta"><div class="f"><p><span>${this.regla[0]}</span> <span>${this.regla[1]}</span></p><img src="img/kebab-corte.webp" alt=""></div><div class="b">
       <h2>Tu tarjeta, en el móvil</h2><p>Guárdala una vez y pásala por el lector del kiosco al hacer tu pedido.${antes ? ' Empieza el 1 de enero.' : ''}</p>
       <button class="cta red" data-kb="camara">Escanear el QR de la tarjeta</button>
       <label class="fld"><span>O escribe el número que hay debajo del QR</span><input data-kbn inputmode="numeric" autocomplete="off" maxlength="17" placeholder="9 630000 000000"></label>
