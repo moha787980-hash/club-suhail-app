@@ -296,9 +296,16 @@ const Club = {
         r = await Api.rpc('app_vincular', { p_telefono: tel, p_ultimos4: u, p_club: CLUB.club });
       }
       if (r && r.error) throw new Error(r.error);
-      document.activeElement.blur(); await this.trae(true); this.ve('inicio');
-      if (this.alta === 'nueva' && r.tarjeta) modal(`<h3>Ya eres socio</h3><p>Enseña tu código al pagar y suma puntos.</p><p>Para entrar desde otro móvil: tu teléfono y estas 4 cifras, <b>${esc(r.tarjeta.slice(-4))}</b>.</p><button class="cta" onclick="cerrarModal();Club.abreCodigo()">Ver mi código</button>`);
-    } catch (e) { er.textContent = e.message; } finally { b.disabled = false; }
+      await this.dentro(r.tarjeta);
+    } catch (e) {
+      // la cuenta pudo quedar hecha aunque la respuesta no llegara: se mira antes de decir que ha fallado
+      if (Api.ses && !this.yo && (e.red || /ya tiene una cuenta/.test(e.message))) { document.activeElement.blur(); await this.trae(true); if (this.yo) return this.dentro(this.numero); }
+      const er = $('#aE'); if (er) er.textContent = e.message;
+    } finally { const b = $('#fEntrar .cta'); if (b) b.disabled = false; }
+  },
+  async dentro(tarjeta) {
+    const nueva = this.alta === 'nueva'; document.activeElement.blur(); await this.trae(true); this.ve('inicio');
+    if (nueva && tarjeta) modal(`<h3>Ya eres socio</h3><p>Enseña tu código al pagar y suma puntos.</p><p>Para entrar desde otro móvil: tu teléfono y estas 4 cifras, <b>${esc(tarjeta.slice(-4))}</b>.</p><button class="cta" onclick="cerrarModal();Club.abreCodigo()">Ver mi código</button>`);
   },
 
   // ---- avisos en el móvil ----

@@ -88,6 +88,7 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 #cam .marco{position:absolute;left:50%;top:42%;width:min(64vw,280px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:20px;box-shadow:0 0 0 200vmax rgba(0,0,0,.45)}
 #cam .pie{position:absolute;left:0;right:0;bottom:0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-size:20px}#cam .cta{max-width:420px;margin:16px auto 0;background:#fff;color:#111}
 .cta.luego{padding:0 8px;font-size:15px}
+@media(max-width:310px){.nav button{font-size:11px!important}.seg button{font-size:13px;padding:0}}
 @media(max-width:359px){.nav button{letter-spacing:-.02em;white-space:nowrap}.nav{grid-template-columns:1fr 1fr 80px 1fr 1fr}.nav button{font-size:13px}.puntos .n b{font-size:72px}}
 /* premio en un móvil bajito, con QR y barras: todo a la vista sin bajar */
 @media(max-height:760px){#codigo.barras .cuales~.qr>svg{width:clamp(136px,30vh,230px);min-width:0}#codigo.barras .cuales~.abj b,#codigo.barras .cuales~.abj{font-size:15px;margin-top:0}#codigo .num.letras{font-size:36px}#codigo .que{margin-top:4px}}

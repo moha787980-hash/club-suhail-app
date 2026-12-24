@@ -95,8 +95,8 @@ async function supermercado() {
   check('Cada app tiene su dirección y no pisa a la otra', new URL(p.url()).pathname === '/index.html' && await p.evaluate(async () => (await (await fetch('manifest.webmanifest')).json()).scope === './index.html' && (await (await fetch('kebab.webmanifest')).json()).scope === './kebab.html')); await p.click('.psup'); check('Súper: entra sin pedir nada', await ve(p, 'text=Hazte socio gratis')); await p.goto(W); check('Los carteles: clubsuhail.com/#super entra directo', await (async () => { const x = await movil(); await x.goto(W + '#super'); return await ve(x, 'text=Hazte socio gratis') && x.locator('#elige').isHidden(); })()); check('Súper: la próxima vez abre directamente', await p.locator('#elige').isHidden());
   await alta(p, '', 'Fátima', t); const cod = tarjetaDe(t, 'supermercado'); await p.click('text=Ver mi código'); await p.waitForSelector('#codigo .bar svg');
   check('Súper: se leen el QR y el código de barras', (await leer(p, '#codigo .qr > svg', ['QRCode'])).includes(cod) && (await leer(p, '#codigo .bar', ['Code128'])).includes(cod), cod);
-  caja(`caja_compra('${cod}',26400,'T-${t}')`); check('Súper: los puntos llegan solos', await ve(p, '#fiesta')); await p.waitForSelector('#fiesta', { state: 'detached' });
-  check('Súper: 264 € son 26 puntos, sin regalo de bienvenida', puntos(cod) === 26, puntos(cod)); await p.click('[data-cierra]');
+  caja(`caja_compra('${cod}',52800,'T-${t}')`); check('Súper: los puntos llegan solos', await ve(p, '#fiesta')); await p.waitForSelector('#fiesta', { state: 'detached' });
+  check('Súper: 528 € son 26 puntos, sin regalo de bienvenida', puntos(cod) === 26, puntos(cod)); await p.click('[data-cierra]');
   await p.goto(W + '#premios'); await p.click('[data-pide] >> nth=0'); await p.waitForSelector('#reloj'); const k = (await texto(p, '#codigo .num')).trim();
   check('Súper: el código de barras del premio se lee (caja del súper)', (await leer(p, '#codigo .bar', ['Code128'])).includes(k), k);
   await p.click('text=No lo quiero'); await p.waitForTimeout(500); check('Súper: anular el premio no quita puntos', puntos(cod) === 26 && sql(`select estado from canjes where codigo='${k}'`) === 'anulado'); await p.click('[data-cierra]');
@@ -109,6 +109,14 @@ async function supermercado() {
 }
 
 // ---- 3. Gestión ----
+// La respuesta se pierde justo después de crear la cuenta: no se queda atascado ni sale una segunda cuenta
+async function corte(pag, neg, nombre) {
+  const p = await movil(), t = tel(); let n = 0;
+  await p.route('**/rpc/app_alta', async (r) => { if (n++) return r.continue(); await r.fetch(); await r.abort(); });
+  await alta(p, pag, 'Corte', t).catch(() => {});
+  check(`${nombre}: si se corta al hacerse socio, entra igual`, await ve(p, 'text=Ya eres socio'));
+  check(`${nombre}: y queda una sola cuenta`, sql(`select count(*) from clientes where telefono='${t}' and club='${neg}'`) === '1');
+}
 async function gestion() {
   const m = await movil(); await entra(m, 'admin.html', 'bilal@x.es'); check('Gestión: un cajero no entra', await ve(m, 'text=Solo el administrador'));
   const t = tel(), t2 = tel(), cli = await movil(), a = await movil({ viewport: { width: 1200, height: 900 } }); await alta(cli, '', 'Karim', t); const cod = tarjetaDe(t, 'supermercado');
@@ -125,7 +133,7 @@ async function gestion() {
   const grande = Buffer.from(await a.evaluate(() => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; const g = c.getContext('2d'); for (let i = 0; i < 9000; i++) { g.fillStyle = `hsl(${i * 7 % 360} 70% 50%)`; g.fillRect(i * 37 % 4000, i * 91 % 3000, 90, 60); } return c.toDataURL('image/jpeg', .95).split(',')[1]; }), 'base64');
   await a.click('[data-neg=supermercado]'); await a.click('[data-t=premios]'); await a.click('#poner'); await a.setInputFiles('#f', { name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: grande }); await a.waitForFunction(() => document.querySelector('#fU').value); const sube = await a.evaluate(async () => { const b = await (await fetch(document.querySelector('#fU').value)).blob(), i = await createImageBitmap(b); return [b.size, i.width]; });
   check('Gestión: la foto del móvil se encoge al subirla', grande.length > 1e6 && sube[0] < 3e5 && sube[1] === 800, [grande.length, sube]); await a.click('#mod .ghost');
-  sql("update recompensas set activa=false where nombre like 'Polvorones%'"); await a.click('[data-neg=supermercado]'); await a.click('[data-t=premios]'); await a.click('#poner'); await a.selectOption('#q', { label: 'Polvorones Gamito surtidos' }); await a.fill('#eu', '2,95'); check('Gestión: el precio dice los puntos y cuánto hay que comprar', await a.inputValue('#p') === '30' && /300 € de compras/.test(await texto(a, '#ex')), await texto(a, '#ex'));
+  sql("update recompensas set activa=false where nombre like 'Polvorones%'"); await a.click('[data-neg=supermercado]'); await a.click('[data-t=premios]'); await a.click('#poner'); await a.selectOption('#q', { label: 'Polvorones Gamito surtidos' }); await a.fill('#eu', '2,95'); check('Gestión: el precio dice los puntos y cuánto hay que comprar', await a.inputValue('#p') === '30' && /600 € de compras/.test(await texto(a, '#ex')), await texto(a, '#ex'));
   await a.click('[data-dd="29"]'); await a.click('#ok'); await ve(a, 'text=Ya está en la app'); await a.waitForSelector('.ahora:has-text("Polvorones")'); await cli.goto(W + '#premios'); await cli.reload();
   check('Gestión: el premio elegido sale en la app con su fecha', await ve(cli, '.pr:has-text("Polvorones")') && /Hasta el/.test(await texto(cli, '.pr:has-text("Polvorones")'))); await a.click('.ahora:has-text("Polvorones") [data-q]'); await a.waitForSelector('.ahora:has-text("Polvorones")', { state: 'detached' });
   await a.click('[data-neg=supermercado]'); await a.click('[data-t=premios]'); await a.click('#nuevo'); await a.fill('#n', 'Miel de flores'); await a.fill('#p', '15'); await a.click('#ok'); await ve(a, 'text=Miel de flores'); await cli.goto(W + '#premios'); await cli.reload(); check('Gestión: el premio nuevo sale en la app', await ve(cli, 'text=Miel de flores'));
@@ -133,8 +141,10 @@ async function gestion() {
   check('Sin haber comprado, el cupón espera a la primera compra', await cli.locator('.of:has-text("Té de regalo") button:has-text("Con tu primera compra")').first().isDisabled()); caja(`caja_compra('${cod}',100,'PRI-${t}')`); await cli.reload();
   await cli.click('.of:has-text("Té de regalo") [data-activa]'); check('Gestión: el cupón nuevo se activa en la app', await ve(cli, 'text=Activado. Ver código')); await cli.keyboard.press('Escape'); await cli.click('[data-oferta]:has-text("Té de regalo")'); check('Al tocar la foto salen las condiciones', /Compra de 20/.test(await texto(cli, '#mod')));
   await a.click('.ahora:has-text("Té de regalo") [data-e]'); await a.click('#del'); check('Gestión: un cupón ya activado se oculta, no se borra', await ve(a, 'text=se ha ocultado'));
+  sql(`update canjes set estado='entregado' where oferta_id in (select id from ofertas where titulo='Té de regalo')`); sql("update ofertas set hasta=hoy()-1 where titulo='Té de regalo'"); await a.click('[data-t=ofertas]'); await a.click('.ahora:has-text("Té de regalo") [data-e]'); await a.click('#ok'); await ve(a, 'text=Ya está en la app'); await cli.goto(W + '#ofertas'); await cli.reload();
+  await cli.click('.of:has-text("Té de regalo") [data-activa]'); check('Gestión: un cupón que se vuelve a poner vale otra vez para quien ya lo usó', await ve(cli, 'text=Activado. Ver código')); await cli.keyboard.press('Escape');
   await a.click('[data-t=reglas]'); const hoy = sql('select hoy()'); await a.fill('#fN', hoy); await a.click('#fA'); await a.fill('#r9', '5'); await a.click('#ok'); await ve(a, 'text=Reglas guardadas');
-  caja(`caja_compra('${cod}',5000,'D-${t}')`); check('Gestión: día de puntos dobles (50 € son 10)', puntos(cod) === 50, puntos(cod)); await a.click('[data-f]'); await a.click('#ok'); await a.waitForTimeout(400); check('Gestión: quitar el día doble', sql("select fechas_dobles from reglas where negocio='supermercado'") === '{}');
+  caja(`caja_compra('${cod}',10000,'D-${t}')`); check('Gestión: día de puntos dobles (100 € son 10)', puntos(cod) === 50, puntos(cod)); await a.click('[data-f]'); await a.click('#ok'); await a.waitForTimeout(400); check('Gestión: quitar el día doble', sql("select fechas_dobles from reglas where negocio='supermercado'") === '{}');
   await a.click('[data-t=mensajes]'); await a.waitForSelector('#tx').catch(async (e) => { throw new Error('mensajes: ' + await texto(a, '#body')); }); await a.fill('#ti', 'Cerramos el 25'); await a.fill('#tx', 'Abrimos el 26 a las 10:00.'); await a.selectOption('#sg', 'todos'); await a.click('#ok'); await ve(a, 'text=Cerramos el 25'); await cli.goto(W + '#inicio'); await cli.reload(); check('Gestión: el aviso para todos sale en la app', await ve(cli, 'text=Cerramos el 25'));
   await a.fill('#ti', 'Solo publicidad'); await a.fill('#tx', 'Ofertas de la semana.'); await a.click('#ok'); await ve(a, 'text=Solo publicidad'); await cli.reload(); await ve(cli, 'text=Cerramos el 25'); check('Gestión: la publicidad no llega a quien no la ha aceptado', !/Solo publicidad/.test(await texto(cli)));
   // tarjetas de plástico del Kebab: se añaden, y el cliente la usa en la app
@@ -192,10 +202,10 @@ async function apagado() {
 (async () => {
   nav = await chromium.launch();
   for (const [e, n, r, g] of [['encargado@x.es', 'Encargado', 'admin', 'null'], ['bilal@x.es', 'Bilal', 'cajero', "'kebab'"]]) if (!+sql(`select count(*) from auth.users where email='${e}'`)) { sql(`insert into auth.users values (gen_random_uuid(),'${e}')`); sql(`insert into staff(user_id,nombre,rol,negocio) select id,'${n}','${r}',${g} from auth.users where email='${e}'`); }
-  sql("update negocios set suma_puntos=true where id='kebab'"); sql("update reglas set puntos_bienvenida=0, centimos_por_tramo=1000, fechas_dobles='{}' where negocio='supermercado'"); sql("update reglas set centimos_por_tramo=100 where negocio='kebab'"); sql("update recompensas set activa=true, stock=greatest(stock,20)");
+  sql("update negocios set suma_puntos=true where id='kebab'"); sql("update reglas set puntos_bienvenida=0, centimos_por_tramo=2000, fechas_dobles='{}' where negocio='supermercado'"); sql("update reglas set centimos_por_tramo=100 where negocio='kebab'"); sql("update recompensas set activa=true, stock=greatest(stock,20)");
   lector = await (await nav.newContext({ serviceWorkers: 'block' })).newPage(); await lector.goto(W + 'js/lector/LICENCIA.txt'); await lector.addScriptTag({ url: W + 'js/lector/zxing.js' });
   await lector.evaluate((u) => ZXingWASM.prepareZXingModule({ overrides: { locateFile: (p) => u + 'js/lector/' + p } }), W);
-  const partes = { kebab, supermercado, gestion, sinK: () => sinInternet('kebab.html', 'kebab', 'Kebab'), sinS: () => sinInternet('', 'supermercado', 'Súper'), tamK: () => tamanos('kebab.html', 'Kebab'), tamS: () => tamanos('', 'Súper') }, solo = process.argv.slice(2);
+  const partes = { kebab, supermercado, gestion, corteK: () => corte('kebab.html', 'kebab', 'Kebab'), corteS: () => corte('', 'supermercado', 'Súper'), sinK: () => sinInternet('kebab.html', 'kebab', 'Kebab'), sinS: () => sinInternet('', 'supermercado', 'Súper'), tamK: () => tamanos('kebab.html', 'Kebab'), tamS: () => tamanos('', 'Súper') }, solo = process.argv.slice(2);
   const corre = (n, f) => (solo.length && !solo.includes(n) ? null : f().catch((e) => check(n + ': el recorrido llega al final', false, String(e.stack || e).slice(0, 700))));
   await Promise.all(Object.entries(partes).map(([n, f]) => corre(n, f))); // no dependen unas de otras
   await corre('apagado', apagado); // cambia el Kebab para todos: va sola

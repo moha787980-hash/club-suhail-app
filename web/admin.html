@@ -228,7 +228,8 @@ V.ofertas=async()=>{const [todas,ngs]=await Promise.all([Api.sel('ofertas','sele
       if(!d.foto_url)throw new Error('Falta la foto');if(!d.titulo)throw new Error('Escribe qué es');if(d.hasta&&d.hasta<hoy)throw new Error('Esa fecha ya ha pasado');
       const eu=x=>x&&/^\d+([.,]\d{1,2})?$/.test(x.trim())?x.trim().replace('.',',')+' €':x;d.precio_antes=eu(d.precio_antes);d.precio_ahora=eu(d.precio_ahora);
       if(d.destacada)await Api.upd('ofertas','destacada=eq.true&negocio='+(neg==='kebab'?'eq.':'neq.')+'kebab'+(o.id?'&id=neq.'+o.id:''),{destacada:false});
-      o.id?await Api.upd('ofertas','id=eq.'+o.id,d):await Api.ins('ofertas',d);cerrarModal();toast('Ya está en la app');pinta()},e.target);
+      // un cupón que ya terminó se pone como nuevo: así vale otra vez para quien lo usó
+      o.id&&!(otra&&d.cupon&&o.hasta&&o.hasta<hoy)?await Api.upd('ofertas','id=eq.'+o.id,d):await Api.ins('ofertas',d);cerrarModal();toast('Ya está en la app');pinta()},e.target);
     if(o.id)$('#del',s).onclick=e=>seguro(async()=>{try{await Api.del('ofertas','id=eq.'+o.id)}catch(er){await Api.upd('ofertas','id=eq.'+o.id,{activa:false});toast('Alguien ya ha activado ese cupón: se ha ocultado en vez de borrar')}cerrarModal();pinta()},e.target)};
   const nueva=cupon=>form({titulo:'',negocio:neg,desde:hoy,segmento:'todos',cupon});
   $('#nuevo').onclick=()=>nueva(false);$('#nuevoC').onclick=()=>nueva(true);$('#body').onclick=e=>{const b=e.target.closest('[data-e]'),q=e.target.closest('[data-q]');if(b)form(os.find(x=>x.id==b.dataset.e));
