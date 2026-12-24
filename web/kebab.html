@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#E0301A">
+<title>Caja Kebab · Club Suhail</title>
+<link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="stylesheet" href="css/club.css">
+<link rel="stylesheet" href="css/tema.css">
+<style>
+[hidden]{display:none!important}
+body{background:#E9ECF1;min-height:100vh;min-height:100dvh;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.top{display:flex;align-items:center;gap:14px;padding:10px 20px;color:#fff;background:linear-gradient(135deg,#F2502E,#E0301A 55%,#C9230F)}
+.top img{height:46px;display:block}.top h1{font-family:var(--letra-titulo);font-weight:400;font-size:24px;flex:1}
+.top span{font-weight:800;font-size:13px}.top button{background:rgba(0,0,0,.2);color:#fff;font-weight:800;font-size:13px;padding:11px 15px;border-radius:10px}
+.mesa{max-width:1040px;margin:0 auto;padding:22px 20px;display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:22px;align-items:start}
+.card .nm{max-width:58%}.card .nm span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .pt{position:absolute;right:20px;bottom:14px;text-align:right;font-weight:700;font-size:13px}
+.card .pt b{display:block;font-family:var(--letra-titulo);font-weight:400;font-size:50px;line-height:1}
+.ult{margin-top:14px;font-size:14px;font-weight:600;color:var(--mut)}
+.hoja{background:#fff;border-radius:18px;padding:22px}
+.hoja h2{font-family:var(--letra-titulo);font-weight:400;font-size:38px;line-height:1.12;color:var(--navy);text-wrap:balance}
+.hoja h2+p{margin-top:8px;font-weight:600;font-size:16px;color:var(--mut)}
+.hoja .cta{min-height:54px;font-size:16px}
+.nota{margin-top:16px;background:#FFE9A8;color:#3D2E00;border-radius:12px;padding:13px 15px;font-weight:800;font-size:16px}
+.et{font-weight:800;font-size:15px}
+.importe{margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#F4F5F7;border-radius:14px;padding:6px 18px}
+.importe span{font-family:var(--letra-titulo);font-size:52px;line-height:1.2;white-space:nowrap}.importe small{font-weight:700;font-size:14px;line-height:1.3;color:var(--mut);text-wrap:balance}
+.importe.vacio span{color:#A3AAB6}.importe.nro span{font-family:var(--letra-texto);font-weight:800;font-size:clamp(20px,5.4vw,30px);line-height:2.1;letter-spacing:.05em}
+.usar{display:flex;align-items:center;gap:10px;margin-top:10px;background:#FFF1C7;border-radius:14px;padding:7px}
+.usar button{width:56px;height:48px;flex:none;border-radius:10px;background:#fff;color:var(--navy);font-weight:900;font-size:26px;line-height:1}
+.usar button[disabled]{opacity:.4}
+.usar div{flex:1;text-align:center;font-weight:800;font-size:16px;line-height:1.25}.usar small{display:block;color:#5C4A12;font-weight:700;font-size:13px}
+.teclas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.teclas button{height:56px;border-radius:12px;background:#E8EEF9;color:var(--navy);font-weight:800;font-size:25px;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center}
+.teclas button:active{background:#CBD8F0}.teclas button[disabled]{opacity:.4}
+.dos{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;margin-top:14px}.dos .cta{margin:0;padding-left:18px;padding-right:18px}
+.fin{background:#0F2C66;color:#fff;text-align:center;padding:36px 22px}
+.fin p{font-weight:700;font-size:18px;text-wrap:balance}.fin b{display:block;font-family:var(--letra-titulo);font-weight:400;font-size:84px;line-height:1.1;color:#FFD36B;margin:4px 0 10px}
+.fin .cta{background:#fff;color:var(--navy);margin-top:24px}
+.login{max-width:420px;margin:50px auto;background:#fff;border-radius:20px;padding:26px}.login img{height:92px;display:block;margin:0 auto 12px}
+#toast{bottom:auto;top:14px;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.3)}#toast.mal{background:#FFD36B;color:#2B2100}
+#lector{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none}
+#cam{position:fixed;inset:0;background:#000;z-index:70}
+#cam video{width:100%;height:100%;object-fit:cover;display:block}
+#cam .marco{position:absolute;left:8%;right:8%;top:42%;height:170px;margin-top:-85px;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 200vmax rgba(0,0,0,.45)}
+#cam .pie{position:absolute;left:0;right:0;bottom:0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-weight:800;font-size:17px}
+#cam .cta{max-width:420px;margin:16px auto 0;background:#fff;color:var(--navy)}
+@media(max-width:760px){
+ .top{padding:7px 14px;gap:10px}.top img{height:36px}.top h1{font-size:18px}.top button{padding:9px 12px}
+ .mesa{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.hoja{padding:14px}.hoja h2{font-size:30px}
+ body[data-est=cliente] .card,body[data-est=numero] .card,body[data-est=alta] .card,body[data-est=hecho] .card{aspect-ratio:auto;height:112px;padding:14px 16px;border-radius:16px}
+ body[data-est=cliente] .card .club,body[data-est=numero] .card .club,body[data-est=alta] .card .club,body[data-est=hecho] .card .club{font-size:19px}
+ body[data-est=cliente] .card img,body[data-est=numero] .card img,body[data-est=alta] .card img,body[data-est=hecho] .card img{height:36px;top:12px}
+ .card .nm{left:16px;bottom:13px}.card .pt{right:16px;bottom:10px;font-size:12px}.card .pt b{font-size:34px}
+ .importe{padding:4px 14px;gap:10px}.importe span{font-size:42px}.importe small{font-size:12.5px}.teclas{gap:6px;margin-top:8px}.teclas button{height:48px}.usar{margin-top:8px}.usar button{height:42px}
+ .hoja .cta{min-height:50px}.fin b{font-size:66px}.ult{margin-top:8px;text-align:center}
+}
+</style></head>
+<body>
+<form class="login" id="vLogin" hidden>
+  <img src="img/logo-kebab.webp" alt="Kebab Suhail"><h2 class="t" style="text-align:center">Caja del Club Suhail</h2>
+  <label class="fld"><span>Correo del trabajador</span><input id="lEmail" type="email" autocomplete="username" required></label>
+  <label class="fld"><span>Contraseña</span><input id="lPass" type="password" autocomplete="current-password" required></label>
+  <button class="cta red" id="bLogin">Entrar</button><div class="err" id="lErr" role="alert"></div>
+</form>
+
+<div id="vCaja" hidden>
+  <header class="top"><img src="img/logo-kebab.webp" alt="Kebab Suhail"><h1>Caja del Club Suhail</h1><span id="who"></span><button id="bSalir">Salir</button></header>
+  <main class="mesa">
+    <section>
+      <div class="card" id="card"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt="">
+        <div class="nm"><small id="cS"></small><span id="cName"></span></div><div class="pt" id="cPt"></div></div>
+      <p class="ult" id="ult" data-v="espera"></p>
+    </section>
+
+    <section class="hoja" data-v="espera" hidden>
+      <h2 id="eT">Pasa la tarjeta por el lector</h2><p>También vale el código de barras de la app del cliente.</p>
+      <p class="nota" id="eN" role="alert" hidden></p>
+      <button class="cta" id="bCam">Leer con la cámara</button>
+      <button class="cta ghost" id="bNum">Escribir el número</button>
+    </section>
+
+    <section class="hoja" data-v="cliente numero" hidden>
+      <div class="et" id="tT"></div><div class="importe" id="tI"><small id="tP" role="status"></small><span id="tV" aria-live="polite"></span></div>
+      <div class="usar" id="usar"><button id="uMe" aria-label="Usar menos puntos">−</button><div id="uT"></div><button id="uMa" aria-label="Usar más puntos">+</button></div>
+      <div class="teclas" id="teclas"></div>
+      <p class="nota" id="tC" role="alert" hidden>No hay internet y no sabemos si la compra se ha apuntado. Pulsa Reintentar: no se suma dos veces.</p>
+      <div class="dos"><button class="cta ghost" id="bNo">Cancelar</button><button class="cta red" id="bOk"></button></div>
+    </section>
+
+    <form class="hoja" data-v="alta" id="fAlta" autocomplete="off" hidden>
+      <h2>Tarjeta nueva</h2><p id="aP"></p>
+      <label class="fld"><span>Nombre</span><input id="aN" required></label>
+      <label class="fld"><span>Apellidos</span><input id="aA"></label>
+      <label class="fld"><span>Teléfono móvil</span><input id="aT" inputmode="tel" maxlength="16" required></label>
+      <label class="chk"><input type="checkbox" id="aC"> El cliente acepta que guardemos su nombre y teléfono solo para el Club Suhail</label>
+      <label class="chk"><input type="checkbox" id="aO"> Quiere recibir ofertas (opcional)</label>
+      <div class="err" id="aE" role="alert"></div>
+      <div class="dos"><button type="button" class="cta ghost" id="aNo">Cancelar</button><button class="cta red" id="aOk">Dar de alta</button></div>
+    </form>
+
+    <section class="hoja fin" data-v="hecho" role="status" hidden>
+      <p id="h1"></p><b id="h2"></b><p id="h3"></p><button class="cta" id="bSig">Siguiente cliente</button>
+    </section>
+
+    <section class="hoja" data-v="parada" hidden>
+      <h2 id="pT"></h2><p id="pP"></p><button class="cta" id="bMirar">Volver a mirar</button>
+    </section>
+  </main>
+</div>
+<input id="lector" inputmode="none" autocomplete="off" tabindex="-1" aria-label="Lector de código de barras">
+<div id="cam" hidden><video id="camV" playsinline muted></video><div class="marco"></div><div class="pie"><div id="camT" role="status"></div><button class="cta" id="camNo">Cerrar la cámara</button></div></div>
+
+<script>window.CLUB_CONFIG_APP='caja'</script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+{
+/* Caja del Club en el Kebab. Se usa al lado de HioPOS: aquí solo se suman o se gastan puntos; el dinero se cobra en HioPOS. */
+const NEG='kebab',MUCHO=30000,LETRAS_PREMIO=/^(?=.*[A-Z])[A-HJ-NP-Z2-9]{6}$/i;
+let est='',yo=null,reglas=null,act=null,nueva='',amt='',nro='',pts=0,ref='',pend=false,ocupado=false,ticket=null,duda=null,relojTicket=0,relojVolver=0,camara=null;
+
+/* ---------- textos y errores ---------- */
+const euros=n=>eur(n).replace(' ','\u00a0');
+const puntos=n=>num(n)+(n===1?' punto':' puntos');
+const sinRed=e=>e.red||/failed to fetch|load failed|network/i.test(e.message||'');
+const tope=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Object.assign(new Error(),{red:true})),12000))]);
+const TEXTOS={'sin permiso':'Este usuario no puede usar la caja.','este negocio no suma puntos':'El Kebab todavía no suma puntos.','tarjeta no válida':'Esa tarjeta ya no vale.',
+  'puntos insuficientes':'Ya no tiene tantos puntos. Pasa la tarjeta otra vez.','Ese dato ya existe.':'Ese teléfono ya tiene una tarjeta del Club.'};
+const texto=e=>sinRed(e)?'No hay internet. Prueba otra vez.':TEXTOS[e.message]||e.message;
+// Si la sesión ha caducado se vuelve a pedir la contraseña
+function caduca(e){if(Api.ses)return false;entrar(e.message);return true}
+
+/* ---------- pantallas ---------- */
+function ir(v){
+  est=v;clearTimeout(relojVolver);document.body.dataset.est=v;
+  $$('[data-v]').forEach(s=>s.hidden=!s.dataset.v.split(' ').includes(v));
+  pinta();foco();
+}
+function espera(aviso){act=null;nueva='';amt='';nro='';pts=0;ref='';pend=false;nota(aviso);ir('espera')}
+function nota(t){$('#eN').textContent=t||'';$('#eN').hidden=!t}
+function entrar(msg){$('#vCaja').hidden=true;$('#vLogin').hidden=false;$('#lErr').textContent=msg||'';est='login';document.body.dataset.est=est}
+function parada(t,p){$('#pT').textContent=t;$('#pP').textContent=p;ir('parada')}
+
+function pinta(){
+  const c=act&&act.c;
+  $('#card').className='card '+(c?c.tipo:'');
+  $('#cS').textContent=c?'SOCIO':nueva?'TARJETA NUEVA':'TARJETA DE SOCIO';
+  $('#cName').textContent=c?(c.nombre+' '+(c.apellidos||'')).trim():nueva||'•••• •••• ••••';
+  $('#cPt').innerHTML=c?`<b>${num(c.puntos)}</b>${c.puntos===1?'punto':'puntos'}`:'';
+  if(est==='numero'){
+    $('#tT').textContent='Número de la tarjeta: las 13 cifras de debajo de las barras';$('#tV').textContent=nro.replace(/(\d{4})(?=\d)/g,'$1 ')||'0000 0000 0000 0';
+    $('#tI').className='importe nro'+(nro?'':' vacio');$('#usar').hidden=true;$('#tP').textContent='';
+    $('#bOk').textContent='Buscar';$('#bOk').disabled=ocupado||nro.length!==13;
+  }
+  if(est==='cliente'){
+    const k=cuenta(),dan=c.canjeable_puntos;
+    $('#tT').textContent='Total del ticket';$('#tV').textContent=(amt||'0,00')+'\u00a0€';$('#tI').className='importe'+(amt?'':' vacio');
+    $('#usar').hidden=!dan;
+    $('#uT').innerHTML=pts?`Descuento de ${euros(k.dto)}<small>Usa ${num(pts)} de sus ${puntos(c.puntos)}</small>`:`Sin descuento<small>Puede usar ${euros(c.canjeable_cent)}</small>`;
+    $('#uMe').disabled=ocupado||pend||!pts;$('#uMa').disabled=ocupado||pend||(k.t>0&&siguiente()>maximo());
+    $('#tP').textContent=k.t&&!k.gana&&!pend?`Le faltan ${euros(k.falta)} para otro punto`:'';
+    $('#bOk').textContent=ocupado?'Un momento…':pend?'Reintentar':!k.t?'Sumar puntos':k.dto?`Descontar ${euros(k.dto)}`+(k.gana?` y sumar ${puntos(k.gana)}`:''):k.gana?`Sumar ${puntos(k.gana)}`:'Apuntar la compra';
+    $('#bOk').disabled=ocupado||!k.t;
+  }
+  $('#tC').hidden=!pend;$('#teclas').hidden=pend;
+  $$('#teclas button').forEach(b=>{b.disabled=ocupado||pend;if(b.dataset.k===',')b.style.visibility=est==='numero'?'hidden':''});
+}
+
+/* ---------- cuentas (las de verdad las hace la base de datos; esto solo lo enseña antes) ---------- */
+const cent=()=>{const[e,d='']=amt.split(',');return(+e||0)*100+ +(d+'00').slice(0,2)};
+function cuenta(){
+  const c=act.c,t=cent(),dto=Math.min(Math.floor(pts*c.valor_punto_centimos),t),paga=t-dto;let gana=0,falta=0;
+  if(paga>=c.minimo_compra_cent){const b=paga+c.resto_cent;gana=Math.floor(Math.floor(b/c.centimos_por_tramo)*c.puntos_por_tramo*c.mult_hoy);falta=c.centimos_por_tramo-b%c.centimos_por_tramo}
+  return{t,dto,paga,gana,falta};
+}
+const siguiente=()=>pts?pts+act.c.paso_canje:Math.ceil(act.c.minimo_canje/act.c.paso_canje)*act.c.paso_canje;
+// Nunca se gastan más puntos de los que hacen falta para pagar el ticket
+const maximo=()=>Math.min(act.c.canjeable_puntos,Math.floor(cent()/(act.c.paso_canje*act.c.valor_punto_centimos))*act.c.paso_canje);
+function pon(v){amt=v;if(act&&pts>maximo())pts=0;pinta()}
+
+/* ---------- teclado de la pantalla ---------- */
+$('#teclas').innerHTML=['7','8','9','4','5','6','1','2','3',',','0','<'].map(k=>k==='<'
+  ?'<button data-k="<" aria-label="Borrar"><svg width="30" height="22" viewBox="0 0 30 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 2h18v18H10L2 11zM15 7.5l7 7M22 7.5l-7 7"/></svg></button>'
+  :`<button data-k="${k}">${k}</button>`).join('');
+$('#teclas').onclick=e=>{const b=e.target.closest('button');if(b)cifra(b.dataset.k)};
+function cifra(k){
+  if(ocupado||pend)return;if(k==='.')k=',';
+  if(est==='numero'){nro=k==='<'?nro.slice(0,-1):/\d/.test(k)?(nro+k).slice(0,13):nro;return pinta()}
+  if(est!=='cliente')return;
+  const v=k==='<'?amt.slice(0,-1):k===','?(amt.includes(',')?amt:(amt||'0')+','):amt==='0'?k:amt+k;
+  if(/^\d{0,4}(,\d{0,2})?$/.test(v))pon(v);
+}
+
+/* ---------- lector de código de barras: escribe como un teclado y termina con Intro ---------- */
+let raf='',tRaf=0,antes='',tFin=0;
+function tecla(k){
+  const ya=Date.now();if(!raf||ya-tRaf>700){raf='';antes=amt}tRaf=ya;raf=(raf+k).slice(-400);
+  if(est==='numero')cifra(k);
+  else if(est==='cliente'&&!pend&&!ocupado){if(raf.length>7||/[^\d.,]/.test(raf)){if(amt!==antes)pon(antes)}else cifra(k)}
+  clearTimeout(tFin);if(/\d{13}$/.test(raf)||/importe.{0,2}\d+[.,]\d\d$/i.test(raf))tFin=setTimeout(fin,200); // hay lectores que no mandan Intro
+}
+function fin(){clearTimeout(tFin);const x=entiende(raf);if(x){raf='';if(est==='numero')nro='';recibe(x)}return!!x}
+function entiende(t){
+  t=t.trim().replace(/^\][A-Za-z]\d/,'');
+  const q=ticketQR(t);if(q)return q;
+  const n=t.replace(/[\s-]/g,''),m=/(\d{13})$/.exec(n);
+  if(m)return{tipo:'tarjeta',codigo:m[1]};
+  if(/^\d{12}$/.test(n))return{tipo:'tarjeta',codigo:n.startsWith('962')?n+control(n):'0'+n}; // lectores que se comen el primer 0 o la última cifra
+  if(LETRAS_PREMIO.test(n))return{tipo:'premio',codigo:n.toUpperCase()};
+  return null;
+}
+const control=n=>(10-[...n].reduce((s,d,i)=>s+ +d*(i%2?3:1),0)%10)%10;
+// QR de Hacienda (VeriFactu) que llevan los tickets: trae número, fecha y total. Con el teclado en español el lector cambia los signos, por eso se aceptan otros.
+function ticketQR(t){
+  const m=/numserie[^a-z0-9%]?(.+?)[^a-z0-9]?fecha\D?(\d\d)\D(\d\d)\D(\d{4})[^a-z0-9]?importe[^\d-]?(-?)(\d+)(?:[.,](\d{1,2}))?/i.exec(t);if(!m)return null;
+  let s=m[1];try{s=decodeURIComponent(s)}catch(e){}
+  return{tipo:'ticket',dia:`${m[4]}-${m[3]}-${m[2]}`,ref:`QR-${m[4]}-${m[3]}-${m[2]}-`+s.replace(/[^a-z0-9]+/gi,'-').toUpperCase(),devolucion:!!m[5],total:m[6]+','+(m[7]||'').padEnd(2,'0')};
+}
+const libre=()=>!$('#vCaja').hidden&&$('#cam').hidden&&!($('#mod')&&$('#mod').classList.contains('on'));
+const enCampo=el=>el&&el.id!=='lector'&&el.matches&&el.matches('input,select,textarea');
+function foco(){if(libre()&&est!=='alta'&&!enCampo(document.activeElement))$('#lector').focus({preventScroll:true})}
+document.addEventListener('keydown',e=>{
+  if(!libre()||e.ctrlKey||e.metaKey||e.altKey||enCampo(e.target))return;
+  if((e.key==='Enter'||e.key==='Tab')&&raf.length>=6&&Date.now()-tRaf<700){e.preventDefault();if(fin())return;if(raf.length>7&&est==='espera'){raf='';return nota('Ese código no es de una tarjeta del Club Suhail.')}}
+  if(e.key==='Enter'){if(e.target.tagName==='BUTTON'&&!raf)return;e.preventDefault();raf='';if(est==='cliente')cobrar();else if(est==='numero')buscarNumero();else if(est==='hecho')espera()}
+  else if(e.key==='Backspace'){e.preventDefault();raf='';cifra('<')}
+  else if(e.key==='Escape'){if(est!=='parada'&&!ocupado)espera()}
+  else if(e.key.length===1&&!(e.key===' '&&e.target.tagName==='BUTTON')){e.preventDefault();tecla(e.key)}
+});
+$('#lector').oninput=e=>{const v=e.target.value;e.target.value='';for(const k of v)tecla(k)}; // lectores integrados en el aparato
+document.addEventListener('click',()=>setTimeout(foco));
+const mira=()=>{$('#eT').textContent=document.hasFocus()?'Pasa la tarjeta por el lector':'Toca aquí y pasa la tarjeta'};
+addEventListener('focus',()=>{mira();foco()});addEventListener('blur',mira);
+
+/* ---------- qué se ha leído ---------- */
+async function recibe(x){
+  if(ocupado||est==='parada')return;
+  if(pend)return toast('Primero termina la compra de antes: Reintentar o Cancelar.',true);
+  if(x.tipo==='ticket')return conTicket(x);
+  if(x.tipo==='premio')return espera('Los premios se recogen en el Supermercado Suhail.');
+  if(est==='cliente'&&act.codigo===x.codigo)return;
+  espera('Buscando la tarjeta…');ocupado=true;
+  try{
+    const r=await tope(Api.rpc('caja_identificar',{p_codigo:x.codigo,p_negocio:NEG}));ocupado=false;
+    if(r.tipo==='cliente')return ponCliente(r.codigo,r.cliente);
+    if(r.tipo==='nueva')return alta(r.codigo);
+    nota(r.tipo==='bloqueada'?'Tarjeta bloqueada: está perdida o cambiada por otra. No suma puntos.':'Ese código no es de una tarjeta del Club Suhail.');
+  }catch(e){ocupado=false;if(!caduca(e))nota(texto(e))}
+}
+function ponCliente(codigo,c){
+  act={codigo,c};nueva='';amt='';pts=0;pend=false;nota();
+  ref='KEB-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,7).toUpperCase(); // un número por compra: si se reintenta, no suma dos veces
+  if(ticket){amt=ticket.total;ref=ticket.ref;ticket=null}
+  ir('cliente');
+}
+function conTicket(x){
+  const f=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-'),hoy=new Date(),ayer=new Date(hoy);ayer.setDate(ayer.getDate()-1);
+  const mal=x.devolucion?'Ese ticket es una devolución.':x.dia!==f(hoy)&&x.dia!==f(ayer)?'Ese ticket es de otro día. Si hay que sumarlo, escribe el total a mano.':x.total.length>7?'El total de ese ticket no parece correcto. Escríbelo a mano.':'';
+  if(est==='cliente'){if(mal)return toast(mal,true);ref=x.ref;return pon(x.total)}
+  if(mal)return espera(mal);
+  ticket=x;clearTimeout(relojTicket);relojTicket=setTimeout(()=>{if(ticket===x){ticket=null;if(est==='espera')nota()}},90000);
+  espera(`Ticket de ${x.total}\u00a0€. Ahora pasa la tarjeta.`);
+}
+function buscarNumero(){if(nro.length===13)recibe({tipo:'tarjeta',codigo:nro})}
+
+/* ---------- sumar o gastar puntos ---------- */
+async function cobrar(seguroDelTotal){
+  if(est!=='cliente'||ocupado)return;const k=cuenta();
+  if(!k.t)return toast('Escribe el total del ticket',true);
+  if(k.t>MUCHO&&!pend&&seguroDelTotal!==true){
+    const s=modal(`<h3>¿El ticket es de ${euros(k.t)}?</h3><p class="sub">Es más de lo normal. Mira si falta la coma.</p><button class="cta ghost" id="gN">No, lo corrijo</button><button class="cta red" id="gS">Sí, es correcto</button>`);
+    $('#gN',s).onclick=()=>{cerrarModal();pon('')};$('#gS',s).onclick=()=>{cerrarModal();cobrar(true)};return;
+  }
+  // se cortó internet, se canceló y ahora se repite la misma compra: va con el mismo número para no contarla dos veces
+  if(!pend&&duda&&duda.codigo===act.codigo&&duda.total===k.t&&Date.now()-duda.hora<18e5){ref=duda.ref;pend=true}
+  ocupado=true;pinta();let r;
+  try{r=await tope(Api.rpc('caja_compra',{p_codigo:act.codigo,p_importe_cent:k.t,p_ticket:ref,p_usar_puntos:pts,p_negocio:NEG}))}
+  catch(e){ocupado=false;if(caduca(e))return;pend=sinRed(e);if(pend)duda={codigo:act.codigo,total:k.t,ref,hora:Date.now()};else toast(texto(e),true);return pinta()}
+  ocupado=false;if(duda&&duda.ref===ref)duda=null;
+  const c=r.cliente,dto=r.descuento_cent||0,total=r.total_cent??k.t-dto,yaEstaba=r.repetido&&!pend;act.c=c;pend=false;
+  if(yaEstaba)fin3('Este ticket','Ya estaba sumado',`No se ha sumado otra vez. ${c.nombre} tiene ${puntos(c.puntos)}.`);
+  else{
+    if(dto)fin3('Cobra en la caja',euros(total),`Pon en HioPOS un descuento de ${euros(dto)}. ${c.nombre} ${r.ganados?`ha ganado ${puntos(r.ganados)} y ahora`:'ahora'} tiene ${puntos(c.puntos)}.`);
+    else if(r.ganados)fin3('Compra de '+euros(total),'+'+puntos(r.ganados),`${c.nombre} tiene ${puntos(c.puntos)}. ${c.puntos===1?'Vale':'Valen'} ${euros(c.valor_cent)}.`);
+    else fin3('Compra de '+euros(total),'Apuntada',`${c.nombre} tiene ${puntos(c.puntos)}. Le faltan ${euros(c.centimos_por_tramo-c.resto_cent)} para el siguiente.`);
+    $('#ult').textContent=`Última: ${c.nombre}, ${euros(total)}, ${r.ganados?'+'+puntos(r.ganados):'sin puntos nuevos'}${dto?', descuento '+euros(dto):''}`;
+  }
+  ir('hecho');if(!dto)relojVolver=setTimeout(espera,9000); // con descuento se queda hasta que lo vean
+}
+function fin3(a,b,c){$('#h1').textContent=a;$('#h2').textContent=b;$('#h3').textContent=c}
+
+/* ---------- alta de un socio ---------- */
+function alta(codigo){
+  nueva=codigo;act=null;nota();$('#fAlta').reset();$('#aE').textContent='';
+  $('#aP').textContent=reglas.puntos_bienvenida?`Dala de alta y empieza con ${puntos(reglas.puntos_bienvenida)} de regalo.`:'Dala de alta para que empiece a sumar puntos.';
+  ir('alta');$('#aN').focus();
+}
+$('#aN').oninput=$('#aA').oninput=e=>{e.target.value=e.target.value.replace(/\d/g,'')}; // por si pasan la tarjeta con el cursor aquí
+$('#fAlta').onsubmit=async e=>{
+  e.preventDefault();if(ocupado)return;const t=$('#aT').value.replace(/\D/g,'').replace(/^00/,''),err=m=>{$('#aE').textContent=m};
+  if(!$('#aN').value.trim()||t.length<9)return err('Pon el nombre y un teléfono de 9 cifras.');
+  if(!/^[1-9]\d{8,11}$/.test(t))return err('Ese teléfono no parece correcto. Escríbelo otra vez.');
+  if(!$('#aC').checked)return err('Falta el permiso del cliente para guardar sus datos.');
+  ocupado=true;$('#aOk').disabled=true;err('');const cod=nueva;
+  try{ponCliente(cod,await tope(Api.rpc('caja_alta',{p_codigo:cod,p_nombre:$('#aN').value.trim(),p_apellidos:$('#aA').value.trim(),p_telefono:t,p_acepta_datos:true,p_acepta_ofertas:$('#aO').checked,p_negocio:NEG})));toast('Socio creado')}
+  catch(x){
+    $('#aOk').disabled=ocupado=false;
+    if(x.message==='tarjeta no disponible'){espera();return recibe({tipo:'tarjeta',codigo:cod})} // se creó en un intento anterior
+    if(!caduca(x))err(texto(x))}
+  $('#aOk').disabled=ocupado=false;pinta();
+};
+
+/* ---------- cámara (para usar un móvil o una tablet sin lector) ---------- */
+async function lectorCamara(){
+  const F=['ean_13','code_128','qr_code'];
+  if('BarcodeDetector'in window)try{const s=await BarcodeDetector.getSupportedFormats();if(F.every(f=>s.includes(f))){const d=new BarcodeDetector({formats:F});return async v=>((await d.detect(v))[0]||{}).rawValue}}catch(e){}
+  if(!window.ZXingWASM)await new Promise((si,no)=>{const s=document.createElement('script');s.src='js/lector/zxing.js';s.onload=si;s.onerror=()=>no(Object.assign(new Error(),{red:true}));document.head.append(s)});
+  ZXingWASM.prepareZXingModule({overrides:{locateFile:p=>new URL('js/lector/'+p,location.href).href}});
+  const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});
+  return async v=>{const f=Math.min(1,1280/v.videoWidth);c.width=v.videoWidth*f;c.height=v.videoHeight*f;g.drawImage(v,0,0,c.width,c.height);
+    return((await ZXingWASM.readBarcodes(g.getImageData(0,0,c.width,c.height),{formats:['EAN13','Code128','QRCode'],tryHarder:true,maxNumberOfSymbols:1}))[0]||{}).text};
+}
+async function abreCamara(){
+  $('#cam').hidden=false;$('#camT').textContent='Abriendo la cámara…';
+  try{
+    if(!navigator.mediaDevices)throw new Error();
+    const s=camara=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+    if($('#cam').hidden)return cierraCamara();
+    const v=$('#camV');v.srcObject=s;await v.play();const lee=await lectorCamara();let antes='';
+    $('#camT').textContent='Pon las barras de la tarjeta dentro del marco';
+    while(camara===s){
+      const t=v.videoWidth?await lee(v):'',x=t&&t===antes&&entiende(t); // dos lecturas iguales: así no se cuela un código mal leído
+      if(x&&camara===s){cierraCamara();return recibe(x)}if(t)antes=t;
+      await new Promise(r=>setTimeout(r,80));
+    }
+  }catch(e){cierraCamara();nota(e.name==='NotAllowedError'?'Falta dar permiso a la cámara en este aparato.':sinRed(e)?'No hay internet. Prueba otra vez.':'No se ha podido abrir la cámara. Usa el lector o escribe el número.')}
+}
+function cierraCamara(){$('#cam').hidden=true;if(camara)camara.getTracks().forEach(t=>t.stop());camara=null;$('#camV').srcObject=null;foco()}
+
+/* ---------- botones ---------- */
+$('#bCam').onclick=abreCamara;$('#camNo').onclick=cierraCamara;
+$('#bNum').onclick=()=>{nro='';nota();ir('numero')};
+$('#bOk').onclick=()=>est==='numero'?buscarNumero():cobrar();
+$('#bNo').onclick=$('#aNo').onclick=$('#bSig').onclick=()=>{if(!ocupado)espera()};
+$('#uMa').onclick=()=>{if(!cent())return toast('Escribe primero el total del ticket',true);if(siguiente()<=maximo()){pts=siguiente();pinta()}};
+$('#uMe').onclick=()=>{pts=pts-act.c.paso_canje>=act.c.minimo_canje?pts-act.c.paso_canje:0;pinta()};
+$('#bSalir').onclick=()=>Api.salir().then(()=>location.reload());
+$('#bMirar').onclick=empieza;
+$('#vLogin').onsubmit=async e=>{e.preventDefault();$('#bLogin').disabled=true;$('#lErr').textContent='';
+  try{await tope(Api.entrarPassword($('#lEmail').value.trim(),$('#lPass').value));$('#lPass').value='';await empieza()}catch(x){$('#lErr').textContent=texto(x)}finally{$('#bLogin').disabled=false}};
+
+/* ---------- arranque ---------- */
+async function empieza(){
+  if(!Api.ses)return entrar();
+  try{
+    const[st,rg]=await tope(Promise.all([Api.sel('staff','select=*&user_id=eq.'+Api.ses.user.id),Api.sel('reglas','select=*&negocio=eq.'+NEG)]));
+    yo=st[0];reglas=rg[0];
+    if(!yo||!yo.activo){await Api.salir();return entrar('Este usuario no es trabajador de la caja.')}
+  }catch(e){
+    if(caduca(e))return;$('#vLogin').hidden=true;$('#vCaja').hidden=false;return parada('No hay internet',texto(e));
+  }
+  $('#vLogin').hidden=true;$('#vCaja').hidden=false;$('#who').textContent=yo.rol==='admin'?'Encargado':yo.nombre;
+  if(!reglas)return parada('El Kebab todavía no suma puntos','Falta activarlo en el Club Suhail. Avisa al encargado.');
+  noDuermas();mira();espera();
+}
+// La pantalla no se apaga mientras se usa como caja
+const noDuermas=()=>{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&yo)noDuermas()});
+empieza();
+}
+</script>
+</body></html>

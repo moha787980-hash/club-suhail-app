@@ -37,7 +37,7 @@ table.t td.n{text-align:right;white-space:nowrap}
   <button class="cta red" id="bLogin">Entrar</button><div class="err" id="lErr"></div>
 </div>
 <div class="desk" id="vAdmin" hidden>
-  <div class="dh"><img src="img/logo-super.webp" alt=""><h1>Gestión · Club Suhail</h1><span class="sp"></span><a class="sm" href="caja.html">Ir a la caja</a><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
+  <div class="dh"><img src="img/logo-super.webp" alt=""><h1>Gestión · Club Suhail</h1><span class="sp"></span><a class="sm" href="caja.html">Ir a la caja</a><a class="sm" href="kebab.html">Caja del Kebab</a><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
   <div class="tabs" id="tabs"></div>
   <div id="body"></div>
 </div>
@@ -120,9 +120,10 @@ V.tarjetas=async()=>{const r=await Api.rpc('admin_resumen');const t=r.tarjetas||
     $('#ir').innerHTML=`Nuevas: <b>${r.nuevas}</b> · ya existían: <b>${r.repetidas}</b>${r.revisar.length?` · <span style="color:var(--red)">revisar a mano: ${r.revisar.map(esc).join(', ')}</span>`:''}`;draw()},e.target);
 };
 
-V.reglas=async()=>{const r=(await Api.sel('reglas','negocio=eq.supermercado&select=*'))[0];const dias=r.multiplicador_dias||{};
+let reglasDe='supermercado';const NEGOCIO={supermercado:'Supermercado',kebab:'Kebab',carniceria:'Carnicería'};
+V.reglas=async()=>{const rs=await Api.sel('reglas','select=*&order=negocio.desc'),r=rs.find(x=>x.negocio===reglasDe)||rs[0];const dias=r.multiplicador_dias||{};
   const D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
-  B().innerHTML=`<div class="panel"><h3>Reglas de puntos del supermercado</h3><p class="hint">Los cambios valen desde la siguiente compra. Los puntos que ya tienen los clientes no cambian.</p><div class="f2">
+  B().innerHTML=`<div class="panel">${rs.length>1?`<div style="display:flex;gap:8px;margin-bottom:14px">${rs.map(x=>`<button class="sm" data-neg="${esc(x.negocio)}"${x===r?' style="background:var(--blue);color:#fff"':''}>${esc(NEGOCIO[x.negocio]||x.negocio)}</button>`).join('')}</div>`:''}<h3>Reglas de puntos · ${esc(NEGOCIO[r.negocio]||r.negocio)}</h3><p class="hint">Los cambios valen desde la siguiente compra. Los puntos que ya tienen los clientes no cambian.</p><div class="f2">
    <label class="fld"><span>Cada cuántos € se gana (€)</span><input id="r1" type="number" step="0.5" min="0.5" value="${r.centimos_por_tramo/100}"></label>
    <label class="fld"><span>Puntos que se ganan</span><input id="r2" type="number" min="0" value="${r.puntos_por_tramo}"></label>
    <label class="fld"><span>Valor de 1 punto (€)</span><input id="r3" type="number" step="0.001" min="0.001" value="${r.valor_punto_centimos/100}"></label>
@@ -134,9 +135,9 @@ V.reglas=async()=>{const r=(await Api.sel('reglas','negocio=eq.supermercado&sele
    <h3 style="margin-top:16px">Promoción por días (multiplicador)</h3><div class="f2">${D.map((d,i)=>`<label class="fld"><span>${d}</span><select data-d="${i}">${[1,2,3].map(m=>`<option ${(dias[i]||1)==m?'selected':''} value="${m}">${m===1?'Normal':'x'+m+' puntos'}</option>`).join('')}</select></label>`).join('')}</div>
    <p class="info" id="ex"></p><button class="cta inline" id="ok">Guardar reglas</button></div>`;
   const ex=()=>{const tr=+$('#r1').value,pp=+$('#r2').value,v=+$('#r3').value,st=+$('#r6').value;$('#ex').textContent=`Ejemplo: compra de 40 € → ${Math.floor(40/tr)*pp} puntos. ${st} puntos = ${(st*v).toFixed(2).replace('.',',')} € de descuento. Devuelves al cliente un ${(pp/tr*v*100).toFixed(1).replace('.',',')} % de lo que compra.`};
-  ex();$$('#body input').forEach(i=>i.oninput=ex);
+  ex();$$('#body input').forEach(i=>i.oninput=ex);$$('[data-neg]').forEach(b=>b.onclick=()=>{reglasDe=b.dataset.neg;V.reglas()});
   $('#ok').onclick=e=>seguro(async()=>{const md={};$$('[data-d]').forEach(s=>{if(+s.value>1)md[s.dataset.d]=+s.value});
-    await Api.upd('reglas','negocio=eq.supermercado',{centimos_por_tramo:Math.round(+$('#r1').value*100),puntos_por_tramo:+$('#r2').value,valor_punto_centimos:+(+$('#r3').value*100).toFixed(3),
+    await Api.upd('reglas','negocio=eq.'+r.negocio,{centimos_por_tramo:Math.round(+$('#r1').value*100),puntos_por_tramo:+$('#r2').value,valor_punto_centimos:+(+$('#r3').value*100).toFixed(3),
       minimo_compra_cent:Math.round(+$('#r4').value*100),minimo_canje_puntos:+$('#r5').value,paso_canje_puntos:+$('#r6').value,puntos_bienvenida:+$('#r7').value,caducidad_meses:+$('#r8').value,multiplicador_dias:md,actualizado:new Date().toISOString()});
     toast('Reglas guardadas')},e.target)};
 

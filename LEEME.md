@@ -10,6 +10,7 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 | `app-movil/` | La **app de Android** (APK instalable). Se crea sola en GitHub con cada cambio |
 | `.github/workflows/` | Automático: publica la web y crea el APK de Android |
 | `web/caja.html` | Caja web: pasar tarjeta, alta de socio, cobrar con o sin puntos, entregar premios y pantalla para el cliente |
+| `web/kebab.html` | Caja del Club en el Kebab, para usar al lado de HioPOS: lector de código de barras, cámara o número a mano. Aquí solo se suman o gastan puntos; el dinero se cobra en HioPOS. Suma cuando se ha ejecutado `supabase/activar-kebab.sql`, que copia al Kebab las reglas del súper |
 | `web/admin.html` | Gestión (solo encargado): clientes, tarjetas, reglas de puntos, premios, ofertas, negocios, mensajes, personal, estadísticas e historial |
 | `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |
 | `supabase/seed.sql` | Datos iniciales: 3 negocios, reglas, las 601 tarjetas impresas, premios y ofertas de ejemplo |
