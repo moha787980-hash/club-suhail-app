@@ -18,6 +18,11 @@
 
 Solo cuando la persona diga «publícala». La rama es `claude/project-thread-1m4xjt`.
 
+**Dos caminos. Lo demás es igual en los dos:**
+
+- **Solo el Supermercado** (si aún no está el titular del Kebab): crear en la raíz un archivo vacío `SOLO_SUPER`. La web sale sin elegir app y sin las páginas del Kebab, y `kebab.html` dice «La app del Kebab llega pronto» con el botón de Glovo. No repartir todavía los carteles del Kebab.
+- **Las dos:** sin ese archivo y con los datos del titular puestos en las páginas del Kebab. Si antes salió solo el súper, basta con borrar `SOLO_SUPER` y pasar el cambio a `main`: la base ya está lista y no se repite.
+
 0. **¿Está listo?** `sh supabase/publicar/0_listo.sh`. Si dice NO, falta un dato: no se publica.
 1. **Copia:** ejecutar `supabase/publicar/1_copia.sql` y apuntar los totales. Si ya hay una copia, se para sola.
 2. **Base:** aplicar `005_carta_kebab.sql` (la carta impresa) y `006_club_puntos.sql`. La 006 va entera o no va: si falla algo, no cambia nada. Deja el regalo de bienvenida en 0; quien ya lo tiene, lo conserva.
