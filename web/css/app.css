@@ -89,3 +89,7 @@ h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointe
 #cam{position:fixed;inset:0;z-index:95;background:#000}#cam video{display:block;width:100%;height:100%;object-fit:cover}
 #cam .marco{position:absolute;left:50%;top:42%;width:min(64vw,280px);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:22px;box-shadow:0 0 0 200vmax rgba(0,0,0,.45)}
 #cam .pie{position:absolute;left:0;right:0;bottom:0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-size:19px;font-weight:700}#cam .b{margin-top:16px}
+/* móviles pequeños */
+.cs .tt>div{min-width:0}
+@media(max-width:350px){.cs .tt h2{font-size:26px}.cs .tt img{height:64px;margin:0 0 -16px}.lema{font-size:42px}.h{font-size:36px}.pr .ir{padding:11px 12px}.pr{gap:12px}.pr .im{width:76px;height:76px}.nav button{font-size:11px}}
+@media(max-height:620px){.cod{padding-top:calc(68px + env(safe-area-inset-top));padding-bottom:12px}.cod .q{width:min(100%,40dvh)}.cod .r svg{height:12dvh}.cod .txt{margin-top:6px;font-size:15px}.cod .sal{margin-top:8px;padding:6px 18px;font-size:19px}}

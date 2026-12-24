@@ -286,5 +286,11 @@ $('#app').innerHTML = `<header class="cab"><button type="button" data-go="inicio
   <nav class="nav" aria-label="Secciones">${[['inicio', 'Inicio'], ['premios', 'Premios'], ['codigo', 'Mi código'], ['ofertas', 'Ofertas'], ['cuenta', 'Mi cuenta']].map(([k, t]) => `<button type="button" data-go="${k}" class="${k === 'codigo' ? 'qr-b' : ''}">${ico(k)}${t}</button>`).join('')}</nav>`;
 const h0 = location.hash.slice(1); go(h0 === 'codigo' ? 'inicio' : h0 || 'inicio'); if (h0 === 'codigo' && yo()) codigo();
 carga().then(() => Avisos.mira());
+// en la app instalada: el botón de volver cierra lo que esté abierto, y una foto nueva que no venga dentro se coge de la web
+if (window.Capacitor) {
+  const P = Capacitor.Plugins || {};
+  if (P.App) P.App.addListener('backButton', () => { if (cod) cierraCod(); else if ($('.hoja')) cierraHoja(); else if (pantalla !== 'inicio') go('inicio'); else P.App.exitApp(); });
+  document.addEventListener('error', (e) => { const i = e.target, u = i.tagName === 'IMG' && i.getAttribute('src'); if (u && /^img\//.test(u) && CFG.web) i.src = CFG.web + u; }, true);
+}
 if ('serviceWorker' in navigator && !window.Capacitor) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

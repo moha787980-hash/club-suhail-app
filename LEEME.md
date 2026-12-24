@@ -116,10 +116,4 @@ En Gestión → Reglas: cada cuántos € se gana, cuántos puntos, el valor de 
 
 ## Volver a pasar las pruebas (para quien programe)
 
-Hace falta PostgreSQL 16, Python, psycopg2 y Playwright:
-
-```
-sh tests/reset_db.sh && python3 tests/test_db.py
-sh tests/reset_db.sh && python3 tests/mock_supabase.py &  python3 tests/test_web.py
-sh tests/reset_db.sh && python3 tests/test_app_kebab.py
-```
+Están en `PUBLICAR.md`.
