@@ -2,7 +2,7 @@
 Simula el lector de código de barras (teclea muy rápido y acaba en Intro), la cámara, los cortes de internet y el QR del ticket.
 Necesita: base 'club' recién creada (tests/reset_db.sh) y tests/mock_supabase.py arrancado en :8787.
 Opciones: CHROME = ruta del navegador · FOTOS = carpeta donde guardar capturas · ffmpeg para la prueba de la cámara."""
-import datetime, os, pathlib, shutil, subprocess, sys, tempfile, uuid, psycopg2
+import datetime, os, pathlib, shutil, subprocess, sys, tempfile, urllib.parse, uuid, psycopg2
 from playwright.sync_api import sync_playwright
 B = 'http://127.0.0.1:8787'
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome'); FOTOS = os.environ.get('FOTOS')
@@ -179,6 +179,13 @@ with sync_playwright() as p:
     check('cambiar las del Kebab no toca las del súper', uno("select centimos_por_tramo,multiplicador_dias from reglas where negocio='kebab'") == (500, {'2': 2}) and uno("select centimos_por_tramo,multiplicador_dias from reglas where negocio='supermercado'") == (1000, {})); v.context.close()
     c.execute("update reglas set multiplicador_dias='{}' where negocio='kebab'"); c.execute("update clientes set resto_cent=0 where nombre='Carmen'")
     v = pagina(); entra(v, 'encargado@suhail.es'); estado(v, 'espera'); check('el encargado sale como «Encargado»', txt(v, '#who') == 'Encargado'); lector(v, '0000000000050'); estado(v, 'cliente'); teclas(v, '20'); check('el cambio llega a la caja del Kebab (20 € = 4 puntos)', txt(v, '#bOk') == 'Sumar 4 puntos', txt(v, '#bOk')); v.context.close()
+
+    print('Conexión segura')
+    WEB = pathlib.Path(__file__).parent / '../web'
+    def publicada(r):
+        u = urllib.parse.urlparse(r.request.url); f = WEB / u.path.lstrip('/')
+        r.fulfill(path=str(f)) if u.hostname == 'clubsuhail.com' and f.is_file() else r.abort()
+    v = pagina(390, 664); v.context.route('**/*', publicada); v.goto('http://clubsuhail.com/kebab.html'); v.wait_for_url('https://clubsuhail.com/kebab.html'); v.wait_for_selector('#vLogin:not([hidden])'); check('siempre se abre con conexión segura', True); v.context.close()
 
     print('Cámara')
     if not shutil.which('ffmpeg'): print('  --   sin ffmpeg: no se prueba la cámara')
