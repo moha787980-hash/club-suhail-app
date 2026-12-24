@@ -54,11 +54,11 @@ window.CLUB={edad:15,club:'kebab',nombre:'Kebab Suhail',barras:false,ensena:'Pá
 <script>
 {
 pon('clubSuhail.lado','kebab'); // clubsuhail.com abre aquí la próxima vez en este móvil
-const cartel=`<div class="f"><p><span>Cada 10 €,</span><span>1 € para ti</span></p><img src="img/kebab-corte.webp" alt=""></div>`;
-CLUB.bienvenida=()=>`<section class="caja alta">${cartel}<div class="b"><h2>Come y gana puntos</h2><p class="mt">Cada euro es un punto. Con 10 puntos tienes 1 € para tu próximo pedido.</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`;
+const cartel=`<div class="f"><p><span>Cada 20 €,</span><span>1 € para ti</span></p><img src="img/kebab-corte.webp" alt=""></div>`;
+CLUB.bienvenida=()=>`<section class="caja alta">${cartel}<div class="b"><h2>Come y gana puntos</h2><p class="mt">Cada 2 € son 1 punto. Con 10 puntos tienes 1 € para tu próximo pedido.</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`;
 // Mientras los puntos los lleve solo HioPOS: la tarjeta se guarda en el móvil y se enseña su QR
 CLUB.sinClub=n=>{const antes=Date.now()<Date.UTC(2026,11,31,23);
-  if(n)return `<h1 style="text-align:center">Tu tarjeta</h1><button class="mini" data-codigo aria-label="Ver el código en grande">${codigoQRSVG(n)}<span>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</span></button><p class="guardada">Pásala por el lector del kiosco al pedir. <b>Cada 10 €, 1 € para ti.${antes?' Empieza el 1 de enero.':''}</b></p>`;
+  if(n)return `<h1 style="text-align:center">Tu tarjeta</h1><button class="mini" data-codigo aria-label="Ver el código en grande">${codigoQRSVG(n)}<span>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</span></button><p class="guardada">Pásala por el lector del kiosco al pedir. <b>Cada 20 €, 1 € para ti.${antes?' Empieza el 1 de enero.':''}</b></p>`;
   const iphone=/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone;
   return `<section class="caja alta">${cartel}<div class="b">${iphone?'<p class="aviso" style="margin:0 0 14px">En iPhone, primero pon la app en la pantalla de inicio: botón Compartir y «Añadir a pantalla de inicio». Ábrela desde ahí y guarda la tarjeta. Así no se borra.</p>':''}<h2>Tu tarjeta, en el móvil</h2><p class="mt">Guárdala una vez y pásala por el lector del kiosco al pedir.${antes?' Empieza el 1 de enero.':''}</p>
     <button class="cta" data-kb="camara">Escanear el QR de la tarjeta</button><label class="fld"><span>O escribe el número que hay debajo del QR</span><input data-kbn inputmode="numeric" autocomplete="off" maxlength="17" placeholder="9 630000 000000"></label><button class="cta sec" data-kb="guardar">Guardar tarjeta</button><p class="info mt">El número se guarda solo en este móvil. <a href="${legal('privacidad')}" target="_blank" rel="noopener">Privacidad</a></p>

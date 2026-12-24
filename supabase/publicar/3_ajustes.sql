@@ -1,5 +1,9 @@
 -- Lo que la persona decidió el 24-12-2026. Se ejecuta una vez, después de la 006. No toca clientes, tarjetas ni puntos ya dados.
 begin;
+-- Supermercado: 1 punto cada 20 € (antes, cada 10 €). Las compras de antes guardan su regla, para que al devolverlas se reste lo que dieron.
+update movimientos m set tramo_cent = r.centimos_por_tramo, tramo_puntos = r.puntos_por_tramo from reglas r
+  where r.negocio = m.negocio and m.negocio = 'supermercado' and m.tipo = 'compra' and m.tramo_cent is null;
+update reglas set centimos_por_tramo = 2000 where negocio = 'supermercado';
 -- Supermercado, como Lidl Plus: cada punto caduca a los 24 meses de ganarlo (antes, todos tras 12 meses sin comprar).
 -- Tiene que ir a la vez que web/condiciones-supermercado.html, que lo dice así.
 update reglas set caducidad_meses = 24, caducidad_por_punto = true where negocio = 'supermercado';

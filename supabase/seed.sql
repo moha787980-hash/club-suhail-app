@@ -6,7 +6,7 @@ insert into negocios(id,nombre,tipo,estado,descripcion,direccion,telefono,horari
 ('carniceria','Carnicería Suhail','carniceria','proximamente','Carne fresca de calidad, cortada al momento. Muy pronto también desde la app.','C/ Marbella, 51 · Fuengirola',null,null,false,3,'[]');
 
 insert into reglas(negocio,centimos_por_tramo,puntos_por_tramo,valor_punto_centimos,minimo_compra_cent,minimo_canje_puntos,paso_canje_puntos,puntos_bienvenida,caducidad_meses)
-values ('supermercado',1000,1,10,0,10,10,0,12);  -- sin regalo de bienvenida
+values ('supermercado',2000,1,10,0,10,10,0,12);  -- sin regalo de bienvenida
 
 insert into tarjetas(codigo,serie) values
 ('0000000000000','personal'),

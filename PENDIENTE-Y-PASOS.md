@@ -27,7 +27,7 @@ Solo cuando la persona diga «publícala». La rama es `claude/project-thread-1m
 1. **Copia:** ejecutar `supabase/publicar/1_copia.sql` y apuntar los totales. Si ya hay una copia, se para sola.
 2. **Base:** aplicar `005_carta_kebab.sql` (la carta impresa) y `006_club_puntos.sql`. La 006 va entera o no va: si falla algo, no cambia nada. Deja el regalo de bienvenida en 0; quien ya lo tiene, lo conserva.
 3. **Comprobar:** `supabase/publicar/2_comprobar.sql`. Las cinco primeras líneas tienen que decir `true`. Aquí se ven las reglas de las dos tiendas.
-4. **Ajustes:** `supabase/publicar/3_ajustes.sql`. Súper: cada punto caduca a los 24 meses. Se ocultan los premios de ejemplo; los buenos se ponen en Gestión → Premios → Poner un premio.
+4. **Ajustes:** `supabase/publicar/3_ajustes.sql`. Súper: 1 punto cada 20 €, y cada punto caduca a los 24 meses. Se ocultan los premios de ejemplo; los buenos se ponen en Gestión → Premios → Poner un premio.
 5. **Función `tpv`:** desplegar `supabase/functions/tpv` **sin «Verify JWT»**, como está ahora. Guardar antes la que hay. Después, identificar una tarjeta desde Caja Suhail y ver que responde.
 6. **Cada noche:** `007_tarea_diaria.sql`.
 7. **Web:** pasar la rama a `main`. GitHub publica solo en un par de minutos. Mirar que las tareas de la pestaña Actions acaban bien. El APK solo se hace a mano, y con firma de prueba no se reparte.
@@ -49,6 +49,8 @@ Está ensayado: `tests/test_publicar.sh` (web de antes, nueva y otra vez la de a
 
 **Caja Suhail 13.9 el primer día, sin tocarla:** suma, usa puntos y entrega premios. Si un código no vale, el motivo sale dentro del aviso. Lo que no hace es restar los puntos de las devoluciones: mientras, se apuntan en `/caja.html`.
 
+**El primer día no imprimir el papel con el código de socio** que saca Caja Suhail (el de plástico sí vale): dice «1 punto por cada euro». No se arregla a mano en sus ajustes: con 0,05 puntos por euro el papel pone «0 puntos». Queda bien al actualizar la caja.
+
 **Actualizar Caja Suhail** (después, en el ordenador de la tienda): `node integracion-caja/actualizar-caja.mjs caja-suhail.html caja-suhail-nueva.html`. Las devoluciones van en la misma cola que las compras y esperan si no hay internet. Probado con la 13.9 en un navegador, no en la tienda. Ese archivo lleva la clave de la caja: nunca se sube aquí.
 
 **Falta aparte:** los avisos al móvil (función `enviar-push` con sus claves).
@@ -62,10 +64,10 @@ Está ensayado: `tests/test_publicar.sh` (web de antes, nueva y otra vez la de a
 ## Pasos para empezar a trabajar con la tarjeta (el primer día)
 
 1. **Instálalo todo:** sigue los pasos 1 a 9 de LEEME.md.
-2. **Entra en Gestión:** abre `/admin.html` con tu usuario de encargado y revisa Reglas de puntos (súper: 1 punto cada 10 € y 10 puntos = 1 €).
+2. **Entra en Gestión:** abre `/admin.html` con tu usuario de encargado y revisa Reglas de puntos (súper: 1 punto cada 20 € y 10 puntos = 1 €).
 3. **Crea a los cajeros:** en Gestión → Personal, crea a Hakim, Bilal y Said.
 4. **Prepara la caja:** en el PC de la caja, abre `/caja.html`, entra con el usuario del cajero y conecta el lector de códigos de barras.
-5. **Prueba con tu tarjeta:** pasa una de las tuyas, la negra 0000000000000. Sale «Tarjeta nueva»: haz el alta, cobra 40 € y comprueba que da 4 puntos.
+5. **Prueba con tu tarjeta:** pasa una de las tuyas, la negra 0000000000000. Sale «Tarjeta nueva»: haz el alta, cobra 40 € y comprueba que da 2 puntos.
 6. **Prueba la app:** en tu móvil, abre la app y entra con tu teléfono y el código de 6 cifras que da `/caja.html` al pasar la tarjeta. Tienen que salir esos puntos.
 7. **Pide las tarjetas de PVC:** manda los PDF del zip de las tarjetas a la imprenta. Pide primero 5 o 10 de prueba y pásalas por el lector antes de encargar el resto.
 8. **Clientes:** cuando alguien la pida, le das una tarjeta, la pasas, la das de alta con su nombre y teléfono y marcas su permiso.
