@@ -5,7 +5,10 @@
 //
 // POST https://<proyecto>.supabase.co/functions/v1/tpv
 // Cabeceras: x-caja-id, x-caja-clave, Content-Type: application/json
-// Cuerpo: { "accion": "identificar" | "compra" | "alta" | "entregar" | "premios" | "reglas" | "reglas_guardar", ... }
+// Cuerpo: { "accion": "identificar" | "compra" | "alta" | "entregar" | "premios" | "reglas" | "reglas_guardar" | "devolver" | "cupon", ... }
+//
+// OJO: la función que está funcionando de verdad NO es igual que esta. Antes de desplegar, descarga la real
+// y añádele solo "devolver" y "cupon". No la cambies por esta.
 // =====================================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
@@ -67,7 +70,15 @@ Deno.serve(async (req) => {
         p_acepta_ofertas: b.acepta_ofertas === true, p_negocio: neg,
       });
     case "entregar":
-      return llamar("caja_entregar_canje", { p_codigo: String(b.codigo ?? "") });
+      return llamar("caja_entregar_canje", { p_codigo: String(b.codigo ?? ""), p_negocio: neg });
+    case "devolver":
+      // ticket = el de la compra; importe_cent = lo devuelto (sin él, todo); ref = número del ticket de devolución
+      return llamar("caja_devolver", {
+        p_ticket: `${id}:${b.ticket}`, p_importe_cent: b.importe_cent == null ? null : Math.round(Number(b.importe_cent)),
+        p_ref: b.ref == null ? null : `${id}:${b.ref}`, p_negocio: neg,
+      });
+    case "cupon":
+      return llamar("caja_usar_cupon", { p_codigo: String(b.codigo ?? ""), p_oferta: Number(b.oferta), p_negocio: neg });
     case "premios": {
       // regalos por puntos para el visor del cliente
       const hoy = new Date().toISOString().slice(0, 10);

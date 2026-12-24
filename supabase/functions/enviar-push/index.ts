@@ -14,12 +14,24 @@ Deno.serve(async (req) => {
   if (!u?.user) return json({ error: "inicia sesión" }, 401);
   const { data: yo } = await db.from("staff").select("rol,activo").eq("user_id", u.user.id).maybeSingle();
   if (!yo?.activo || yo.rol !== "admin") return json({ error: "solo administrador" }, 403);
-  const { mensaje } = await req.json().catch(() => ({}));
+  const { mensaje, avisos } = await req.json().catch(() => ({}));
+  if (avisos) { // avisos personales: puntos que caducan y cumpleaños
+    const { data, error } = await db.rpc("avisos_push");
+    if (error) return json({ error: error.message }, 400);
+    let n = 0; const hechos = new Set<number>();
+    for (const a of data ?? []) {
+      const url = a.negocio === "kebab" ? "./kebab.html" : "./index.html";
+      try { await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, JSON.stringify({ title: a.titulo, body: a.texto, url, tienda: a.negocio })); n++; hechos.add(a.aviso); }
+      catch (e) { if ([404, 410].includes((e as { statusCode?: number }).statusCode ?? 0)) await db.from("push_subs").delete().eq("endpoint", a.endpoint); }
+    }
+    if (hechos.size) await db.from("avisos").update({ enviado: new Date().toISOString() }).in("id", [...hechos]);
+    return json({ enviados: n });
+  }
   const { data: m } = await db.from("mensajes").select("*").eq("id", mensaje).maybeSingle();
   if (!m) return json({ error: "mensaje no encontrado" }, 404);
   const { data: subs, error } = await db.rpc("destinatarios_push", { p_mensaje: m.id });
   if (error) return json({ error: error.message }, 400);
-  const payload = JSON.stringify({ title: m.titulo, body: m.texto, url: "./index.html#inicio" });
+  const payload = JSON.stringify({ title: m.titulo, body: m.texto, url: m.negocio === "kebab" ? "./kebab.html#inicio" : "./index.html#inicio", tienda: m.negocio });
   let ok = 0, caducadas = 0;
   for (const s of subs ?? []) {
     try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload); ok++; }
