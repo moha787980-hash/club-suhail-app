@@ -172,6 +172,7 @@ check('no se devuelve más de lo que costó', 'más de lo que' in (err(K, "selec
 q(K, "select caja_devolver('K-1',null,'D-3','kebab')"); check('devolver el resto deja el saldo de antes', saldo(a['id']) == 5)
 check('ya devuelto entero', 'ya está devuelto' in (err(K, "select caja_devolver('K-1',null,'D-4','kebab')") or ''))
 check('ticket que no existe', 'no hay ninguna compra' in (err(K, "select caja_devolver('NADA',null,null,'kebab')") or ''))
+q(C, "select caja_compra(%s,500,'super-caja-1:900')", b['tarjeta']); r = q(C, "select caja_devolver('900')"); check('devolver con el número de ticket de la caja, sin su nombre', r['importe_cent'] == 500 and r['cliente']['puntos'] == 2, r)
 S0 = q(C, "select caja_identificar(%s)", b['tarjeta'])['cliente']
 for n in range(5):
     q(C, "select caja_compra(%s,499,%s)", b['tarjeta'], f'T{n}'); q(C, "select caja_devolver(%s)", f'T{n}')

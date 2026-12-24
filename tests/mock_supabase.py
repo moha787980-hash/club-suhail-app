@@ -138,7 +138,9 @@ class H(BaseHTTPRequestHandler):
             if a=='identificar': c.execute("select caja_identificar(%s,%s)",(str(b.get('codigo','')),neg))
             elif a=='compra': c.execute("select caja_compra(%s,%s,%s,%s,%s,%s)",(str(b.get('codigo','')),round(float(b.get('importe_cent'))),cid+':'+str(b.get('ticket')),int(b.get('usar_puntos') or 0),neg,int(round(float(b.get('extra_cent') or 0)))))
             elif a=='alta': c.execute("select caja_alta(%s,%s,%s,%s,%s,%s,%s)",(b.get('codigo',''),b.get('nombre',''),b.get('apellidos',''),b.get('telefono',''),b.get('acepta_datos') is True,b.get('acepta_ofertas') is True,neg))
-            elif a=='entregar': c.execute("select caja_entregar_canje(%s)",(str(b.get('codigo','')),))
+            elif a=='entregar': c.execute("select caja_entregar_canje(%s,%s)",(str(b.get('codigo','')),neg))
+            elif a=='devolver': c.execute("select caja_devolver(%s,%s,%s,%s)",(cid+':'+str(b.get('ticket')),b.get('importe_cent'),cid+':'+str(b['ref']) if b.get('ref') else None,neg))
+            elif a=='cupon': c.execute("select caja_usar_cupon(%s,%s,%s)",(str(b.get('codigo','')),b.get('oferta'),neg))
             elif a=='premios': c.execute("select jsonb_build_object('premios',coalesce(jsonb_agg(jsonb_build_object('nombre',nombre,'categoria',categoria,'puntos',puntos,'stock',stock) order by orden),'[]')) from recompensas where negocio=%s and activa and stock>0 and (desde is null or desde<=current_date) and (hasta is null or hasta>=current_date)",(neg,))
             elif a=='reglas': c.execute("select jsonb_build_object('reglas',to_jsonb(r)) from reglas r where negocio=%s",(neg,))
             elif a=='reglas_guardar':
@@ -156,7 +158,7 @@ class H(BaseHTTPRequestHandler):
         c.execute("select rol from staff where user_id=%s and activo", (uid,)); r = c.fetchone()
         if not r or r[0] != 'admin': return self.send(403, {'error': 'solo administrador'})
         nid = str(uuid.uuid4()); c.execute('insert into auth.users values (%s,%s)', (nid, b['email']))
-        c.execute("insert into staff(user_id,nombre,rol) values (%s,%s,%s)", (nid, b['nombre'], b['rol']))
+        c.execute("insert into staff(user_id,nombre,rol,negocio) values (%s,%s,%s,%s)", (nid, b['nombre'], b['rol'], b.get('negocio') or 'supermercado'))
         return self.send(200, {'ok': True})
 
 if __name__ == '__main__':

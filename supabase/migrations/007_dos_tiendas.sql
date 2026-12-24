@@ -274,12 +274,19 @@ end $$;
 create or replace function caja_devolver(p_ticket text, p_importe_cent int default null, p_ref text default null,
                                          p_negocio text default 'supermercado') returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare m movimientos; c clientes; ref text := coalesce(nullif(trim(p_ref),''), p_ticket || ':devolucion');
+declare m movimientos; c clientes; ref text;
         antes int; imp int; cent int; n int := 0; quitar int := 0; saca int; vuelven int := 0; prev movimientos; total boolean;
 begin
   if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
   select * into m from movimientos where negocio = p_negocio and ticket = p_ticket and tipo = 'compra';
-  if not found then raise exception 'no hay ninguna compra con ese ticket'; end if;
+  if not found and coalesce(p_ticket,'') <> '' then
+    -- la API guarda el ticket con el nombre de la caja delante («super-caja-1:77»); a mano se escribe solo el número
+    if (select count(*) from movimientos where negocio = p_negocio and tipo = 'compra' and split_part(ticket, ':', 2) = p_ticket) > 1 then
+      raise exception 'hay varias cajas con ese ticket: escríbelo entero, con el nombre de la caja'; end if;
+    select * into m from movimientos where negocio = p_negocio and tipo = 'compra' and split_part(ticket, ':', 2) = p_ticket;
+  end if;
+  if m.id is null then raise exception 'no hay ninguna compra con ese ticket'; end if;
+  ref := coalesce(nullif(trim(p_ref),''), m.ticket || ':devolucion');
   select * into c from clientes where id = m.cliente_id for update;
   select * into prev from movimientos where negocio = p_negocio and ticket = ref and tipo = 'devolucion';
   if found then
@@ -305,7 +312,7 @@ begin
             - floor(m.puntos::numeric * antes / greatest(m.importe_cent,1))::int;
   end if;
   if total then
-    select coalesce(-sum(puntos),0) into vuelven from movimientos where negocio = p_negocio and ticket = p_ticket and tipo = 'descuento';
+    select coalesce(-sum(puntos),0) into vuelven from movimientos where negocio = p_negocio and ticket = m.ticket and tipo = 'descuento';
     if vuelven > 0 then
       update clientes set puntos = puntos + vuelven where id = c.id returning * into c;
       insert into movimientos(cliente_id, negocio, tipo, puntos, detalle, usuario, origen)
