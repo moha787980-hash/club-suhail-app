@@ -30,7 +30,7 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 .nivel{display:flex;align-items:center;gap:10px;margin:22px 0 10px}.nivel b{font:var(--num);background:var(--acento);color:var(--acento-ink);border-radius:10px;padding:7px 12px 8px}.nivel span{color:var(--h1c);font-weight:700;font-size:16px}
 .pr{display:grid;grid-template-columns:84px 1fr;gap:4px 14px;align-items:center;padding:12px 14px}.pr+.pr{border-top:1px solid var(--line)}
 .pr .f{grid-row:span 2;width:84px;height:84px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#fff}.pr .f img{width:100%;height:100%;object-fit:contain}
-.pr .f.sin-foto{background:var(--acento);color:var(--acento-ink);font:var(--num);text-align:center;padding:6px;line-height:1.05}
+.pr .f.sin-foto{background:var(--acento);color:var(--acento-ink);font:var(--num);font-size:17px;overflow-wrap:anywhere;text-align:center;padding:6px;line-height:1.05}
 .pr .nm{font-weight:700;font-size:18px;line-height:1.2;align-self:end}
 .boton{justify-self:start;min-height:44px;padding:0 20px;border-radius:12px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:17px;align-self:start}
 .boton.sec{background:var(--sec);color:#fff}

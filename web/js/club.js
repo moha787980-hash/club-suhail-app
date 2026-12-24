@@ -129,7 +129,7 @@ const Club = {
     return `<article class="caja of">${o.foto_url ? `<img class="foto${corte ? ' llena' : ''}" src="${esc(o.foto_url)}" alt="" loading="lazy">` : ''}<div class="b"><h2>${esc(o.titulo)}</h2>${o.descripcion ? `<p>${esc(o.descripcion)}</p>` : ''}${o.precio_ahora ? `<p class="pvp"><b>${esc(o.precio_ahora)}</b>${o.precio_antes ? `<s>${esc(o.precio_antes)}</s>` : ''}</p>` : ''}
       ${o.condiciones || o.hasta ? `<p class="pie">${o.hasta ? `Hasta el ${dia(o.hasta)}. ` : ''}${esc(o.condiciones || '')}</p>` : ''}${boton}</div></article>`;
   },
-  foto: (x) => (x.foto_url ? `<span class="f"><img src="${esc(x.foto_url)}" alt="" loading="lazy"></span>` : `<span class="f sin-foto">${esc(x.corto || x.categoria || 'Premio')}</span>`),
+  foto: (x) => (x.foto_url ? `<span class="f"><img src="${esc(x.foto_url)}" alt="" loading="lazy"></span>` : `<span class="f sin-foto">${esc(x.corto || (String(x.categoria || '').length > 9 ? 'Premio' : x.categoria) || 'Premio')}</span>`),
   cajaPuntos() {
     const y = this.yo, x = this.proximo(), ya = x ? Math.min(100, Math.max(3, ((y.puntos - (x.desde || 0)) / (x.n - (x.desde || 0))) * 100)) : 0;
     return `<section class="caja puntos">${y.caduca_pronto ? `<p class="cad">Tus puntos caducan el ${dia(y.caduca)}. Haz una compra o úsalos antes.</p>` : ''}<div class="b"><p class="n"><b>${num(y.puntos)}</b><span>${y.puntos === 1 ? 'punto' : 'puntos'}</span></p><p class="vale">Valen ${eur(y.valor_cent)}</p>
