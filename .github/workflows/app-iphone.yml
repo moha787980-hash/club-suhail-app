@@ -1,0 +1,46 @@
+# Comprueba que las dos apps de iPhone se compilan (en un Mac de GitHub) y saca una foto de cada una.
+# No firma ni sube nada a la App Store: para eso hace falta la cuenta de Apple.
+name: Apps iPhone (prueba)
+on:
+  push:
+    branches: [claude/project-thread-70vv9t]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { tienda: [supermercado, kebab] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Preparar
+        working-directory: app-movil
+        run: |
+          npm ci
+          node preparar.mjs ${{ matrix.tienda }} ios
+          # solo iPhone: así Apple no pide capturas de iPad
+          sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2"/TARGETED_DEVICE_FAMILY = 1/g' salida/${{ matrix.tienda }}/ios/App/App.xcodeproj/project.pbxproj
+      - name: Compilar
+        working-directory: app-movil/salida/${{ matrix.tienda }}/ios/App
+        run: |
+          xcodebuild -version
+          D='-project App.xcodeproj'; [ -d App.xcworkspace ] && D='-workspace App.xcworkspace'
+          # para un iPhone de verdad, sin firmar
+          xcodebuild $D -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/movil CODE_SIGNING_ALLOWED=NO -quiet build
+          # para el iPhone de mentira donde se hace la foto
+          xcodebuild $D -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/simulador CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Abrir y hacer la foto
+        run: |
+          A=$(find /tmp/simulador/Build/Products -maxdepth 2 -name 'App.app' | head -1)
+          ID=$(plutil -extract CFBundleIdentifier raw "$A/Info.plist"); echo "$ID"
+          U=$(xcrun simctl list devices available | grep -E 'iPhone .*Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
+          xcrun simctl install "$U" "$A"; xcrun simctl launch "$U" "$ID"; sleep 25
+          xcrun simctl io "$U" screenshot ${{ matrix.tienda }}.png
+      - uses: actions/upload-artifact@v4
+        with: { name: 'iphone-${{ matrix.tienda }}', path: '${{ matrix.tienda }}.png' }
