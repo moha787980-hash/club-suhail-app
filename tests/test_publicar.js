@@ -12,8 +12,9 @@ let mal = 0; const check = (n, ok, x) => { console.log(ok ? '  OK  ' : '  FALLO'
   caja(`caja_alta('${cod}','Lucía','','600123123',true,false)`); caja(`caja_compra('${cod}',40000,'V1')`); const p0 = +sql("select puntos from clientes where telefono='600123123'");
   sql("insert into auth.users values (gen_random_uuid(),'cajero@x.es')"); sql("insert into staff(user_id,nombre,rol) select id,'Cajero','cajero' from auth.users where email='cajero@x.es'"); sql("update recompensas set activa=true,stock=20");
   const nav = await chromium.launch(), c = await nav.newContext({ viewport: { width: 390, height: 760 } }), p = await c.newPage(); p.setDefaultTimeout(8000); const err = []; p.on('pageerror', (e) => err.push(e.message));
-  await p.goto(W); await p.fill('#lTel', '600123123'); await p.fill('#lUlt', '0051'); await p.click('#bEntrar'); await p.waitForFunction((n) => document.querySelector('#topPts').textContent === String(n), p0);
-  check('la app de antes entra y enseña sus puntos con la base nueva', true);
+  await p.goto(W); await p.fill('#lTel', '600123123'); await p.fill('#lUlt', '0051'); await p.click('#bEntrar'); check('la app de antes ya no deja entrar con 4 cifras de una de plástico, y dice qué hacer', await p.waitForFunction(() => /Pide en caja un código/.test(document.querySelector('#toast')?.textContent)).then(() => true, () => false));
+  sql("insert into accesos(user_id,cliente_id) select (select id from auth.users where email is null limit 1), id from clientes where telefono='600123123'"); await p.reload(); await p.waitForFunction((n) => document.querySelector('#topPts').textContent === String(n), p0);
+  check('quien ya estaba dentro sigue dentro y ve sus puntos con la base nueva', true);
   const k = await p.evaluate(async () => { const r = await Api.sel('recompensas', 'negocio=eq.supermercado&activa=eq.true&select=*&order=puntos.asc'); return Api.rpc('app_canjear', { p_recompensa: r[0].id }); });
   check('la app de antes pide un premio', /^[A-Z2-9]{6}$/.test(k.codigo), k);
   const q = await (await nav.newContext({ serviceWorkers: 'block' })).newPage(); q.setDefaultTimeout(8000); await q.goto(W + 'caja.html'); await q.fill('#lEmail', 'cajero@x.es'); await q.fill('#lPass', 'clave1234'); await q.click('#bLogin'); await q.waitForSelector('#vCaja:not([hidden])');

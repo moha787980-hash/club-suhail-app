@@ -6,7 +6,7 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 
 | Carpeta / archivo | Qué es |
 |---|---|
-| `web/index.html` | App del **Supermercado**, solo de puntos y premios: inicio, premios, mi código, ofertas y mi cuenta. El cliente se da de alta con nombre y teléfono; en otro móvil entra con su **teléfono + las 4 últimas cifras de su tarjeta** |
+| `web/index.html` | App del **Supermercado**, solo de puntos y premios: inicio, premios, mi código, ofertas y mi cuenta. El cliente se da de alta con nombre y teléfono; en otro móvil entra con su **teléfono y un código de 6 cifras que da la caja** (o las 4 últimas de su tarjeta, si se la hizo en la app) |
 | `app-movil/` | Las **dos apps de Android**. `node preparar.mjs kebab android` o `supermercado android`. Los APK de prueba se crean a mano en GitHub (Actions → Apps Android) y no se reparten a clientes: falta la firma fija |
 | `.github/workflows/` | Automático: publica la web y crea el APK de Android |
 | `web/kebab.html` | App del **Kebab**, igual pero con sus clientes, sus puntos y su carta. No comparte nada con la del súper. Colores y letras: arriba del todo de cada archivo |
@@ -31,7 +31,7 @@ Probado con pruebas automáticas en una base PostgreSQL con las mismas reglas de
 - Premios: al pedirlo sale un código que caduca a los minutos. Los puntos y el stock se quitan al entregarlo, una sola vez.
 - Tarjetas: alta (solo con el permiso del cliente), bloquear, sustituir (los puntos pasan a la nueva), importar códigos y detectar los que no valen.
 - Permisos: el cajero solo usa la caja. Solo el encargado entra en la gestión y cambia puntos, reglas y ofertas. Cada cliente solo ve sus datos.
-- La app del cliente: entrar con teléfono + 4 últimas cifras de la tarjeta (con +34 o espacios también vale; 5 fallos bloquean ese teléfono una hora), canjear y ver la oferta destacada, las novedades y las fotos de premios y negocios.
+- La app del cliente: entrar con teléfono y código de caja, o las 4 últimas cifras si la tarjeta es del móvil o del Kebab (con +34 o espacios también vale; 5 fallos bloquean ese teléfono una hora), canjear y ver la oferta destacada, las novedades y las fotos de premios y negocios.
 - La gestión: ajustar puntos, crear ofertas con foto, cambiar reglas (viernes x2), mensajes, crear un cajero y buscar tarjetas.
 
 ## Qué depende de ti (no se puede probar sin tus cuentas)
@@ -54,7 +54,7 @@ Probado con pruebas automáticas en una base PostgreSQL con las mismas reglas de
 2. **Base de datos**: abre *SQL Editor*, pega todo el archivo `supabase/INSTALAR_TODO.sql` y pulsa *Run*. Crea las tablas, la seguridad, los avisos, los 3 negocios, las 601 tarjetas, los premios y las ofertas.
 3. **Tu usuario de encargado**: en *Authentication → Users → Add user*, crea tu correo con una contraseña. Copia su *UID* y ejecuta en el SQL Editor:
    `insert into staff(user_id,nombre,rol) values ('PEGA-EL-UID','Encargado','admin');`
-4. **Acceso de clientes con teléfono**: en *Authentication → Sign In / Providers*, activa **Allow anonymous sign-ins**. El cliente no necesita correo ni contraseña: entra con su teléfono y las 4 últimas cifras de su tarjeta (máximo 5 intentos por hora por teléfono).
+4. **Acceso de clientes con teléfono**: en *Authentication → Sign In / Providers*, activa **Allow anonymous sign-ins**. El cliente no necesita correo ni contraseña: entra con su teléfono y el código que le da la caja, o las 4 últimas cifras si se hizo la tarjeta en la app (máximo 5 intentos por hora por teléfono).
 5. **Funciones** (3: `tpv`, `personal` y `enviar-push`). Hay dos formas de subirlas:
    - **Sin instalar nada:** en *Edge Functions → Deploy a new function → Via Editor*, crea cada una con su nombre y pega el contenido de su `index.ts`. En `tpv`, desactiva *Verify JWT*.
    - **Con el ordenador:** instala Supabase CLI (`npm i -g supabase`) y en esta carpeta ejecuta:

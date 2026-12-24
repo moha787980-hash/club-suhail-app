@@ -18,25 +18,34 @@
 
 Solo cuando la persona diga «publícala». La rama es `claude/project-thread-1m4xjt`.
 
+0. **¿Está listo?** `sh supabase/publicar/0_listo.sh`. Si dice NO, falta un dato: no se publica.
 1. **Copia:** ejecutar `supabase/publicar/1_copia.sql` y apuntar los totales. Si ya hay una copia, se para sola.
-2. **Base:** aplicar `005_carta_kebab.sql` (la carta impresa) y `006_club_puntos.sql`. La 006 va entera o no va: si falla algo, no cambia nada.
+2. **Base:** aplicar `005_carta_kebab.sql` (la carta impresa) y `006_club_puntos.sql`. La 006 va entera o no va: si falla algo, no cambia nada. Deja el regalo de bienvenida en 0; quien ya lo tiene, lo conserva.
 3. **Comprobar:** `supabase/publicar/2_comprobar.sql`. Las cinco primeras líneas tienen que decir `true`. Aquí se ven las reglas de las dos tiendas.
-4. **Función `tpv`:** desplegar `supabase/functions/tpv` **sin «Verify JWT»**, como está ahora. Guardar antes la que hay. Después, identificar una tarjeta desde Caja Suhail y ver que responde.
-5. **Cada noche:** `007_tarea_diaria.sql`.
-6. **Web:** pasar la rama a `main`. GitHub publica solo en un par de minutos. Mirar que las dos tareas de la pestaña Actions acaban bien.
-7. **Mirar en clubsuhail.com:** entrada, Kebab, Supermercado, `/caja.html` y `/admin.html`.
+4. **Ajustes:** `supabase/publicar/3_ajustes.sql`. Súper: cada punto caduca a los 24 meses. Se ocultan los premios de ejemplo; los buenos se ponen en Gestión → Premios → Poner un premio.
+5. **Función `tpv`:** desplegar `supabase/functions/tpv` **sin «Verify JWT»**, como está ahora. Guardar antes la que hay. Después, identificar una tarjeta desde Caja Suhail y ver que responde.
+6. **Cada noche:** `007_tarea_diaria.sql`.
+7. **Web:** pasar la rama a `main`. GitHub publica solo en un par de minutos. Mirar que las tareas de la pestaña Actions acaban bien. El APK solo se hace a mano, y con firma de prueba no se reparte.
+8. **Mirar en clubsuhail.com:** entrada, Kebab, Supermercado, `/caja.html` y `/admin.html`.
+9. **A los 30 días:** borrar la copia con `8_borrar_copia.sql`, con permiso de la persona.
 
 **Si algo falla**
 
 - **La web:** deshacer el cambio en `main` (`git revert`). La web de antes funciona con la base nueva; quien tenga la app sigue dentro.
-- **La caja del súper:** volver a desplegar la función `tpv` guardada en el paso 4.
+- **La caja del súper:** volver a desplegar la función `tpv` guardada en el paso 5.
 - **La base:** `supabase/publicar/9_vuelta_atras.sql`. Vuelven las funciones de antes y no se borra nada.
 
 Está ensayado: `tests/test_publicar.sh` (web de antes, nueva y otra vez la de antes) y `tests/test_vuelta_atras.sh`.
 
 **Puntos del Kebab:** salen apagados. Se encienden en Gestión → Reglas cuando esté claro que se apuntan solo aquí. Mientras, la app guarda la tarjeta, enseña su QR y la carta.
 
-**Falta aparte:** `integracion-caja/devoluciones.js` en Caja Suhail (mientras, las devoluciones se apuntan en `/caja.html`) y los avisos al móvil (función `enviar-push` con sus claves).
+**Entrar en la app con una tarjeta de plástico del súper:** esos números van seguidos y se adivinan, así que las 4 últimas cifras no bastan. En `/caja.html` se pasa la tarjeta y se toca «Código para entrar en la app»: 6 cifras, una sola vez, 15 minutos. Quien ya está dentro sigue dentro.
+
+**Caja Suhail 13.9 el primer día, sin tocarla:** suma, usa puntos y entrega premios. Si un código no vale, el motivo sale dentro del aviso. Lo que no hace es restar los puntos de las devoluciones: mientras, se apuntan en `/caja.html`.
+
+**Actualizar Caja Suhail** (después, en el ordenador de la tienda): `node integracion-caja/actualizar-caja.mjs caja-suhail.html caja-suhail-nueva.html`. Las devoluciones van en la misma cola que las compras y esperan si no hay internet. Probado con la 13.9 en un navegador, no en la tienda. Ese archivo lleva la clave de la caja: nunca se sube aquí.
+
+**Falta aparte:** los avisos al móvil (función `enviar-push` con sus claves).
 
 ## Cambiar el aspecto tú mismo
 
@@ -50,8 +59,8 @@ Está ensayado: `tests/test_publicar.sh` (web de antes, nueva y otra vez la de a
 2. **Entra en Gestión:** abre `/admin.html` con tu usuario de encargado y revisa Reglas de puntos (súper: 1 punto cada 10 € y 10 puntos = 1 €).
 3. **Crea a los cajeros:** en Gestión → Personal, crea a Hakim, Bilal y Said.
 4. **Prepara la caja:** en el PC de la caja, abre `/caja.html`, entra con el usuario del cajero y conecta el lector de códigos de barras.
-5. **Prueba con tu tarjeta:** pasa una de las tuyas, la negra 0000000000000. Sale «Tarjeta nueva»: haz el alta, cobra 40 € y comprueba que da 4 puntos, más los de bienvenida.
-6. **Prueba la app:** en tu móvil, abre la app y entra con tu teléfono y 0000. Tienen que salir esos puntos.
+5. **Prueba con tu tarjeta:** pasa una de las tuyas, la negra 0000000000000. Sale «Tarjeta nueva»: haz el alta, cobra 40 € y comprueba que da 4 puntos.
+6. **Prueba la app:** en tu móvil, abre la app y entra con tu teléfono y el código de 6 cifras que da `/caja.html` al pasar la tarjeta. Tienen que salir esos puntos.
 7. **Pide las tarjetas de PVC:** manda los PDF del zip de las tarjetas a la imprenta. Pide primero 5 o 10 de prueba y pásalas por el lector antes de encargar el resto.
 8. **Clientes:** cuando alguien la pida, le das una tarjeta, la pasas, la das de alta con su nombre y teléfono y marcas su permiso.
 9. **Pon el cartel en la caja:** «Pide tu tarjeta Club Suhail. Es gratis».

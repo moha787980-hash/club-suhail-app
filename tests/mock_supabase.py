@@ -149,7 +149,10 @@ class H(BaseHTTPRequestHandler):
                 c.execute("update reglas set centimos_por_tramo=%s,puntos_por_tramo=%s,valor_punto_centimos=%s,minimo_compra_cent=%s,minimo_canje_puntos=%s,paso_canje_puntos=%s,puntos_bienvenida=%s,caducidad_meses=%s,actualizado=now() where negocio=%s returning jsonb_build_object('reglas',to_jsonb(reglas))",
                   (int(g['centimos_por_tramo']),int(g['puntos_por_tramo']),float(g['valor_punto_centimos']),int(g['minimo_compra_cent']),int(g['minimo_canje_puntos']),int(g['paso_canje_puntos']),int(g['puntos_bienvenida']),int(g['caducidad_meses']),neg))
             else: return self.send(400,{'error':'acción desconocida'})
-            r=c.fetchone()[0]; su.commit(); return self.send(200,r)
+            r=c.fetchone()[0]; su.commit()
+            mot={'caducado':'el código ha caducado, que lo pida otra vez en la app','anulado':'el cliente lo canceló','sin_puntos':'al cliente no le quedan puntos para este premio','agotado':'este premio está agotado'}.get(r.get('estado')) if isinstance(r,dict) and r.get('tipo')=='canje' else None
+            if mot: r['motivo']=mot; r['recompensa']=f"{r['recompensa']}. OJO: {mot}"
+            return self.send(200,r)
         except psycopg2.Error as e:
             su.rollback(); return self.send(400,{'error':(e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ','')})
 

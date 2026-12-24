@@ -39,7 +39,7 @@ body{font-size:18.5px}.nav .cod span{border-color:var(--navy)}
 .t{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),50px);gap:0 7px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.t:first-child,.l:first-child{border-top:0}
 .t b{background:var(--gold);color:var(--red2);font:400 21px/1 Anton,Impact,sans-serif;border-radius:9px;padding:6px 2px 7px;text-align:center;white-space:nowrap}.t.cols{padding:2px 0 0;font-size:16px;color:var(--red);text-align:center}
 @media(max-width:389px){.c4 .t{grid-template-columns:repeat(4,1fr);row-gap:5px}.c4 .t>span:first-child{grid-column:1/-1}.c4 .cols>span:first-child{display:none}}
-.l{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line)}.l small,.t small{display:block;font-size:16px;color:var(--mut);line-height:1.2}.l b{flex:none;font:400 22px/1 Anton,Impact,sans-serif;color:var(--red);white-space:nowrap}
+.l{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line)}.l small,.t small{display:block;font-size:16px;color:var(--mut);line-height:1.2}.l>span{flex:1}.l:has(.pl){align-items:center}.pl{flex:none;width:84px;height:66px;object-fit:contain;border-radius:10px}.pl.llena{object-fit:cover}.l b{flex:none;font:400 22px/1 Anton,Impact,sans-serif;color:var(--red);white-space:nowrap}
 .nota{display:inline-block;background:var(--red);color:#fff;border-radius:9px;padding:6px 11px;margin-top:8px;font-size:17px;line-height:1.2}.tit .nota{padding:4px 10px 5px;margin-top:6px}
 .lacarta{display:flex;align-items:center;width:100%;text-align:left;background:var(--gold);padding:14px 0 14px 18px;min-height:104px}.lacarta h2{flex:none;font:400 31px/1.05 Lobster,cursive}.lacarta img{height:100px;margin:0 -30px -14px auto}
 </style></head>
@@ -47,7 +47,7 @@ body{font-size:18.5px}.nav .cod span{border-color:var(--navy)}
 <div class="app"><header class="cab"><img src="img/logo-kebab.webp" alt="Kebab Suhail" width="480" height="283"></header></div>
 <script>
 window.CLUB_CONFIG_APP='kebab';
-window.CLUB={club:'kebab',nombre:'Kebab Suhail',barras:false,ensena:'Pásalo por el lector al pedir',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
+window.CLUB={edad:15,club:'kebab',nombre:'Kebab Suhail',barras:false,ensena:'Pásalo por el lector al pedir',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
   guarda:['img/kebab-corte.webp','img/carta-delante.webp','img/carta-detras.webp','img/lobster.woff2','img/barlow.woff2','img/anton.woff2','img/icon-kebab-192.png','kebab.webmanifest','js/lector/zxing.js']};
 </script>
 <script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script>
@@ -65,10 +65,14 @@ CLUB.sinClub=n=>{const antes=Date.now()<Date.UTC(2026,11,31,23);
     <p class="info mt">¿Aún no tienes tarjeta? Pídela en el Kebab.</p></div></section>`};
 
 // ---- carta ----
-const nombre=f=>`<span>${esc(f.nombre)}${f.detalle?`<small>${esc(f.detalle)}</small>`:''}</span>`,linea=f=>`<div class="l">${nombre(f)}<b>${esc((f.precios||[])[0]||'')}</b></div>`;
+// foto de cada plato, por apartado y nombre. Lo que no está aquí sale sin foto
+const FOTOS=[[/box/i,/./,'kebabbox'],[/^kebabs/i,/ternera|mixto/i,'k-rollo'],[/^kebabs/i,/pollo/i,'kebab'],[/hamburguesas/i,/doble/i,'hamburguesa'],[/hamburguesas/i,/ternera/i,'k-hamburguesa-ternera'],[/hamburguesas/i,/pollo/i,'k-hamburguesa-pollo'],[/alitas/i,/./,'alitas'],
+  [/barbacoa/i,/pinchitos/i,'k-pinchitos'],[/barbacoa/i,/chuletas/i,'k-chuletas'],[/marroqu/i,/dulces/i,'k-dulces'],[/marroqu/i,/harira/i,'k-harira'],[/marroqu/i,/pastela/i,'k-pastela'],[/marroqu/i,/zaza/i,'k-zaza'],[/extras/i,/patatas fritas/i,'patatas'],[/bebidas/i,/latas/i,'k-lata']];
+const foto=(m,f)=>{const x=FOTOS.find(x=>x[0].test(m.seccion)&&x[1].test(f.nombre));return x?`<img class="pl${/k-(pinch|chul|dul|har|past|zaza)/.test(x[2])?' llena':''}" src="img/${x[2]}.webp" alt="" loading="lazy">`:''};
+const nombre=f=>`<span>${esc(f.nombre)}${f.detalle?`<small>${esc(f.detalle)}</small>`:''}</span>`,linea=(f,m)=>`<div class="l">${m?foto(m,f):''}${nombre(f)}<b>${esc((f.precios||[])[0]||'')}</b></div>`;
 function seccion(m,i){const c=m.columnas||[],n=c.length,nota=m.nota?`<p class="nota">${esc(m.nota)}</p>`:'',corta=nota&&m.nota.length<30;
-  const filas=n>1?`<div class="t cols" style="--n:${n}"><span></span>${c.map(x=>`<span>${esc(x)}</span>`).join('')}</div>${m.filas.map(f=>`<div class="t" style="--n:${n}">${nombre(f)}${c.map((x,j)=>f.precios[j]?`<b>${esc(f.precios[j].replace(/\s/g,''))}</b>`:'<span></span>').join('')}</div>`).join('')}`:(m.filas||[]).map(linea).join('');
-  return `<section class="caja sec" id="c${i}"><div class="tit"><div><h2>${esc(m.seccion)}</h2>${corta?nota:''}</div>${m.foto?`<img src="${esc(m.foto)}" alt="">`:''}</div><div class="c c${n}">${filas}${(m.sueltos||[]).map(linea).join('')}${corta?'':nota}</div></section>`}
+  const filas=n>1?`<div class="t cols" style="--n:${n}"><span></span>${c.map(x=>`<span>${esc(x)}</span>`).join('')}</div>${m.filas.map(f=>`<div class="t" style="--n:${n}">${nombre(f)}${c.map((x,j)=>f.precios[j]?`<b>${esc(f.precios[j].replace(/\s/g,''))}</b>`:'<span></span>').join('')}</div>`).join('')}`:(m.filas||[]).map(f=>linea(f,m)).join('');
+  return `<section class="caja sec" id="c${i}"><div class="tit"><div><h2>${esc(m.seccion)}</h2>${corta?nota:''}</div>${m.foto?`<img src="${esc(m.foto)}" alt="">`:''}</div><div class="c c${n}">${filas}${(m.sueltos||[]).map(f=>linea(f)).join('')}${corta?'':nota}</div></section>`}
 const enl=(C,k)=>{const u=((C.D.negocio||{}).enlaces||{})[k];return /^https:\/\//.test(u||'')?u:''};
 const maps=C=>enl(C,'maps')||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Kebab Suhail, C/ Jacinto Benavente 10, 29640 Fuengirola');
 // La carta de papel, por delante y por detrás. Se le da la vuelta con el dedo o con los botones, y al tocar un apartado se abre en grande.
