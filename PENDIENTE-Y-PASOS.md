@@ -17,7 +17,7 @@
 ## Lanzar la tarjeta del Kebab (empieza el 1 de enero de 2027)
 
 1. **Probar una tarjeta en el kiosco**, con la fidelización ya activada, antes de imprimir el resto. Si el kiosco necesita otro número, se cambia aquí: `comprueba` en `web/js/tarjeta-kebab.js`.
-2. **Supabase:** ejecutar `supabase/migrations/004_carta_sin_cuenta.sql`, para que la carta se vea sin entrar en una cuenta.
+2. **Supabase:** hecho el 24-12-2026 (`supabase/migrations/004_carta_sin_cuenta.sql`: la carta se ve sin entrar en una cuenta).
 3. **Publicar:** pasar la rama `claude/app-tarjeta-kebab` a `main`. La web y la app de Android salen solas.
 
 ## Cambiar el aspecto tú mismo

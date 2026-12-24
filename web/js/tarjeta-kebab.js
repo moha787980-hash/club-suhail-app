@@ -2,7 +2,7 @@
    El número se guarda solo en este móvil y se enseña como QR para pasarlo por el lector del kiosco. Funciona sin internet y sin entrar en la cuenta. */
 const Kebab = {
   clave: 'clubSuhail.kebab', memoria: '', cam: null, alCambiar: null,
-  get numero() { try { return localStorage.getItem(this.clave) || this.memoria; } catch (e) { return this.memoria; } },
+  get numero() { let n = this.memoria; try { n = localStorage.getItem(this.clave) || n; } catch (e) {} return /^963\d{10}$/.test(n) ? n : ''; },
   set numero(v) { this.memoria = v; try { v ? localStorage.setItem(this.clave, v) : localStorage.removeItem(this.clave); } catch (e) {} },
 
   // 963 + 9 cifras + la de control (la misma cuenta que un código EAN-13)
