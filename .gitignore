@@ -2,3 +2,9 @@ node_modules/
 app-movil/www/
 app-movil/node_modules/
 __pycache__/
+
+# Carnes, pasillos, sus fotos y el WhatsApp: vienen de la web, que es privada, y este repositorio es público.
+# Se vuelven a crear con: node herramientas/datos-tiendas.mjs <carpeta de la web>
+web/img/t/
+web/js/tiendas.js
+herramientas/tiendas.json
