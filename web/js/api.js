@@ -2,6 +2,8 @@
 const CFG = window.CLUB_CONFIG;
 const SKEY = 'clubSuhail.sesion.' + (CFG.app || 'app');
 
+const plazo = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }; // corta lo que tarda demasiado
+
 const Api = {
   ses: null,
   load() { try { this.ses = JSON.parse(localStorage.getItem(SKEY)); } catch (e) { this.ses = null; } return this.ses; },
@@ -13,12 +15,14 @@ const Api = {
   },
   async req(method, path, body, extra) {
     await this.refreshIfNeeded();
-    const r = await fetch(CFG.url + path, { method, headers: this.headers(extra), body: body == null ? undefined : JSON.stringify(body) });
+    let r;
+    try { r = await fetch(CFG.url + path, { method, headers: this.headers(extra), body: body == null ? undefined : JSON.stringify(body), signal: plazo(15000) }); }
+    catch (e) { throw Object.assign(new Error('No hay internet. Prueba otra vez.'), { red: true }); }
     const txt = await r.text(); let d = null; try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = txt; }
     if (!r.ok) {
       const m = (d && (d.message || d.msg || d.error_description || d.error)) || ('Error ' + r.status);
       if (r.status === 401 && this.ses) this.save(null);
-      throw new Error(Api.traducir(m));
+      throw Object.assign(new Error(Api.traducir(String(m))), { red: r.status >= 500 });
     }
     return d;
   },
@@ -27,14 +31,17 @@ const Api = {
     if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
     if (/Token has expired or is invalid/i.test(m)) return 'El código no es correcto o ha caducado.';
     if (/duplicate key/i.test(m)) return 'Ese dato ya existe.';
-    return m;
+    return m.charAt(0).toUpperCase() + m.slice(1);
   },
-  async refreshIfNeeded() {
-    const s = this.ses; if (!s || !s.expires_at || s.expires_at * 1000 > Date.now() + 60000) return;
-    try {
-      const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: CFG.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
-      if (r.ok) this.save(await r.json()); else this.save(null);
-    } catch (e) {}
+  // Renueva la sesión una sola vez aunque lo pidan varias llamadas a la vez. Si falla la red, la sesión se queda como está.
+  refreshIfNeeded() {
+    const s = this.ses; if (!s || !s.expires_at || s.expires_at * 1000 > Date.now() + 60000) return null;
+    return this.renueva || (this.renueva = (async () => {
+      try {
+        const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: CFG.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }), signal: plazo(12000) });
+        if (r.ok) this.save(await r.json()); else if ([400, 401, 403].includes(r.status)) this.save(null);
+      } catch (e) {} finally { this.renueva = null; }
+    })());
   },
   // ---- Auth ----
   async entrarAnonimo() { const s = await this.req('POST', '/auth/v1/signup', { data: {} }); this.save(s); return s; },
@@ -74,8 +81,9 @@ async function seguro(fn, btn) { if (btn) btn.disabled = true; try { return awai
 /* ---- Código de barras Code 128 (mismo formato que las tarjetas de plástico) ---- */
 const C128 = ['11011001100','11001101100','11001100110','10010011000','10010001100','10001001100','10011001000','10011000100','10001100100','11001001000','11001000100','11000100100','10110011100','10011011100','10011001110','10111001100','10011101100','10011100110','11001110010','11001011100','11001001110','11011100100','11001110100','11101101110','11101001100','11100101100','11100100110','11101100100','11100110100','11100110010','11011011000','11011000110','11000110110','10100011000','10001011000','10001000110','10110001000','10001101000','10001100010','11010001000','11000101000','11000100010','10110111000','10110001110','10001101110','10111011000','10111000110','10001110110','11101110110','11010001110','11000101110','11011101000','11011100010','11011101110','11101011000','11101000110','11100010110','11101101000','11101100010','11100011010','11101111010','11001000010','11110001010','10100110000','10100001100','10010110000','10010000110','10000101100','10000100110','10110010000','10110000100','10011010000','10011000010','10000110100','10000110010','11000010010','11001010000','11110111010','11000010100','10001111010','10100111100','10010111100','10010011110','10111100100','10011110100','10011110010','11110100100','11110010100','11110010010','11011011110','11011110110','11110110110','10101111000','10100011110','10001011110','10111101000','10111100010','11110101000','11110100010','10111011110','10111101110','11101011110','11110101110','11010000100','11010010000','11010011100'];
 function codigoBarrasSVG(code) {
-  const v = [105]; for (let i = 0; i + 1 < code.length; i += 2) v.push(+code.substr(i, 2));
-  if (code.length % 2) { v.push(100); v.push(code.charCodeAt(code.length - 1) - 32); }
+  const v = /^\d+$/.test(code) ? [105] : [104, ...[...code].map((x) => x.charCodeAt(0) - 32)]; // cifras de dos en dos; con letras (los premios), una a una
+  if (v[0] === 105) { for (let i = 0; i + 1 < code.length; i += 2) v.push(+code.substr(i, 2));
+    if (code.length % 2) { v.push(100); v.push(code.charCodeAt(code.length - 1) - 32); } }
   let ck = v[0]; for (let i = 1; i < v.length; i++) ck += v[i] * i; v.push(ck % 103);
   const bits = v.map((x) => C128[x]).join('') + '1100011101011', q = 12, W = bits.length + 2 * q, H = 60;
   let r = ''; for (let i = 0; i < bits.length; i++) if (bits[i] === '1') r += `<rect x="${q + i}" y="2" width="1" height="${H}"/>`;

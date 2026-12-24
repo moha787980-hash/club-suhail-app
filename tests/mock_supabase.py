@@ -6,6 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qsl, unquote
 DSN = "host=/tmp port=5499 user=postgres dbname=club"
 WEB = os.path.join(os.path.dirname(__file__), '..', 'web')
+mimetypes.add_type('image/webp', '.webp'); mimetypes.add_type('font/woff2', '.woff2'); mimetypes.add_type('application/wasm', '.wasm')
 UP = '/tmp/club_uploads'; os.makedirs(UP, exist_ok=True)
 EMBEDS = {('clientes', 'tarjetas'): "(select coalesce(jsonb_agg(jsonb_build_object({cols})),'[]') from tarjetas e where e.cliente_id = m.id)",
           ('tarjetas', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)"}
@@ -138,7 +139,8 @@ class H(BaseHTTPRequestHandler):
             if a=='identificar': c.execute("select caja_identificar(%s,%s)",(str(b.get('codigo','')),neg))
             elif a=='compra': c.execute("select caja_compra(%s,%s,%s,%s,%s,%s)",(str(b.get('codigo','')),round(float(b.get('importe_cent'))),cid+':'+str(b.get('ticket')),int(b.get('usar_puntos') or 0),neg,int(round(float(b.get('extra_cent') or 0)))))
             elif a=='alta': c.execute("select caja_alta(%s,%s,%s,%s,%s,%s,%s)",(b.get('codigo',''),b.get('nombre',''),b.get('apellidos',''),b.get('telefono',''),b.get('acepta_datos') is True,b.get('acepta_ofertas') is True,neg))
-            elif a=='entregar': c.execute("select caja_entregar_canje(%s)",(str(b.get('codigo','')),))
+            elif a=='entregar': c.execute("select caja_entregar_canje(%s,%s)",(str(b.get('codigo','')),neg))
+            elif a=='devolucion': c.execute("select caja_devolucion(%s,%s,%s,%s)",(cid+':'+str(b.get('ticket')),b.get('importe_cent'),cid+':'+str(b.get('referencia')),neg))
             elif a=='premios': c.execute("select jsonb_build_object('premios',coalesce(jsonb_agg(jsonb_build_object('nombre',nombre,'categoria',categoria,'puntos',puntos,'stock',stock) order by orden),'[]')) from recompensas where negocio=%s and activa and stock>0 and (desde is null or desde<=current_date) and (hasta is null or hasta>=current_date)",(neg,))
             elif a=='reglas': c.execute("select jsonb_build_object('reglas',to_jsonb(r)) from reglas r where negocio=%s",(neg,))
             elif a=='reglas_guardar':

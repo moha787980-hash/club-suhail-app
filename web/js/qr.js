@@ -1,11 +1,13 @@
 /* Código QR con el número de la tarjeta, para lectores que no leen las barras (como los de algunos kioscos).
-   Solo cifras, 17 como mucho: es el QR más pequeño (21 × 21) con la corrección de errores más alta, así se lee aunque la pantalla brille. */
+   Hasta 17 cifras, o hasta 10 letras mayúsculas y cifras (los códigos de premio): es el QR más pequeño (21 × 21) con la corrección de errores más alta, así se lee aunque la pantalla brille. */
 function codigoQRSVG(code) {
-  if (!/^\d{1,17}$/.test(code)) return '';
+  const letras = !/^\d{1,17}$/.test(code), AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  if (letras && !/^[0-9A-Z]{1,10}$/.test(code)) return '';
   const N = 21, bits = [], mete = (v, n) => { while (n--) bits.push(v >> n & 1); };
   // datos: modo numérico, cuántas cifras, las cifras de tres en tres, y relleno hasta 9 bytes
-  mete(1, 4); mete(code.length, 10);
-  for (let i = 0; i < code.length; i += 3) { const s = code.substr(i, 3); mete(+s, [0, 4, 7, 10][s.length]); }
+  mete(letras ? 2 : 1, 4); mete(code.length, letras ? 9 : 10);
+  if (letras) for (let i = 0; i < code.length; i += 2) { const a = AZ.indexOf(code[i]); i + 1 < code.length ? mete(a * 45 + AZ.indexOf(code[i + 1]), 11) : mete(a, 6); }
+  else for (let i = 0; i < code.length; i += 3) { const s = code.substr(i, 3); mete(+s, [0, 4, 7, 10][s.length]); }
   mete(0, Math.min(4, 72 - bits.length)); while (bits.length % 8) bits.push(0);
   const d = []; for (let i = 0; i < bits.length; i += 8) d.push(parseInt(bits.slice(i, i + 8).join(''), 2));
   for (let r = 0xEC; d.length < 9; r ^= 0xEC ^ 0x11) d.push(r);

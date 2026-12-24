@@ -79,7 +79,7 @@ yo = q(U, "select app_yo()"); check('ve sus movimientos', len(yo['movimientos'])
 check('intruso no ve datos del cliente', q(X, "select count(*) from clientes") == 0 and q(X, "select count(*) from movimientos") == 0)
 check('el cliente solo ve su ficha', q(U, "select count(*) from clientes") == 1)
 check('cliente no puede escribir puntos directamente', err(U, "update clientes set puntos=9999") is not None)
-ofs = q(U, "select count(*) from app_ofertas()"); check('ve ofertas activas', ofs >= 3)
+check('ve las ofertas de su club y ninguna del Kebab', q(U, "select count(*) from app_ofertas()") >= 1 and q(U, "select count(*) from app_ofertas() where negocio='kebab'") == 0)
 
 print('Recompensas y doble canje')
 q(A, "select admin_ajuste(%s, 100, 'prueba')", cid)
@@ -87,8 +87,9 @@ check('ajuste queda en auditoría', q(A, "select count(*) from auditoria where a
 rw = q(A, "select id from recompensas where nombre like 'Suavizante%%'")
 stock0 = q(A, "select stock from recompensas where id=%s", rw)
 k = q(U, "select app_canjear(%s)", rw); code = k['codigo']
-check('canje descuenta 30 puntos y 1 de stock', q(A,"select puntos from clientes where id=%s",cid) == 73 and q(A,"select stock from recompensas where id=%s",rw) == stock0-1, k)
+check('pedir el premio no quita puntos todavía', q(A,"select puntos from clientes where id=%s",cid) == 103 and 0 < k['segundos'] <= 600, k)
 r = q(C, "select caja_entregar_canje(%s)", code); check('primera entrega OK', r['ok'], r)
+check('al entregarlo descuenta 30 puntos y 1 de stock', q(A,"select puntos from clientes where id=%s",cid) == 73 and q(A,"select stock from recompensas where id=%s",rw) == stock0-1)
 r = q(C, "select caja_entregar_canje(%s)", code); check('segunda entrega rechazada', not r['ok'] and r['estado'] == 'entregado', r)
 
 print('Simultaneidad (dos cajas a la vez con el mismo cliente)')

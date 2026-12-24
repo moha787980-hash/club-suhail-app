@@ -1,123 +1,78 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1B3F97"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#D4201A"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kebab Suhail">
-<meta name="description" content="La tarjeta del Kebab Suhail de Fuengirola en el móvil, sus ofertas y su carta.">
+<meta name="description" content="La app del Kebab Suhail de Fuengirola: tu código, tus puntos, premios, ofertas y la carta.">
 <link rel="manifest" href="kebab.webmanifest"><link rel="apple-touch-icon" href="img/icon-kebab-192.png"><link rel="icon" href="img/icon-kebab-192.png">
+<link rel="preload" href="img/anton.woff2" as="font" type="font/woff2" crossorigin>
 <title>Kebab Suhail</title>
-<link rel="stylesheet" href="css/club.css">
+<link rel="stylesheet" href="css/app.css">
 <style>
-/* El Kebab va aparte del supermercado y tiene su propio aspecto: los colores y las letras de su carta impresa. Se cambian aquí. */
-:root{--red:#D4201A;--red2:#901824;--blue:#1B3F97;--navy:#0E2466;--gold:#F5B81C;--crema:#FEF4DC;--ink:#2B0E0C;--mut:#6D3B34;--line:#F0DDBB;--fondo:#D4201A}
+/* Aspecto del Kebab: los colores y las letras de su carta impresa. Se cambian aquí. */
 @font-face{font-family:Lobster;src:url(img/lobster.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Barlow;font-weight:100 900;src:url(img/barlow.woff2) format('woff2');font-display:swap}
-body{font-family:Barlow,'Arial Narrow',system-ui,sans-serif;font-size:19px;line-height:1.3;background:var(--fondo);color:var(--ink)}
-body[data-en=tarjeta]{--fondo:#183D99}
-body[data-en=tarjeta]::before{content:"S";position:fixed;left:-70px;top:-130px;font:900 620px/1 Montserrat,sans-serif;color:rgba(255,255,255,.08);pointer-events:none}
-.app{position:relative;max-width:480px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
-.cab{display:flex;align-items:center;justify-content:center;gap:18px;padding:14px 0 12px}.cab img{height:64px;display:block}
-.cab .club{display:none;font:500 25px/1 Montserrat,sans-serif;color:#fff;white-space:nowrap}.cab .club b{font-weight:900}
-body[data-en=tarjeta] .club{display:block}
-h1{font:400 40px/1.05 Lobster,cursive;color:#fff;margin:4px 0 14px}
-.panel{background:#fff;border-radius:18px;box-shadow:5px 6px 0 var(--red2);margin-bottom:20px;overflow:hidden;scroll-margin-top:70px}
-body[data-en=tarjeta] .panel{box-shadow:5px 6px 0 var(--navy)}
-.cta{font-size:20px;font-weight:600;padding:13px;min-height:50px}.info{font-size:17px;color:var(--mut);margin-top:12px}
-.fld span{font-size:17px;font-weight:600}.fld input{font-size:22px;letter-spacing:.04em}
-/* tarjeta guardada: el QR, lo más grande que cabe */
-.qr{width:fit-content;margin:0 auto;padding:0 0 12px;border-radius:24px;text-align:center;overflow:hidden;background:#fff;box-shadow:5px 6px 0 var(--navy)}
-.qr svg{display:block;width:280px;width:min(calc(100vw - 44px),340px,calc(100dvh - 296px));height:auto}
-.qr p{font-size:23px;letter-spacing:.09em;margin-top:-10px;color:var(--navy)}
-.como{color:#fff;text-align:center;font-size:21px;line-height:1.2;margin:18px auto 0;text-wrap:balance}.como b{display:block;color:var(--gold);font-weight:600;margin-top:4px}
-.txt{display:block;margin:34px auto 0;min-height:44px;padding:0 14px;background:none;color:#fff;font-size:17px;text-decoration:underline;text-underline-offset:3px}
-/* sin tarjeta */
-.alta .f{background:var(--gold);height:132px;display:flex;justify-content:space-between;align-items:center;gap:6px;padding-left:18px;overflow:hidden}.alta .f p{flex:none;font:400 29px/1.12 Anton,Impact,sans-serif;color:var(--red2)}.alta .f span{display:block}.alta .f span+span{color:var(--red)}.alta .f img{align-self:flex-end;height:112px;margin:0 -46px -6px 0}
-.alta .b{padding:16px 18px 20px}.alta h2{font:400 32px/1.05 Lobster,cursive;font-size:clamp(26px,8.2vw,32px);color:var(--red)}.alta h2+p{margin-top:6px}
-.aviso{background:var(--crema);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:17px;line-height:1.25}
-@media(max-height:690px){.cab{padding:8px 0 10px}.cab img{height:56px}.alta .f{height:104px}.alta .f img{height:92px}.alta .f p{font-size:26px}.alta .b{padding-top:12px}}
-@media(max-height:600px){.alta .f{height:auto;padding:9px 18px 11px}.alta .f p{font-size:23px}.alta .f span{display:inline}.alta .f img{display:none}.cab{padding:8px 0}.cab img{height:54px}.qr svg{width:min(calc(100vw - 44px),340px,calc(100dvh - 274px))}} /* móvil bajito: menos cabecera y el QR igual de grande */
-/* ofertas */
-.of img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}.of .b{padding:14px 16px 18px}.of h2,.sec h2{font:400 27px/1.1 Anton,Impact,sans-serif;color:var(--red2)}
-.of p{margin-top:4px}.pvp{display:flex;align-items:center;gap:12px;margin-top:12px!important}.pvp s{color:var(--mut)}
-.pvp b,.t b{display:inline-block;background:var(--gold);color:var(--red2);font:400 21px/1 Anton,Impact,sans-serif;border-radius:9px;padding:7px 9px 8px;text-align:center;white-space:nowrap}.pvp b{font-size:29px;border-radius:12px;padding:9px 15px 11px}
+@font-face{font-family:Anton;src:url(img/anton.woff2) format('woff2');font-display:swap}
+:root{--red:#D4201A;--red2:#901824;--blue:#1B3F97;--navy:#0E2466;--gold:#F5B81C;--crema:#FEF4DC;
+--fondo:var(--red);--ink:#2B0E0C;--mut:#6D3B34;--line:#F0DDBB;--hueco:#FBE9C4;--acento:var(--gold);--acento-ink:#6E0F18;--pri:var(--red);--pri-ink:#fff;--sec:var(--blue);--foco:#0E2466;
+--r:18px;--sombra:5px 6px 0 var(--red2);--txt:Barlow,'Arial Narrow',system-ui,sans-serif;--h1:400 40px/1.08 Lobster,cursive;--h1c:#fff;--h2:400 25px/1.12 Anton,Impact,sans-serif;--h2c:var(--red2);--num:400 21px/1 Anton,Impact,sans-serif;--precio:400 29px/1 Anton,Impact,sans-serif;--cifra:400 92px/1 Anton,Impact,sans-serif;--cifrac:var(--red);
+--nav:var(--navy);--nav-ink:#fff;--nav-on:var(--gold);--nav-borde:4px solid var(--gold);--cod:var(--gold);--cod-ink:var(--navy);--fiesta:var(--red);--fiesta-n:var(--gold)}
+body{font-size:18.5px}.nav .cod span{border-color:var(--navy)}
+.nav button{font-size:16px}.nav .cod{font-size:16px}
+.sobre h2{font:400 31px/1.1 Lobster,cursive}
+.cta{border-radius:14px}.app>main>.cta{background:var(--gold);color:var(--red2);box-shadow:5px 6px 0 var(--red2)}
+/* entrada, cuando aún no es socio */
+.alta .f{background:var(--gold);display:flex;justify-content:space-between;align-items:center;gap:6px;padding:14px 0 14px 18px;overflow:hidden}.alta .f p{flex:none;font:400 33px/1.12 Anton,Impact,sans-serif;color:var(--red2)}.alta .f span{display:block}.alta .f span+span{color:var(--red)}.alta .f img{height:118px;margin:0 -52px -30px 0}
+.alta h2{font:400 32px/1.05 Lobster,cursive;color:var(--red)}
+.guardada{text-align:center;color:#fff;font-size:21px;margin:2px 0 18px;text-wrap:balance}.guardada b{color:var(--gold)}
+.mini{display:block;margin:0 auto 14px;padding:0;border-radius:20px;background:#fff;box-shadow:var(--sombra);overflow:hidden;width:min(76vw,290px)}.mini svg{display:block;width:100%}.mini span{display:block;padding:0 0 12px;margin-top:-8px;font-size:21px;letter-spacing:.08em}
 /* carta */
-.ir{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:9px 16px;background:var(--fondo)}
-.ir button{flex:none;background:var(--gold);color:var(--red2);font-weight:600;font-size:17px;border-radius:999px;padding:0 15px;min-height:40px}
-.sec .tit{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--gold);padding:10px 16px;min-height:62px}.sec .tit h2{font-size:24px;text-transform:uppercase;letter-spacing:.03em}
-.sec .tit img{height:74px;margin:-4px 0 -14px}.sec .c{padding:8px 16px 14px}
-.t{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),50px);gap:0 7px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.t:first-child{border-top:0}
-.t b{padding:6px 2px 7px}.t.cols{padding:2px 0 0;font-size:16px;color:var(--red);text-align:center}
-@media(max-width:389px){.c4 .t{grid-template-columns:repeat(4,1fr);row-gap:5px}.c4 .t>span:first-child{grid-column:1/-1}.c4 .cols>span:first-child{display:none}} /* móvil estrecho: el nombre encima de los precios */
-.l{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line)}.l:first-child{border-top:0}
-.l small,.t small{display:block;font-size:16px;color:var(--mut);line-height:1.2}.l b{flex:none;font:400 22px/1 Anton,Impact,sans-serif;color:var(--red);white-space:nowrap}
+.ir{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:9px 16px;background:var(--fondo)}.ir button{flex:none;background:var(--gold);color:var(--red2);font-weight:700;font-size:17px;border-radius:999px;padding:0 16px;min-height:44px}
+.sec{scroll-margin-top:72px}.sec .tit{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--gold);padding:10px 16px;min-height:62px}.sec .tit h2{text-transform:uppercase}.sec .tit img{height:74px;margin:-4px 0 -14px}.sec .c{padding:8px 16px 14px}
+.t{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),50px);gap:0 7px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.t:first-child,.l:first-child{border-top:0}
+.t b{background:var(--gold);color:var(--red2);font:400 21px/1 Anton,Impact,sans-serif;border-radius:9px;padding:6px 2px 7px;text-align:center;white-space:nowrap}.t.cols{padding:2px 0 0;font-size:16px;color:var(--red);text-align:center}
+@media(max-width:389px){.c4 .t{grid-template-columns:repeat(4,1fr);row-gap:5px}.c4 .t>span:first-child{grid-column:1/-1}.c4 .cols>span:first-child{display:none}}
+.l{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line)}.l small,.t small{display:block;font-size:16px;color:var(--mut);line-height:1.2}.l b{flex:none;font:400 22px/1 Anton,Impact,sans-serif;color:var(--red);white-space:nowrap}
 .nota{display:inline-block;background:var(--red);color:#fff;border-radius:9px;padding:6px 11px;margin-top:8px;font-size:17px;line-height:1.2}.tit .nota{padding:4px 10px 5px;margin-top:6px}
-.gal{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}.gal img{width:100%;height:110px;object-fit:contain;display:block}
-/* dónde estamos */
-.loc .f{background:var(--gold);padding:18px 18px 0}.loc .f img{display:block;width:100%}.loc .b{padding:18px}.loc .dir{font:400 27px/1.15 Anton,Impact,sans-serif;color:var(--red2)}.loc .tel{font:400 34px/1.1 Anton,Impact,sans-serif;color:var(--blue);margin-top:10px}
-.vacio{color:#fff;font-size:20px}
-.nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:480px;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--navy);border-top:4px solid var(--gold);padding:7px 4px calc(7px + env(safe-area-inset-bottom))}
-.nav button{background:none;color:#fff;font-size:16px;font-weight:600;line-height:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:48px;justify-content:center}.nav svg{width:25px;height:25px}.nav [aria-current=page]{color:var(--gold)}
-a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.sheet h3{font:400 28px/1.1 Lobster,cursive;color:var(--red)}
-/* cámara */
-#cam{position:fixed;inset:0;background:#000;z-index:70}#cam video{width:100%;height:100%;object-fit:cover;display:block}
-#cam .marco{position:absolute;left:50%;top:42%;width:min(64vw,280px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:20px;box-shadow:0 0 0 200vmax rgba(0,0,0,.45)}
-#cam .pie{position:absolute;left:0;right:0;bottom:0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-size:21px}
-#cam .cta{max-width:420px;margin:16px auto 0;background:#fff;color:var(--navy)}
-[hidden]{display:none!important}
+.lacarta{display:flex;align-items:center;width:100%;text-align:left;background:var(--gold);padding:14px 0 14px 18px;min-height:104px}.lacarta h2{flex:none;font:400 31px/1.05 Lobster,cursive}.lacarta img{height:100px;margin:0 -30px -14px auto}
 </style></head>
-<body data-en="tarjeta">
-<div class="app">
-  <header class="cab"><span class="club">Club <b>SUHAIL</b></span><img src="img/logo-kebab.webp" alt="Kebab Suhail" width="480" height="283" style="width:auto"></header>
-  <main>
-    <section class="scr" id="s-tarjeta" data-kebab></section>
-    <section class="scr" id="s-ofertas" hidden><h1>Ofertas</h1><div id="ofs"></div></section>
-    <section class="scr" id="s-carta" hidden><h1>Nuestra carta</h1><div id="carta"></div></section>
-    <section class="scr" id="s-local" hidden><h1>Dónde estamos</h1><div id="local"></div><a class="txt" href="index.html#elige" style="display:flex;align-items:center;justify-content:center">Volver a la entrada</a></section>
-  </main>
-  <nav class="nav">
-    <button data-go="tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM19 13v2M13 19v2"/></svg>Tarjeta</button>
-    <button data-go="ofertas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Ofertas</button>
-    <button data-go="carta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 12.5V21M18 21v-7h-3V7c0-2.5 1.2-4 3-4z"/></svg>Carta</button>
-    <button data-go="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Dónde</button>
-  </nav>
-</div>
-<script>window.CLUB_CONFIG_APP='kebab'</script>
-<script src="js/config.js"></script>
-<script src="js/api.js"></script>
-<script src="js/qr.js"></script>
-<script src="js/tarjeta-kebab.js"></script>
+<body>
+<div class="app"><header class="cab"><img src="img/logo-kebab.webp" alt="Kebab Suhail" width="480" height="283"></header></div>
+<script>
+window.CLUB_CONFIG_APP='kebab';
+window.CLUB={club:'kebab',nombre:'Kebab Suhail',barras:false,ensena:'Pásalo por el lector al pedir',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
+  guarda:['img/kebab-corte.webp','img/lobster.woff2','img/barlow.woff2','img/anton.woff2','img/icon-kebab-192.png','kebab.webmanifest','js/lector/zxing.js'],
+  privacidad:'<h3>Tus datos</h3><p>Los guarda Carnicerías Suhail SL (B93031128), Av. Conde San Isidro 47, 29640 Fuengirola.</p><p>Usamos tu nombre, teléfono, cumpleaños si lo pones y compras con tarjeta solo para llevar tus puntos y premios. Las ofertas, solo si marcas la casilla.</p><p>Puedes verlos en Mi cuenta y borrarlos cuando quieras con «Borrar mi cuenta». También puedes escribir a supermercadosuhail@gmail.com o reclamar en aepd.es.</p>'};
+</script>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script>
 <script>
 {
-const lee=k=>{try{return localStorage.getItem(k)}catch(e){return null}},pon=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-pon('clubSuhail.lado','kebab'); // la próxima vez la app abre aquí
-function go(s){if(!$('#s-'+s))s='tarjeta';document.body.dataset.en=s;$$('.scr').forEach(x=>x.hidden=x.id!=='s-'+s);
-  $$('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===s?'page':'false'));scrollTo(0,0);if(location.hash!=='#'+s)history.replaceState(null,'','#'+s)}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);const i=e.target.closest('[data-ir]');if(i)$('#c'+i.dataset.ir).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
+pon('clubSuhail.lado','kebab'); // clubsuhail.com abre aquí la próxima vez en este móvil
+const cartel=`<div class="f"><p><span>Cada 10 €,</span><span>1 € para ti</span></p><img src="img/kebab-corte.webp" alt=""></div>`;
+CLUB.bienvenida=()=>`<section class="caja alta">${cartel}<div class="b"><h2>Come y gana puntos</h2><p class="mt">Cada euro es un punto. Con 10 puntos tienes 1 € para tu próximo pedido.</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`;
+// Mientras los puntos los lleve solo HioPOS: la tarjeta se guarda en el móvil y se enseña su QR
+CLUB.sinClub=n=>{const antes=Date.now()<Date.UTC(2026,11,31,23);
+  if(n)return `<h1 style="text-align:center">Tu tarjeta</h1><button class="mini" data-codigo aria-label="Ver el código en grande">${codigoQRSVG(n)}<span>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</span></button><p class="guardada">Pásala por el lector del kiosco al pedir. <b>Cada 10 €, 1 € para ti.${antes?' Empieza el 1 de enero.':''}</b></p>`;
+  const iphone=/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone;
+  return `<section class="caja alta">${cartel}<div class="b"><h2>Tu tarjeta, en el móvil</h2><p class="mt">Guárdala una vez y pásala por el lector del kiosco al pedir.${antes?' Empieza el 1 de enero.':''}</p>
+    <button class="cta" data-kb="camara">Escanear el QR de la tarjeta</button><label class="fld"><span>O escribe el número que hay debajo del QR</span><input data-kbn inputmode="numeric" autocomplete="off" maxlength="17" placeholder="9 630000 000000"></label><button class="cta sec" data-kb="guardar">Guardar tarjeta</button>
+    ${iphone?'<p class="aviso">En iPhone, primero pon la app en la pantalla de inicio: botón Compartir y «Añadir a pantalla de inicio». Ábrela desde ahí y guarda la tarjeta. Así no se borra.</p>':''}<p class="info mt">¿Aún no tienes tarjeta? Pídela en el Kebab.</p></div></section>`};
 
-// ---- ofertas, carta y dirección: se ponen en el panel del Club. Lo último visto se guarda para que salga también sin internet ----
-const oferta=o=>`<article class="panel of">${o.foto_url?`<img src="${esc(o.foto_url)}" alt="">`:''}<div class="b"><h2>${esc(o.titulo)}</h2>${o.descripcion?`<p>${esc(o.descripcion)}</p>`:''}${o.precio_ahora?`<p class="pvp">${o.precio_antes?`<s>${esc(o.precio_antes)}</s>`:''}<b>${esc(o.precio_ahora)}</b></p>`:''}${o.hasta?`<p class="info">Hasta el ${fecha(o.hasta)}</p>`:''}</div></article>`;
+// ---- carta ----
 const nombre=f=>`<span>${esc(f.nombre)}${f.detalle?`<small>${esc(f.detalle)}</small>`:''}</span>`,linea=f=>`<div class="l">${nombre(f)}<b>${esc((f.precios||[])[0]||'')}</b></div>`;
 function seccion(m,i){const c=m.columnas||[],n=c.length,nota=m.nota?`<p class="nota">${esc(m.nota)}</p>`:'',corta=nota&&m.nota.length<30;
-  const filas=m.fotos?`<div class="gal">${m.fotos.map(f=>`<div><img src="${esc(f.img)}" alt="">${esc(f.nombre)}</div>`).join('')}</div>`
-    :n>1?`<div class="t cols" style="--n:${n}"><span></span>${c.map(x=>`<span>${esc(x)}</span>`).join('')}</div>${m.filas.map(f=>`<div class="t" style="--n:${n}">${nombre(f)}${c.map((x,j)=>f.precios[j]?`<b>${esc(f.precios[j].replace(/\s/g,''))}</b>`:'<span></span>').join('')}</div>`).join('')}`:(m.filas||[]).map(linea).join('');
-  return `<section class="panel sec" id="c${i}"><div class="tit"><div><h2>${esc(m.seccion)}</h2>${corta?nota:''}</div>${m.foto?`<img src="${esc(m.foto)}" alt="">`:''}</div><div class="c c${n}">${filas}${(m.sueltos||[]).map(linea).join('')}${corta?'':nota}</div></section>`}
-const enlaces={glovo:'Pedir en Glovo',ubereats:'Pedir en Uber Eats',justeat:'Pedir en Just Eat',web:'Pedir en nuestra web',whatsapp:'Pedir por WhatsApp'};
-function pinta(b,o){
-  $('#ofs').innerHTML=o.map(oferta).join('')||'<p class="vacio">Ahora mismo no hay ofertas.</p>';
-  const m=b.menu||[];$('#carta').innerHTML=(m.length>2?`<div class="ir">${m.map((x,i)=>`<button data-ir="${i}">${esc(x.corto||x.seccion)}</button>`).join('')}</div>`:'')+m.map(seccion).join('');
-  const e=b.enlaces||{},t=(b.telefono||'').replace(/\D/g,''),mapa=/^https:/.test(e.maps)?e.maps:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(b.nombre+', '+(b.direccion||'').replace('·',','));
-  $('#local').innerHTML=`<div class="panel loc"><div class="f"><img src="img/kebab-corte.webp" alt=""></div><div class="b"><p class="dir">${esc(b.direccion||'').split(' · ').join('<br>')}</p>${t?`<p class="tel">${esc(b.telefono)}</p>`:''}${b.horario?`<p class="info">${esc(b.horario)}</p>`:''}
-    ${t?`<a class="cta red" href="tel:+34${t}">Llamar</a>`:''}<a class="cta" href="${esc(mapa)}" target="_blank" rel="noopener">Cómo llegar</a>${Object.entries(e).filter(([k,u])=>enlaces[k]&&/^https:\/\//.test(u)).map(([k,u])=>`<a class="cta ghost" href="${esc(u)}" target="_blank" rel="noopener">${enlaces[k]}</a>`).join('')}</div></div>`}
-async function carga(){
-  try{const u=JSON.parse(lee('clubSuhail.kebabInfo'));if(u)pinta(u.b,u.o)}catch(e){}
-  try{const [b,o]=await Promise.all([Api.sel('negocios','id=eq.kebab&select=*'),Api.rpc('app_ofertas')]),d={b:b[0],o:o.filter(x=>x.negocio==='kebab')};pinta(d.b,d.o);pon('clubSuhail.kebabInfo',JSON.stringify(d))}
-  catch(e){for(const s of ['#ofs','#carta','#local'])if(!$(s).innerHTML)$(s).innerHTML='<p class="vacio">No hay internet. Prueba otra vez.</p>'}}
-addEventListener('online',carga);
+  const filas=n>1?`<div class="t cols" style="--n:${n}"><span></span>${c.map(x=>`<span>${esc(x)}</span>`).join('')}</div>${m.filas.map(f=>`<div class="t" style="--n:${n}">${nombre(f)}${c.map((x,j)=>f.precios[j]?`<b>${esc(f.precios[j].replace(/\s/g,''))}</b>`:'<span></span>').join('')}</div>`).join('')}`:(m.filas||[]).map(linea).join('');
+  return `<section class="caja sec" id="c${i}"><div class="tit"><div><h2>${esc(m.seccion)}</h2>${corta?nota:''}</div>${m.foto?`<img src="${esc(m.foto)}" alt="">`:''}</div><div class="c c${n}">${filas}${(m.sueltos||[]).map(linea).join('')}${corta?'':nota}</div></section>`}
+CLUB.pantallas={carta(){const m=(this.D.negocio||{}).menu||[];return `<h1>Nuestra carta</h1>${m.length?`${m.length>2?`<div class="ir">${m.map((x,i)=>`<button data-ir="${i}">${esc(x.corto||x.seccion)}</button>`).join('')}</div>`:''}${m.map(seccion).join('')}${glovo(this)}`:'<p class="caja nada">Necesitas internet para verla la primera vez.</p>'}`}};
+document.addEventListener('click',e=>{const i=e.target.closest('[data-ir]');if(i)$('#c'+i.dataset.ir).scrollIntoView({behavior:quieto()?'auto':'smooth'})});
 
-Kebab.alCambiar=()=>scrollTo(0,0);Kebab.pinta();go(location.hash.slice(1)||'tarjeta');carga();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// ---- dónde estamos: a domicilio solo por Glovo, sin botón de llamar (lo pidió el encargado el 24-12-2026) ----
+const enl=(C,k)=>{const u=((C.D.negocio||{}).enlaces||{})[k];return /^https:\/\//.test(u||'')?u:''};
+const glovo=C=>`<a class="cta sec" href="${esc(enl(C,'glovo')||CLUB.glovo)}" target="_blank" rel="noopener">Pedir por Glovo</a>`;
+CLUB.donde=C=>{const b=C.D.negocio||{nombre:'Kebab Suhail',direccion:'C/ Jacinto Benavente, 10 · 29640 Fuengirola'};
+  return `<section class="caja"><div class="b"><h2>${esc(b.direccion||'').split(' · ').join('<br>')}</h2>${b.horario?`<p class="info mt">${esc(b.horario)}</p>`:''}<a class="cta" href="${esc(enl(C,'maps')||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Kebab Suhail, C/ Jacinto Benavente 10, 29640 Fuengirola'))}" target="_blank" rel="noopener">Cómo llegar</a>${glovo(C)}</div></section>`};
+CLUB.inicio=C=>C.cerrado?'':`<button class="caja lacarta" data-ve="carta" style="margin-top:20px"><h2>Mira<br>la carta</h2><img src="img/hamburguesa-corte.webp" alt=""><img src="img/patatas-corte.webp" alt="" style="margin-left:0;margin-right:-6px"></button>`;
+Club.empieza();
 }
 </script>
 </body></html>

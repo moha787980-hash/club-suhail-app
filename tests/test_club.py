@@ -1,0 +1,152 @@
+"""Pruebas del club de puntos (migración 006): los dos clubes, alta desde el móvil, premios que caducan, cupones,
+devoluciones, regalos, caducidad y permisos. Uso: sh tests/reset_db.sh && python3 tests/test_club.py"""
+import psycopg2, uuid, threading, sys, datetime
+DSN = "host=/tmp port=5499 user=postgres dbname=club"
+ok = fails = 0
+def conn(uid=None, role='authenticated'):
+    c = psycopg2.connect(DSN); cur = c.cursor(); cur.execute(f"set role {role}")
+    cur.execute("select set_config('request.jwt.claim.sub', %s, false), set_config('request.jwt.claim.role', %s, false)", (str(uid or ''), role)); c.commit(); return c
+def q(c, sql, *a):
+    cur = c.cursor(); cur.execute(sql, a); r = cur.fetchone() if cur.description else None; c.commit(); return r[0] if r else None
+def err(c, sql, *a):
+    try: q(c, sql, *a); return ''
+    except Exception as e: c.rollback(); return str(e).split('\n')[0]
+def check(n, cond, extra=''):
+    global ok, fails
+    if cond: ok += 1; print('  OK  ', n)
+    else: fails += 1; print('  FALLO', n, extra)
+
+su = psycopg2.connect(DSN); su.autocommit = True
+S = lambda sql, *a: q(su, sql, *a)
+ids = {k: uuid.uuid4() for k in ('admin', 'csuper', 'ckebab', 'ana', 'ana_k', 'luis', 'malo')}
+for k, u in ids.items(): S("insert into auth.users values (%s,%s)", str(u), k + '@x.es')
+S("insert into staff values (%s,'Encargado','admin',null,true,now())", str(ids['admin']))
+S("insert into staff values (%s,'Hakim','cajero','supermercado',true,now())", str(ids['csuper']))
+S("insert into staff values (%s,'Bilal','cajero','kebab',true,now())", str(ids['ckebab']))
+A, CS, CK, ANA, ANAK, LUIS, MALO = (conn(ids[k]) for k in ('admin', 'csuper', 'ckebab', 'ana', 'ana_k', 'luis', 'malo'))
+T, ANON = conn(role='service_role'), conn(role='anon')
+S("update reglas set centimos_por_tramo=1000, puntos_bienvenida=2, puntos_cumple=5 where negocio='supermercado'")  # como en la tienda: 1 punto cada 10 €
+alta = "select app_alta(%s,%s,true,%s,%s,%s,%s)"
+pts = lambda t: S("select puntos from clientes c join tarjetas t on t.cliente_id=c.id where t.codigo=%s", t)
+
+print('Alta desde el móvil')
+r = q(ANAK, alta, 'Ana', '600111222', True, None, 'kebab', None); check('el club del Kebab está cerrado hasta que se encienda', 'abierto' in r.get('error', ''), r)
+S("update negocios set suma_puntos=true where id='kebab'")
+r = q(ANA, alta, 'Ana', '+34 600 111 222', True, '03-15', 'supermercado', None); ts = r.get('tarjeta', '')
+check('súper: tarjeta 962 que no choca con las de plástico', ts[:3] == '962' and ts[3] in '56789' and len(ts) == 13, r)
+check('su cifra de control es buena', sum(int(x) * (3 if i % 2 else 1) for i, x in enumerate(ts)) % 10 == 0)
+check('la bienvenida espera a la primera compra', r['puntos'] == 0 and r['bienvenida_pendiente'] == 2, r)
+r = q(ANAK, alta, 'Ana', '600111222', True, None, 'kebab', None); tk = r.get('tarjeta', ''); check('el mismo teléfono abre otra cuenta, aparte, en el Kebab', tk[:3] == '963', r)
+r = q(LUIS, alta, 'Luis', '600111222', False, None, 'supermercado', None); check('teléfono repetido en el mismo club, no', 'ya tiene tarjeta' in r.get('error', ''), r)
+r = q(ANA, alta, 'Otra', '600999888', False, None, 'supermercado', None); check('un móvil, una cuenta', 'ya tiene una cuenta' in r.get('error', ''), r)
+check('sin permiso de datos, no', 'permiso' in q(MALO, "select app_alta('Malo','611111111',false)")['error'])
+check('nombre, teléfono y cumpleaños se revisan', all('error' in q(MALO, "select app_alta(%s,%s,true,false,%s)", *x) for x in [('M', '611111111', None), ('Malo', '123', None), ('Malo', '611111111', '13-40')]))
+S("insert into tarjetas(codigo,serie) values ('9631111111119','kebab')")
+r = q(LUIS, alta, 'Luis', '622222222', False, None, 'kebab', '9631111111119'); check('Kebab: se da de alta con su tarjeta de plástico', r.get('tarjeta') == '9631111111119', r)
+r = q(MALO, alta, 'Malo', '633333333', False, None, 'supermercado', '9620000000513'); check('las del súper van seguidas: no se activan desde el móvil', 'error' in r, r)
+check('sin sesión no se puede', err(ANON, alta, 'X Y', '644444444', False, None, 'kebab', None) != '')
+
+print('Los dos clubes, separados')
+check('la caja del súper no conoce la tarjeta del Kebab', q(CS, "select caja_identificar(%s)", tk)['tipo'] == 'desconocido')
+check('la del Kebab no conoce la del súper', q(CK, "select caja_identificar(%s,'kebab')", ts)['tipo'] == 'desconocido')
+check('un cajero no usa la caja del otro', 'sin permiso' in err(CS, "select caja_identificar(%s,'kebab')", tk) and 'sin permiso' in err(CK, "select caja_compra(%s,1000,'x')", ts))
+check('no suma en el otro negocio', 'no válida' in err(A, "select caja_compra(%s,1000,'x',0,'kebab')", ts))
+check('ofertas: cada uno ve las suyas', q(ANAK, "select bool_and(negocio='kebab') and count(*)>0 from app_ofertas()") and q(ANA, "select bool_and(negocio<>'kebab') and count(*)>0 from app_ofertas()"))
+check('entrar: el teléfono del súper no abre el Kebab', 'error' in q(MALO, "select app_vincular('600111222',%s,'kebab')", ts[-4:]) and 'nombre' in q(MALO, "select app_vincular('600111222',%s,'kebab')", tk[-4:]))
+S("delete from accesos where user_id=%s", str(ids['malo'])); S("delete from intentos_vincular")
+
+print('Sumar')
+r = q(CK, "select caja_compra(%s,1000,'K1',0,'kebab')", tk); check('Kebab: 10 € son 10 puntos, que valen 1 €', r['ganados'] == 10 and r['cliente']['canjeable_cent'] == 100, r)
+r = q(CS, "select caja_compra(%s,2500,'S1')", ts); check('súper: 25 € son 2 puntos, más 2 de bienvenida', r['ganados'] == 2 and r['regalo'] == 2 and r['cliente']['puntos'] == 4 and r['cliente']['resto_cent'] == 500, r)
+r = q(CS, "select caja_compra(%s,2500,'S1')", ts); check('el mismo ticket no suma otra vez', r['repetido'] and pts(ts) == 4, r)
+res = []
+def a_la_vez(sql, *a):
+    c = conn(ids['admin'])
+    try: res.append(q(c, sql, *a))
+    except Exception as e: res.append(str(e))
+def dos(sql, *a):
+    res.clear(); th = [threading.Thread(target=a_la_vez, args=(sql, *a)) for _ in range(4)]; [t.start() for t in th]; [t.join() for t in th]
+dos("select caja_compra(%s,1000,'K2',0,'kebab')", tk); check('el mismo ticket 4 veces a la vez suma una', pts(tk) == 20 and sum(not x['repetido'] for x in res) == 1, res)
+hoy = S("select hoy()")
+S("update reglas set fechas_dobles=jsonb_build_object(%s,2) where negocio='kebab'", str(hoy))
+r = q(CK, "select caja_compra(%s,1000,'K3',0,'kebab')", tk); check('día de puntos dobles', r['ganados'] == 20, r)
+S("update reglas set fechas_dobles='{}' where negocio='kebab'")
+check('Caja Suhail (la de siempre) sigue sumando', q(T, "select caja_compra(%s,1000,'super-caja-1:abc')", ts)['ganados'] == 1)
+p = q(ANAK, "select app_pulso()"); check('el móvil se entera al momento', p['puntos'] == 40, p)
+
+print('Premios')
+q(A, "insert into recompensas(negocio,nombre,puntos,stock) values ('kebab','Patatas',15,2) returning id"); pat = S("select id from recompensas where nombre='Patatas'")
+S("insert into recompensas(negocio,nombre,puntos,stock) values ('kebab','Kebab de pollo',30,5)"); keb = S("select id from recompensas where nombre='Kebab de pollo'")
+check('no puede pedir premios del otro club', 'no disponible' in err(ANA, "select app_canjear(%s)", pat))
+k = q(ANAK, "select app_canjear(%s)", pat); check('sale un código de 6 letras que dura minutos', len(k['codigo']) == 6 and 590 < k['segundos'] <= 600, k)
+check('pedirlo dos veces da el mismo código', q(ANAK, "select app_canjear(%s)", pat)['codigo'] == k['codigo'])
+check('no puede pedir dos premios con los mismos puntos', 'otro premio' in err(ANAK, "select app_canjear(%s)", keb))
+check('al pasar su tarjeta, la caja ve el premio pedido', q(CK, "select caja_identificar(%s,'kebab')", tk)['cliente']['listos'][0]['codigo'] == k['codigo'])
+check('la caja del súper no puede darlo', 'sin permiso' in err(CS, "select caja_entregar_canje(%s)", k['codigo']))
+dos("select caja_entregar_canje(%s)", k['codigo']); check('4 veces a la vez: se entrega una', sum(x['ok'] for x in res) == 1 and pts(tk) == 25 and S("select stock from recompensas where id=%s", pat) == 1, res)
+k = q(ANAK, "select app_canjear(%s)", pat); S("update canjes set expira=now()-interval '1 second' where codigo=%s", k['codigo'])
+r = q(CK, "select caja_entregar_canje(%s,'kebab')", k['codigo']); check('caducado: no se entrega ni quita puntos', r == {'ok': False, 'estado': 'caducado', 'entregado': None} and pts(tk) == 25, r)
+check('y la caja lo ve caducado', q(CK, "select caja_identificar(%s,'kebab')", k['codigo'])['estado'] == 'caducado')
+k2 = q(ANAK, "select app_canjear(%s)", pat); check('puede pedir otro código', k2['codigo'] != k['codigo'])
+q(CK, "select caja_compra(%s,1000,'K4',20,'kebab')", tk); r = q(CK, "select caja_entregar_canje(%s)", k2['codigo']); check('si gasta los puntos antes, no se entrega', r['estado'] == 'sin_puntos', r)
+q(ANAK, "select app_anular(%s)", k2['codigo']); check('puede quitar un premio pedido', S("select estado from canjes where codigo=%s", k2['codigo']) == 'anulado')
+S("insert into canjes(codigo,cliente_id,recompensa_id,puntos) select 'VIEJO2',cliente_id,%s,15 from tarjetas where codigo=%s", pat, tk); antes = pts(tk)
+check('los códigos de antes, ya cobrados, siguen valiendo', q(CK, "select caja_entregar_canje('VIEJO2')")['ok'] and pts(tk) == antes)
+
+print('Cupones')
+S("insert into ofertas(negocio,titulo,precio_ahora,cupon,condiciones,hasta) values ('kebab','Menú','5 €',true,'Uno por persona',hoy())"); of = S("select id from ofertas where titulo='Menú'")
+c1 = q(ANAK, "select app_activar(%s)", of); check('se activa con un toque y repetir da el mismo', q(ANAK, "select app_activar(%s)", of)['codigo'] == c1['codigo'])
+check('una oferta normal no es un cupón', 'ya no está' in err(ANAK, "select app_activar(%s)", S("select id from ofertas where negocio='kebab' and not cupon limit 1")))
+check('ni se activan los del otro club', 'ya no está' in err(ANA, "select app_activar(%s)", of))
+r = q(CK, "select caja_identificar(%s,'kebab')", c1['codigo']); check('la caja lo lee como un premio', r['tipo'] == 'canje' and r['recompensa'] == 'Cupón: Menú · 5 €' and r['condiciones'], r)
+check('se usa una vez', q(CK, "select caja_entregar_canje(%s)", c1['codigo'])['ok'] and not q(CK, "select caja_entregar_canje(%s)", c1['codigo'])['ok'] and 'ya has usado' in err(ANAK, "select app_activar(%s)", of))
+
+print('Devoluciones')
+S("update clientes set puntos=0,resto_cent=0 where telefono='622222222'"); L = '9631111111119'
+S("update reglas set centimos_por_tramo=1000 where negocio='kebab'")
+q(CK, "select caja_compra(%s,2500,'D1',0,'kebab')", L); check('25 € → 2 puntos y sobran 5 €', pts(L) == 2)
+S("update reglas set centimos_por_tramo=100 where negocio='kebab'")  # la regla cambia después: se deshace con la de la compra
+r = q(CK, "select caja_devolucion('D1',1000,'R1','kebab')"); check('devuelve 10 €: quita 1 punto', pts(L) == 1 and r['puntos'] == -1 and r['cliente']['resto_cent'] == 500, r)
+r = q(CK, "select caja_devolucion('D1',1000,'R1','kebab')"); check('repetir la misma devolución no resta otra vez', r['repetido'] and pts(L) == 1, r)
+check('no se devuelve más de lo que pagó', 'mayor' in err(CK, "select caja_devolucion('D1',1600,'R2','kebab')"))
+r = q(CK, "select caja_devolucion('D1',null,'R3','kebab')"); check('devolver el resto deja todo como antes', pts(L) == 0 and r['cliente']['resto_cent'] == 0, r)
+check('y ya no queda nada que devolver', err(CK, "select caja_devolucion('D1',null,'R4','kebab')") != '')
+q(CK, "select caja_compra(%s,2000,'D2',0,'kebab')", L); q(CK, "select caja_compra(%s,500,'D3',20,'kebab')", L)
+r = q(CK, "select caja_devolucion('D2',null,'R5','kebab')"); check('ya había gastado los puntos: saldo 0 y quedan pendientes', pts(L) == 0 and r['pendientes'] == 17, r)
+q(CK, "select caja_compra(%s,3000,'D4',0,'kebab')", L); check('se cobran con la compra siguiente', pts(L) == 13 and S("select deuda_puntos from clientes where telefono='622222222'") == 0, pts(L))
+q(CK, "select caja_compra(%s,500,'D5',10,'kebab')", L); r = q(CK, "select caja_devolucion('D5',null,'R6','kebab')")
+check('si pagó una parte con puntos, los recupera', r['devueltos'] == 10 and pts(L) == 13, r)
+check('otro negocio no puede devolverla', 'no está apuntada' in err(CS, "select caja_devolucion('D4',null,'R7')"))
+dos("select caja_devolucion('D4',1000,'R8','kebab')"); check('4 devoluciones iguales a la vez restan una', pts(L) == 3, res)
+for t in (ts, tk, L):
+    cuadra = S("select c.puntos = (select sum(puntos) from movimientos m where m.cliente_id=c.id) from clientes c join tarjetas t on t.cliente_id=c.id where t.codigo=%s", t)
+    if t == ts: check('el saldo es la suma del historial', cuadra)
+
+print('Regalos y caducidad')
+S("update clientes set cumple=to_char(hoy(),'MM-DD') where telefono='600111222' and club='supermercado'"); a = pts(ts)
+y = q(ANA, "select app_yo()"); check('regalo de cumpleaños al abrir la app', y['puntos'] == a + 5, y['puntos'])
+check('una vez al año', q(ANA, "select app_yo()")['puntos'] == a + 5)
+check('no puede cambiarse el cumpleaños para repetir', 'en caja' in err(ANA, "select app_datos(null,'01-01')"))
+S("update clientes set ultima_compra=now()-interval '12 months'+interval '10 days' where telefono='600111222' and club='supermercado'")
+y = q(ANA, "select app_yo()"); check('avisa antes de caducar', y['caduca_pronto'] and y['caduca'], y.get('caduca'))
+check('un cliente no puede lanzar la caducidad', 'solo administrador' in err(ANA, "select caducar_puntos()") and 'solo administrador' in err(CS, "select tarea_diaria()"))
+r = S("select tarea_diaria()"); check('la tarea de la noche avisa una vez', r['avisados'] == 1 and S("select tarea_diaria()")['avisados'] == 0, r)
+check('el aviso es solo para esa persona', q(ANA, "select count(*) from app_mensajes()") == 1 and q(LUIS, "select count(*) from app_mensajes()") == 0)
+S("update clientes set ultima_compra=now()-interval '13 months' where telefono='600111222'")
+S("select tarea_diaria()"); check('caducan los del súper y no los del Kebab, que no caducan', pts(ts) == 0 and pts(tk) > 0)
+
+print('Seguridad')
+check('nadie toca lo interno', all(err(ANA, "select " + f) for f in ("dar_de_baja(gen_random_uuid())", "regalo_cumple(gen_random_uuid())", "auditar('x','{}')", "codigo_canje()", "resumen_cliente(c) from clientes c", "destinatarios_push(1)")))
+check('un cliente no puede sumarse puntos', all(err(ANA, x) for x in ("update clientes set puntos=999", "update clientes set deuda_puntos=0", "insert into movimientos(cliente_id,tipo,puntos) values (gen_random_uuid(),'bono',5)", "select caja_compra('%s',99999,'z')" % ts, "insert into canjes(codigo,cliente_id,recompensa_id,puntos) values ('ABCDEF',gen_random_uuid(),1,0)")))
+check('ni cambiarse los datos por detrás', S("select 1") and q(ANA, "with x as (update clientes set nombre='Hack' returning 1) select count(*) from x") == 0)
+check('cada uno ve solo lo suyo', q(ANA, "select count(*) from clientes") == 1 and q(ANA, "select count(distinct cliente_id) from movimientos") == 1 and q(ANA, "select count(*) from canjes") == 0)
+check('no ve el historial de otro', q(ANA, "select admin_historial((select id from clientes limit 1))") is None and q(ANA, "select admin_buscar('')") is None)
+
+print('Gestión')
+cid = S("select cliente_id from tarjetas where codigo=%s", tk); q(A, "select admin_ajuste(%s,7,'Error en caja')", str(cid))
+h = q(A, "select admin_historial(%s)", str(cid)); check('la corrección dice quién la hizo', h[0]['quien'] == 'Encargado' and h[0]['detalle'] == 'Error en caja', h[0])
+check('busca por tarjeta, y solo en su club', len(q(A, "select admin_buscar(%s,'kebab')", tk)) == 1 and len(q(A, "select admin_buscar(%s)", tk)) == 0)
+r = q(A, "select admin_resumen('kebab')"); check('resumen del Kebab', r['socios'] == 2 and r['nuevos_30d'] == 2 and r['top_premios'][0]['nombre'] == 'Patatas' and r['cupones'][0]['usados'] == 1, r)
+q(ANAK, "select app_borrar_cuenta()"); check('el cliente puede borrar su cuenta', q(ANAK, "select app_yo()") is None and S("select nombre from clientes where id=%s", str(cid)) == '(baja)')
+check('y volver a hacerse socio con su teléfono', q(ANAK, alta, 'Ana', '600111222', True, None, 'kebab', None).get('puntos') == 0)
+print(f'\n{ok} correctas, {fails} fallos'); sys.exit(1 if fails else 0)
