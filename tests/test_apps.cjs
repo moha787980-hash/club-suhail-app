@@ -10,7 +10,7 @@ const bien = (n, c, x) => { c ? ok++ : mal++; console.log(c ? '  OK  ' : '  FALL
     insert into staff values ('00000000-0000-0000-0000-00000000000a','Encargado','admin','supermercado',true,now()),('00000000-0000-0000-0000-00000000000c','Caja Kebab','cajero','kebab',true,now());
     update reglas set empieza=null,puntos_bienvenida=5 where negocio='kebab';
     insert into recompensas(negocio,nombre,puntos,stock,foto_url) values ('kebab','Patatas fritas',15,9,'img/patatas-corte.webp'),('kebab','Hamburguesa de pollo',40,9,'img/hamburguesa-corte.webp');
-    insert into tarjetas(codigo,serie) values ('9635376751822','kebab') on conflict do nothing`);
+    insert into tarjetas(codigo,serie) values ('9630000000017','kebab') on conflict do nothing`);
   const b = await chromium.launch(), errores = [], t0 = Date.now();
   const movil = async (o) => { const c = await b.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, locale: 'es-ES', ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => errores.push(e.message)); return p; };
   const foto = (p, n) => FOTOS && p.screenshot({ path: `${FOTOS}/${n}.png` });
@@ -27,8 +27,8 @@ const bien = (n, c, x) => { c ? ok++ : mal++; console.log(c ? '  OK  ' : '  FALL
   await k.click('.fiesta'); bien('inicio: saluda y dice lo que falta', /Hola, Ana/.test(await k.innerText('main')) && /Te faltan 10 puntos para Patatas fritas/.test(await k.innerText('main')));
   const s = await movil(); await s.goto(U + 'index.html'); await s.waitForSelector('.lema'); await alta(s, 'Ana', '612345678'); await s.waitForSelector('.fiesta'); await s.click('.fiesta');
   bien('el mismo teléfono en el Supermercado es otra cuenta', /Hola, Ana/.test(await s.innerText('main')) && (await s.innerText('.saldo .n b')) === '2');
-  const pl = await movil(); await pl.goto(U + 'kebab.html'); await pl.waitForSelector('.lema'); await alta(pl, 'Eva', '622000000', () => pl.fill('[name=p]', '9 635376 751822')); await espera(pl, '.fiesta'); await pl.click('.fiesta'); await pl.click('.qr-b');
-  bien('con la tarjeta de plástico, el código es el suyo', (await pl.innerText('.cod .num')) === '9 635376 751822'); await pl.context().close();
+  const pl = await movil(); await pl.goto(U + 'kebab.html'); await pl.waitForSelector('.lema'); await alta(pl, 'Eva', '622000000', () => pl.fill('[name=p]', '9 630000 000017')); await espera(pl, '.fiesta'); await pl.click('.fiesta'); await pl.click('.qr-b');
+  bien('con la tarjeta de plástico, el código es el suyo', (await pl.innerText('.cod .num')) === '9 630000 000017'); await pl.context().close();
 
   console.log('Sumar puntos');
   const num = (p) => p.innerText('.cod .num').then((t) => t.replace(/\s/g, ''));
