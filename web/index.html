@@ -90,6 +90,9 @@ body{background:#F4F5F7}
 .nav button.on::before{content:"";position:absolute;top:-2px;width:44px;height:30px;border-radius:12px;background:#FFF1EC;z-index:-1}
 .nav button svg{position:relative}
 .sec h4{font-size:17px}
+/* las barras y el QR se ven a la vez, sin bajar la pantalla: cada lector coge el que sabe leer */
+#card{aspect-ratio:auto;height:116px}#card .nm{bottom:14px}
+#s-tarjeta .bar{margin-top:12px;padding:10px 16px 12px}#qr svg{display:block;margin:0 auto;width:clamp(150px,calc(100vh - 427px),240px);width:clamp(150px,calc(100dvh - 427px),240px)}
 </style></head>
 <body>
 <div class="phone">
@@ -127,7 +130,7 @@ body{background:#F4F5F7}
 
     <section class="scr" id="s-tarjeta">
       <div class="card" id="card"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>SOCIO</small><span id="cName"></span></div></div>
-      <div class="bar" style="margin-top:14px"><div id="barcode"></div><p class="sub" style="margin-top:6px">Enséñala en caja para sumar puntos</p></div>
+      <div class="bar"><div id="barcode"></div><div id="qr"></div><p class="sub">Pásala por el lector o enséñala en la caja</p></div>
       <div class="list" style="margin-top:14px"><div class="row"><div><b>¿Has perdido tu tarjeta?</b><small>Pide en caja que la bloqueen y te den otra. Tus puntos pasan a la nueva.</small></div></div></div>
     </section>
 
@@ -168,6 +171,7 @@ body{background:#F4F5F7}
 <script>window.CLUB_CONFIG_APP='cliente'</script>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
+<script src="js/qr.js"></script>
 <script>
 {
 const LOGOS={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp',carniceria:'img/logo-super.webp'};
@@ -218,7 +222,7 @@ function render(){
   $('#hRws').innerHTML=D.rws.slice(0,8).map((x,i)=>`<div class="tile">${ph(x,i,x.categoria)}<div class="n">${esc(x.nombre)}</div><div class="p">${num(x.puntos)} pts</div></div>`).join('');
   $('#hBiz').innerHTML=D.biz.map(b=>`<div class="tile wide" data-go="negocios"><div class="ph foto cover" style="${b.foto_url?`background-image:url('${esc(b.foto_url)}')`:'background-color:#7A1010'}">${b.foto_url?'':`<span>${b.estado==='proximamente'?'PRÓXIMAMENTE':''}</span>`}</div><div class="n">${esc(b.nombre)}</div><small class="sub">${b.estado==='proximamente'?'Muy pronto':esc((b.direccion||'').split('·')[0])}</small></div>`).join('');
   // tarjeta
-  $('#cName').textContent=(y.nombre+' '+(y.apellidos||'')).toUpperCase();$('#barcode').innerHTML=y.tarjeta?codigoBarrasSVG(y.tarjeta):'<p class="sub">Sin tarjeta activa. Pídela en caja.</p>';
+  $('#cName').textContent=(y.nombre+' '+(y.apellidos||'')).toUpperCase();$('#barcode').innerHTML=y.tarjeta?codigoBarrasSVG(y.tarjeta).replace(/viewBox="0 0 (\d+) 78"/,'viewBox="0 28 $1 50"'):'<p class="sub">Sin tarjeta activa. Pídela en caja.</p>';$('#qr').innerHTML=y.tarjeta?codigoQRSVG(y.tarjeta):'';
   // puntos
   const val=Number(r.valor_punto_centimos),paso=r.paso_canje_puntos;
   $('#pBig').textContent=num(p)+' pts';$('#pEq').textContent='Valen '+eur(y.valor_cent)+' · puedes canjear '+eur(y.canjeable_cent);

@@ -4,6 +4,8 @@ Necesita: base 'club' recién creada (tests/reset_db.sh) y tests/mock_supabase.p
 Opciones: CHROME = ruta del navegador · FOTOS = carpeta donde guardar capturas · ffmpeg para la prueba de la cámara."""
 import datetime, os, pathlib, shutil, subprocess, sys, tempfile, urllib.parse, uuid, psycopg2
 from playwright.sync_api import sync_playwright
+try: import segno
+except ImportError: segno = None
 B = 'http://127.0.0.1:8787'
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome'); FOTOS = os.environ.get('FOTOS')
 su = psycopg2.connect("host=/tmp port=5499 user=postgres dbname=club"); su.autocommit = True; c = su.cursor()
@@ -48,8 +50,8 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.set_default_timeout(5000); return pg
     def foto(pg, n):
         if FOTOS: pg.wait_for_timeout(150); pg.screenshot(path=f'{FOTOS}/{n}.png')
-    def entra(pg, correo='kebab@suhail.es'):
-        pg.goto(B + '/kebab.html'); pg.fill('#lEmail', correo); pg.fill('#lPass', 'clave1234'); pg.press('#lPass', 'Enter')
+    def entra(pg, correo='kebab@suhail.es', donde='/kebab.html'):
+        pg.goto(B + donde); pg.fill('#lEmail', correo); pg.fill('#lPass', 'clave1234'); pg.press('#lPass', 'Enter')
     def estado(pg, e): pg.wait_for_function('e=>document.body.dataset.est===e', arg=e)
     def lector(pg, t, fin='Enter'):
         pg.keyboard.type(t, delay=4)
@@ -171,6 +173,29 @@ with sync_playwright() as p:
         r = v.evaluate("()=>({ancho:document.documentElement.scrollWidth<=innerWidth,fin:Math.round(document.querySelector('#bOk').getBoundingClientRect().bottom),alto:innerHeight})")
         check(f'{w}×{h}: cabe y el botón se ve sin bajar', r['ancho'] and r['fin'] <= r['alto'], r); foto(v, f'cliente-{w}'); v.context.close()
 
+    print('Modo cliente (tablet al lado del kiosco)')
+    c.execute("update clientes set puntos=8,resto_cent=0 where nombre='Carmen'"); CARMEN = '0000000000050'
+    v = pagina(1024, 700); entra(v, donde='/kebab.html?cliente'); estado(v, 'propio'); lector(v, CARMEN)
+    check('primera vez: pide un ticket del Kebab', 'Prepara la tablet' in txt(v, '#oT')); foto(v, 'cliente-0-preparar')
+    lector(v, qr('A-1', '12.00')); check('enseña el ticket y pide confirmarlo', 'es del Kebab' in txt(v, '#oT') and '12,00 €' in txt(v, '#oP')); v.click('#oSi')
+    check('desde entonces ya está lista', 'Suma tus puntos' in txt(v, '#oT') and v.is_hidden('#oSi') and v.is_hidden('#bSalir') and v.is_hidden('#who')); foto(v, 'cliente-1-espera')
+    n = compras(CARMEN); lector(v, qr('A-2', '25.00')); check('ticket leído: pide la tarjeta', 'tu tarjeta' in txt(v, '#oT') and '25,00 €' in txt(v, '#oP') and v.get_attribute('#oL1', 'class') == 'ya'); foto(v, 'cliente-2-ticket')
+    lector(v, CARMEN); estado(v, 'hecho'); check('suma los puntos solo', txt(v, '#h2') == '+2 puntos' and saldo(CARMEN) == 10 and compras(CARMEN) == n + 1, (txt(v, '#h2'), saldo(CARMEN))); foto(v, 'cliente-3-hecho')
+    lector(v, CARMEN); estado(v, 'propio'); check('también vale primero la tarjeta', 'tu ticket' in txt(v, '#oT')); lector_es(v, qr('A-3', '2.00')); estado(v, 'hecho'); check('ticket pequeño: queda apuntado', txt(v, '#h2') == 'Apuntado' and 'Te faltan 3,00 €' in txt(v, '#h3'), txt(v, '#h3'))
+    lector(v, qr('A-2', '25.00')); lector(v, CARMEN); v.wait_for_function("document.querySelector('#h2').textContent==='Ya está sumado'"); check('el mismo ticket no suma dos veces', saldo(CARMEN) == 10 and compras(CARMEN) == n + 2)
+    lector(v, T[1]); lector(v, qr('A-2', '25.00')); v.wait_for_function("document.querySelector('#h3').textContent.startsWith('Youssef')"); check('ni con la tarjeta de otra persona', txt(v, '#h2') == 'Ya está sumado')
+    for nombre, codigo, aviso in [('ticket de otro negocio', qr('A-4', '30.00').replace('B00000000', 'B11111111'), 'no es del Kebab'), ('QR que no es de Hacienda', qr('A-4', '30.00').replace('agenciatributaria', 'otra'), 'no es de un ticket'), ('ticket de hace 5 días', qr('A-5', '30.00', 5), 'otro día'),
+                                  ('ticket de devolución', qr('A-6', '-30.00'), 'devolución'), ('ticket de 900 €', qr('A-7', '900.00'), 'muy grande'), ('código de un producto', 'HOLAMUNDO1', 'no es de un ticket'), ('código de un premio', 'ABC2K7', 'Supermercado Suhail')]:
+        lector(v, codigo); v.wait_for_timeout(150); check(nombre + ': no lo acepta', aviso in txt(v, '#oN') and 'Suma tus puntos' in txt(v, '#oT'), txt(v, '#propio'))
+    for nombre, codigo, aviso in [('tarjeta sin activar: al mostrador', T[5], 'aún no está activada'), ('tarjeta bloqueada', T[9], 'bloqueada'), ('tarjeta que no existe', '8410000000000', 'no es de un ticket')]:
+        lector(v, qr('A-8', '30.00')); lector(v, codigo); v.wait_for_function('a=>document.querySelector("#oN").textContent.includes(a)', arg=aviso); check(nombre, 'tu tarjeta' in txt(v, '#oT'))
+    v.keyboard.type('55', delay=100); v.keyboard.press('Enter'); check('no se puede escribir un total a mano', v.evaluate('document.body.dataset.est') == 'propio' and v.is_hidden('#teclas') and v.is_hidden('#bNum'))
+    v.route('**/rpc/caja_compra', corta); n = compras(CARMEN); p0 = saldo(CARMEN); lector(v, CARMEN); v.wait_for_function('document.querySelector("#oN").textContent.includes("No hay internet")'); v.unroute('**/rpc/caja_compra'); lector(v, CARMEN); estado(v, 'hecho')
+    check('se corta internet y repite: suma una sola vez', compras(CARMEN) == n + 1 and saldo(CARMEN) == p0 + 3 and txt(v, '#h2') == '+3 puntos', (compras(CARMEN) - n, saldo(CARMEN) - p0, txt(v, '#h2')))
+    v.clock.install(); v.reload(); estado(v, 'propio'); check('al recargar sigue lista', 'Suma tus puntos' in txt(v, '#oT')); lector(v, qr('A-9', '10.00')); v.clock.run_for(46000); check('si el cliente se va a medias, se limpia sola', 'Suma tus puntos' in txt(v, '#oT')); v.context.close()
+    for w, h in [(1280, 640), (800, 1120), (962, 450), (601, 810), (390, 664)]:
+        v = pagina(w, h); v.add_init_script("localStorage['clubSuhail.nifKebab']='B00000000'"); entra(v, donde='/kebab.html?cliente'); estado(v, 'propio'); r = v.evaluate("()=>({ancho:document.documentElement.scrollWidth<=innerWidth,fin:Math.round(document.querySelector('#oPie').getBoundingClientRect().bottom),alto:innerHeight})"); check(f'{w}×{h}: el cliente lo ve todo', r['ancho'] and r['fin'] <= r['alto'], r); v.context.close()
+
     print('Reglas en Gestión')
     c.execute("insert into auth.users values (%s,'encargado@suhail.es')", (ENC,)); c.execute("insert into staff(user_id,nombre,rol) values (%s,'Encargado','admin')", (ENC,))
     v = pagina(1200, 900); v.goto(B + '/admin.html'); v.fill('#lEmail', 'encargado@suhail.es'); v.fill('#lPass', 'clave1234'); v.click('#bLogin'); v.click('#tabs [data-t=reglas]'); v.wait_for_selector('[data-neg=kebab]')
@@ -202,6 +227,17 @@ with sync_playwright() as p:
             try: v.wait_for_function('e=>document.body.dataset.est===e', arg='cliente', timeout=15000); check(f'la cámara lee la tarjeta ({tipo})', quien in txt(v, '#card') and v.evaluate('!document.querySelector("#camV").srcObject'), txt(v, '#card'))
             except Exception: foto(v, 'camara-mal'); check(f'la cámara lee la tarjeta ({tipo})', False, txt(v, '#cam'))
             nb.close()
+        if segno:                                                                      # el cliente acerca el ticket y luego la tarjeta a la cámara de la tablet
+            c.execute("update clientes set puntos=8,resto_cent=0 where nombre='Carmen'"); segno.make(qr('CAM-1', '20.00'), error='m').save(f'{tmp}/qr.svg', scale=6)
+            for n, dentro in enumerate([(pathlib.Path(tmp) / 'qr.svg').read_text().split('?>')[-1], g.evaluate('c=>codigoBarrasSVG(c)', '0000000000050').replace('<svg ', "<svg width='620' ")]):
+                g.set_content(f"<body style='margin:0;background:#8a8378;height:720px;display:grid;place-items:center'><div style='background:#fff;padding:26px;border-radius:14px;transform:rotate({5 - 8 * n}deg);filter:blur(.7px) brightness(.8)'>{dentro}</div>"); g.screenshot(path=f'{tmp}/propio-{n}.png')
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', '1/3', '-stream_loop', '4', '-i', f'{tmp}/propio-%d.png', '-r', '10', '-pix_fmt', 'yuvj420p', '-q:v', '3', f'{tmp}/propio.mjpeg'], check=True)
+            nb = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', f'--use-file-for-fake-video-capture={tmp}/propio.mjpeg'])
+            v = pagina(1024, 640, nb, permissions=['camera']); v.add_init_script("localStorage['clubSuhail.nifKebab']='B00000000'"); entra(v, donde='/kebab.html?cliente'); estado(v, 'propio'); v.wait_for_selector('#ojo:not([hidden])', timeout=15000); foto(v, 'cliente-camara')
+            try: v.wait_for_function("document.body.dataset.est==='hecho'", timeout=20000); a = txt(v, '#h2'); foto(v, 'cliente-camara-hecho'); v.wait_for_timeout(9000); check('modo cliente con la cámara: ticket, tarjeta y puntos sin tocar nada', a in ('+2 puntos', '+4 puntos') and uno("select count(*) from movimientos where ticket like '%%CAM-1' and tipo='compra'") == 1, a)
+            except Exception: foto(v, 'cliente-camara-mal'); check('modo cliente con la cámara: ticket, tarjeta y puntos sin tocar nada', False, txt(v, '#propio'))
+            nb.close()
+        else: print('  --   sin segno (pip install segno): no se prueba el QR con la cámara')
         v = pagina(390, 664); entra(v); estado(v, 'espera'); v.click('#bCam'); v.wait_for_function("document.querySelector('#eN').textContent"); check('sin cámara o sin permiso: lo dice', 'cámara' in txt(v, '#eN'), txt(v, '#eN'))
 
     check('ningún error en la página', not errs, errs); br.close()
