@@ -1,6 +1,7 @@
 @font-face{font-family:Anton;src:url(../img/anton.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Montserrat;font-weight:100 900;src:url(../img/mont.woff2) format('woff2');font-display:swap}
 :root{--red:#E8361E;--red2:#C5240F;--blue:#1E4FA8;--navy:#163A80;--gold:#E2B13C;--ink:#16181D;--mut:#6B7280;--bg:#F4F5F7;--line:#E6E8EC;--ok:#138A4B}
+html{color-scheme:only light}.sheet:focus{outline:0}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Montserrat,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
 button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}

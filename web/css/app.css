@@ -1,6 +1,7 @@
 /* Forma común de las dos apps. Cada una pone sus colores y letras en su página (kebab.html e index.html). */
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
+/* siempre en claro: el modo oscuro del móvil no puede cambiar los colores del código */ html{-webkit-text-size-adjust:100%;color-scheme:only light}
+.sheet:focus{outline:0}
 body{font-family:var(--txt);font-size:17px;line-height:1.35;background:var(--fondo);color:var(--ink);overflow-x:hidden}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 [hidden]{display:none!important}
