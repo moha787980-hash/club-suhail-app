@@ -65,14 +65,14 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 
 /* Mi código: blanco entero, para que el lector lo vea bien */
 #codigo{position:fixed;inset:0;z-index:50;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:calc(8px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
-#codigo .arr{width:100%;max-width:448px;display:flex;align-items:center;justify-content:space-between;min-height:52px}#codigo .arr h2{color:#111}#codigo .x{display:grid;place-items:center;width:52px;height:52px;margin-right:-10px}#codigo .x svg{width:30px;height:30px}
+#codigo>*{flex:none}#codigo .arr{width:100%;max-width:448px;display:flex;align-items:center;justify-content:space-between;min-height:52px}#codigo .arr h2{color:#111}#codigo .x{display:grid;place-items:center;width:52px;height:52px;margin-right:-10px}#codigo .x svg{width:30px;height:30px}
 #codigo .cuales{display:flex;gap:8px;overflow-x:auto;width:100%;max-width:448px;scrollbar-width:none;padding:2px}#codigo .cuales button{flex:none;min-height:46px;max-width:70vw;padding:0 16px;border-radius:12px;background:#EFEDEC;font-weight:700;font-size:16.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#codigo .cuales [aria-selected=true]{background:var(--sec);color:#fff}
 #codigo .qr{margin:auto 0;text-align:center;width:100%}#codigo .qr>svg{display:block;margin:0 auto;width:min(calc(100vw - 32px),380px,calc(100dvh - 330px));min-width:200px;height:auto}
 #codigo.barras .qr>svg{width:min(78vw,320px,calc(100dvh - 430px));min-width:170px}
 #codigo .num{font-size:22px;letter-spacing:.07em;font-variant-numeric:tabular-nums;margin-top:-4px}#codigo .num.letras{font:var(--precio);font-size:44px;letter-spacing:.12em;margin-top:2px}
-#codigo .bar svg{display:block;width:min(100%,340px);height:auto;margin:10px auto 0}#codigo .bar svg text{display:none}
+#codigo .bar svg{display:block;width:min(100%,340px);height:clamp(76px,20vh,170px);margin:8px auto -14px}#codigo .bar svg text{display:none}
 #codigo .que{font-size:19px;font-weight:700;margin-top:10px;text-wrap:balance}#codigo .reloj{color:var(--mut);font-size:17px;margin-top:4px;font-variant-numeric:tabular-nums}
-#codigo .abj{text-align:center;font-size:18px}#codigo .abj b{font:var(--precio);color:var(--cifrac)}
+#codigo .abj{margin-top:6px;text-align:center;font-size:18px}#codigo .abj b{font:var(--precio);color:var(--cifrac)}
 
 /* aviso corto de abajo, ventana y fiesta */
 #toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16181D;color:#fff;padding:13px 18px;border-radius:12px;font-weight:700;font-size:16.5px;z-index:99;display:none;width:max-content;max-width:calc(100vw - 32px);text-align:center}#toast.on{display:block}#toast.mal{background:#8E1208}
@@ -88,3 +88,6 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 #cam .marco{position:absolute;left:50%;top:42%;width:min(64vw,280px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:20px;box-shadow:0 0 0 200vmax rgba(0,0,0,.45)}
 #cam .pie{position:absolute;left:0;right:0;bottom:0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-size:20px}#cam .cta{max-width:420px;margin:16px auto 0;background:#fff;color:#111}
 @media(max-width:359px){.nav{grid-template-columns:1fr 1fr 80px 1fr 1fr}.nav button{font-size:13px}.puntos .n b{font-size:72px}}
+/* premio en un móvil bajito, con QR y barras: todo a la vista sin bajar */
+@media(max-height:760px){#codigo.barras .cuales~.qr>svg{width:clamp(136px,30vh,230px);min-width:0}#codigo.barras .cuales~.abj b,#codigo.barras .cuales~.abj{font-size:15px;margin-top:0}#codigo .num.letras{font-size:36px}#codigo .que{margin-top:4px}}
+@media(max-height:600px){#codigo.barras .cuales~.qr>svg{width:150px}#codigo.barras .cuales~.qr .bar svg{height:64px}}

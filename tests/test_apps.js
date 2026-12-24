@@ -26,7 +26,7 @@ const leer = async (p, s, tipos) => lector.evaluate(async ([b, formats]) => {
 }, [await foto(p, s), tipos]);
 
 async function alta(p, pag, nombre, t) {
-  await p.goto(W + pag + '#entrar'); await p.fill('#aN', nombre); await p.fill('#aT', t); await p.check('#aC'); await p.click('text=Crear mi cuenta');
+  await p.goto(W + pag + '#entrar'); await p.fill('#aN', nombre); await p.fill('#aT', t); await p.check('#aC'); await p.evaluate(() => Club.trae()); await p.click('text=Crear mi cuenta'); // aunque lleguen datos a mitad, no se borra lo escrito
   if (!await ve(p, 'text=Ya eres socio')) throw new Error('no se ha podido dar de alta: ' + await texto(p, '#aE'));
 }
 const tarjetaDe = (t, club) => sql(`select t.codigo from tarjetas t join clientes c on c.id=t.cliente_id where c.telefono='${t}' and c.club='${club}'`);
@@ -142,7 +142,8 @@ async function tamanos(pag, nombre) {
   const t = tel(), p = await movil(); await alta(p, pag, 'Nora', t); caja(`caja_compra('${tarjetaDe(t, pag ? 'kebab' : 'supermercado')}',40000,'M-${t}',0,'${pag ? 'kebab' : 'supermercado'}')`);
   const malas = []; for (const [w, h] of [[320, 568], [360, 640], [390, 664], [430, 932]]) { await p.setViewportSize({ width: w, height: h });
     for (const x of ['inicio', 'premios', 'ofertas', 'cuenta', ...(pag ? ['carta'] : [])]) { await p.goto(W + pag + '#' + x); await p.waitForTimeout(80); const r = await p.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(); return { ancho: document.documentElement.scrollWidth <= innerWidth, nav: n.bottom <= innerHeight + 1 && n.right <= innerWidth + 1, toque: [...document.querySelectorAll('.nav button')].every((b) => b.offsetHeight >= 44) }; }); if (!Object.values(r).every(Boolean)) malas.push([w, h, x, r]); }
-    await p.goto(W + pag + '#inicio'); await p.click('.nav [data-codigo]'); await p.waitForTimeout(80); const c = await p.evaluate(() => { const o = document.querySelector('#codigo'), q = o.querySelector('.qr > svg').getBoundingClientRect(); return { cabe: o.scrollHeight <= innerHeight + 1, qr: q.width >= 170 && q.bottom <= innerHeight, ancho: Math.round(q.width) }; }); if (!c.cabe || !c.qr) malas.push([w, h, 'código', c]); await p.click('[data-cierra]'); }
+    await p.goto(W + pag + '#inicio'); await p.click('.nav [data-codigo]'); await p.waitForTimeout(80); const c = await p.evaluate(() => { const o = document.querySelector('#codigo'), q = o.querySelector('.qr > svg').getBoundingClientRect(); return { cabe: o.scrollHeight <= innerHeight + 1, qr: q.width >= 170 && q.bottom <= innerHeight, ancho: Math.round(q.width) }; }); if (!c.cabe || !c.qr) malas.push([w, h, 'código', c]); await p.click('[data-cierra]');
+    await p.goto(W + pag + '#premios'); await p.click(".pr >> nth=1 >> .boton"); await p.waitForSelector('#reloj'); const k = await p.evaluate(() => { const o = document.querySelector('#codigo'); return { alto: o.scrollHeight, cabe: o.scrollHeight <= innerHeight + 1, qr: o.querySelector('.qr > svg').getBoundingClientRect().width >= 120 }; }); if (!k.cabe || !k.qr) malas.push([w, h, 'premio', k]); await p.click('[data-cierra]'); }
   check(`${nombre}: en cuatro tamaños de móvil todo cabe y el código entra entero`, !malas.length, JSON.stringify(malas));
 }
 

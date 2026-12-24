@@ -87,5 +87,5 @@ function codigoBarrasSVG(code) {
   let ck = v[0]; for (let i = 1; i < v.length; i++) ck += v[i] * i; v.push(ck % 103);
   const bits = v.map((x) => C128[x]).join('') + '1100011101011', q = 12, W = bits.length + 2 * q, H = 60;
   let r = ''; for (let i = 0; i < bits.length; i++) if (bits[i] === '1') r += `<rect x="${q + i}" y="2" width="1" height="${H}"/>`;
-  return `<svg viewBox="0 0 ${W} ${H + 18}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="Código ${code}"><g fill="#111">${r}</g><text x="${W / 2}" y="${H + 15}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" letter-spacing="1.5" fill="#111">${code}</text></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H + 18}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="Código ${code}"><g fill="#111">${r}</g><text x="${W / 2}" y="${H + 15}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" letter-spacing="1.5" fill="#111">${code}</text></svg>`;
 }
