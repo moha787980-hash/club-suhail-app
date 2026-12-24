@@ -26,7 +26,7 @@ const Club = {
     this.D = lee(this.K) || {};
     this.esqueleto();
     this.ve(location.hash.slice(1), true);
-    addEventListener('hashchange', () => this.ve(location.hash.slice(1), true));
+    addEventListener('hashchange', () => { cerrarModal(); this.ve(location.hash.slice(1), true); });
     addEventListener('online', () => this.trae()); addEventListener('offline', () => { this.sinRed = true; this.pinta(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.trae(); if (this.abierto) this.despierta(); } });
     addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.instalar = e; if (this.en === 'cuenta') this.pinta(); });
@@ -100,7 +100,7 @@ const Club = {
     if (p === 'codigo') { this.en = 'inicio'; this.pinta(); return this.abreCodigo(); }
     if (p === 'tarjeta') p = 'inicio'; if (p === 'puntos' || p === 'perfil') p = 'cuenta'; // nombres de antes
     if (!this.P[p] && !(CLUB.pantallas && CLUB.pantallas[p])) p = 'inicio';
-    this.en = p; this.pinta(); scrollTo(0, 0);
+    this.en = p; this.pinta(); scrollTo(0, 0); if (Date.now() - (this.D.cuando || 0) > 10000) this.trae(true);
     if (location.hash !== '#' + p) history[desdeHash ? 'replaceState' : 'pushState'](null, '', '#' + p);
   },
   pinta() {

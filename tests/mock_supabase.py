@@ -9,6 +9,7 @@ WEB = os.path.join(os.path.dirname(__file__), '..', 'web')
 mimetypes.add_type('image/webp', '.webp'); mimetypes.add_type('font/woff2', '.woff2'); mimetypes.add_type('application/wasm', '.wasm')
 UP = '/tmp/club_uploads'; os.makedirs(UP, exist_ok=True)
 EMBEDS = {('clientes', 'tarjetas'): "(select coalesce(jsonb_agg(jsonb_build_object({cols})),'[]') from tarjetas e where e.cliente_id = m.id)",
+          ('movimientos', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)",
           ('tarjetas', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)"}
 OPS = {'eq': '=', 'neq': '<>', 'like': 'like', 'ilike': 'ilike', 'gt': '>', 'gte': '>=', 'lt': '<', 'lte': '<='}
 
@@ -158,7 +159,7 @@ class H(BaseHTTPRequestHandler):
         c.execute("select rol from staff where user_id=%s and activo", (uid,)); r = c.fetchone()
         if not r or r[0] != 'admin': return self.send(403, {'error': 'solo administrador'})
         nid = str(uuid.uuid4()); c.execute('insert into auth.users values (%s,%s)', (nid, b['email']))
-        c.execute("insert into staff(user_id,nombre,rol) values (%s,%s,%s)", (nid, b['nombre'], b['rol']))
+        c.execute("insert into staff(user_id,nombre,rol,negocio) values (%s,%s,%s,%s)", (nid, b['nombre'], b['rol'], b.get('negocio') or 'supermercado'))
         return self.send(200, {'ok': True})
 
 if __name__ == '__main__':

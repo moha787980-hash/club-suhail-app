@@ -10,19 +10,28 @@ body{background:#E9ECF1}
 .dh{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}.dh img{height:46px}
 .dh h1{font-family:Anton;font-weight:400;font-size:26px;color:var(--navy)}.dh .sp{flex:1}
 .who{background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:12px;color:var(--mut)}
+#sNeg{padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:800;min-height:44px}
+.sm{min-height:44px;font-size:14px}.err{font-size:15px}
 .panel{background:#fff;border-radius:18px;padding:18px;margin-bottom:16px}.panel h3{font-weight:900;font-size:16px;margin-bottom:12px}
 .cols{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}@media(max-width:820px){.cols{grid-template-columns:1fr}}
 .scan{display:flex;gap:10px}.scan input{flex:1;padding:16px;border-radius:14px;border:2px solid var(--blue);font-size:22px;font-weight:700;letter-spacing:.05em}
-.scan button{background:var(--blue);color:#fff;font-weight:800;padding:0 22px;border-radius:14px}
+.scan button{background:var(--blue);color:#fff;font-weight:800;padding:0 22px;border-radius:14px;min-height:52px}
 .cli{display:flex;gap:16px;align-items:center;margin-top:14px;padding:14px;border-radius:14px;background:#F2F6FF}
 .cli .av{width:54px;height:54px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:22px;flex:none}
 .cli b{font-size:19px;font-weight:900;display:block}.cli small{color:var(--mut);font-weight:700}
 .cli .s{margin-left:auto;text-align:right}.cli .s b{font-family:Anton;font-weight:400;font-size:30px;color:var(--red)}
+.listo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 14px;border-radius:14px;background:#E4F6EC;font-weight:700}.listo button{background:#0C7A3E;color:#fff}
+.avisa{background:#FFF3D6;color:#5A3D00;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-weight:700;font-size:15px}
+.ult{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ult:first-child{border-top:0}.ult b{display:block}.ult small{color:var(--mut);font-weight:600}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ticket{font-family:'Courier New',monospace;font-size:13px;background:#FFFEF8;border:1px dashed #cfc7a8;border-radius:8px;padding:14px;white-space:pre-wrap;line-height:1.45;min-height:120px}
 .visor{background:#0F2C66;color:#fff;border-radius:14px;padding:22px;text-align:center;font-weight:700}
 .visor b{font-family:Anton;font-weight:400;font-size:32px;display:block;color:#FFD36B;margin-top:4px}
 .login{max-width:420px;margin:60px auto;background:#fff;border-radius:20px;padding:26px}.login img{height:80px;display:block;margin:0 auto 10px}
+#cam{position:fixed;inset:0;z-index:80;background:#000;color:#fff}#cam[hidden]{display:none}#cam video{width:100%;height:100%;object-fit:cover}
+#cam .marco{position:absolute;left:50%;top:42%;width:min(70vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:22px}
+#cam .pie{position:absolute;left:0;right:0;bottom:0;padding:20px;background:rgba(0,0,0,.7);text-align:center;font-weight:700}
+@media(max-width:520px){.desk{padding:12px}.soloancho{display:none}.scan{flex-wrap:wrap}.scan input{flex:1 0 100%}.scan button{flex:1}.f2{grid-template-columns:1fr;gap:0}.cli{flex-wrap:wrap}}
 /* modo visor (segunda pantalla para el cliente) */
 body.vmode{background:#0F2C66}body.vmode .desk,body.vmode .login{display:none}
 #visorFull{display:none;min-height:100vh;color:#fff;text-align:center;flex-direction:column;align-items:center;justify-content:center;padding:30px}
@@ -31,109 +40,147 @@ body.vmode #visorFull{display:flex}#visorFull img{height:120px;margin-bottom:30p
 </style></head>
 <body>
 <div class="login" id="vLogin" hidden>
-  <img src="img/logo-super.webp" alt="Supermercado Suhail"><h2 class="t" style="text-align:center">Caja · Club Suhail</h2>
+  <img src="img/logo-super.webp" alt="Suhail"><h2 class="t" style="text-align:center">Caja · Club Suhail</h2>
   <label class="fld"><span>Correo del trabajador</span><input id="lEmail" type="email" autocomplete="username"></label>
   <label class="fld"><span>Contraseña</span><input id="lPass" type="password" autocomplete="current-password"></label>
   <button class="cta red" id="bLogin">Entrar</button><div class="err" id="lErr"></div>
 </div>
 <div class="desk" id="vCaja" hidden>
-  <div class="dh"><img src="img/logo-super.webp" alt=""><h1>Caja · Club Suhail</h1><span class="sp"></span>
-    <button class="sm" id="bVisor">Abrir pantalla del cliente</button><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
+  <div class="dh"><img id="logo" src="img/logo-super.webp" alt=""><h1>Caja</h1>
+    <select id="sNeg" aria-label="Tienda" hidden><option value="supermercado">Supermercado</option><option value="kebab">Kebab</option></select><span class="sp"></span>
+    <button class="sm soloancho" id="bVisor">Abrir pantalla del cliente</button><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
+  <div class="avisa" id="apagado" hidden>Los puntos del Kebab están apagados. Se encienden en Gestión, Reglas de puntos.</div>
   <div class="cols">
     <div>
-      <div class="panel"><h3>1. Pasar tarjeta o código de premio</h3>
-        <div class="scan"><input id="code" placeholder="Escanea la tarjeta" autocomplete="off" inputmode="numeric"><button id="bBuscar">Buscar</button></div>
-        <div class="err" id="cErr"></div><div id="cli"></div></div>
+      <div class="panel"><h3>1. Pasar tarjeta, móvil o código de premio</h3>
+        <div class="scan"><input id="code" placeholder="Tarjeta o código" aria-label="Tarjeta o código" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bBuscar">Buscar</button><button id="bCam">Cámara</button></div>
+        <div class="err" id="cErr" role="alert"></div><div id="cli"></div></div>
       <div class="panel"><h3>2. Cobrar</h3>
-        <div class="f2"><label class="fld"><span>Total del ticket (€)</span><input id="amt" type="number" step="0.01" min="0" inputmode="decimal"></label>
-          <label class="fld"><span>Usar puntos del cliente</span><select id="usar"><option value="0">No usar puntos</option></select></label></div>
-        <label class="fld"><span>Nº de ticket del TPV (opcional)</span><input id="tk" placeholder="Si lo dejas vacío se crea uno"></label>
+        <div class="f2"><label class="fld"><span>Total del ticket (€)</span><input id="amt" inputmode="decimal" autocomplete="off"></label>
+          <label class="fld"><span>Usar puntos del cliente</span><select id="usar"></select></label></div>
+        <label class="fld"><span>Nº de ticket del TPV (opcional)</span><input id="tk" autocomplete="off" placeholder="Si lo dejas vacío se crea uno"></label>
         <button class="cta red" id="bCobrar" disabled>Cobrar y sumar puntos</button></div>
     </div>
     <div>
-      <div class="panel"><h3>Pantalla del cliente</h3><div class="visor" id="visor">Pase su tarjeta Club Suhail<b>¡Gracias!</b></div></div>
-      <div class="panel"><h3>Texto para el ticket</h3><div class="ticket" id="ticket">—</div><button class="sm" id="bCopiar" style="margin-top:10px">Copiar texto</button></div>
+      <div class="panel"><h3>Últimas compras con tarjeta</h3><div id="ult"></div></div>
+      <div class="panel soloancho"><h3>Pantalla del cliente</h3><div class="visor" id="visor"></div></div>
+      <div class="panel soloancho"><h3>Texto para el ticket</h3><div class="ticket" id="ticket"></div><button class="sm" id="bCopiar" style="margin-top:10px">Copiar texto</button></div>
     </div>
   </div>
 </div>
-<div id="visorFull"><img src="img/logo-super.webp" alt=""><div class="l1" id="vf1">Bienvenido al Club Suhail</div><div class="l2" id="vf2">Pase su tarjeta</div></div>
+<div id="visorFull"><img id="vLogo" src="img/logo-super.webp" alt=""><div class="l1" id="vf1">Bienvenido al Club Suhail</div><div class="l2" id="vf2">Pase su tarjeta</div></div>
 <script>window.CLUB_CONFIG_APP='caja'</script>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
+<script src="js/lector.js"></script>
 <script>
 {
+const LOGO={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp'};
 const canal=('BroadcastChannel' in window)?new BroadcastChannel('club-suhail-visor'):null;
-if(location.hash==='#visor'){document.body.classList.add('vmode');if(canal)canal.onmessage=e=>{$('#vf1').textContent=e.data.l1;$('#vf2').textContent=e.data.l2}}
+let actual=null,yo=null,cobrando=false,neg='supermercado',ref='';
+const nuevaRef=p=>p+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+const cent=t=>Math.round(parseFloat(String(t||'').replace(',','.'))*100);
+if(location.hash==='#visor'){document.body.classList.add('vmode');if(canal)canal.onmessage=e=>{$('#vf1').textContent=e.data.l1;$('#vf2').textContent=e.data.l2;$('#vLogo').src=e.data.logo}}
 else init();
-function visor(l1,l2){$('#visor').innerHTML=esc(l1)+'<b>'+esc(l2)+'</b>';if(canal)canal.postMessage({l1,l2})}
-let actual=null,yo=null,cobrando=false;
+function visor(l1,l2){$('#visor').innerHTML=esc(l1)+'<b>'+esc(l2)+'</b>';if(canal)canal.postMessage({l1,l2,logo:LOGO[neg]})}
 
 async function init(){
   if(!Api.ses){$('#vLogin').hidden=false;$('#vCaja').hidden=true;return}
   try{const st=await Api.sel('staff','select=*&user_id=eq.'+Api.ses.user.id);yo=st[0];if(!yo||!yo.activo)throw new Error('Este usuario no es trabajador de la caja')}
-  catch(e){await Api.salir();$('#vLogin').hidden=false;$('#lErr').textContent=e.message;return}
-  $('#vLogin').hidden=true;$('#vCaja').hidden=false;$('#who').textContent=yo.nombre+' · '+(yo.rol==='admin'?'encargado':'cajero');$('#code').focus();
+  catch(e){if(!e.red)await Api.salir();$('#vLogin').hidden=false;$('#lErr').textContent=e.message;return}
+  $('#vLogin').hidden=true;$('#vCaja').hidden=false;$('#who').textContent=yo.nombre+' · '+(yo.rol==='admin'?'encargado':'cajero');
+  $('#sNeg').hidden=yo.rol!=='admin';await seguro(()=>tienda(yo.negocio==='kebab'?'kebab':'supermercado'));$('#code').focus();
 }
 $('#bLogin').onclick=e=>seguro(async()=>{await Api.entrarPassword($('#lEmail').value.trim(),$('#lPass').value);await init()},e.target);
 $('#bSalir').onclick=()=>Api.salir().then(()=>location.reload());
 $('#bVisor').onclick=()=>window.open(location.pathname+'#visor','visor','width=900,height=600');
 $('#bCopiar').onclick=()=>navigator.clipboard.writeText($('#ticket').textContent).then(()=>toast('Copiado'),()=>toast('No se pudo copiar',true));
 
-function limpiar(){actual=null;$('#cli').innerHTML='';$('#usar').innerHTML='<option value="0">No usar puntos</option>';$('#bCobrar').disabled=true}
+// El encargado elige tienda; cada trabajador entra directo en la suya. Los clientes de una no existen en la otra.
+async function tienda(n){
+  neg=n;$('#sNeg').value=n;$('#logo').src=LOGO[n];limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';visor('Pase su tarjeta','¡Gracias!');
+  const x=(await Api.sel('negocios','select=suma_puntos&id=eq.'+n))[0];$('#apagado').hidden=n!=='kebab'||!!(x&&x.suma_puntos);
+  await ultimas();
+}
+$('#sNeg').onchange=e=>seguro(()=>tienda(e.target.value));
+
+// ---- últimas compras y devoluciones ----
+async function ultimas(){
+  const [cs,ds]=await Promise.all([Api.sel('movimientos','select=*,clientes(nombre)&tipo=eq.compra&negocio=eq.'+neg+'&order=fecha.desc&limit=20'),
+    Api.sel('movimientos','select=origen,importe_cent&tipo=eq.devolucion&negocio=eq.'+neg+'&order=fecha.desc&limit=200')]);
+  $('#ult').innerHTML=cs.map(m=>{const d=ds.filter(x=>x.origen===m.id),v=d.reduce((a,x)=>a-x.importe_cent,0),q=m.importe_cent-v;
+    return `<div class="ult"><div><b>${esc(m.clientes?m.clientes.nombre:'')} · ${eur(m.importe_cent)}</b><small>${fechaHora(m.fecha)} · +${num(m.puntos)} puntos${v&&q>0?' · devuelto '+eur(v):''}</small></div>${d.length&&q<=0?'<span class="pill p-gr">Devuelta</span>':`<button class="sm r" data-dev="${esc(m.ticket)}" data-q="${q}">Devolver</button>`}</div>`}).join('')||'<p class="sub">Todavía no hay compras.</p>';
+}
+$('#ult').onclick=e=>{const b=e.target.closest('[data-dev]');if(!b)return;const q=+b.dataset.q,r=nuevaRef('DEV');
+  const s=modal(`<h3>Devolver compra</h3><p class="sub">Se restan los puntos que ganó con lo que devuelve.</p><label class="fld"><span>Importe que devuelve (€)</span><input id="dI" inputmode="decimal" value="${(q/100).toFixed(2).replace('.',',')}"></label><button class="cta red" id="ok">Devolver</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+  $('#ok',s).onclick=ev=>seguro(async()=>{const c=cent($('#dI',s).value);if(!(c>=0)||c>q)throw new Error('El importe no puede pasar de '+eur(q));
+    const x=await Api.rpc('caja_devolucion',{p_ticket:b.dataset.dev,p_importe_cent:c,p_referencia:r,p_negocio:neg});
+    cerrarModal();toast(`Devuelto. Al cliente le quedan ${num(x.cliente.puntos)} puntos.`);if(actual&&actual.c.id===x.cliente.id)ponerCliente(actual.codigo,x.cliente);await ultimas()},ev.target)};
+
+// ---- pasar tarjeta o código ----
+const NO={entregado:r=>`Ya se usó${r.entregado?' ('+fechaHora(r.entregado)+')':''}. No vale dos veces.`,caducado:()=>'El código ha caducado. Que lo pida otra vez en la app.',anulado:()=>'El cliente lo canceló.',
+  sin_puntos:()=>'Al cliente ya no le quedan puntos para este premio.',agotado:()=>'Este premio está agotado.'};
+const porque=r=>(NO[r.estado]||(()=>'Este código no vale.'))(r);
+function limpiar(){actual=null;ref='';$('#cli').innerHTML='';$('#usar').innerHTML='<option value="0">No usar puntos</option>';$('#bCobrar').disabled=true}
+async function entregar(codigo,tarjeta,btn){return seguro(async()=>{
+  const x=await Api.rpc('caja_entregar_canje',{p_codigo:codigo,p_negocio:neg});if(!x.ok){$('#cErr').textContent=porque(x);return}
+  toast(x.cupon?'Cupón usado':'Premio entregado');visor(x.cupon?'Cupón aplicado':'¡Disfruta tu premio!',x.recompensa);limpiar();$('#code').value=tarjeta||'';if(tarjeta)await buscar()},btn)}
 async function buscar(){
-  const c=$('#code').value.trim();if(!c)return;$('#cErr').textContent='';limpiar();
+  const c=$('#code').value.trim().toUpperCase();if(!c)return;$('#cErr').textContent='';const antes=actual&&actual.codigo;limpiar();
   await seguro(async()=>{
-    const r=await Api.rpc('caja_identificar',{p_codigo:c});
-    if(r.tipo==='desconocido'){$('#cErr').textContent='Código no reconocido. No es una tarjeta del Club Suhail.';return}
-    if(r.tipo==='bloqueada'){$('#cErr').textContent='Tarjeta BLOQUEADA (perdida o sustituida). No sumar puntos.';return}
+    const r=await Api.rpc('caja_identificar',{p_codigo:c,p_negocio:neg});
+    if(r.tipo==='desconocido'){$('#cErr').textContent='Código no reconocido en esta tienda.';return}
+    if(r.tipo==='bloqueada'){$('#cErr').textContent='Tarjeta bloqueada (perdida o cambiada por otra). No suma puntos.';return}
     if(r.tipo==='canje'){
-      if(r.estado!=='pendiente'){$('#cErr').textContent=`Este premio YA se entregó (${fechaHora(r.entregado)}). No se puede usar dos veces.`;return}
-      $('#cli').innerHTML=`<div class="cli"><div class="av">P</div><div><b>Premio: ${esc(r.recompensa)}</b><small>Código ${esc(r.codigo)} · ${num(r.puntos)} puntos ya descontados</small></div><div class="s"><button class="sm g" id="bEnt">Entregar</button></div></div>`;
-      $('#bEnt').onclick=ev=>seguro(async()=>{const x=await Api.rpc('caja_entregar_canje',{p_codigo:r.codigo});
-        if(x.ok){toast('Premio entregado');visor('¡Disfruta tu premio!',x.recompensa);limpiar();$('#code').value=''}else $('#cErr').textContent='Ya estaba entregado'},ev.target);return}
+      if(r.estado!=='pendiente'){$('#cErr').textContent=porque(r);return}
+      $('#cli').innerHTML=`<div class="cli"><div class="av">${r.cupon?'%':'P'}</div><div><b>${r.cupon?'Cupón':'Premio'}: ${esc(r.recompensa)}</b><small>${r.cupon?esc(r.condiciones||'Vale una sola vez.'):num(r.puntos)+' puntos. Se restan al entregarlo.'}</small></div><div class="s"><button class="sm g" id="bEnt">${r.cupon?'Usar':'Entregar'}</button></div></div>`;
+      $('#bEnt').onclick=ev=>entregar(r.codigo,antes,ev.target);return}
     if(r.tipo==='nueva'){
       $('#cli').innerHTML=`<div class="cli"><div class="av">+</div><div><b>Tarjeta nueva</b><small>${esc(r.codigo)} · sin cliente todavía</small></div><div class="s"><button class="sm" id="bAlta">Dar de alta</button></div></div>`;
       $('#bAlta').onclick=()=>alta(r.codigo);return}
     ponerCliente(r.codigo,r.cliente);
   });
-  $('#code').select();
+  if(!actual)$('#code').select();
 }
 function ponerCliente(codigo,c){
+  if(!ref||!actual||actual.codigo!==codigo)ref=nuevaRef('WEB');
   actual={codigo,c};
-  $('#cli').innerHTML=`<div class="cli"><div class="av">${esc((c.nombre||'?')[0])}</div><div><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b><small>Tarjeta ${esc(codigo)}${c.tipo!=='normal'?' · '+esc(c.tipo):''}</small></div><div class="s"><small>Puntos</small><b>${num(c.puntos)}</b><small>${eur(c.canjeable_cent)} para canjear</small></div></div>`;
+  $('#cli').innerHTML=`<div class="cli"><div class="av">${esc((c.nombre||'?')[0])}</div><div><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b><small>Tarjeta ${esc(codigo)}${c.tipo!=='normal'?' · '+esc(c.tipo):''}</small></div><div class="s"><small>Puntos</small><b>${num(c.puntos)}</b><small>${eur(c.canjeable_cent)} para usar</small></div></div>`+
+    (c.listos||[]).map(k=>`<div class="listo"><span>${k.cupon?'Cupón':'Premio'}: ${esc(k.nombre)}</span><button class="sm" data-listo="${esc(k.codigo)}">${k.cupon?'Usar':'Entregar'}</button></div>`).join('');
+  $$('[data-listo]').forEach(b=>b.onclick=()=>entregar(b.dataset.listo,codigo,b));
   const o=['<option value="0">No usar puntos</option>'];
-  for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)o.push(`<option value="${k}">${num(k)} puntos = −${eur(Math.round(k*c.canjeable_cent/Math.max(1,c.canjeable_puntos)))}</option>`);
-  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=false;visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();
+  for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${num(k)} puntos = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
+  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();
 }
 $('#bBuscar').onclick=buscar;$('#code').onkeydown=e=>{if(e.key==='Enter')buscar()};
+$('#bCam').onclick=async()=>{const x=await leerQR('Enfoca el código del cliente',t=>{const v=t.trim().toUpperCase();if(!/^(\d{13}|[A-Z0-9]{6})$/.test(v))throw new Error('Ese código no es del Club');return v});if(x){$('#code').value=x;buscar()}};
+
+// ---- cobrar ----
 $('#bCobrar').onclick=async e=>{
-  if(!actual||cobrando)return;const amt=Math.round(parseFloat(($('#amt').value||'').replace(',','.'))*100);
-  if(!(amt>=0)){toast('Pon el total del ticket',true);return}
+  if(!actual||cobrando)return;const amt=cent($('#amt').value);if(!(amt>=0)){toast('Pon el total del ticket',true);return}
   cobrando=true;e.target.disabled=true;
-  const ticket=$('#tk').value.trim()||('WEB-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase());
+  const ticket=$('#tk').value.trim()||ref; // el mismo número si hay que repetir porque falló internet: así no suma dos veces
   try{
-    const r=await Api.rpc('caja_compra',{p_codigo:actual.codigo,p_importe_cent:amt,p_ticket:ticket,p_usar_puntos:+$('#usar').value});
-    const c=r.cliente;
-    $('#ticket').textContent=['--------------------------------','      TARJETA CLUB SUHAIL',c.nombre,'Ticket '+ticket,
-      r.descuento_cent?'Descuento con puntos: -'+eur(r.descuento_cent):null,'Total pagado: '+eur(r.total_cent??amt),
-      '¡Has conseguido '+r.ganados+' puntos!','Puntos acumulados: '+num(c.puntos),'Tu saldo equivale a '+eur(c.valor_cent),'para futuras compras.','--------------------------------'].filter(Boolean).join('\n');
-    visor('¡Has conseguido '+r.ganados+' puntos!',num(c.puntos)+' puntos · '+eur(c.valor_cent));
-    toast(r.repetido?'Este ticket ya estaba registrado: no se suman puntos otra vez':'Cobrado. +'+r.ganados+' puntos',r.repetido);
-    limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';$('#code').focus();
+    const r=await Api.rpc('caja_compra',{p_codigo:actual.codigo,p_importe_cent:amt,p_ticket:ticket,p_usar_puntos:+$('#usar').value,p_negocio:neg}),c=r.cliente,raya='--------------------------------';
+    $('#ticket').textContent=[raya,'CLUB SUHAIL '+(neg==='kebab'?'KEBAB':'SUPERMERCADO'),c.nombre,'Ticket '+ticket,r.descuento_cent?'Descuento con puntos: -'+eur(r.descuento_cent):null,'Total pagado: '+eur(r.total_cent??amt),
+      '¡Has conseguido '+r.ganados+' puntos!',r.regalo?'Regalo: '+r.regalo+' puntos':null,'Puntos acumulados: '+num(c.puntos),'Tu saldo equivale a '+eur(c.valor_cent),'para futuras compras.',raya].filter(Boolean).join('\n');
+    visor('¡Has conseguido '+(r.ganados+(r.regalo||0))+' puntos!',num(c.puntos)+' puntos · '+eur(c.valor_cent));
+    toast(r.repetido?'Este ticket ya estaba apuntado: no suma otra vez':'Cobrado '+eur(r.total_cent)+'. +'+(r.ganados+(r.regalo||0))+' puntos',r.repetido);
+    limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';$('#code').focus();ultimas().catch(()=>{});
   }catch(err){toast(err.message,true);e.target.disabled=false}
   finally{cobrando=false}
 };
 function alta(codigo){
-  const s=modal(`<h3>Alta en Club Suhail</h3><p class="sub">Tarjeta ${esc(codigo)}</p>
+  const s=modal(`<h3>Nuevo socio</h3><p class="sub">Tarjeta ${esc(codigo)}</p>
    <label class="fld"><span>Nombre</span><input id="aN" autocomplete="off"></label><label class="fld"><span>Apellidos</span><input id="aA" autocomplete="off"></label>
-   <label class="fld"><span>Teléfono móvil</span><input id="aT" inputmode="tel" maxlength="12"></label>
+   <label class="fld"><span>Teléfono móvil</span><input id="aT" inputmode="tel" maxlength="15" autocomplete="off"></label>
    <label class="chk"><input type="checkbox" id="aC"> El cliente acepta que guardemos su nombre y teléfono solo para el Club Suhail</label>
    <label class="chk"><input type="checkbox" id="aO"> Quiere recibir ofertas (opcional)</label>
    <div class="err" id="aE"></div><button class="cta red" id="aOk">Crear socio</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
   $('#aOk',s).onclick=ev=>{const t=$('#aT',s).value.replace(/\D/g,'');
     if(!$('#aN',s).value.trim()||t.length<9){$('#aE',s).textContent='Pon el nombre y un teléfono de 9 cifras';return}
     if(!$('#aC',s).checked){$('#aE',s).textContent='Falta el permiso del cliente para guardar sus datos';return}
-    seguro(async()=>{const c=await Api.rpc('caja_alta',{p_codigo:codigo,p_nombre:$('#aN',s).value,p_apellidos:$('#aA',s).value,p_telefono:t,p_acepta_datos:true,p_acepta_ofertas:$('#aO',s).checked});
+    seguro(async()=>{const c=await Api.rpc('caja_alta',{p_codigo:codigo,p_nombre:$('#aN',s).value,p_apellidos:$('#aA',s).value,p_telefono:t,p_acepta_datos:true,p_acepta_ofertas:$('#aO',s).checked,p_negocio:neg});
       cerrarModal();toast('Socio creado');ponerCliente(codigo,c)},ev.target)};
 }
 }
