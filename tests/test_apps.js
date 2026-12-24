@@ -116,6 +116,8 @@ async function corte(pag, neg, nombre) {
   await alta(p, pag, 'Corte', t).catch(() => {});
   check(`${nombre}: si se corta al hacerse socio, entra igual`, await ve(p, 'text=Ya eres socio'));
   check(`${nombre}: y queda una sola cuenta`, sql(`select count(*) from clientes where telefono='${t}' and club='${neg}'`) === '1');
+  const q = await movil(), t0 = Date.now(); await q.route('**/rest/v1/**', (r) => (Date.now() - t0 < 2500 ? r.fulfill({ status: 503, body: '{}' }) : r.continue())); await q.goto(W + pag + '#inicio');
+  check(`${nombre}: si el servidor falla al abrir, lo dice y se arregla solo`, await ve(q, 'text=Sin internet') && await ve(q, 'text=Hazte socio gratis') && await q.waitForFunction(() => !/Sin internet/.test(document.body.innerText), null, { timeout: 9000 }).then(() => true).catch(() => false));
 }
 async function gestion() {
   const m = await movil(); await entra(m, 'admin.html', 'bilal@x.es'); check('Gestión: un cajero no entra', await ve(m, 'text=Solo el administrador'));

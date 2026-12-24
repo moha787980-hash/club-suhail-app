@@ -1533,6 +1533,15 @@ begin
 end $$;
 
 -- Quien pone su cumpleaños el mismo día no cobra el regalo hasta el año que viene: si no, bastaría con poner la fecha de hoy.
+-- El historial guarda lo que cambia el encargado, no cada vez que un cliente mira una oferta
+create or replace function trg_auditar() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' and to_jsonb(new) - 'vistas' - 'clics' = to_jsonb(old) - 'vistas' - 'clics' then return null; end if;
+  insert into auditoria(usuario, accion, detalle)
+  values (auth.uid(), tg_op || ' ' || tg_table_name, case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end);
+  return null;
+end $$;
+
 create or replace function trg_cumple() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.cumple = to_char(hoy(), 'MM-DD') and (tg_op = 'INSERT' or old.cumple is distinct from new.cumple) then new.cumple_premiado := extract(year from hoy())::int; end if;

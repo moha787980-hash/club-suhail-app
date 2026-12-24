@@ -64,10 +64,11 @@ const Club = {
         const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
         this.D = { yo: yo || null, reglas: reglas[0], negocio: negocio.find((x) => x.id === neg), otros: negocio.filter((x) => x.id !== neg), mensajes: mensajes || [], cuando: Date.now(),
           premios: premios.filter((x) => (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy)), ofertas: ofertas.filter((x) => (neg === 'kebab') === (x.negocio === 'kebab')) };
-        this.sinRed = false; this.guarda();
+        this.sinRed = false; this.fallos = 0; this.guarda();
         if (this.yo && antes && antes.id === this.yo.id) this.compara(antes, this.yo);
       } catch (e) {
         this.sinRed = !!e.red;
+        if (e.red) { clearTimeout(this.otra); this.otra = setTimeout(() => { if (!document.hidden) this.trae(true); }, Math.min(60000, 3000 * 2 ** Math.min(this.fallos = (this.fallos || 0) + 1, 6) / 2)); } // vuelve a probar sola: 3 s, 6 s, 12 s… hasta un minuto
         // la sesión se ha perdido: el código guardado se sigue viendo, pero hay que volver a entrar para ver los puntos
         if (!e.red && !callado && !Api.ses && antes) toast('Vuelve a entrar para ver tus puntos', true);
       }
