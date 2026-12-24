@@ -31,13 +31,15 @@ const Club = {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.trae(); if (this.abierto) this.despierta(); } });
     addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.instalar = e; if (this.en === 'cuenta') this.pinta(); });
     document.addEventListener('click', (e) => this.toca(e));
+    const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; // el botón de volver de Android
+    if (A) A.addListener('backButton', () => { const m = $('#mod'), c = $('#cam'); if (m && m.classList.contains('on')) cerrarModal(); else if (c && !c.hidden) Camara.cierra(); else if (this.abierto) this.cierraCodigo(); else if (this.en !== 'inicio') this.ve('inicio'); else A.exitApp(); });
     this.trae();
     setTimeout(() => this.guardaApp(), 1500);
   },
 
   // Deja en el móvil lo que ha cargado esta página, para la próxima vez y para cuando no haya internet
   guardaApp() {
-    if (!('serviceWorker' in navigator)) return;
+    if (!('serviceWorker' in navigator) || window.Capacitor) return; // la app de Android ya lo lleva todo dentro
     navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then((r) => {
       const de = (u) => new URL(u, location.href).href, yo = location.pathname.split('/').pop() || './';
       const usado = performance.getEntriesByType('resource').map((x) => x.name).filter((x) => x.startsWith(location.origin) && !/\/(rest|auth|functions)\/v1\//.test(x));
@@ -123,7 +125,7 @@ const Club = {
   },
   oferta(o) {
     const k = this.yo && this.yo.canjes.find((x) => x.oferta_id === o.id && x.estado !== 'anulado'), corte = /\.jpg|kebabbox|fotos\//.test(o.foto_url || '') && CLUB.club === 'kebab';
-    const boton = !o.cupon ? '' : k && k.estado === 'entregado' ? '<button class="cta dos" disabled>Ya lo has usado</button>' : k ? `<button class="cta sec" data-codigo="${esc(k.codigo)}">Activado. Ver código</button>` : `<button class="cta" data-activa="${o.id}">Activar</button>`;
+    const boton = !o.cupon || this.cerrado ? '' : k && k.estado === 'entregado' ? '<button class="cta dos" disabled>Ya lo has usado</button>' : k ? `<button class="cta sec" data-codigo="${esc(k.codigo)}">Activado. Ver código</button>` : `<button class="cta" data-activa="${o.id}">Activar</button>`;
     return `<article class="caja of">${o.foto_url ? `<img class="foto${corte ? ' llena' : ''}" src="${esc(o.foto_url)}" alt="" loading="lazy">` : ''}<div class="b"><h2>${esc(o.titulo)}</h2>${o.descripcion ? `<p>${esc(o.descripcion)}</p>` : ''}${o.precio_ahora ? `<p class="pvp"><b>${esc(o.precio_ahora)}</b>${o.precio_antes ? `<s>${esc(o.precio_antes)}</s>` : ''}</p>` : ''}
       ${o.condiciones || o.hasta ? `<p class="pie">${o.hasta ? `Hasta el ${dia(o.hasta)}. ` : ''}${esc(o.condiciones || '')}</p>` : ''}${boton}</div></article>`;
   },
@@ -199,8 +201,13 @@ const Club = {
     clearInterval(this.oye); if (!this.cerrado) { this.pulso(); this.oye = setInterval(() => this.pulso(), 2500); }
     $('#codigo .x').focus();
   },
-  cierraCodigo() { this.abierto = false; $('#codigo').hidden = true; document.body.style.overflow = ''; clearInterval(this.reloj); clearInterval(this.oye); if (this.luz) this.luz.release().catch(() => {}); this.luz = null; this.pinta(); },
-  async despierta() { try { if (navigator.wakeLock) this.luz = await navigator.wakeLock.request('screen'); } catch (e) {} }, // que no se apague la pantalla en caja
+  cierraCodigo() { this.abierto = false; this.brillo(false); $('#codigo').hidden = true; document.body.style.overflow = ''; clearInterval(this.reloj); clearInterval(this.oye); if (this.luz) this.luz.release().catch(() => {}); this.luz = null; this.pinta(); },
+  // En la app de Android sube el brillo al máximo mientras se enseña el código. Una web no puede: por eso el código va grande sobre blanco.
+  async brillo(alto) {
+    const B = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.ScreenBrightness; if (!B) return;
+    try { if (alto && this.brilloAntes == null) { this.brilloAntes = (await B.getBrightness()).brightness; await B.setBrightness({ brightness: 1 }); } else if (!alto && this.brilloAntes != null) { const b = this.brilloAntes; this.brilloAntes = null; await B.setBrightness({ brightness: b }); } } catch (e) {}
+  },
+  async despierta() { this.brillo(true); try { if (navigator.wakeLock) this.luz = await navigator.wakeLock.request('screen'); } catch (e) {} }, // que no se apague la pantalla en caja
   pintaCodigo() {
     const c = $('#codigo'), L = this.listos(); if (this.cual !== 'tarjeta' && !L.some((k) => k.codigo === this.cual)) { this.cual = 'tarjeta'; }
     const k = L.find((x) => x.codigo === this.cual), cod = k ? k.codigo : this.numero, barras = CLUB.barras, y = this.yo;

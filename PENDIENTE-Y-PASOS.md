@@ -14,29 +14,34 @@
 | 8 | Tarjeta en el Wallet | Tú decides | Ver el apartado de Wallet, más abajo |
 | 9 | Cartel de privacidad (RGPD) en la caja | Tú y tu gestor | LEEME.md, apartado de seguridad |
 
-## Lanzar la app con el Kebab (empieza el 1 de enero de 2027)
+## Publicar las dos apps de puntos, en orden
 
-Es una sola app, con el supermercado y el Kebab separados: se elige al abrir y dentro de uno no sale nada del otro.
+Nada de esto está hecho. La rama es `claude/project-thread-1m4xjt`.
 
-1. **Probar una tarjeta en el kiosco**, con la fidelización ya activada, antes de imprimir el resto. Si el kiosco necesita otro número, se cambia aquí: `comprueba` en `web/js/tarjeta-kebab.js`.
-2. **Supabase:** hecho el 24-12-2026 (`supabase/migrations/004_carta_sin_cuenta.sql`: la carta se ve sin entrar en una cuenta).
-3. **Carta:** confirmar los precios y aplicar `supabase/migrations/005_carta_kebab.sql` (está copiada de la carta impresa).
-4. **Publicar:** pasar la rama `claude/app-tarjeta-kebab` a `main`. La web y la app de Android salen solas.
+1. **Copia de seguridad** de la base de datos.
+2. **Base:** aplicar `005_carta_kebab.sql` (con los precios de la carta confirmados) y `006_club_puntos.sql`. No cambian clientes, puntos ni tarjetas: `tests/test_migracion.sh` lo comprueba. Los puntos del Kebab se quedan apagados.
+3. **Función `tpv`:** desplegar la de `supabase/functions/tpv` (es la que está funcionando, más `devolucion`). Después, pasar una tarjeta y cobrar en Caja Suhail.
+4. **Cada noche:** `007_tarea_diaria.sql` (caducidad, avisos y cumpleaños).
+5. **Web y Android:** pasar la rama a `main`. Salen la web y dos APK de prueba.
+6. **Kebab:** elegir dónde se llevan los puntos. Si es aquí, encenderlos en Gestión → Reglas, crear sus premios y añadir sus tarjetas. Si es en HioPOS, dejarlos apagados.
+7. **Tarjetas del Kebab:** probar una en el kiosco antes de imprimir el resto.
+
+**Falta aparte:** poner `integracion-caja/devoluciones.js` en Caja Suhail, y los avisos al móvil (función `enviar-push` con sus claves; en Android, además, Firebase).
 
 ## Cambiar el aspecto tú mismo
 
-- **Colores y letras:** en `web/css/tema.css` cambias el valor de cada color o el nombre de la letra, y ya está.
+- **Colores y letras:** los de cada app, arriba del todo de `web/kebab.html` y `web/index.html`; los de la caja y la gestión, en `web/css/tema.css`.
 - **Fotos, ofertas, premios, negocios, horarios y textos:** todo se cambia desde Gestión (`/admin.html`), sin tocar el código.
 - **Logos e imágenes fijas:** están en `web/img`. Sustituye el archivo por otro con el mismo nombre.
 
 ## Pasos para empezar a trabajar con la tarjeta (el primer día)
 
 1. **Instálalo todo:** sigue los pasos 1 a 9 de LEEME.md.
-2. **Entra en Gestión:** abre `/admin.html` con tu usuario de encargado y revisa Reglas de puntos (1 punto cada 5 € y 10 puntos = 1 €, o lo que prefieras).
+2. **Entra en Gestión:** abre `/admin.html` con tu usuario de encargado y revisa Reglas de puntos (súper: 1 punto cada 10 € y 10 puntos = 1 €).
 3. **Crea a los cajeros:** en Gestión → Personal, crea a Hakim, Bilal y Said.
 4. **Prepara la caja:** en el PC de la caja, abre `/caja.html`, entra con el usuario del cajero y conecta el lector de códigos de barras.
-5. **Prueba con tu tarjeta:** pasa una de las tuyas, la negra 0000000000000. Sale «Tarjeta nueva»: haz el alta, cobra 40 € y comprueba que da 8 puntos.
-6. **Prueba la app:** en tu móvil, abre la app y entra con tu teléfono y 0000. Tienen que salir los 8 puntos.
+5. **Prueba con tu tarjeta:** pasa una de las tuyas, la negra 0000000000000. Sale «Tarjeta nueva»: haz el alta, cobra 40 € y comprueba que da 4 puntos, más los de bienvenida.
+6. **Prueba la app:** en tu móvil, abre la app y entra con tu teléfono y 0000. Tienen que salir esos puntos.
 7. **Pide las tarjetas de PVC:** manda los PDF del zip de las tarjetas a la imprenta. Pide primero 5 o 10 de prueba y pásalas por el lector antes de encargar el resto.
 8. **Clientes:** cuando alguien la pida, le das una tarjeta, la pasas, la das de alta con su nombre y teléfono y marcas su permiso.
 9. **Pon el cartel en la caja:** «Pide tu tarjeta Club Suhail. Es gratis».

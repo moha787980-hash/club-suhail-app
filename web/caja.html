@@ -62,7 +62,7 @@ body.vmode #visorFull{display:flex}#visorFull img{height:120px;margin-bottom:30p
         <button class="cta red" id="bCobrar" disabled>Cobrar y sumar puntos</button></div>
     </div>
     <div>
-      <div class="panel"><h3>Últimas compras con tarjeta</h3><div id="ult"></div></div>
+      <div class="panel"><h3 id="tUlt"></h3><div id="ult"></div></div>
       <div class="panel soloancho"><h3>Pantalla del cliente</h3><div class="visor" id="visor"></div></div>
       <div class="panel soloancho"><h3>Texto para el ticket</h3><div class="ticket" id="ticket"></div><button class="sm" id="bCopiar" style="margin-top:10px">Copiar texto</button></div>
     </div>
@@ -106,7 +106,8 @@ $('#sNeg').onchange=e=>seguro(()=>tienda(e.target.value));
 
 // ---- últimas compras y devoluciones ----
 async function ultimas(){
-  const [cs,ds]=await Promise.all([Api.sel('movimientos','select=*,clientes(nombre)&tipo=eq.compra&negocio=eq.'+neg+'&order=fecha.desc&limit=20'),
+  $('#tUlt').textContent=actual?'Compras de '+actual.c.nombre:'Últimas compras con tarjeta';
+  const [cs,ds]=await Promise.all([Api.sel('movimientos','select=*,clientes(nombre)&tipo=eq.compra&negocio=eq.'+neg+(actual?'&cliente_id=eq.'+actual.c.id:'')+'&order=fecha.desc&limit=20'),
     Api.sel('movimientos','select=origen,importe_cent&tipo=eq.devolucion&negocio=eq.'+neg+'&order=fecha.desc&limit=200')]);
   $('#ult').innerHTML=cs.map(m=>{const d=ds.filter(x=>x.origen===m.id),v=d.reduce((a,x)=>a-x.importe_cent,0),q=m.importe_cent-v;
     return `<div class="ult"><div><b>${esc(m.clientes?m.clientes.nombre:'')} · ${eur(m.importe_cent)}</b><small>${fechaHora(m.fecha)} · +${num(m.puntos)} puntos${v&&q>0?' · devuelto '+eur(v):''}</small></div>${d.length&&q<=0?'<span class="pill p-gr">Devuelta</span>':`<button class="sm r" data-dev="${esc(m.ticket)}" data-q="${q}">Devolver</button>`}</div>`}).join('')||'<p class="sub">Todavía no hay compras.</p>';
@@ -115,7 +116,7 @@ $('#ult').onclick=e=>{const b=e.target.closest('[data-dev]');if(!b)return;const 
   const s=modal(`<h3>Devolver compra</h3><p class="sub">Se restan los puntos que ganó con lo que devuelve.</p><label class="fld"><span>Importe que devuelve (€)</span><input id="dI" inputmode="decimal" value="${(q/100).toFixed(2).replace('.',',')}"></label><button class="cta red" id="ok">Devolver</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
   $('#ok',s).onclick=ev=>seguro(async()=>{const c=cent($('#dI',s).value);if(!(c>=0)||c>q)throw new Error('El importe no puede pasar de '+eur(q));
     const x=await Api.rpc('caja_devolucion',{p_ticket:b.dataset.dev,p_importe_cent:c,p_referencia:r,p_negocio:neg});
-    cerrarModal();toast(`Devuelto. Al cliente le quedan ${num(x.cliente.puntos)} puntos.`);if(actual&&actual.c.id===x.cliente.id)ponerCliente(actual.codigo,x.cliente);await ultimas()},ev.target)};
+    cerrarModal();toast(`Devuelto. Al cliente le quedan ${num(x.cliente.puntos)} puntos.`);if(actual&&actual.c.id===x.cliente.id)ponerCliente(actual.codigo,x.cliente);else await ultimas()},ev.target)};
 
 // ---- pasar tarjeta o código ----
 const NO={entregado:r=>`Ya se usó${r.entregado?' ('+fechaHora(r.entregado)+')':''}. No vale dos veces.`,caducado:()=>'El código ha caducado. Que lo pida otra vez en la app.',anulado:()=>'El cliente lo canceló.',
@@ -150,7 +151,7 @@ function ponerCliente(codigo,c){
   $$('[data-listo]').forEach(b=>b.onclick=()=>entregar(b.dataset.listo,codigo,b));
   const o=['<option value="0">No usar puntos</option>'];
   for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${num(k)} puntos = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
-  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();
+  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();ultimas().catch(()=>{});
 }
 $('#bBuscar').onclick=buscar;$('#code').onkeydown=e=>{if(e.key==='Enter')buscar()};
 $('#bCam').onclick=async()=>{const x=await leerQR('Enfoca el código del cliente',t=>{const v=t.trim().toUpperCase();if(!/^(\d{13}|[A-Z0-9]{6})$/.test(v))throw new Error('Ese código no es del Club');return v});if(x){$('#code').value=x;buscar()}};

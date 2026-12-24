@@ -1,6 +1,6 @@
-# Crea la app de Android (APK) automáticamente cada vez que subes cambios a GitHub.
-# El APK aparece en la pestaña "Releases" del repositorio, listo para descargar e instalar.
-name: App Android (APK)
+# Crea las dos apps de Android (APK de prueba) al publicar en main. Salen en la pestaña "Releases".
+# Para subirlas a Google Play falta firmarlas con la clave de la cuenta de la tienda.
+name: Apps Android (APK)
 on:
   push:
     branches: [main]
@@ -19,19 +19,18 @@ jobs:
       - name: Instalar
         working-directory: app-movil
         run: npm ci
-      - name: Preparar la app con la web
+      - name: Crear las dos apps
         working-directory: app-movil
-        run: npm run android
-      - name: Crear APK
-        working-directory: app-movil/android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - name: Renombrar
-        run: cp app-movil/android/app/build/outputs/apk/debug/app-debug.apk ClubSuhail.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: ClubSuhail-APK, path: ClubSuhail.apk }
+        env: { VERSION: '${{ github.run_number }}' }
+        run: |
+          for t in supermercado kebab; do
+            node preparar.mjs $t android
+            (cd salida/$t/android && ./gradlew assembleDebug --no-daemon)
+            cp salida/$t/android/app/build/outputs/apk/debug/app-debug.apk ../suhail-$t.apk
+          done
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-${{ github.run_number }}
-          name: Club Suhail · versión ${{ github.run_number }}
-          files: ClubSuhail.apk
+          name: Apps Suhail · versión ${{ github.run_number }}
+          files: suhail-*.apk

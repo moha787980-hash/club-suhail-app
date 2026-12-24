@@ -124,6 +124,8 @@ for t in (ts, tk, L):
 
 print('Regalos y caducidad')
 S("update clientes set cumple=to_char(hoy(),'MM-DD') where telefono='600111222' and club='supermercado'"); a = pts(ts)
+check('poner hoy el cumpleaños no da el regalo hasta el año que viene', q(ANA, "select app_yo()")['puntos'] == a and pts(ts) == a)
+S("update clientes set cumple_premiado=null where telefono='600111222' and club='supermercado'")
 y = q(ANA, "select app_yo()"); check('regalo de cumpleaños al abrir la app', y['puntos'] == a + 5, y['puntos'])
 check('una vez al año', q(ANA, "select app_yo()")['puntos'] == a + 5)
 check('no puede cambiarse el cumpleaños para repetir', 'en caja' in err(ANA, "select app_datos(null,'01-01')"))
@@ -149,4 +151,24 @@ check('busca por tarjeta, y solo en su club', len(q(A, "select admin_buscar(%s,'
 r = q(A, "select admin_resumen('kebab')"); check('resumen del Kebab', r['socios'] == 2 and r['nuevos_30d'] == 2 and r['top_premios'][0]['nombre'] == 'Patatas' and r['cupones'][0]['usados'] == 1, r)
 q(ANAK, "select app_borrar_cuenta()"); check('el cliente puede borrar su cuenta', q(ANAK, "select app_yo()") is None and S("select nombre from clientes where id=%s", str(cid)) == '(baja)')
 check('y volver a hacerse socio con su teléfono', q(ANAK, alta, 'Ana', '600111222', True, None, 'kebab', None).get('puntos') == 0)
+# ---------- mucho movimiento al azar: las cuentas tienen que cuadrar siempre ----------
+import random
+random.seed(7); S("update reglas set fechas_dobles='{}', multiplicador_dias='{}', minimo_compra_cent=0 where negocio='kebab'")
+S("insert into tarjetas(codigo,serie) values ('9630000000017','kebab')"); q(T, "select caja_alta('9630000000017','Azar','','677777777',true,false,'kebab')")
+cid = S("select cliente_id from tarjetas where codigo='9630000000017'"); vivos = {}; mal = []; gastado = 0
+for n in range(400):
+    if random.random() < .6 or not vivos:
+        imp = random.choice([1, 99, 350, 999, 1000, 1250, 3333, 10000]); usar = min(pts('9630000000017') // 10 * 10, random.choice([0, 0, 10, 50])); r = q(T, "select caja_compra('9630000000017',%s,%s,%s,'kebab')", imp, f'Z{n}', usar); vivos[f'Z{n}'] = r['total_cent']
+    else:
+        t = random.choice(list(vivos)); q_ = vivos[t]; imp = q_ if random.random() < .5 or q_ < 2 else random.randint(1, q_ - 1)
+        if q_ == 0: del vivos[t]; continue
+        q(T, "select caja_devolucion(%s,%s,%s,'kebab')", t, imp, f'D{n}'); vivos[t] -= imp
+        if vivos[t] == 0: del vivos[t]
+    p, d, suma = (S("select %s from clientes where id=%%s" % x, cid) for x in ('puntos', 'deuda_puntos', "(select coalesce(sum(m.puntos),0) from movimientos m where m.cliente_id=clientes.id)"))
+    if p != suma or p < 0 or d < 0 or (d and p): mal.append((n, p, suma, d))
+check('400 compras y devoluciones al azar: el saldo siempre es la suma del historial', not mal, mal[:3])
+for t, x in list(vivos.items()):
+    if x: q(T, "select caja_devolucion(%s,null,%s,'kebab')", t, 'F' + t)
+check('si al final se devuelve todo, no queda ni un punto de más', S("select puntos - deuda_puntos from clientes where id=%s", cid) <= 0, S("select puntos - deuda_puntos from clientes where id=%s", cid))
+
 print(f'\n{ok} correctas, {fails} fallos'); sys.exit(1 if fails else 0)
