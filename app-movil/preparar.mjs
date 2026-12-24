@@ -13,8 +13,8 @@ const aqui = import.meta.dirname, dir = path.join(aqui, 'salida', tienda), www =
 fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 fs.cpSync(path.join(aqui, '../web'), www, { recursive: true });
 if (a.pagina !== 'index.html') fs.renameSync(path.join(www, a.pagina), path.join(www, 'index.html'));
-// la caja y la gestión no van en la app de los clientes; el service worker tampoco, porque la app ya lo lleva todo dentro
-for (const f of ['admin.html', 'caja.html', 'sw.js', 'manifest.webmanifest', 'kebab.webmanifest', 'css/club.css', 'css/tema.css', ...a.sobra]) fs.rmSync(path.join(www, f), { recursive: true, force: true });
+// la caja y la gestión no van en la app de los clientes; el service worker tampoco, porque la app ya lo lleva todo dentro. Las páginas legales se abren en clubsuhail.com
+for (const f of [...fs.readdirSync(www).filter((x) => /^(ayuda|privacidad|condiciones|borrar-cuenta)-/.test(x)), 'admin.html', 'caja.html', 'sw.js', 'manifest.webmanifest', 'kebab.webmanifest', 'css/club.css', 'css/tema.css', ...a.sobra]) fs.rmSync(path.join(www, f), { recursive: true, force: true });
 const h = path.join(www, 'index.html'); fs.writeFileSync(h, fs.readFileSync(h, 'utf8').replace(/<link rel="manifest"[^>]*>/, ''));
 fs.copyFileSync(path.join(aqui, 'package.json'), path.join(dir, 'package.json'));
 fs.symlinkSync(path.join(aqui, 'node_modules'), path.join(dir, 'node_modules'));
@@ -32,5 +32,8 @@ if (sistema === 'android') {
   // sin copia de seguridad: la sesión de un cliente no debe pasar a otro móvil
   cambia('android/app/src/main/AndroidManifest.xml', (t) => t.replace('android:allowBackup="true"', 'android:allowBackup="false"')
     .replace('</manifest>', a.camara ? '    <!-- Escanear la tarjeta de plástico -->\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>' : '</manifest>'));
-} else if (a.camara) cambia('ios/App/App/Info.plist', (t) => t.replace('<dict>', '<dict>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Para escanear tu tarjeta del Kebab.</string>'));
+} else {
+  cambia('ios/App/App.xcodeproj/project.pbxproj', (t) => t.replace(/TARGETED_DEVICE_FAMILY = "1,2"/g, 'TARGETED_DEVICE_FAMILY = 1')); // solo iPhone
+  if (a.camara) cambia('ios/App/App/Info.plist', (t) => t.replace('<dict>', '<dict>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Kebab Suhail usa la cámara para leer el QR de tu tarjeta.</string>'));
+}
 console.log(`${a.nombre}: proyecto listo en app-movil/salida/${tienda}/${sistema}`);

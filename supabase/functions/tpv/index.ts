@@ -12,6 +12,12 @@ const cors = {
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 class HttpError extends Error { status: number; constructor(s: number, m: string) { super(m); this.status = s; } }
+const MOTIVO: Record<string, string> = {
+  caducado: "el código ha caducado, que lo pida otra vez en la app",
+  anulado: "el cliente lo canceló",
+  sin_puntos: "al cliente no le quedan puntos para este premio",
+  agotado: "este premio está agotado",
+};
 const entero = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.trunc(n) : 0; };
 
 async function sha256hex(s: string) {
@@ -46,8 +52,12 @@ Deno.serve(async (req) => {
     const b = (await req.json()) as Fila;
     const codigo = String(b.codigo ?? "").trim();
     switch (b.accion) {
-      case "identificar":
-        return json(await rpc("caja_identificar", { p_codigo: codigo, p_negocio: neg }));
+      case "identificar": {
+        const r = await rpc("caja_identificar", { p_codigo: codigo, p_negocio: neg });
+        // Caja Suhail 13.9 dice «ya se entregó» con cualquier código que no valga: el motivo va junto al nombre del premio
+        const motivo = r?.tipo === "canje" ? MOTIVO[r.estado] : null;
+        return json(motivo ? { ...r, motivo, recompensa: `${r.recompensa}. OJO: ${motivo}` } : r);
+      }
       case "alta": {
         const tel = String(b.telefono ?? "").replace(/\D/g, "");
         if (tel && tel.length !== 9) throw new HttpError(400, "El teléfono debe tener 9 cifras");

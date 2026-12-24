@@ -716,7 +716,7 @@ insert into negocios(id,nombre,tipo,estado,descripcion,direccion,telefono,horari
 ('carniceria','Carnicería Suhail','carniceria','proximamente','Carne fresca de calidad, cortada al momento. Muy pronto también desde la app.','C/ Marbella, 51 · Fuengirola',null,null,false,3,'[]');
 
 insert into reglas(negocio,centimos_por_tramo,puntos_por_tramo,valor_punto_centimos,minimo_compra_cent,minimo_canje_puntos,paso_canje_puntos,puntos_bienvenida,caducidad_meses)
-values ('supermercado',500,1,10,0,10,10,2,12);  -- 2 puntos de bienvenida = 0,20 €
+values ('supermercado',1000,1,10,0,10,10,2,12);  -- 2 puntos de bienvenida = 0,20 €
 
 insert into tarjetas(codigo,serie) values
 ('0000000000000','personal'),
@@ -1374,13 +1374,16 @@ alter table clientes
   add column if not exists cumple_premiado int,                    -- último año en que se le dio el regalo
   add column if not exists bienvenida_pendiente int not null default 0 check (bienvenida_pendiente >= 0), -- se da en la primera compra
   add column if not exists deuda_puntos int not null default 0 check (deuda_puntos >= 0), -- devolvió algo y ya había gastado los puntos
-  add column if not exists aviso_caducidad date;                   -- para qué fecha se le avisó ya
+  add column if not exists aviso_caducidad date,                   -- para qué fecha se le avisó ya
+  add column if not exists ofertas_fecha timestamptz,              -- cuándo dijo sí o no a las ofertas (consent_fecha es la del alta)
+  add column if not exists textos_version text;                    -- qué condiciones aceptó
 -- El mismo teléfono puede estar en los dos clubes, pero solo una vez en cada uno
 create unique index if not exists clientes_club_telefono on clientes(club, telefono);
 create unique index if not exists clientes_club_email on clientes(club, email);
 alter table clientes drop constraint if exists clientes_telefono_key, drop constraint if exists clientes_email_key;
 
 alter table reglas
+  add column if not exists caducidad_por_punto boolean not null default false,  -- sí: cada punto caduca a los N meses de ganarlo. no: todos, si pasa N meses sin comprar
   add column if not exists puntos_cumple int not null default 0 check (puntos_cumple >= 0),
   add column if not exists fechas_dobles jsonb not null default '{}'::jsonb,   -- {"2027-01-06":2}
   add column if not exists minutos_canje int not null default 10 check (minutos_canje between 2 and 120),
@@ -1396,6 +1399,7 @@ alter table movimientos
   add column if not exists tramo_cent int,
   add column if not exists tramo_puntos int,
   add column if not exists mult numeric;
+create index if not exists movimientos_ultimas on movimientos(negocio, tipo, fecha desc);
 create index if not exists movimientos_origen on movimientos(origen) where origen is not null;
 
 -- Los códigos de antes ya tenían los puntos descontados (cobrado = true) y no caducan. Los nuevos descuentan al entregar.
@@ -1417,8 +1421,8 @@ alter table mensajes
   add column if not exists cliente_id uuid references clientes(id) on delete cascade; -- aviso para una sola persona
 
 -- Kebab: cada 10 €, 1 €  (1 punto por euro y 10 puntos = 1 €)
-insert into reglas(negocio, centimos_por_tramo, puntos_por_tramo, valor_punto_centimos, minimo_compra_cent, minimo_canje_puntos, paso_canje_puntos, puntos_bienvenida, caducidad_meses)
-values ('kebab', 100, 1, 10, 0, 10, 10, 0, 0) on conflict (negocio) do nothing;
+insert into reglas(negocio, centimos_por_tramo, puntos_por_tramo, valor_punto_centimos, minimo_compra_cent, minimo_canje_puntos, paso_canje_puntos, puntos_bienvenida, caducidad_meses, caducidad_por_punto)
+values ('kebab', 100, 1, 10, 0, 10, 10, 0, 6, true) on conflict (negocio) do nothing;
 
 -- ---------- Apoyo ----------
 create or replace function hoy() returns date language sql stable as $$ select (now() at time zone 'Europe/Madrid')::date $$;
@@ -1454,9 +1458,19 @@ begin
   return d || ((10 - s % 10) % 10)::text;
 end $$;
 
-create or replace function caduca_el(c clientes, r reglas) returns date language sql immutable as $$
-  select case when r.caducidad_meses > 0 and c.puntos > 0
-    then ((coalesce(c.ultima_compra, c.alta) + make_interval(months => r.caducidad_meses)) at time zone 'Europe/Madrid')::date end;
+-- Con caducidad por punto se gastan primero los más antiguos: la siguiente fecha y cuántos caducan ese día
+create or replace function lote_caduca(p_cliente uuid, p_meses int, out dia date, out n int)
+language sql stable security definer set search_path = public as $$
+  with g as (select ((fecha + make_interval(months => p_meses)) at time zone 'Europe/Madrid')::date d, puntos, sum(puntos) over (order by fecha, id) ac
+             from movimientos where cliente_id = p_cliente and puntos > 0),
+       u as (select coalesce(-sum(puntos), 0) gastado from movimientos where cliente_id = p_cliente and puntos < 0),
+       v as (select d, least(puntos, ac - gastado) q from g, u where ac > gastado)
+  select d, sum(q)::int from v group by d order by d limit 1;
+$$;
+create or replace function caduca_el(c clientes, r reglas) returns date language sql stable set search_path = public as $$
+  select case when r.caducidad_meses > 0 and c.puntos > 0 then
+    case when r.caducidad_por_punto then (select dia from lote_caduca(c.id, r.caducidad_meses))
+    else ((coalesce(c.ultima_compra, c.alta) + make_interval(months => r.caducidad_meses)) at time zone 'Europe/Madrid')::date end end;
 $$;
 
 -- Estado real de un código: uno sin entregar que ha pasado de hora está caducado
@@ -1493,7 +1507,8 @@ begin
     'resto_cent', c.resto_cent,
     'acepta_ofertas', c.acepta_ofertas,
     'cumple', c.cumple, 'deuda_puntos', c.deuda_puntos, 'bienvenida_pendiente', c.bienvenida_pendiente,
-    'caduca', cad, 'caduca_pronto', coalesce(cad - hoy() <= r.aviso_caducidad_dias, false),
+    'caduca', cad, 'caduca_puntos', case when cad is null then 0 when r.caducidad_por_punto then least(c.puntos, (select n from lote_caduca(c.id, r.caducidad_meses))) else c.puntos end,
+    'caduca_pronto', coalesce(cad - hoy() <= r.aviso_caducidad_dias, false),
     'tarjeta', (select codigo from tarjetas t where t.cliente_id = c.id and t.estado='activa' order by asignada desc limit 1),
     'listos', coalesce((select jsonb_agg(jsonb_build_object('codigo', k.codigo, 'nombre', nombre_canje(k), 'puntos', k.puntos, 'cupon', k.oferta_id is not null) order by k.creado)
         from canjes k where k.cliente_id = c.id and estado_canje(k) = 'pendiente'), '[]'::jsonb));
@@ -1527,13 +1542,18 @@ create or replace trigger a_cumple before insert or update of cumple on clientes
 -- =====================================================================
 create or replace function caja_identificar(p_codigo text, p_negocio text default 'supermercado') returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare t tarjetas; c clientes; k canjes;
+declare t tarjetas; c clientes; k canjes; est text;
 begin
   if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
   select * into k from canjes where codigo = upper(trim(p_codigo));
   if found then
     if (select club from clientes where id = k.cliente_id) <> p_negocio then return jsonb_build_object('tipo','desconocido'); end if;
-    return jsonb_build_object('tipo','canje','codigo',k.codigo,'estado',estado_canje(k),
+    est := estado_canje(k);
+    if est = 'pendiente' and not k.cobrado and k.recompensa_id is not null then
+      if (select puntos from clientes where id = k.cliente_id) < k.puntos then est := 'sin_puntos';
+      elsif (select stock from recompensas where id = k.recompensa_id) <= 0 then est := 'agotado'; end if;
+    end if;
+    return jsonb_build_object('tipo','canje','codigo',k.codigo,'estado',est,
       'recompensa',nombre_canje(k),'puntos',k.puntos,'entregado',k.entregado,'cupon',k.oferta_id is not null,
       'condiciones',(select condiciones from ofertas where id = k.oferta_id));
   end if;
@@ -1558,9 +1578,9 @@ begin
   if not found or t.estado <> 'disponible' or (t.serie = 'kebab') <> (p_negocio = 'kebab') then raise exception 'tarjeta no disponible'; end if;
   if tel is not null and exists(select 1 from clientes where club = p_negocio and telefono = tel) then
     raise exception 'ese teléfono ya tiene tarjeta. Para darle esta, cámbiala en Gestión, Tarjetas'; end if;
-  insert into clientes(nombre, apellidos, telefono, tipo, club, acepta_datos, acepta_ofertas, consent_fecha)
+  insert into clientes(nombre, apellidos, telefono, tipo, club, acepta_datos, acepta_ofertas, consent_fecha, ofertas_fecha, textos_version)
   values (trim(p_nombre), nullif(trim(p_apellidos),''), tel,
-          case when t.serie in ('supermercado','kebab') then 'normal' else t.serie end, p_negocio, true, coalesce(p_acepta_ofertas,false), now())
+          case when t.serie in ('supermercado','kebab') then 'normal' else t.serie end, p_negocio, true, coalesce(p_acepta_ofertas,false), now(), now(), '2026-12')
   returning * into c;
   update tarjetas set estado='activa', cliente_id=c.id, asignada=now() where codigo = p_codigo;
   select * into r from reglas where negocio = p_negocio;
@@ -1578,32 +1598,37 @@ create or replace function caja_compra(p_codigo text, p_importe_cent int, p_tick
                                        p_extra_cent int default 0) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare t tarjetas; c clientes; r reglas; dto int := 0; base int; cuenta int := 0; tramos int; ganados int := 0; mult numeric := 1;
-        prev movimientos; extra int := 0; pago int; regalo int := 0;
+        prev movimientos; extra int := 0; pago int; regalo int := 0; usar int := coalesce(p_usar_puntos,0); compra bigint;
 begin
   if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
   if p_importe_cent is null or p_importe_cent < 0 then raise exception 'importe no válido'; end if;
+  if p_importe_cent > 500000 then raise exception 'el importe es demasiado grande: revísalo'; end if;
   if coalesce(trim(p_ticket),'') = '' then raise exception 'falta la referencia del ticket'; end if;
   select * into r from reglas where negocio = p_negocio;
   if not found then raise exception 'este negocio no suma puntos'; end if;
+  if p_negocio = 'kebab' and not (select suma_puntos from negocios where id = 'kebab') then
+    raise exception 'los puntos del Kebab están apagados'; end if;             -- si los lleva HioPOS, aquí no se suma nada
   select * into t from tarjetas where codigo = p_codigo;
   if not found or t.estado <> 'activa' or (t.serie = 'kebab') <> (p_negocio = 'kebab') then raise exception 'tarjeta no válida'; end if;
   select * into c from clientes where id = t.cliente_id for update;   -- dos cajas a la vez no pueden pisarse
 
   select * into prev from movimientos where negocio = p_negocio and ticket = p_ticket and tipo = 'compra';
   if found then
+    if prev.cliente_id <> c.id then raise exception 'ese número de ticket ya está apuntado a otro cliente'; end if;
     return jsonb_build_object('repetido', true, 'ganados', prev.puntos, 'descuento_cent',
       coalesce((select descuento_cent from movimientos where negocio=p_negocio and ticket=p_ticket and tipo='descuento'),0),
       'cliente', resumen_cliente(c, p_negocio));
   end if;
 
-  if coalesce(p_usar_puntos,0) > 0 then
-    if p_usar_puntos > c.puntos then raise exception 'puntos insuficientes'; end if;
-    if p_usar_puntos < r.minimo_canje_puntos or p_usar_puntos % r.paso_canje_puntos <> 0 then
+  if usar > 0 then
+    if usar > c.puntos then raise exception 'puntos insuficientes'; end if;
+    if usar < r.minimo_canje_puntos or usar % r.paso_canje_puntos <> 0 then
       raise exception 'los puntos se canjean de % en %', r.paso_canje_puntos, r.paso_canje_puntos; end if;
-    dto := least(floor(p_usar_puntos * r.valor_punto_centimos)::int, p_importe_cent);
-    update clientes set puntos = puntos - p_usar_puntos where id = c.id returning * into c;
+    usar := least(usar, greatest(r.minimo_canje_puntos, ceil(p_importe_cent / r.valor_punto_centimos / r.paso_canje_puntos)::int * r.paso_canje_puntos)); -- no gasta más de los que hacen falta
+    dto := least(floor(usar * r.valor_punto_centimos)::int, p_importe_cent);
+    update clientes set puntos = puntos - usar where id = c.id returning * into c;
     insert into movimientos(cliente_id, negocio, tipo, puntos, importe_cent, descuento_cent, ticket, detalle, usuario)
-    values (c.id, p_negocio, 'descuento', -p_usar_puntos, 0, dto, p_ticket, 'Descuento en caja', auth.uid());
+    values (c.id, p_negocio, 'descuento', -usar, 0, dto, p_ticket, 'Descuento en caja', auth.uid());
   end if;
 
   base := p_importe_cent - dto;
@@ -1617,7 +1642,9 @@ begin
   end if;
   insert into movimientos(cliente_id, negocio, tipo, puntos, importe_cent, descuento_cent, ticket, detalle, usuario, base_cent, tramo_cent, tramo_puntos, mult)
   values (c.id, p_negocio, 'compra', ganados, base, 0, p_ticket,
-          case when extra > 0 or mult > 1 then 'Incluye puntos extra' end, auth.uid(), cuenta, r.centimos_por_tramo, r.puntos_por_tramo, mult);
+          case when extra > 0 or mult > 1 then 'Incluye puntos extra' end, auth.uid(), cuenta, r.centimos_por_tramo, r.puntos_por_tramo, mult) returning id into compra;
+  if p_importe_cent >= 100000 then perform auditar('compra_grande', jsonb_build_object('cliente', c.id, 'ticket', p_ticket, 'importe_cent', p_importe_cent)); end if;
+  delete from intentos_vincular where telefono = c.telefono and fecha < now() - interval '1 day';
 
   pago := least(c.deuda_puntos, ganados);
   if pago > 0 then
@@ -1627,10 +1654,11 @@ begin
   if c.bienvenida_pendiente > 0 and base > 0 then
     regalo := c.bienvenida_pendiente;
     update clientes set puntos = puntos + regalo, bienvenida_pendiente = 0 where id = c.id;
-    insert into movimientos(cliente_id, negocio, tipo, puntos, detalle) values (c.id, p_negocio, 'bono', regalo, 'Regalo de bienvenida');
+    insert into movimientos(cliente_id, negocio, tipo, puntos, detalle, origen) values (c.id, p_negocio, 'bono', regalo, 'Regalo de bienvenida', compra);
   end if;
   regalo := regalo + regalo_cumple(c.id);  -- antes de apuntar esta compra: cuenta quien ya había comprado
-  update clientes set ultima_compra = now(), aviso_caducidad = null where id = c.id returning * into c;
+  if p_importe_cent > 0 then update clientes set ultima_compra = now(), aviso_caducidad = null where id = c.id; end if;
+  select * into c from clientes where id = c.id;
 
   return jsonb_build_object('repetido', false, 'ganados', ganados, 'descuento_cent', dto, 'regalo', regalo,
                             'total_cent', base, 'extra_cent', extra, 'cliente', resumen_cliente(c, p_negocio));
@@ -1668,7 +1696,7 @@ end $$;
 create or replace function caja_devolucion(p_ticket text, p_importe_cent int, p_referencia text, p_negocio text default 'supermercado') returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare m movimientos; prev movimientos; c clientes; hecho int; hecho_base int; veces int; queda int; imp int; base int; tramo int; falta int; tr int;
-        quitar int := 0; devolver int := 0; neto int; aplicado int; resto int; total boolean;
+        quitar int := 0; devolver int := 0; regalo int := 0; neto int; aplicado int; resto int; total boolean;
 begin
   if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
   if coalesce(trim(p_referencia),'') = '' then raise exception 'falta la referencia de la devolución'; end if;
@@ -1695,9 +1723,12 @@ begin
     quitar := floor(tr * coalesce(m.tramo_puntos, (select puntos_por_tramo from reglas where negocio = p_negocio)) * coalesce(m.mult, 1))::int;
   end if;
   if total then select coalesce(-sum(puntos),0) into devolver from movimientos where negocio = p_negocio and ticket = p_ticket and tipo = 'descuento'; end if;
+  -- si se devuelve entera la compra que trajo la bienvenida, el regalo vuelve a esperar a la próxima
+  if total then select coalesce(sum(puntos),0) into regalo from movimientos where origen = m.id and tipo = 'bono'; end if;
+  quitar := quitar + regalo;
   neto := devolver - quitar;
-  aplicado := greatest(neto, -c.puntos);
-  update clientes set puntos = puntos + aplicado, resto_cent = resto, deuda_puntos = deuda_puntos + (aplicado - neto) where id = c.id returning * into c;
+  aplicado := case when neto > 0 then neto - least(neto, c.deuda_puntos) else greatest(neto, -c.puntos) end; -- lo que vuelve paga antes lo que debía
+  update clientes set bienvenida_pendiente = bienvenida_pendiente + regalo, puntos = puntos + aplicado, resto_cent = resto, deuda_puntos = deuda_puntos + (aplicado - neto) where id = c.id returning * into c;
   insert into movimientos(cliente_id, negocio, tipo, puntos, importe_cent, ticket, detalle, usuario, origen, base_cent)
   values (c.id, p_negocio, 'devolucion', aplicado, -imp, p_referencia,
           case when devolver > 0 then 'Se devuelven ' || devolver || ' puntos usados' end, auth.uid(), m.id, base);
@@ -1708,15 +1739,31 @@ end $$;
 -- =====================================================================
 -- APP DEL CLIENTE
 -- =====================================================================
+-- Entrar con teléfono y 4 cifras se puede adivinar: hay tope por hora, por día y por mes. Los candados hacen que las
+-- peticiones a la vez se cuenten de una en una. El tope del mes se quita solo cuando el cliente compra con su tarjeta.
+create or replace function frena_intentos(p_tel text) returns text
+language plpgsql security definer set search_path = public as $$
+declare h int; d int; m int;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('intentos:' || auth.uid()::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('intentos:' || p_tel, 0));
+  select count(*) filter (where fecha > now() - interval '1 hour'), count(*) filter (where fecha > now() - interval '1 day'), count(*) filter (where telefono = p_tel)
+    into h, d, m from intentos_vincular where (telefono = p_tel or user_id = auth.uid()) and fecha > now() - interval '30 days';
+  if m >= 20 then return 'Demasiados intentos. Pasa tu tarjeta en la próxima compra y vuelve a probar al día siguiente.'; end if;
+  if d >= 10 then return 'Demasiados intentos. Prueba mañana.'; end if;
+  if h >= 5 then return 'Demasiados intentos. Prueba dentro de una hora.'; end if;
+  return null;
+end $$;
+
 drop function if exists app_vincular(text, text);
 create or replace function app_vincular(p_telefono text, p_ultimos4 text, p_club text default 'supermercado') returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare tel text := normalizar_tel(p_telefono); c clientes;
+declare tel text := normalizar_tel(p_telefono); c clientes; freno text;
 begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
   if tel !~ '^[0-9]{9,12}$' or coalesce(p_ultimos4,'') !~ '^[0-9]{4}$' then raise exception 'revisa el teléfono y las 4 cifras'; end if;
-  if (select count(*) from intentos_vincular where (telefono = tel or user_id = auth.uid()) and fecha > now() - interval '1 hour') >= 5 then
-    return jsonb_build_object('error', 'Demasiados intentos. Prueba dentro de una hora.'); end if;
+  freno := frena_intentos(tel);
+  if freno is not null then return jsonb_build_object('error', freno); end if;
   select * into c from clientes where telefono = tel and club = p_club and baja is null;
   if not found or not exists(select 1 from tarjetas t where t.cliente_id = c.id and t.estado = 'activa' and right(t.codigo,4) = p_ultimos4) then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
@@ -1732,7 +1779,7 @@ end $$;
 create or replace function app_alta(p_nombre text, p_telefono text, p_acepta_datos boolean, p_acepta_ofertas boolean default false,
                                     p_cumple text default null, p_club text default 'supermercado', p_codigo text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare tel text := normalizar_tel(p_telefono); c clientes; cod text;
+declare tel text := normalizar_tel(p_telefono); c clientes; cod text; freno text;
 begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
   if not exists(select 1 from negocios n join reglas r on r.negocio = n.id where n.id = p_club and n.suma_puntos) then
@@ -1742,8 +1789,8 @@ begin
   if length(trim(coalesce(p_nombre,''))) not between 2 and 60 then return jsonb_build_object('error', 'Escribe tu nombre.'); end if;
   if tel !~ '^[6789][0-9]{8}$' then return jsonb_build_object('error', 'Escribe un teléfono de 9 cifras.'); end if;
   if p_cumple is not null and p_cumple !~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' then return jsonb_build_object('error', 'Revisa el cumpleaños.'); end if;
-  if (select count(*) from intentos_vincular where user_id = auth.uid() and fecha > now() - interval '1 hour') >= 5 then
-    return jsonb_build_object('error', 'Demasiados intentos. Prueba dentro de una hora.'); end if;
+  freno := frena_intentos(tel);
+  if freno is not null then return jsonb_build_object('error', freno); end if;
   if exists(select 1 from clientes where telefono = tel and club = p_club) then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
     return jsonb_build_object('error', 'Ese teléfono ya tiene tarjeta. Entra con «Ya tengo tarjeta».');
@@ -1754,8 +1801,8 @@ begin
       insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
       return jsonb_build_object('error', 'Esa tarjeta no se puede usar. Pregunta en el mostrador.'); end if;
   end if;
-  insert into clientes(nombre, telefono, tipo, club, cumple, acepta_datos, acepta_ofertas, consent_fecha, bienvenida_pendiente)
-  values (trim(p_nombre), tel, 'normal', p_club, p_cumple, true, coalesce(p_acepta_ofertas,false), now(),
+  insert into clientes(nombre, telefono, tipo, club, cumple, acepta_datos, acepta_ofertas, consent_fecha, ofertas_fecha, textos_version, bienvenida_pendiente)
+  values (trim(p_nombre), tel, 'normal', p_club, p_cumple, true, coalesce(p_acepta_ofertas,false), now(), now(), '2026-12',
           (select puntos_bienvenida from reglas where negocio = p_club)) returning * into c;
   if p_codigo is not null then
     update tarjetas set estado = 'activa', cliente_id = c.id, asignada = now() where codigo = p_codigo;
@@ -1770,6 +1817,11 @@ begin
   on conflict (user_id) do update set cliente_id = excluded.cliente_id, creado = now();
   return resumen_cliente(c);
 end $$;
+
+create or replace function app_preferencias(p_acepta_ofertas boolean) returns void
+language sql security definer set search_path = public as $$
+  update clientes set acepta_ofertas = coalesce(p_acepta_ofertas, false), ofertas_fecha = now() where id = mi_cliente();
+$$;
 
 -- Mira si algo ha cambiado. Es muy ligero: el móvil lo pregunta mientras se enseña el código en caja.
 create or replace function app_pulso() returns jsonb
@@ -1885,6 +1937,10 @@ begin
   delete from intentos_vincular where telefono = (select telefono from clientes where id = p_cliente);
   update canjes set estado='anulado' where cliente_id = p_cliente and estado='pendiente';
   update tarjetas set estado='bloqueada', bloqueada=now(), motivo='baja del cliente' where cliente_id = p_cliente and estado='activa';
+  -- también la sesión anónima del móvil (las de los trabajadores tienen correo y no se tocan)
+  begin
+    delete from auth.users where email is null and id in (select user_id from accesos where cliente_id = p_cliente union select user_id from clientes where id = p_cliente);
+  exception when others then perform auditar('baja_sesion_sin_borrar', jsonb_build_object('cliente', p_cliente, 'error', sqlerrm)); end;
   delete from accesos where cliente_id = p_cliente;
   update clientes set nombre='(baja)', apellidos=null, telefono=null, email=null, user_id=null, cumple=null,
          acepta_ofertas=false, puntos=0, deuda_puntos=0, bienvenida_pendiente=0, baja=now() where id = p_cliente;
@@ -1898,12 +1954,13 @@ begin
   perform auditar('baja_desde_app', jsonb_build_object('cliente', cli));
 end $$;
 
+-- «todos» es solo para avisos del club; lo demás llega únicamente a quien aceptó ofertas
 create or replace function app_mensajes() returns setof mensajes
 language sql stable security definer set search_path = public as $$
   select m.* from mensajes m join clientes c on c.id = mi_cliente()
   where m.creado > now() - interval '60 days'
     and (m.cliente_id = c.id or (m.cliente_id is null and m.negocio = c.club and (m.segmento = 'todos' or (m.segmento = 'con_ofertas' and c.acepta_ofertas)
-         or (m.segmento in ('normal','restaurante','premium') and c.tipo = m.segmento))))
+         or (m.segmento in ('normal','restaurante','premium') and c.tipo = m.segmento and c.acepta_ofertas))))
   order by m.creado desc limit 20;
 $$;
 create or replace function destinatarios_push(p_mensaje bigint) returns table(endpoint text, p256dh text, auth text)
@@ -1911,7 +1968,7 @@ language sql stable security definer set search_path = public as $$
   select s.endpoint, s.p256dh, s.auth from push_subs s join clientes c on c.id = s.cliente_id
   join mensajes m on m.id = p_mensaje
   where c.baja is null and (m.cliente_id = c.id or (m.cliente_id is null and m.negocio = c.club and (m.segmento = 'todos' or (m.segmento = 'con_ofertas' and c.acepta_ofertas)
-        or (m.segmento in ('normal','restaurante','premium') and c.tipo = m.segmento))));
+        or (m.segmento in ('normal','restaurante','premium') and c.tipo = m.segmento and c.acepta_ofertas))));
 $$;
 
 -- =====================================================================
@@ -1926,8 +1983,17 @@ language plpgsql security definer set search_path = public as $$
 declare n int := 0; x record;
 begin
   if not (es_staff('admin') or es_tarea()) then raise exception 'solo administrador'; end if;
+  -- cada punto por su fecha: los ganados hace más de N meses que no se han gastado
+  for x in select c.id, c.club, least(c.puntos, (select coalesce(sum(m.puntos) filter (where m.puntos < 0 or ((m.fecha + make_interval(months => r.caducidad_meses)) at time zone 'Europe/Madrid')::date < hoy()), 0)
+             from movimientos m where m.cliente_id = c.id))::int q
+           from clientes c join reglas r on r.negocio = c.club
+           where c.puntos > 0 and r.caducidad_por_punto and r.caducidad_meses > 0 for update of c loop
+    continue when x.q <= 0;
+    insert into movimientos(cliente_id, negocio, tipo, puntos, detalle) values (x.id, x.club, 'caducidad', -x.q, 'Puntos caducados');
+    update clientes set puntos = puntos - x.q where id = x.id; n := n + 1;
+  end loop;
   for x in select c.id, c.puntos, c.club from clientes c join reglas r on r.negocio = c.club
-           where c.puntos > 0 and caduca_el(c, r) < hoy() for update of c loop
+           where c.puntos > 0 and not r.caducidad_por_punto and caduca_el(c, r) < hoy() for update of c loop
     insert into movimientos(cliente_id, negocio, tipo, puntos, detalle) values (x.id, x.club, 'caducidad', -x.puntos, 'Puntos caducados por inactividad');
     update clientes set puntos = 0, resto_cent = 0 where id = x.id; n := n + 1;
   end loop;
@@ -1940,11 +2006,13 @@ declare x record; cad int; av int := 0; cu int := 0;
 begin
   if not (es_staff('admin') or es_tarea()) then raise exception 'solo administrador'; end if;
   cad := caducar_puntos();
-  for x in select c.id, c.club, c.puntos, caduca_el(c, r) d from clientes c join reglas r on r.negocio = c.club
+  delete from intentos_vincular where fecha < now() - interval '30 days';
+  for x in select c.id, c.club, case when r.caducidad_por_punto then least(c.puntos, (select n from lote_caduca(c.id, r.caducidad_meses))) else c.puntos end puntos, r.caducidad_por_punto pp, caduca_el(c, r) d from clientes c join reglas r on r.negocio = c.club
            where c.baja is null and c.puntos > 0 and caduca_el(c, r) - hoy() between 0 and r.aviso_caducidad_dias
              and c.aviso_caducidad is distinct from caduca_el(c, r) loop
     insert into mensajes(titulo, texto, segmento, negocio, cliente_id)
-    values ('Tus puntos caducan pronto', 'Tienes ' || x.puntos || ' puntos hasta el ' || to_char(x.d, 'DD/MM/YYYY') || '. Haz una compra o úsalos antes.', 'todos', x.club, x.id);
+    values ('Tus puntos caducan pronto', case when x.pp then x.puntos || case when x.puntos = 1 then ' punto caduca' else ' puntos caducan' end || ' el ' || to_char(x.d, 'DD/MM/YYYY') || '. Úsalos antes.'
+            else 'Tienes ' || x.puntos || ' puntos hasta el ' || to_char(x.d, 'DD/MM/YYYY') || '. Haz una compra o úsalos antes.' end, 'todos', x.club, x.id);
     update clientes set aviso_caducidad = x.d where id = x.id; av := av + 1;
   end loop;
   for x in select id from clientes where baja is null and cumple in (to_char(hoy(), 'MM-DD'), '02-29') loop
@@ -2054,6 +2122,45 @@ end $$;
 -- =====================================================================
 -- PERMISOS: lo interno no se puede llamar desde el móvil
 -- =====================================================================
+-- Las fichas y las compras, solo el encargado y cada cliente las suyas. El cajero usa las funciones de caja de su tienda.
+drop policy if exists cli_clientes on clientes;
+create policy cli_clientes on clientes for select using (id = mi_cliente() or es_staff('admin'));
+drop policy if exists cli_tarjetas on tarjetas;
+create policy cli_tarjetas on tarjetas for select using (cliente_id = mi_cliente() or es_staff('admin'));
+drop policy if exists cli_movs on movimientos;
+create policy cli_movs on movimientos for select using (cliente_id = mi_cliente() or es_staff('admin'));
+drop policy if exists cli_canjes on canjes;
+create policy cli_canjes on canjes for select using (cliente_id = mi_cliente() or es_staff('admin'));
+drop policy if exists st_mensajes on mensajes;
+create policy st_mensajes on mensajes for select using (es_staff('admin'));
+revoke all on push_subs from anon, authenticated;
+
+create or replace function caja_ultimas(p_negocio text, p_cliente uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
+  return coalesce((select jsonb_agg(x) from
+    (select m.ticket, m.fecha, m.puntos, m.importe_cent, c.nombre,
+       (select coalesce(-sum(d.importe_cent),0) from movimientos d where d.origen = m.id and d.tipo = 'devolucion') devuelto,
+       exists(select 1 from movimientos d where d.origen = m.id and d.tipo = 'devolucion') hay_devolucion
+     from movimientos m join clientes c on c.id = m.cliente_id
+     where m.negocio = p_negocio and m.tipo = 'compra' and (p_cliente is null or m.cliente_id = p_cliente)
+     order by m.fecha desc limit 20) x), '[]'::jsonb);
+end $$;
+
+-- Avisos al móvil: solo a los servicios de Google, Apple, Mozilla y Microsoft, y como mucho 5 móviles por cliente
+create or replace function app_push_guardar(p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql security definer set search_path = public as $$
+declare c uuid := mi_cliente();
+begin
+  if c is null then raise exception 'vincula primero tu tarjeta'; end if;
+  if length(p_endpoint) > 1000 or p_endpoint !~ '^https://([a-z0-9-]+\.)*(googleapis\.com|push\.apple\.com|mozilla\.com|notify\.windows\.com)/' then raise exception 'suscripción no válida'; end if;
+  if not exists(select 1 from push_subs where endpoint = p_endpoint) and (select count(*) from push_subs where cliente_id = c) >= 5 then
+    raise exception 'ya tienes los avisos puestos en 5 móviles'; end if;
+  insert into push_subs(endpoint, cliente_id, p256dh, auth) values (p_endpoint, c, p_p256dh, p_auth)
+  on conflict (endpoint) do update set cliente_id = excluded.cliente_id, p256dh = excluded.p256dh, auth = excluded.auth;
+end $$;
+
 grant update (cumple) on clientes to authenticated;  -- la regla ad_clientes_upd solo deja al encargado
 -- Solo las del Club: en la misma base hay otras (los pedidos de la web) que no se tocan
 do $$ declare f regprocedure; begin
@@ -2062,16 +2169,16 @@ do $$ declare f regprocedure; begin
     execute format('revoke execute on function %s from public', f); end loop;
 end $$;
 revoke execute on function hoy(), mult_hoy(reglas), codigo_canje(), codigo_digital(text), caduca_el(clientes,reglas), estado_canje(canjes), nombre_canje(canjes),
-  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint)
+  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text), lote_caduca(uuid,int)
   from anon, authenticated;
 revoke execute on function app_vincular(text,text,text), app_alta(text,text,boolean,boolean,text,text,text), app_pulso(), app_yo(), app_canjear(bigint), app_anular(text),
   app_activar(bigint), app_datos(text,text), app_borrar_cuenta(), app_mensajes(), app_push_guardar(text,text,text), app_push_borrar(text), app_push_activo(),
-  caja_identificar(text,text), caja_alta(text,text,text,text,boolean,boolean,text), caja_compra(text,int,text,int,text,int), caja_entregar_canje(text,text), caja_devolucion(text,int,text,text),
+  caja_identificar(text,text), caja_alta(text,text,text,text,boolean,boolean,text), caja_compra(text,int,text,int,text,int), caja_entregar_canje(text,text), caja_devolucion(text,int,text,text), caja_ultimas(text,uuid),
   caducar_puntos(), tarea_diaria(), admin_ajuste(uuid,int,text), admin_historial(uuid), admin_buscar(text,text), admin_resumen(text), admin_lista_ofertas(text), admin_baja_cliente(uuid),
   admin_tarjeta(text,text,text,text) from anon;
 grant execute on function app_vincular(text,text,text), app_alta(text,text,boolean,boolean,text,text,text), app_pulso(), app_yo(), app_canjear(bigint), app_anular(text),
   app_activar(bigint), app_datos(text,text), app_borrar_cuenta(), app_mensajes(), app_push_guardar(text,text,text), app_push_borrar(text), app_push_activo(),
-  caja_identificar(text,text), caja_alta(text,text,text,text,boolean,boolean,text), caja_compra(text,int,text,int,text,int), caja_entregar_canje(text,text), caja_devolucion(text,int,text,text),
+  caja_identificar(text,text), caja_alta(text,text,text,text,boolean,boolean,text), caja_compra(text,int,text,int,text,int), caja_entregar_canje(text,text), caja_devolucion(text,int,text,text), caja_ultimas(text,uuid),
   caducar_puntos(), tarea_diaria(), admin_ajuste(uuid,int,text), admin_historial(uuid), admin_buscar(text,text), admin_resumen(text), admin_lista_ofertas(text), admin_baja_cliente(uuid),
   admin_tarjeta(text,text,text,text) to authenticated;
 grant execute on function app_ofertas(), es_staff(text), mi_cliente() to anon, authenticated;

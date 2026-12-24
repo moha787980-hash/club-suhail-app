@@ -50,6 +50,7 @@ body.vmode #visorFull{display:flex}#visorFull img{height:120px;margin-bottom:30p
     <select id="sNeg" aria-label="Tienda" hidden><option value="supermercado">Supermercado</option><option value="kebab">Kebab</option></select><span class="sp"></span>
     <button class="sm soloancho" id="bVisor">Abrir pantalla del cliente</button><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
   <div class="avisa" id="apagado" hidden>Los puntos del Kebab están apagados. Se encienden en Gestión, Reglas de puntos.</div>
+  <div class="avisa" id="pend" role="alert" hidden></div>
   <div class="cols">
     <div>
       <div class="panel"><h3>1. Pasar tarjeta, móvil o código de premio</h3>
@@ -79,7 +80,10 @@ const LOGO={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp'};
 const canal=('BroadcastChannel' in window)?new BroadcastChannel('club-suhail-visor'):null;
 let actual=null,yo=null,cobrando=false,neg='supermercado',ref='';
 const nuevaRef=p=>p+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
-const cent=t=>Math.round(parseFloat(String(t||'').replace(',','.'))*100);
+// «12,50», «12.50», «1.234,50» y «1.234» (los puntos de tres en tres son miles). Cualquier otra cosa no vale.
+const cent=t=>{t=String(t||'').replace(/[\s€]/g,'');if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t))t=t.replace(/\./g,'');return /^\d+([.,]\d{1,2})?$/.test(t)?Math.round(parseFloat(t.replace(',','.'))*100):NaN};
+// La venta que se quedó sin respuesta se guarda aquí: se repite con su mismo número y no suma dos veces
+const Pend={k:'clubSuhail.cobro',get v(){try{return JSON.parse(localStorage.getItem(this.k))}catch(e){return null}},set v(x){try{x?localStorage.setItem(this.k,JSON.stringify(x)):localStorage.removeItem(this.k)}catch(e){}}};
 if(location.hash==='#visor'){document.body.classList.add('vmode');if(canal)canal.onmessage=e=>{$('#vf1').textContent=e.data.l1;$('#vf2').textContent=e.data.l2;$('#vLogo').src=e.data.logo}}
 else init();
 function visor(l1,l2){$('#visor').innerHTML=esc(l1)+'<b>'+esc(l2)+'</b>';if(canal)canal.postMessage({l1,l2,logo:LOGO[neg]})}
@@ -100,17 +104,16 @@ $('#bCopiar').onclick=()=>navigator.clipboard.writeText($('#ticket').textContent
 async function tienda(n){
   neg=n;$('#sNeg').value=n;$('#logo').src=LOGO[n];limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';visor('Pase su tarjeta','¡Gracias!');
   const x=(await Api.sel('negocios','select=suma_puntos&id=eq.'+n))[0];$('#apagado').hidden=n!=='kebab'||!!(x&&x.suma_puntos);
-  await ultimas();
+  pendiente();await ultimas();
 }
 $('#sNeg').onchange=e=>seguro(()=>tienda(e.target.value));
 
 // ---- últimas compras y devoluciones ----
 async function ultimas(){
   $('#tUlt').textContent=actual?'Compras de '+actual.c.nombre:'Últimas compras con tarjeta';
-  const [cs,ds]=await Promise.all([Api.sel('movimientos','select=*,clientes(nombre)&tipo=eq.compra&negocio=eq.'+neg+(actual?'&cliente_id=eq.'+actual.c.id:'')+'&order=fecha.desc&limit=20'),
-    Api.sel('movimientos','select=origen,importe_cent&tipo=eq.devolucion&negocio=eq.'+neg+'&order=fecha.desc&limit=200')]);
-  $('#ult').innerHTML=cs.map(m=>{const d=ds.filter(x=>x.origen===m.id),v=d.reduce((a,x)=>a-x.importe_cent,0),q=m.importe_cent-v;
-    return `<div class="ult"><div><b>${esc(m.clientes?m.clientes.nombre:'')} · ${eur(m.importe_cent)}</b><small>${fechaHora(m.fecha)} · +${num(m.puntos)} puntos${v&&q>0?' · devuelto '+eur(v):''}</small></div>${d.length&&q<=0?'<span class="pill p-gr">Devuelta</span>':`<button class="sm r" data-dev="${esc(m.ticket)}" data-q="${q}">Devolver</button>`}</div>`}).join('')||'<p class="sub">Todavía no hay compras.</p>';
+  const cs=await Api.rpc('caja_ultimas',{p_negocio:neg,p_cliente:actual?actual.c.id:null});
+  $('#ult').innerHTML=cs.map(m=>{const v=m.devuelto,q=m.importe_cent-v;
+    return `<div class="ult"><div><b>${esc(m.nombre)} · ${eur(m.importe_cent)}</b><small>${fechaHora(m.fecha)} · +${num(m.puntos)} puntos${v&&q>0?' · devuelto '+eur(v):''}</small></div>${m.hay_devolucion&&q<=0?'<span class="pill p-gr">Devuelta</span>':`<button class="sm r" data-dev="${esc(m.ticket)}" data-q="${q}">Devolver</button>`}</div>`}).join('')||'<p class="sub">Todavía no hay compras.</p>';
 }
 $('#ult').onclick=e=>{const b=e.target.closest('[data-dev]');if(!b)return;const q=+b.dataset.q,r=nuevaRef('DEV');
   const s=modal(`<h3>Devolver compra</h3><p class="sub">Se restan los puntos que ganó con lo que devuelve.</p><label class="fld"><span>Importe que devuelve (€)</span><input id="dI" inputmode="decimal" value="${(q/100).toFixed(2).replace('.',',')}"></label><button class="cta red" id="ok">Devolver</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
@@ -151,32 +154,50 @@ function ponerCliente(codigo,c){
   $$('[data-listo]').forEach(b=>b.onclick=()=>entregar(b.dataset.listo,codigo,b));
   const o=['<option value="0">No usar puntos</option>'];
   for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${num(k)} puntos = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
-  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();ultimas().catch(()=>{});
+  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;pendiente();visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();ultimas().catch(()=>{});
 }
 $('#bBuscar').onclick=buscar;$('#code').onkeydown=e=>{if(e.key==='Enter')buscar()};
 $('#bCam').onclick=async()=>{const x=await leerQR('Enfoca el código del cliente',t=>{const v=t.trim().toUpperCase();if(!/^(\d{13}|[A-Z0-9]{6})$/.test(v))throw new Error('Ese código no es del Club');return v});if(x){$('#code').value=x;buscar()}};
 
 // ---- cobrar ----
 $('#bCobrar').onclick=async e=>{
-  if(!actual||cobrando)return;const amt=cent($('#amt').value);if(!(amt>=0)){toast('Pon el total del ticket',true);return}
-  cobrando=true;e.target.disabled=true;
-  const ticket=$('#tk').value.trim()||ref; // el mismo número si hay que repetir porque falló internet: así no suma dos veces
+  if(!actual||cobrando)return;const amt=cent($('#amt').value),usar=+$('#usar').value,quien=(actual.c.nombre+' '+(actual.c.apellidos||'')).trim();
+  if(!(amt>=0)){toast('Escribe bien el total, por ejemplo 12,50',true);return}
+  const p=Pend.v,misma=p&&p.neg===neg&&p.codigo===actual.codigo&&p.amt===amt&&p.usar===usar;
+  if(p&&!misma){toast('Antes repite o quita la compra sin confirmar',true);return}
+  if(usar&&!misma&&!await confirma(quien,usar))return;
+  // el mismo número si hay que repetir porque falló internet: así no suma dos veces
+  await cobra(misma?p:{neg,codigo:actual.codigo,quien,amt,usar,ticket:$('#tk').value.trim()||ref},e.target);
+};
+// Con el número de una tarjeta no basta para gastar puntos: se pregunta el nombre
+function confirma(quien,usar){return new Promise(ok=>{
+  const s=modal(`<h3>Pregunta el nombre al cliente</h3><p class="sub">Va a usar ${num(usar)} puntos de la tarjeta de:</p><p style="font-size:24px;font-weight:900;margin:10px 0 16px">${esc(quien)}</p><button class="cta red" id="ok">Sí, es esta persona</button><button class="cta ghost" id="no">No coincide</button>`);
+  $('#ok',s).onclick=()=>{cerrarModal();ok(true)};$('#no',s).onclick=()=>{cerrarModal();ok(false)}})}
+async function cobra(v,btn){
+  cobrando=true;btn.disabled=true;Pend.v=v;
   try{
-    const r=await Api.rpc('caja_compra',{p_codigo:actual.codigo,p_importe_cent:amt,p_ticket:ticket,p_usar_puntos:+$('#usar').value,p_negocio:neg}),c=r.cliente,raya='--------------------------------';
-    $('#ticket').textContent=[raya,'CLUB SUHAIL '+(neg==='kebab'?'KEBAB':'SUPERMERCADO'),c.nombre,'Ticket '+ticket,r.descuento_cent?'Descuento con puntos: -'+eur(r.descuento_cent):null,'Total pagado: '+eur(r.total_cent??amt),
+    const r=await Api.rpc('caja_compra',{p_codigo:v.codigo,p_importe_cent:v.amt,p_ticket:v.ticket,p_usar_puntos:v.usar,p_negocio:v.neg}),c=r.cliente,raya='--------------------------------';
+    Pend.v=null;
+    $('#ticket').textContent=[raya,'CLUB SUHAIL '+(v.neg==='kebab'?'KEBAB':'SUPERMERCADO'),c.nombre,'Ticket '+v.ticket,r.descuento_cent?'Descuento con puntos: -'+eur(r.descuento_cent):null,'Total pagado: '+eur(r.total_cent??v.amt-r.descuento_cent),
       '¡Has conseguido '+r.ganados+' puntos!',r.regalo?'Regalo: '+r.regalo+' puntos':null,'Puntos acumulados: '+num(c.puntos),'Tu saldo equivale a '+eur(c.valor_cent),'para futuras compras.',raya].filter(Boolean).join('\n');
     visor('¡Has conseguido '+(r.ganados+(r.regalo||0))+' puntos!',num(c.puntos)+' puntos · '+eur(c.valor_cent));
     toast(r.repetido?'Este ticket ya estaba apuntado: no suma otra vez':'Cobrado '+eur(r.total_cent)+'. +'+(r.ganados+(r.regalo||0))+' puntos',r.repetido);
     limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';$('#code').focus();ultimas().catch(()=>{});
-  }catch(err){toast(err.message,true);e.target.disabled=false}
-  finally{cobrando=false}
-};
+  }catch(err){if(!err.red)Pend.v=null;toast(err.message,true);btn.disabled=false} // si contesta que no, no se ha apuntado nada; sin respuesta, no se sabe
+  finally{cobrando=false;pendiente()}
+}
+function pendiente(){
+  const p=Pend.v,d=$('#pend');d.hidden=!p||p.neg!==neg;if(d.hidden)return;
+  d.innerHTML=`Compra sin confirmar: ${esc(p.quien)}, ${eur(p.amt)}. <button class="sm" id="pR">Repetir</button> <button class="sm r" id="pQ">Quitar</button>`;
+  $('#pR').onclick=e=>{if(!cobrando)cobra(p,e.target)};
+  $('#pQ').onclick=()=>{const s=modal(`<h3>¿Quitar esta compra?</h3><p class="sub">Si no estás seguro, dale a Repetir: no suma dos veces.</p><button class="cta red" id="ok">Quitar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);$('#ok',s).onclick=()=>{Pend.v=null;cerrarModal();pendiente()}};
+}
 function alta(codigo){
   const s=modal(`<h3>Nuevo socio</h3><p class="sub">Tarjeta ${esc(codigo)}</p>
    <label class="fld"><span>Nombre</span><input id="aN" autocomplete="off"></label><label class="fld"><span>Apellidos</span><input id="aA" autocomplete="off"></label>
    <label class="fld"><span>Teléfono móvil</span><input id="aT" inputmode="tel" maxlength="15" autocomplete="off"></label>
-   <label class="chk"><input type="checkbox" id="aC"> El cliente acepta que guardemos su nombre y teléfono solo para el Club Suhail</label>
-   <label class="chk"><input type="checkbox" id="aO"> Quiere recibir ofertas (opcional)</label>
+   <label class="chk"><input type="checkbox" id="aC"> Le he dicho que usamos su nombre, teléfono y compras para llevar sus puntos, y acepta las condiciones (están en clubsuhail.com)</label>
+   <label class="chk"><input type="checkbox" id="aO"> Quiere recibir ofertas por la app y WhatsApp (opcional)</label>
    <div class="err" id="aE"></div><button class="cta red" id="aOk">Crear socio</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
   $('#aOk',s).onclick=ev=>{const t=$('#aT',s).value.replace(/\D/g,'');
     if(!$('#aN',s).value.trim()||t.length<9){$('#aE',s).textContent='Pon el nombre y un teléfono de 9 cifras';return}

@@ -41,9 +41,9 @@ r = q(LUIS, alta, 'Luis', '600111222', False, None, 'supermercado', None); check
 r = q(ANA, alta, 'Otra', '600999888', False, None, 'supermercado', None); check('un móvil, una cuenta', 'ya tiene una cuenta' in r.get('error', ''), r)
 check('sin permiso de datos, no', 'permiso' in q(MALO, "select app_alta('Malo','611111111',false)")['error'])
 check('nombre, teléfono y cumpleaños se revisan', all('error' in q(MALO, "select app_alta(%s,%s,true,false,%s)", *x) for x in [('M', '611111111', None), ('Malo', '123', None), ('Malo', '611111111', '13-40')]))
-S("insert into tarjetas(codigo,serie) values ('9631111111119','kebab')")
+S("insert into tarjetas(codigo,serie) values ('9631111111119','kebab'),('9621111111111','supermercado')")
 r = q(LUIS, alta, 'Luis', '622222222', False, None, 'kebab', '9631111111119'); check('Kebab: se da de alta con su tarjeta de plástico', r.get('tarjeta') == '9631111111119', r)
-r = q(MALO, alta, 'Malo', '633333333', False, None, 'supermercado', '9620000000513'); check('las del súper van seguidas: no se activan desde el móvil', 'error' in r, r)
+r = q(MALO, alta, 'Malo', '633333333', False, None, 'supermercado', '9621111111111'); check('las del súper van seguidas: no se activan desde el móvil', 'error' in r, r)
 check('sin sesión no se puede', err(ANON, alta, 'X Y', '644444444', False, None, 'kebab', None) != '')
 
 print('Los dos clubes, separados')
@@ -135,7 +135,7 @@ check('un cliente no puede lanzar la caducidad', 'solo administrador' in err(ANA
 r = S("select tarea_diaria()"); check('la tarea de la noche avisa una vez', r['avisados'] == 1 and S("select tarea_diaria()")['avisados'] == 0, r)
 check('el aviso es solo para esa persona', q(ANA, "select count(*) from app_mensajes()") == 1 and q(LUIS, "select count(*) from app_mensajes()") == 0)
 S("update clientes set ultima_compra=now()-interval '13 months' where telefono='600111222'")
-S("select tarea_diaria()"); check('caducan los del súper y no los del Kebab, que no caducan', pts(ts) == 0 and pts(tk) > 0)
+S("select tarea_diaria()"); check('sin compras en 12 meses caducan los del súper; los del Kebab van por su fecha', pts(ts) == 0 and pts(tk) > 0)
 
 print('Seguridad')
 check('nadie toca lo interno', all(err(ANA, "select " + f) for f in ("dar_de_baja(gen_random_uuid())", "regalo_cumple(gen_random_uuid())", "auditar('x','{}')", "codigo_canje()", "resumen_cliente(c) from clientes c", "destinatarios_push(1)")))
@@ -170,5 +170,42 @@ check('400 compras y devoluciones al azar: el saldo siempre es la suma del histo
 for t, x in list(vivos.items()):
     if x: q(T, "select caja_devolucion(%s,null,%s,'kebab')", t, 'F' + t)
 check('si al final se devuelve todo, no queda ni un punto de más', S("select puntos - deuda_puntos from clientes where id=%s", cid) <= 0, S("select puntos - deuda_puntos from clientes where id=%s", cid))
+
+print('Cada punto caduca por su fecha')
+S("insert into clientes(nombre,telefono,club,acepta_datos) values ('Lote','655555555','kebab',true)"); lo = S("select id from clientes where telefono='655555555'")
+def mov(p, hace): S("insert into movimientos(cliente_id,negocio,tipo,puntos,fecha) values (%s,'kebab',%s,%s,now()-%s::interval)", lo, 'compra' if p > 0 else 'canje', p, hace)
+def saldo(): return S("select puntos from clientes where id=%s", lo)
+mov(10, '7 months'); mov(20, '5 months 20 days'); mov(5, '1 day'); mov(-6, '1 month'); S("update clientes set puntos=29 where id=%s", lo)
+S("select tarea_diaria()"); check('se gastan primero los viejos: de 10 quedaban 4 y caducan 4', saldo() == 25, saldo())
+S("select tarea_diaria()"); check('la noche siguiente no caduca nada más', saldo() == 25)
+r = S("select resumen_cliente(c) from clientes c where id=%s", lo); check('dice cuántos caducan y cuándo', r['caduca_puntos'] == 20 and r['caduca_pronto'], r)
+check('y se lo avisa', '20 puntos caducan' in S("select texto from mensajes where cliente_id=%s", lo))
+
+print('Más seguridad')
+S("delete from intentos_vincular"); S("update negocios set suma_puntos=true where id='kebab'")
+def entra(i, out):
+    u = uuid.uuid4(); S("insert into auth.users values (%s,null)", str(u)); c = conn(u); out.append(q(c, "select app_vincular('655555555',%s,'kebab')", f'{i:04d}')); c.close()
+out = []; th = [threading.Thread(target=entra, args=(i, out)) for i in range(40)]; [t.start() for t in th]; [t.join() for t in th]
+check('40 intentos a la vez desde 40 móviles: solo se miran 5', sum('no coinciden' in x['error'] for x in out) == 5, len(out))
+S("update intentos_vincular set fecha=now()-interval '2 hours'"); out = []; [entra(i, out) for i in range(8)]; check('como mucho 10 al día', sum('no coinciden' in x['error'] for x in out) == 5 and 'mañana' in out[-1]['error'], out[-1])
+S("insert into intentos_vincular(telefono,user_id,fecha) select '655555555',gen_random_uuid(),now()-interval '3 days' from generate_series(1,20)"); S("delete from intentos_vincular where fecha>now()-interval '1 day'")
+out = []; entra(1, out); check('y 20 al mes', 'próxima compra' in out[0]['error'], out)
+check('un cajero no lee fichas, compras, tarjetas ni premios', all(q(CK, f"select count(*) from {t}") == 0 for t in ('clientes', 'movimientos', 'tarjetas', 'canjes')))
+u = q(CK, "select caja_ultimas('kebab')"); check('sus últimas compras, solo con el nombre', len(u) > 0 and set(u[0]) == {'ticket', 'fecha', 'puntos', 'importe_cent', 'nombre', 'devuelto', 'hay_devolucion'}, u[:1])
+check('y no las de la otra tienda', 'sin permiso' in err(CK, "select caja_ultimas('supermercado')") and 'sin permiso' in err(ANA, "select caja_ultimas('supermercado')"))
+check('importe disparatado, no', 'demasiado grande' in err(CS, "select caja_compra(%s,500001,'G1')", ts))
+check('el mismo número de ticket con otro cliente, no', 'otro cliente' in err(CK, "select caja_compra(%s,1000,'K1',0,'kebab')", L))
+S("update negocios set suma_puntos=false where id='kebab'"); check('Kebab apagado: la base no suma', 'apagados' in err(CK, "select caja_compra(%s,1000,'AP1',0,'kebab')", tk)); S("update negocios set suma_puntos=true where id='kebab'")
+S("update clientes set puntos=puntos+40, deuda_puntos=0 where telefono='600111222' and club='supermercado'"); a = pts(ts)
+r = q(CS, "select caja_compra(%s,100,'S9',40)", ts); check('40 puntos en un ticket de 1 €: gasta 10', a - pts(ts) == 10 and r['descuento_cent'] == 100 and r['total_cent'] == 0, r)
+NUE = uuid.uuid4(); S("insert into auth.users values (%s,null)", str(NUE)); N = conn(NUE)
+r = q(N, alta, 'Nuria', '678888888', True, None, 'supermercado', None); tn = r['tarjeta']
+q(CS, "select caja_compra(%s,1000,'N1')", tn); check('compra con bienvenida', pts(tn) == 3)
+r = q(CS, "select caja_devolucion('N1',null,'NR1')"); check('al devolverla entera, la bienvenida vuelve a esperar', pts(tn) == 0 and r['cliente']['bienvenida_pendiente'] == 2, r)
+S("insert into mensajes(titulo,texto,segmento,negocio) values ('T','t','normal','supermercado')"); q(N, "select app_preferencias(false)")
+check('quien quita las ofertas no recibe las de su tipo de tarjeta', q(N, "select count(*) from app_mensajes() where titulo='T'") == 0)
+check('guarda la fecha del permiso sin pisar la del alta', S("select ofertas_fecha > consent_fecha and textos_version is not null from clientes where telefono='678888888'"))
+check('avisos solo a servicios conocidos', 'no válida' in err(N, "select app_push_guardar('https://malo.example/x','k','a')") and 'no válida' in err(N, "select app_push_guardar('https://malo.example/fcm.googleapis.com/','k','a')"))
+q(N, "select app_borrar_cuenta()"); check('borrar la cuenta borra también su sesión', S("select count(*) from auth.users where id=%s", str(NUE)) == 0 and S("select count(*) from clientes where telefono='678888888'") == 0)
 
 print(f'\n{ok} correctas, {fails} fallos'); sys.exit(1 if fails else 0)

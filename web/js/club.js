@@ -14,6 +14,9 @@ const ICO = {
 };
 const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 
+// Las páginas legales son de cada tienda. En la app de Android o iPhone se abren en la web, que siempre tiene la última versión.
+const legal = (p) => `${window.Capacitor ? 'https://clubsuhail.com/' : ''}${p}-${CLUB.club === 'kebab' ? 'kebab' : 'supermercado'}.html`;
+const enlaza = (p, t) => `<a href="${legal(p)}" target="_blank" rel="noopener">${t}</a>`;
 const Club = {
   D: {}, en: 'inicio', seg: 'puntos', visto: null, alta: 'nueva', instalar: null, sinRed: false, vistas: new Set(),
   get K() { return 'clubSuhail.datos.' + CLUB.club; },
@@ -161,9 +164,10 @@ const Club = {
     ofertas() { const o = this.D.ofertas; return `<h1>Ofertas</h1>${o ? o.map((x) => this.oferta(x)).join('') || '<p class="caja nada">Ahora mismo no hay ofertas.</p>' : `<p class="caja nada">${this.sinRed ? 'Necesitas internet para verlas.' : 'Cargando…'}</p>`}`; },
     cuenta() {
       const y = this.yo, donde = CLUB.donde ? CLUB.donde(this) : '';
+      const legales = `<section class="caja">${[['condiciones', 'Condiciones del club'], ['privacidad', 'Privacidad'], ['ayuda', 'Ayuda'], ['borrar-cuenta', this.cerrado ? 'Borrar mis datos' : 'Cómo borrar mi cuenta']].map(([p, t]) => `<a class="fila" href="${legal(p)}" target="_blank" rel="noopener"><b>${t}</b></a>`).join('')}</section>`;
       const inst = this.instalar ? '<button class="cta sec" data-instala>Poner la app en la pantalla de inicio</button>' : '';
-      if (this.cerrado) return `<h1>Mi cuenta</h1>${Tarjeta.cuenta()}${inst}${donde}`;
-      if (!y) return `<h1>Mi cuenta</h1>${CLUB.bienvenida(this)}${inst}${donde}`;
+      if (this.cerrado) return `<h1>Mi cuenta</h1>${Tarjeta.cuenta()}${inst}${donde}${legales}`;
+      if (!y) return `<h1>Mi cuenta</h1>${CLUB.bienvenida(this)}${inst}${donde}${legales}`;
       const lab = { compra: 'Compra', descuento: 'Descuento en caja', canje: 'Premio', bono: 'Regalo', ajuste: 'Corrección', caducidad: 'Puntos caducados', devolucion: 'Devolución' };
       const mv = (m, v) => `<div class="fila"><div><b>${m.tipo === 'canje' || m.tipo === 'bono' || m.tipo === 'ajuste' ? esc(m.detalle || lab[m.tipo]) : lab[m.tipo]}</b><small>${fechaHora(m.fecha)}</small></div>${v}</div>`;
       const compras = y.movimientos.filter((m) => m.tipo === 'compra' || m.tipo === 'devolucion'), usados = y.canjes.filter((k) => k.estado === 'entregado');
@@ -175,9 +179,9 @@ const Club = {
         <section class="caja"><div class="fila"><div><b>Mi tarjeta</b><small>${esc(y.tarjeta || 'Sin tarjeta. Pídela en caja.')}</small></div></div><div class="fila"><div><b>Teléfono</b><small>Acaba en ${esc(y.telefono_fin || '')}</small></div></div>
         ${cum ? `<div class="fila"><div><b>Cumpleaños</b><small>${esc(cum)}</small></div></div>` : `<button class="fila" data-cumple><div><b>Añadir mi cumpleaños</b><small>${this.D.reglas && this.D.reglas.puntos_cumple ? `Te regalamos ${plural(this.D.reglas.puntos_cumple, 'punto', 'puntos')} ese día` : 'Día y mes'}</small></div></button>`}
         <label class="fila"><div><b>Quiero recibir ofertas</b><small>Lo puedes quitar cuando quieras</small></div><input type="checkbox" class="inter" id="optIn" ${y.acepta_ofertas ? 'checked' : ''}></label>
-        <label class="fila"><div><b>Avisos en el móvil</b><small id="pushTxt">Puntos, premios y ofertas</small></div><input type="checkbox" class="inter" id="pushOn"></label></section>
+        ${window.Capacitor ? '' : '<label class="fila"><div><b>Avisos en el móvil</b><small id="pushTxt">De tus puntos y premios. Las ofertas, solo si las quieres</small></div><input type="checkbox" class="inter" id="pushOn"></label>'}</section>
         <section class="caja"><div class="b"><h2>Cómo funciona</h2><p class="mt">Enseña tu código al pagar. ${this.regla()}</p>${this.D.reglas && this.D.reglas.caducidad_meses ? `<p class="mt info">Los puntos caducan si pasas ${this.D.reglas.caducidad_meses} meses sin comprar.</p>` : ''}</div></section>${inst}${donde}
-        <section class="caja"><button class="fila" data-privacidad><b>Tus datos</b></button><button class="fila" data-salir><b>Cerrar sesión</b></button><button class="fila" data-borrar><b>Borrar mi cuenta</b></button></section>`;
+        <section class="caja"><button class="fila" data-salir><b>Cerrar sesión</b></button><button class="fila" data-borrar><b>Borrar mi cuenta</b></button></section>${legales}`;
     },
     entrar() {
       if (this.yo && Api.ses) return this.P.inicio.call(this);
@@ -187,10 +191,11 @@ const Club = {
         ${iphone ? '<p class="aviso">En iPhone, primero pon la app en la pantalla de inicio: botón Compartir y «Añadir a pantalla de inicio». Ábrela desde ahí y sigue.</p>' : ''}
         ${nueva ? `<label class="fld"><span>Nombre</span><input id="aN" autocomplete="given-name" maxlength="60"></label>` : ''}
         <label class="fld"><span>Teléfono móvil</span><input id="aT" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></label>
-        ${nueva ? `<div class="fld"><span>Cumpleaños${r.puntos_cumple ? `, y te regalamos ${plural(r.puntos_cumple, 'punto', 'puntos')}` : ''} (si quieres)</span><div class="dos2"><select id="aD" aria-label="Día"><option value="">Día</option>${Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select><select id="aM" aria-label="Mes"><option value="">Mes</option>${meses.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></div></div>
+        ${nueva ? `<div class="fld"><span>Cumpleaños${r.puntos_cumple ? `, y te regalamos ${plural(r.puntos_cumple, 'punto', 'puntos')}` : ''}</span><div class="dos2"><select id="aD" aria-label="Día"><option value="">Día</option>${Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select><select id="aM" aria-label="Mes"><option value="">Mes</option>${meses.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></div><p class="info">Es opcional. Solo lo usamos para tu regalo.</p></div>
         ${CLUB.club === 'kebab' ? `<p class="aviso" id="plast">${this.plastico || Tarjeta.numero ? `Usarás tu tarjeta ${esc(this.plastico || Tarjeta.numero)}.` : '¿Tienes la tarjeta de plástico? <button type="button" class="enlace" style="color:inherit" data-plastico>Escanéala</button>'}</p>` : ''}
-        <label class="chk"><input type="checkbox" id="aC"><span>Acepto que ${esc(CLUB.nombre)} guarde mi nombre, teléfono y compras para el club de puntos. <button type="button" class="enlace" style="color:inherit;min-height:0" data-privacidad>Leer más</button></span></label>
-        <label class="chk"><input type="checkbox" id="aO"><span>Quiero recibir ofertas</span></label>`
+        <label class="chk"><input type="checkbox" id="aC"><span>Tengo 14 años o más y acepto las ${enlaza('condiciones', 'condiciones del club')}.</span></label>
+        <label class="chk"><input type="checkbox" id="aO"><span>Quiero recibir ofertas de ${esc(CLUB.nombre)} en la app, con avisos en el móvil y por WhatsApp. Puedo quitarlo cuando quiera en Mi cuenta.</span></label>
+        <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre, teléfono y compras para llevar tus puntos. Puedes verlos, corregirlos o borrarlos cuando quieras. ${enlaza('privacidad', 'Política de privacidad')}</p>`
         : `<label class="fld"><span>4 últimas cifras de tu tarjeta</span><input id="aU" inputmode="numeric" autocomplete="off" maxlength="4"></label><p class="info mt">Están debajo del código, en la tarjeta o en la app de tu otro móvil.</p>`}
         <p class="err" id="aE" role="alert"></p><button class="cta">${nueva ? 'Crear mi cuenta' : 'Entrar'}</button></form></section>`;
     }
@@ -247,11 +252,10 @@ const Club = {
     if (d.activa) { if (!this.yo) return this.ve('entrar'); return seguro(async () => { await Api.rpc('app_activar', { p_oferta: +d.activa }); await this.trae(true); toast('Cupón activado'); }, b); }
     if (d.quita) return seguro(async () => { await Api.rpc('app_anular', { p_codigo: d.quita }); this.cual = 'tarjeta'; await this.trae(true); }, b);
     if ('plastico' in d) return leerQR('Pon el QR de la tarjeta dentro del cuadro', (t) => Tarjeta.comprueba(t)).then((n) => { if (n) { this.plastico = n; $('#plast').textContent = `Usarás tu tarjeta ${n}.`; } });
-    if ('privacidad' in d) { e.preventDefault(); return modal(CLUB.privacidad + '<button class="cta" onclick="cerrarModal()">Cerrar</button>'); }
     if ('instala' in d) { const i = this.instalar; this.instalar = null; if (i) i.prompt(); return this.pinta(); }
     if ('cumple' in d) return this.cumple();
     if ('salir' in d) return this.pregunta('¿Cerrar sesión?', 'Para volver a entrar necesitas tu teléfono y las 4 últimas cifras de tu tarjeta' + (this.yo.tarjeta ? `: ${this.yo.tarjeta.slice(-4)}.` : '.'), 'Cerrar sesión', async () => { await Api.salir(); this.olvida(); });
-    if ('borrar' in d) return this.pregunta('¿Borrar tu cuenta?', `Se borran tus datos y pierdes tus ${num(this.yo.puntos)} puntos. No se puede deshacer.`, 'Borrar mi cuenta', async () => { await Api.rpc('app_borrar_cuenta'); await Api.salir(); this.olvida(); toast('Cuenta borrada'); });
+    if ('borrar' in d) return this.pregunta('¿Borrar tu cuenta?', `Se borran tus datos y pierdes tus ${num(this.yo.puntos)} puntos. Guardamos las compras sin tu nombre hasta 6 años. No se puede deshacer.`, 'Borrar mi cuenta', async () => { await Api.rpc('app_borrar_cuenta'); await Api.salir(); this.olvida(); toast('Cuenta borrada'); });
   },
   olvida() { this.D.yo = null; this.D.mensajes = []; this.guarda(); this.ve('inicio'); this.trae(true); },
   pregunta(t, p, si, hace) { const s = modal(`<h3>${esc(t)}</h3><p>${esc(p)}</p><button class="cta" id="si">${esc(si)}</button><button class="cta dos" onclick="cerrarModal()">Cancelar</button>`); $('#si', s).onclick = (e) => seguro(async () => { await hace(); cerrarModal(); }, e.target); },
@@ -267,7 +271,7 @@ const Club = {
       if (tel.length < 9) throw new Error('Escribe tu teléfono, con sus 9 cifras.');
       if (this.alta === 'nueva') {
         if (v('aN').trim().length < 2) throw new Error('Escribe tu nombre.');
-        const cumple = this.mmdd(v('aD'), v('aM')); if (!$('#aC', f).checked) throw new Error('Marca la casilla de tus datos para seguir.');
+        const cumple = this.mmdd(v('aD'), v('aM')); if (!$('#aC', f).checked) throw new Error('Acepta las condiciones del club para seguir.');
         if (!Api.ses) await Api.entrarAnonimo();
         r = await Api.rpc('app_alta', { p_nombre: v('aN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#aO', f).checked, p_cumple: cumple, p_club: CLUB.club, p_codigo: CLUB.club === 'kebab' ? this.plastico || Tarjeta.numero || null : null });
       } else {

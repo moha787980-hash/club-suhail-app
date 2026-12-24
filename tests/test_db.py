@@ -25,7 +25,7 @@ def check(name, cond, extra=''):
     else: fails += 1; print('  FALLO', name, extra)
 
 su = psycopg2.connect(DSN); su.autocommit = True
-su.cursor().execute("update reglas set puntos_bienvenida=0")  # las cuentas de abajo empiezan en 0 puntos
+su.cursor().execute("update reglas set puntos_bienvenida=0, centimos_por_tramo=500 where negocio='supermercado'")  # las cuentas de abajo empiezan en 0 puntos
 admin, cajero, cli_user, intruso = (uuid.uuid4() for _ in range(4))
 s = su.cursor()
 for u, e in [(admin,'a@x.es'),(cajero,'c@x.es'),(cli_user,'cliente@x.es'),(intruso,'i@x.es')]:
@@ -116,17 +116,17 @@ check('resumen para el panel', q(A, "select admin_resumen()")['socios'] == 1)
 check('cajero no ve el resumen', q(C, "select admin_resumen()") is None)
 
 print('Avisos en el móvil')
-q(U, "select app_push_guardar('https://push.example/abc','k1','a1')")
+q(U, "select app_push_guardar('https://fcm.googleapis.com/abc','k1','a1')")
 check('el cliente activa avisos', q(U, "select app_push_activo()") is True)
 check('dirección de aviso no válida rechazada', 'no válida' in (err(U, "select app_push_guardar('http://x','k','a')") or ''))
-check('intruso sin tarjeta no puede activar', 'vincula' in (err(X, "select app_push_guardar('https://push.example/z','k','a')") or ''))
-check('un cliente no ve los avisos de otros', q(X, "select count(*) from push_subs") == 0)
+check('intruso sin tarjeta no puede activar', 'vincula' in (err(X, "select app_push_guardar('https://fcm.googleapis.com/z','k','a')") or ''))
+check('un cliente no ve los avisos de otros', 'permission denied' in (err(X, "select count(*) from push_subs") or ''))
 mid = q(A, "insert into mensajes(titulo,texto,segmento) values ('Hola','Prueba','con_ofertas') returning id")
 check('cliente no puede pedir la lista de destinatarios', err(U, "select count(*) from destinatarios_push(%s)", mid) is not None)
 check('la lista respeta el permiso de ofertas', q(T, "select count(*) from destinatarios_push(%s)", mid) == 1)
 q(U, "select app_preferencias(false)")
 check('si quita el permiso, ya no recibe ofertas', q(T, "select count(*) from destinatarios_push(%s)", mid) == 0)
-q(U, "select app_push_borrar('https://push.example/abc')")
+q(U, "select app_push_borrar('https://fcm.googleapis.com/abc')")
 check('desactivar avisos', q(U, "select app_push_activo()") is False)
 
 print(f'\n{ok} correctas, {fails} fallos'); sys.exit(1 if fails else 0)
