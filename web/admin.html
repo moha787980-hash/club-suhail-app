@@ -24,6 +24,8 @@ table.t td{padding:9px 8px;border-bottom:1px solid var(--line);font-weight:600;v
 table.t td.n{text-align:right;white-space:nowrap}
 .f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 14px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar input,.bar select{padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:15px;flex:1;min-width:180px}
+.foto{display:flex;align-items:center;gap:16px;margin-top:12px;padding:12px;border:2px dashed #B9C6E2;border-radius:16px;cursor:pointer;position:relative;color:var(--blue)}.foto .thumb[style=""]{display:none}.foto .thumb{width:96px;height:96px;background-size:contain;background-repeat:no-repeat;background-color:#fff}.foto input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}.foto:focus-within{outline:3px solid var(--blue)}
+details.mas{margin-top:14px}details.mas summary{font-weight:800;padding:12px 0;cursor:pointer}
 .thumb{width:46px;height:46px;border-radius:10px;background:#EEF2FA center/cover;flex:none}
 .cta.inline{display:inline-block;width:auto;padding:11px 18px;margin-top:0}
 .login{max-width:420px;margin:60px auto;background:#fff;border-radius:20px;padding:26px}.login img{height:80px;display:block;margin:0 auto 10px}
@@ -34,7 +36,7 @@ table.t td.n{text-align:right;white-space:nowrap}
 .dobla{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 @media(max-width:560px){.desk{padding:12px}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px 14px;padding:0 12px}.tabs button{flex:none}.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:12px}.stat b{font-size:25px}.dobla{grid-template-columns:1fr}
  table.cards tr:first-child{display:none}table.cards tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}table.cards td{display:inline-block;border:0;padding:3px 8px 3px 0;white-space:normal!important}table.cards td:last-child{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px}}
-.ahora{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.ahora>div:nth-child(2){flex:1}.ahora b{display:block}.ahora small{color:var(--mut);font-weight:600}
+.ahora{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.ahora>div:nth-child(2){flex:1}.ahora>div:nth-child(2){min-width:0}.ahora .bts{display:flex;gap:8px;flex:none}@media(max-width:560px){.ahora .bts{flex-direction:column}.ahora .bts .sm{width:100%}}.ahora b{display:block}.ahora small{color:var(--mut);font-weight:600}
 </style></head>
 <body>
 <div class="login" id="vLogin" hidden>
@@ -69,12 +71,23 @@ $('#bLogin').onclick=e=>seguro(async()=>{await Api.entrarPassword($('#lEmail').v
 $('#bSalir').onclick=()=>Api.salir().then(()=>location.reload());
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;history.replaceState(null,'','#'+tab);pinta()}};
 $('#sNeg').onclick=e=>{const b=e.target.closest('[data-neg]');if(!b)return;neg=b.dataset.neg;try{localStorage.setItem('clubSuhail.gestion',neg)}catch(x){}pinta()};
-async function pinta(){$('#logo').src=LOGO[neg];$$('#sNeg button').forEach(b=>b.classList.toggle('on',b.dataset.neg===neg));B().onclick=null;
-  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));B().innerHTML='<div class="panel empty">Cargando…</div>';
-  try{await (V[tab]||V.resumen)()}catch(e){B().innerHTML=`<div class="panel err">${esc(e.message)}</div>`}}
-const fotoInput=(id,url)=>`<div class="bar" style="margin-top:12px"><div class="thumb" id="${id}T" style="${url?`background-image:url('${esc(url)}')`:''}"></div><input type="file" id="${id}" accept="image/*"><input type="hidden" id="${id}U" value="${esc(url||'')}"></div>`;
-function enlazarFoto(id){$('#'+id).onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>3e6){toast('La foto pesa más de 3 MB',true);return}
-  seguro(async()=>{const u=await Api.subirFoto(f);$('#'+id+'U').value=u;$('#'+id+'T').style.backgroundImage=`url('${u}')`;toast('Foto subida')})}}
+// Una pantalla cada vez: si se toca otra pestaña mientras carga, se espera y se pinta solo la última
+let pintando=false,otra=false;
+window.pinta=pinta;
+async function pinta(){$('#logo').src=LOGO[neg];$$('#sNeg button').forEach(b=>b.classList.toggle('on',b.dataset.neg===neg));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  if(B().dataset.k!==neg+tab)B().innerHTML='<div class="panel empty">Cargando…</div>';
+  if(pintando){otra=true;return}pintando=true;
+  do{otra=false;B().onclick=null;const k=neg+tab;try{await (V[tab]||V.resumen)();B().dataset.k=k}catch(e){if(!otra)B().innerHTML=`<div class="panel err">${esc(e.message)} <button class="sm" onclick="pinta()">Probar otra vez</button></div>`}
+    if(otra)B().innerHTML='<div class="panel empty">Cargando…</div>'}while(otra);pintando=false}
+const fotoInput=(id,url)=>`<label class="foto"><span class="thumb" id="${id}T" style="${url?`background-image:url('${esc(url)}')`:''}"></span><b>${url?'Cambiar la foto':'Elegir una foto'}</b><input type="file" id="${id}" accept="image/*"><input type="hidden" id="${id}U" value="${esc(url||'')}"></label>`;
+// La foto del móvil pesa varios megas: se deja en 800 puntos y unos 80 KB antes de subirla, para que la app abra rápido
+async function encoge(f){const i=new Image(),u=URL.createObjectURL(f);try{i.src=u;await i.decode()}catch(e){throw new Error('Esa foto no se puede abrir. Prueba con otra o hazle una captura.')}finally{URL.revokeObjectURL(u)}
+  const k=Math.min(1,800/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return new File([b],'foto.jpg',{type:'image/jpeg'})}
+function enlazarFoto(id){$('#'+id).onchange=e=>{const f=e.target.files[0];if(!f)return;
+  // mientras sube, no se puede guardar sin ella
+  const t=$('#'+id+'T').parentNode.querySelector('b'),ok=$('#ok'),h=$('#'+id+'U');t.textContent='Subiendo la foto…';if(ok)ok.disabled=true;
+  seguro(async()=>{try{const u=await Api.subirFoto(await encoge(f));h.value=u;$('#'+id+'T').style.backgroundImage=`url('${u}')`}finally{t.textContent=h.value?'Cambiar la foto':'Elegir una foto';e.target.value='';if(ok)ok.disabled=false}})}}
 const V={};
 
 const lista=(t,filas,vacio)=>`<div class="panel"><h3>${t}</h3>${filas.length?`<table class="t">${filas.join('')}</table>`:`<p class="sub">${vacio}</p>`}</div>`;
@@ -147,7 +160,7 @@ V.reglas=async()=>{const [rs,ns]=await Promise.all([Api.sel('reglas','negocio=eq
   const ex=()=>{const tr=+$('#r1').value,pp=+$('#r2').value,v=+$('#r3').value,st=+$('#r6').value;$('#ex').textContent=tr>0?`Ejemplo: una compra de 40 € da ${Math.floor(40/tr)*pp} puntos. ${st} puntos valen ${(st*v).toFixed(2).replace('.',',')} €. El cliente recupera un ${(pp/tr*v*100).toFixed(1).replace('.',',')} % de lo que compra.`:''};
   ex();$$('#body input').forEach(i=>i.oninput=ex);
   if($('#enc'))$('#enc').onclick=()=>{const s=modal(`<h3>${on?'¿Apagar los puntos del Kebab?':'¿Encender los puntos del Kebab?'}</h3><p class="sub">${on?'Los clientes dejan de ver sus puntos en la app. No se borra nada.':'Los clientes verán puntos y premios en la app. Los puntos deben apuntarse solo aquí, no en dos sitios.'}</p><button class="cta red" id="si">${on?'Apagar':'Encender'}</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
-    $('#si',s).onclick=ev=>seguro(async()=>{await Api.upd('negocios','id=eq.kebab',{suma_puntos:!on});cerrarModal();toast(on?'Apagados':'Encendidos');await V.reglas()},ev.target)};
+    $('#si',s).onclick=ev=>seguro(async()=>{await Api.upd('negocios','id=eq.kebab',{suma_puntos:!on});cerrarModal();toast(on?'Apagados':'Encendidos');await pinta()},ev.target)};
   $('#ok').onclick=e=>seguro(async()=>{const md={};$$('[data-d]').forEach(s=>{if(+s.value>1)md[s.dataset.d]=+s.value});const v=i=>+$('#r'+i).value;
     if(!(v(1)>0)||!(v(3)>0)||!(v(5)>0)||!(v(6)>0))throw new Error('Revisa las reglas: hay un número que no puede ser cero');
     if(v(11)<2||v(11)>120)throw new Error('El código de un premio puede valer entre 2 y 120 minutos');if(v(10)<1||v(10)>180)throw new Error('El aviso puede ser entre 1 y 180 días antes');
@@ -169,12 +182,12 @@ V.premios=async()=>{const rs=await Api.sel('recompensas','select=*&negocio=eq.'+
      ${fotoInput('f',x.foto_url)}<label class="chk"><input type="checkbox" id="a" ${x.activa?'checked':''}> Visible en la app</label><button class="cta" id="ok">Guardar</button>${x.id?'<button class="cta ghost" id="del">Borrar</button>':''}`);
     enlazarFoto('f');
     $('#ok',s).onclick=e=>seguro(async()=>{const d={negocio:x.negocio||neg,nombre:$('#n',s).value.trim(),categoria:$('#c',s).value.trim()||'Otros',puntos:+$('#p',s).value,stock:+$('#st',s).value,desde:$('#d1',s).value||null,hasta:$('#d2',s).value||null,foto_url:$('#fU').value||null,activa:$('#a',s).checked};
-      if(!d.nombre||!(d.puntos>0))throw new Error('Pon nombre y puntos');x.id?await Api.upd('recompensas','id=eq.'+x.id,d):await Api.ins('recompensas',d);cerrarModal();toast('Guardado');V.premios()},e.target);
-    if(x.id)$('#del',s).onclick=e=>seguro(async()=>{try{await Api.del('recompensas','id=eq.'+x.id)}catch(er){await Api.upd('recompensas','id=eq.'+x.id,{activa:false});toast('Alguien ya lo ha pedido: se ha ocultado en vez de borrar')}cerrarModal();V.premios()},e.target)};
+      if(!d.nombre||!(d.puntos>0))throw new Error('Pon nombre y puntos');x.id?await Api.upd('recompensas','id=eq.'+x.id,d):await Api.ins('recompensas',d);cerrarModal();toast('Guardado');pinta()},e.target);
+    if(x.id)$('#del',s).onclick=e=>seguro(async()=>{try{await Api.del('recompensas','id=eq.'+x.id)}catch(er){await Api.upd('recompensas','id=eq.'+x.id,{activa:false});toast('Alguien ya lo ha pedido: se ha ocultado en vez de borrar')}cerrarModal();pinta()},e.target)};
   // poner un premio: producto, puntos y hasta qué día
   const poner=async()=>{const g=(await Api.sel('reglas','negocio=eq.'+neg+'&select=*'))[0];
     const s=modal(`<h3>Poner un premio</h3><label class="fld"><span>Producto</span><select id="q"><option value="">Producto nuevo</option>${rs.filter(x=>!ahora.includes(x)).map(x=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join('')}</select></label>
-     <label class="fld" id="nv"><span>Nombre</span><input id="n"></label><p class="hint" style="margin-top:12px">Foto del producto</p>${fotoInput('f','')}
+     <label class="fld" id="nv"><span>Nombre</span><input id="n"></label>${fotoInput('f','')}
      <div class="f2"><label class="fld"><span>Cuánto vale en la tienda (€)</span><input id="eu" inputmode="decimal" autocomplete="off"></label><label class="fld"><span>Puntos que cuesta</span><input id="p" type="number" min="1"></label></div><p class="info" id="ex"></p>
      <div class="f2"><label class="fld"><span>Hasta qué día</span><input id="h" type="date" min="${dHoy}" value="${mas(6)}"></label><label class="fld"><span>Cuántos hay para regalar</span><input id="st" type="number" min="1" value="10"></label></div>
      <div class="bar" style="margin-top:10px"><button class="sm" data-dd="6">1 semana</button><button class="sm" data-dd="29">1 mes</button></div><button class="cta red" id="ok">Ponerlo en la app</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
@@ -185,32 +198,41 @@ V.premios=async()=>{const rs=await Api.sel('recompensas','select=*&negocio=eq.'+
     $$('[data-dd]',s).forEach(b=>b.onclick=()=>{$('#h',s).value=mas(+b.dataset.dd)});
     $('#ok',s).onclick=e=>seguro(async()=>{const x=uno(),d={puntos:+$('#p',s).value,stock:+$('#st',s).value,desde:null,hasta:$('#h',s).value||null,foto_url:$('#fU').value||null,activa:true},nom=$('#n',s).value.trim();
       if(!x&&!nom)throw new Error('Pon el nombre del producto');if(!(d.puntos>0))throw new Error('Pon los puntos');if(!(d.stock>0))throw new Error('Pon cuántos hay');if(!d.foto_url)throw new Error('Falta la foto del producto');
-      if(x)await Api.upd('recompensas','id=eq.'+x.id,d);else await Api.ins('recompensas',{...d,negocio:neg,nombre:nom,categoria:neg==='kebab'?'Kebabs':'Alimentación'});cerrarModal();toast('Ya está en la app');V.premios()},e.target)};
+      if(x)await Api.upd('recompensas','id=eq.'+x.id,d);else await Api.ins('recompensas',{...d,negocio:neg,nombre:nom,categoria:neg==='kebab'?'Kebabs':'Alimentación'});cerrarModal();toast('Ya está en la app');pinta()},e.target)};
   $('#poner').onclick=()=>seguro(poner);
-  $('#nuevo').onclick=()=>form();$('#body').onclick=e=>{const b=e.target.closest('[data-e]'),q=e.target.closest('[data-q]');if(b)form(rs.find(x=>x.id==b.dataset.e));if(q)seguro(async()=>{await Api.upd('recompensas','id=eq.'+q.dataset.q,{activa:false});toast('Quitado de la app');V.premios()},q)};
+  $('#nuevo').onclick=()=>form();$('#body').onclick=e=>{const b=e.target.closest('[data-e]'),q=e.target.closest('[data-q]');if(b)form(rs.find(x=>x.id==b.dataset.e));if(q)seguro(async()=>{await Api.upd('recompensas','id=eq.'+q.dataset.q,{activa:false});toast('Quitado de la app');pinta()},q)};
 };
 
 V.ofertas=async()=>{const [todas,ngs]=await Promise.all([Api.sel('ofertas','select=*&order=destacada.desc,creado.desc'),Api.sel('negocios','select=id,nombre')]),os=todas.filter(o=>mio(o.negocio)),ng=ngs.filter(n=>mio(n.id));
   const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),vig=o=>o.activa&&o.desde<=hoy&&(!o.hasta||o.hasta>=hoy);
-  B().innerHTML=`<div class="panel"><h3>Ofertas y cupones del ${NOMBRE[neg]}</h3><p class="hint">La <b>destacada</b> sale la primera al abrir la app. Un <b>cupón</b> se activa con un toque y cada cliente lo usa una sola vez en caja.</p><button class="cta inline" id="nuevo">Nueva oferta</button>
-   <div class="scroll" style="margin-top:12px"><table class="t cards"><tr><th></th><th>Oferta</th><th>Negocio</th><th>Precio</th><th>Fechas</th><th>Para</th><th>Vistas / clics</th><th>Estado</th><th></th></tr>
-   ${os.map(o=>`<tr><td><div class="thumb" style="${o.foto_url?`background-image:url('${esc(o.foto_url)}')`:''}"></div></td><td>${o.destacada?'<span class="pill p-bl">Destacada</span> ':''}${o.cupon?'<span class="pill p-av">Cupón</span> ':''}<b>${esc(o.titulo)}</b></td><td>${o.negocio===neg?'':esc(o.negocio)}</td><td>${esc(o.precio_ahora||'')} ${o.precio_antes?`<s>${esc(o.precio_antes)}</s>`:''}</td><td>${o.hasta?'Hasta el '+fecha(o.hasta):'Sin fecha'}</td><td>${esc(o.segmento)}</td><td class="n">${num(o.vistas)} / ${num(o.clics)}</td><td><span class="pill ${vig(o)?'p-ok':'p-gr'}">${vig(o)?'Vigente':'No vigente'}</span></td><td><button class="sm" data-e="${o.id}">Editar</button></td></tr>`).join('')}</table></div></div>`;
-  const form=(o)=>{o=o||{titulo:'',negocio:neg,desde:hoy,activa:true,segmento:'todos'};
-    const s=modal(`<h3>${o.id?'Editar':'Nueva'} oferta</h3><div class="f2"><label class="fld"><span>Título</span><input id="ti" value="${esc(o.titulo)}"></label><label class="fld"><span>Negocio</span><select id="ne">${ng.map(n=>`<option value="${n.id}" ${n.id===o.negocio?'selected':''}>${esc(n.nombre)}</option>`).join('')}</select></label>
-     <label class="fld"><span>Descripción</span><input id="de" value="${esc(o.descripcion||'')}"></label><label class="fld"><span>Precio anterior</span><input id="pa" value="${esc(o.precio_antes||'')}" placeholder="9,58 €"></label><label class="fld"><span>Precio actual</span><input id="pn" value="${esc(o.precio_ahora||'')}" placeholder="2x9 €"></label>
-     <label class="fld"><span>Desde</span><input id="d1" type="date" value="${o.desde||hoy}"></label><label class="fld"><span>Hasta</span><input id="d2" type="date" value="${o.hasta||''}"></label>
-     <label class="fld"><span>Condiciones</span><input id="co" value="${esc(o.condiciones||'')}" placeholder="Un cupón por cliente"></label>
-     <label class="fld"><span>Quién la ve</span><select id="sg">${[['todos','Todos los socios'],['con_ofertas','Solo los que aceptan ofertas'],['normal','Solo tarjeta normal'],['restaurante','Solo restaurantes'],['premium','Solo premium']].map(([v,t])=>`<option value="${v}" ${o.segmento===v?'selected':''}>${t}</option>`).join('')}</select></label></div>
-     ${fotoInput('f',o.foto_url)}<label class="chk"><input type="checkbox" id="ac" ${o.activa?'checked':''}> Activa</label><label class="chk"><input type="checkbox" id="cu" ${o.cupon?'checked':''}> Es un cupón: se activa con un toque y se usa una vez</label><label class="chk"><input type="checkbox" id="ds" ${o.destacada?'checked':''}> Destacada (sale la primera)</label>
-     <button class="cta" id="ok">Guardar</button>${o.id?'<button class="cta ghost" id="del">Borrar</button>':''}`);
+  const vivas=os.filter(vig),resto=os.filter(o=>!vig(o)),mas=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv-SE')};
+  const fila=o=>`<div class="ahora"><div class="thumb" style="${o.foto_url?`background-image:url('${esc(o.foto_url)}')`:''}"></div><div><b>${esc(o.titulo)}</b><small>${[o.cupon?'Cupón':'',esc(o.precio_ahora||''),o.hasta?'hasta el '+fecha(o.hasta):'sin fecha',!vig(o)&&o.activa&&o.desde>hoy?'empieza el '+fecha(o.desde):'',o.cupon?num(o.clics)+' activados':num(o.vistas)+' veces vista'].filter(Boolean).join(' · ')}</small></div><div class="bts"><button class="sm" data-e="${o.id}">${vig(o)?'Editar':'Volver a poner'}</button>${vig(o)?`<button class="sm r" data-q="${o.id}">Quitar</button>`:''}</div></div>`;
+  B().innerHTML=`<div class="panel"><h3>Lo que se ve ahora en el ${NOMBRE[neg]}</h3><p class="hint">Una <b>oferta</b> solo se enseña. Un <b>cupón</b> lo activa el cliente con un toque y lo usa una sola vez en caja. Al llegar la fecha se quitan solos.</p>${vivas.map(fila).join('')||'<p class="empty">Ahora no hay ninguna.</p>'}
+   <div class="bar" style="margin-top:12px"><button class="cta inline red" id="nuevo">Poner una oferta</button><button class="cta inline" id="nuevoC">Poner un cupón</button></div></div>
+   ${resto.length?`<div class="panel"><h3>Las de antes</h3>${resto.map(fila).join('')}</div>`:''}`;
+  const form=(o)=>{const otra=o.id&&!vig(o),fin=otra&&o.hasta&&o.hasta<hoy?mas(6):o.id?o.hasta||'':mas(6);
+    const s=modal(`<h3>${otra?'Volver a poner':o.id?'Editar':'Poner'} ${o.cupon?'un cupón':'una oferta'}</h3>${fotoInput('f',o.foto_url)}
+     <label class="fld"><span>Qué es</span><input id="ti" value="${esc(o.titulo)}" placeholder="${neg==='kebab'?'2 kebabs de pollo':'Aceite de oliva 1 L'}"></label>
+     <div class="f2"><label class="fld"><span>Precio de antes</span><input id="pa" value="${esc(o.precio_antes||'')}" placeholder="9,58 €"></label><label class="fld"><span>Precio ahora</span><input id="pn" value="${esc(o.precio_ahora||'')}" placeholder="7,50 € o 2x9 €"></label></div>
+     <label class="fld"><span>Hasta qué día</span><input id="d2" type="date" value="${fin}"></label><div class="bar" style="margin-top:10px"><button class="sm" data-dd="6">1 semana</button><button class="sm" data-dd="29">1 mes</button></div>
+     <label class="chk"><input type="checkbox" id="cu" ${o.cupon?'checked':''}> Es un cupón: se activa con un toque y se usa una vez</label>
+     <label class="fld"><span>Condiciones (si las hay)</span><input id="co" value="${esc(o.condiciones||'')}" placeholder="Un cupón por cliente"></label>
+     <details class="mas"><summary>Más opciones</summary><label class="fld"><span>Descripción</span><input id="de" value="${esc(o.descripcion||'')}"></label>
+     <div class="f2"><label class="fld"><span>Empieza el día</span><input id="d1" type="date" value="${o.desde||hoy}"></label><label class="fld"><span>Quién la ve</span><select id="sg">${[['todos','Todos los socios'],['con_ofertas','Solo los que aceptan ofertas'],['normal','Solo tarjeta normal'],['restaurante','Solo restaurantes'],['premium','Solo premium']].map(([v,t])=>`<option value="${v}" ${o.segmento===v?'selected':''}>${t}</option>`).join('')}</select></label></div>
+     ${ng.length>1?`<label class="fld"><span>Negocio</span><select id="ne">${ng.map(n=>`<option value="${n.id}" ${n.id===o.negocio?'selected':''}>${esc(n.nombre)}</option>`).join('')}</select></label>`:''}<label class="chk"><input type="checkbox" id="ds" ${o.destacada?'checked':''}> Destacada (sale la primera)</label></details>
+     <button class="cta red" id="ok">Ponerla en la app</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>${o.id?'<button class="cta ghost" id="del">Borrar</button>':''}`);
+    $$('[data-dd]',s).forEach(b=>b.onclick=()=>{$('#d2',s).value=mas(+b.dataset.dd)});
     enlazarFoto('f');
-    $('#ok',s).onclick=e=>seguro(async()=>{const d={titulo:$('#ti',s).value.trim(),negocio:$('#ne',s).value,descripcion:$('#de',s).value||null,precio_antes:$('#pa',s).value||null,precio_ahora:$('#pn',s).value||null,desde:$('#d1',s).value||hoy,hasta:$('#d2',s).value||null,
-      condiciones:$('#co',s).value.trim()||null,cupon:$('#cu',s).checked,segmento:$('#sg',s).value,foto_url:$('#fU').value||null,activa:$('#ac',s).checked,destacada:$('#ds',s).checked};
-      if(!d.titulo)throw new Error('Pon un título');
+    $('#ok',s).onclick=e=>seguro(async()=>{const d={titulo:$('#ti',s).value.trim(),negocio:$('#ne',s)?$('#ne',s).value:o.negocio,descripcion:$('#de',s).value||null,precio_antes:$('#pa',s).value||null,precio_ahora:$('#pn',s).value||null,desde:$('#d1',s).value||hoy,hasta:$('#d2',s).value||null,
+      condiciones:$('#co',s).value.trim()||null,cupon:$('#cu',s).checked,segmento:$('#sg',s).value,foto_url:$('#fU').value||null,activa:true,destacada:$('#ds',s).checked};
+      if(!d.foto_url)throw new Error('Falta la foto');if(!d.titulo)throw new Error('Escribe qué es');if(d.hasta&&d.hasta<hoy)throw new Error('Esa fecha ya ha pasado');
+      const eu=x=>x&&/^\d+([.,]\d{1,2})?$/.test(x.trim())?x.trim().replace('.',',')+' €':x;d.precio_antes=eu(d.precio_antes);d.precio_ahora=eu(d.precio_ahora);
       if(d.destacada)await Api.upd('ofertas','destacada=eq.true&negocio='+(neg==='kebab'?'eq.':'neq.')+'kebab'+(o.id?'&id=neq.'+o.id:''),{destacada:false});
-      o.id?await Api.upd('ofertas','id=eq.'+o.id,d):await Api.ins('ofertas',d);cerrarModal();toast('Guardado');V.ofertas()},e.target);
-    if(o.id)$('#del',s).onclick=e=>seguro(async()=>{try{await Api.del('ofertas','id=eq.'+o.id)}catch(er){await Api.upd('ofertas','id=eq.'+o.id,{activa:false});toast('Alguien ya ha activado ese cupón: se ha ocultado en vez de borrar')}cerrarModal();V.ofertas()},e.target)};
-  $('#nuevo').onclick=()=>form();$('#body').onclick=e=>{const b=e.target.closest('[data-e]');if(b)form(os.find(x=>x.id==b.dataset.e))};
+      o.id?await Api.upd('ofertas','id=eq.'+o.id,d):await Api.ins('ofertas',d);cerrarModal();toast('Ya está en la app');pinta()},e.target);
+    if(o.id)$('#del',s).onclick=e=>seguro(async()=>{try{await Api.del('ofertas','id=eq.'+o.id)}catch(er){await Api.upd('ofertas','id=eq.'+o.id,{activa:false});toast('Alguien ya ha activado ese cupón: se ha ocultado en vez de borrar')}cerrarModal();pinta()},e.target)};
+  const nueva=cupon=>form({titulo:'',negocio:neg,desde:hoy,segmento:'todos',cupon});
+  $('#nuevo').onclick=()=>nueva(false);$('#nuevoC').onclick=()=>nueva(true);$('#body').onclick=e=>{const b=e.target.closest('[data-e]'),q=e.target.closest('[data-q]');if(b)form(os.find(x=>x.id==b.dataset.e));
+    if(q)seguro(async()=>{await Api.upd('ofertas','id=eq.'+q.dataset.q,{activa:false});toast('Quitada de la app');pinta()},q)};
 };
 
 V.negocios=async()=>{const ns=await Api.sel('negocios','select=*&order=orden.asc');
@@ -230,7 +252,7 @@ V.negocios=async()=>{const ns=await Api.sel('negocios','select=*&order=orden.asc
       let menu;try{menu=JSON.parse($('#me',s).value||'[]')}catch(er){throw new Error('La carta no tiene un formato válido')}
       const d={nombre:$('#no',s).value.trim(),estado:$('#es',s).value,direccion:$('#di',s).value||null,telefono:$('#te',s).value||null,horario:$('#ho',s).value||null,orden:+$('#or',s).value,descripcion:$('#de',s).value||null,enlaces:enl,menu,logo_url:$('#lgU').value||null,foto_url:$('#foU').value||null};
       if(nuevo){const id=$('#id',s).value.trim().toLowerCase();if(!/^[a-z0-9-]{3,}$/.test(id))throw new Error('Identificador: letras minúsculas, números o guiones');await Api.ins('negocios',Object.assign({id,tipo:'tienda'},d))}else await Api.upd('negocios','id=eq.'+n.id,d);
-      cerrarModal();toast('Guardado');V.negocios()},e.target)};
+      cerrarModal();toast('Guardado');pinta()},e.target)};
   $('#nuevo').onclick=()=>form();$('#body').onclick=e=>{const b=e.target.closest('[data-e]');if(b)form(ns.find(x=>x.id==b.dataset.e))};
 };
 
@@ -240,17 +262,17 @@ V.mensajes=async()=>{const ms=await Api.sel('mensajes','select=*&negocio=eq.'+ne
    <label class="fld"><span>Para</span><select id="sg"><option value="con_ofertas">Solo los que aceptan ofertas</option><option value="todos">Todos (solo avisos del servicio, no publicidad)</option>${neg==='kebab'?'':'<option value="premium">Premium que aceptan ofertas</option><option value="restaurante">Restaurantes que aceptan ofertas</option>'}</select></label>
    <button class="cta inline" id="ok">Publicar</button></div>
    <div class="panel"><h3>Publicados</h3><table class="t">${ms.map(m=>`<tr><td>${fechaHora(m.creado)}</td><td><b>${esc(m.titulo)}</b><br><small>${esc(m.texto)}</small></td><td>${{con_ofertas:'Aceptan ofertas',todos:'Todos',premium:'Premium',restaurante:'Restaurantes'}[m.segmento]||esc(m.segmento)}</td><td style="white-space:nowrap">${m.enviados?`<span class="pill p-ok">Avisados ${num(m.enviados)}</span> `:`<button class="sm g" data-p="${m.id}">Enviar al móvil</button> `}<button class="sm r" data-d="${m.id}">Borrar</button></td></tr>`).join('')||'<tr><td class="empty">Ninguno todavía</td></tr>'}</table></div>`;
-  $('#ok').onclick=e=>seguro(async()=>{const d={titulo:$('#ti').value.trim(),texto:$('#tx').value.trim(),segmento:$('#sg').value,negocio:neg,creado_por:Api.ses.user.id};if(!d.titulo||!d.texto)throw new Error('Pon título y texto');await Api.ins('mensajes',d);toast('Publicado');V.mensajes()},e.target);
-  $('#body').onclick=e=>{const b=e.target.closest('[data-d]');if(b)seguro(async()=>{await Api.del('mensajes','id=eq.'+b.dataset.d);V.mensajes()});
-    const p=e.target.closest('[data-p]');if(p)seguro(async()=>{const r=await Api.req('POST','/functions/v1/enviar-push',{mensaje:+p.dataset.p});toast('Aviso enviado a '+r.enviados+' móviles');V.mensajes()},p)};
+  $('#ok').onclick=e=>seguro(async()=>{const d={titulo:$('#ti').value.trim(),texto:$('#tx').value.trim(),segmento:$('#sg').value,negocio:neg,creado_por:Api.ses.user.id};if(!d.titulo||!d.texto)throw new Error('Pon título y texto');await Api.ins('mensajes',d);toast('Publicado');pinta()},e.target);
+  $('#body').onclick=e=>{const b=e.target.closest('[data-d]');if(b)seguro(async()=>{await Api.del('mensajes','id=eq.'+b.dataset.d);pinta()});
+    const p=e.target.closest('[data-p]');if(p)seguro(async()=>{const r=await Api.req('POST','/functions/v1/enviar-push',{mensaje:+p.dataset.p});toast('Aviso enviado a '+r.enviados+' móviles');pinta()},p)};
 };
 
 V.personal=async()=>{const st=await Api.sel('staff','select=*&order=creado.asc');
   B().innerHTML=`<div class="panel"><h3>Personal y permisos</h3><p class="hint"><b>Encargado</b>: todo. <b>Cajero</b>: solo la caja (pasar tarjetas, altas, cobrar y entregar premios). Un cajero no puede cambiar puntos, reglas, ofertas ni ver estadísticas.</p>
    <table class="t"><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th></th></tr>${st.map(x=>`<tr><td>${esc(x.nombre)}</td><td>${x.rol==='admin'?'Encargado':'Cajero'}${x.rol!=='admin'?' · '+(NOMBRE[x.negocio]||'Supermercado'):''}</td><td><span class="pill ${x.activo?'p-ok':'p-gr'}">${x.activo?'Activo':'Desactivado'}</span></td><td>${x.user_id!==Api.ses.user.id?`<button class="sm ${x.activo?'r':''}" data-t="${x.user_id}" data-a="${x.activo}">${x.activo?'Desactivar':'Activar'}</button>`:''}</td></tr>`).join('')}</table></div>
    <div class="panel"><h3>Nuevo trabajador</h3><div class="f2"><label class="fld"><span>Nombre</span><input id="n"></label><label class="fld"><span>Correo</span><input id="e" type="email"></label><label class="fld"><span>Contraseña (8 o más)</span><input id="p" type="text"></label><label class="fld"><span>Rol</span><select id="r"><option value="cajero">Cajero</option><option value="admin">Encargado</option></select></label><label class="fld"><span>Tienda</span><select id="tN"><option value="supermercado">Supermercado</option><option value="kebab" ${neg==='kebab'?'selected':''}>Kebab</option></select></label></div><button class="cta inline" id="ok">Crear</button></div>`;
-  $('#body').onclick=e=>{const b=e.target.closest('[data-t]');if(b)seguro(async()=>{await Api.upd('staff','user_id=eq.'+b.dataset.t,{activo:b.dataset.a!=='true'});V.personal()})};
-  $('#ok').onclick=e=>seguro(async()=>{await Api.req('POST','/functions/v1/personal',{nombre:$('#n').value.trim(),email:$('#e').value.trim(),password:$('#p').value,rol:$('#r').value,negocio:$('#tN').value});toast('Trabajador creado');V.personal()},e.target);
+  $('#body').onclick=e=>{const b=e.target.closest('[data-t]');if(b)seguro(async()=>{await Api.upd('staff','user_id=eq.'+b.dataset.t,{activo:b.dataset.a!=='true'});pinta()})};
+  $('#ok').onclick=e=>seguro(async()=>{await Api.req('POST','/functions/v1/personal',{nombre:$('#n').value.trim(),email:$('#e').value.trim(),password:$('#p').value,rol:$('#r').value,negocio:$('#tN').value});toast('Trabajador creado');pinta()},e.target);
 };
 
 V.historial=async()=>{const a=await Api.sel('auditoria','select=*&order=fecha.desc&limit=200');

@@ -97,10 +97,14 @@ check('los códigos de antes, ya cobrados, siguen valiendo', q(CK, "select caja_
 
 print('Cupones')
 S("insert into ofertas(negocio,titulo,precio_ahora,cupon,condiciones,hasta) values ('kebab','Menú','5 €',true,'Uno por persona',hoy())"); of = S("select id from ofertas where titulo='Menú'")
+uc = S("update clientes c set ultima_compra=null from (select id,ultima_compra from clientes) v where v.id=c.id and c.telefono='600111222' and c.club='kebab' returning v.ultima_compra")
+check('quien aún no ha comprado no activa cupones', 'primera compra' in err(ANAK, "select app_activar(%s)", of) and q(ANAK, 'select app_yo()')['ha_comprado'] is False)
+S("update clientes set ultima_compra=%s where telefono='600111222' and club='kebab'", uc)
 c1 = q(ANAK, "select app_activar(%s)", of); check('se activa con un toque y repetir da el mismo', q(ANAK, "select app_activar(%s)", of)['codigo'] == c1['codigo'])
 check('una oferta normal no es un cupón', 'ya no está' in err(ANAK, "select app_activar(%s)", S("select id from ofertas where negocio='kebab' and not cupon limit 1")))
 check('ni se activan los del otro club', 'ya no está' in err(ANA, "select app_activar(%s)", of))
 r = q(CK, "select caja_identificar(%s,'kebab')", c1['codigo']); check('la caja lo lee como un premio', r['tipo'] == 'canje' and r['recompensa'] == 'Cupón: Menú · 5 €' and r['condiciones'], r)
+S('update ofertas set activa=false where id=%s', of); check('un cupón retirado deja de valer', q(CK, "select caja_identificar(%s,'kebab')", c1['codigo'])['estado'] == 'caducado' and not q(CK, "select caja_entregar_canje(%s)", c1['codigo'])['ok']); S('update ofertas set activa=true where id=%s', of)
 check('se usa una vez', q(CK, "select caja_entregar_canje(%s)", c1['codigo'])['ok'] and not q(CK, "select caja_entregar_canje(%s)", c1['codigo'])['ok'] and 'ya has usado' in err(ANAK, "select app_activar(%s)", of))
 
 print('Devoluciones')
@@ -223,4 +227,8 @@ check('guarda la fecha del permiso sin pisar la del alta', S("select ofertas_fec
 check('avisos solo a servicios conocidos', 'no válida' in err(N, "select app_push_guardar('https://malo.example/x','k','a')") and 'no válida' in err(N, "select app_push_guardar('https://malo.example/fcm.googleapis.com/','k','a')"))
 q(N, "select app_borrar_cuenta()"); check('borrar la cuenta borra también su sesión', S("select count(*) from auth.users where id=%s", str(NUE)) == 0 and S("select count(*) from clientes where telefono='678888888'") == 0)
 
+S("insert into tarjetas(codigo,serie) values('9630000000901','kebab'),('9630000000902','kebab')"); r = q(CK, "select caja_alta('9630000000901','Zas','','677900900',true,false,'kebab')"); zc = r['id']
+q(A, "select admin_tarjeta('9630000000901','sustituir','9630000000902')"); check('la tarjeta perdida y cambiada no se desbloquea', 'otra tarjeta activa' in err(A, "select admin_tarjeta('9630000000901','desbloquear')"))
+check('corregir puntos: ni a quien no existe ni cantidades disparatadas', 'ya no está' in err(A, "select admin_ajuste(%s,5,'x')", str(uuid.uuid4())) and 'demasiados' in err(A, "select admin_ajuste(%s,2000000000,'x')", zc))
+q(A, "select admin_baja_cliente(%s)", zc); check('ni la de quien se dio de baja', 'baja' in err(A, "select admin_tarjeta('9630000000902','desbloquear')"))
 print(f'\n{ok} correctas, {fails} fallos'); sys.exit(1 if fails else 0)

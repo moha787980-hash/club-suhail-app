@@ -126,14 +126,14 @@ const Club = {
   },
   listos() { const t = this.D.cuando || 0; return this.yo && !this.cerrado ? this.yo.canjes.filter((k) => k.estado === 'pendiente' && (k.segundos == null || t + k.segundos * 1000 > Date.now())) : []; },
   descuento() { const r = this.D.reglas; return r ? { puntos: Math.max(r.minimo_canje_puntos, r.paso_canje_puntos), paso: r.paso_canje_puntos, cent: (p) => Math.floor(p * Number(r.valor_punto_centimos)) } : null; },
-  regla() { const r = this.D.reglas; if (!r) return ''; const e = euros(r.centimos_por_tramo), d = this.descuento(); return `Ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')} por cada ${e}. Con ${num(d.puntos)} puntos tienes ${euros(d.cent(d.puntos))} de descuento.`; },
+  regla() { const r = this.D.reglas; if (!r) return ''; const e = r.centimos_por_tramo === 100 ? 'euro' : euros(r.centimos_por_tramo), d = this.descuento(); return `Ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')} por cada ${e}. Con ${num(d.puntos)} puntos tienes ${euros(d.cent(d.puntos))} de descuento.`; },
   proximo() { // el siguiente premio que aún no alcanza; si no hay premios, el siguiente descuento
     const p = this.yo.puntos, x = (this.D.premios || []).find((y) => y.puntos > p && y.stock > 0); if (x) return { n: x.puntos, t: x.nombre, f: x.foto_url };
     const d = this.descuento(); if (!d) return null; const n = p < d.puntos ? d.puntos : (Math.floor(p / d.paso) + 1) * d.paso; return { n, t: `${euros(d.cent(n))} de descuento`, desde: p < d.puntos ? 0 : n - d.paso };
   },
   botonCupon(o) {
     if (!o.cupon || this.cerrado) return ''; const k = this.yo && this.yo.canjes.find((x) => x.oferta_id === o.id && x.estado !== 'anulado');
-    return k && k.estado === 'entregado' ? '<button class="cta dos" disabled>Usado</button>' : k ? `<button class="cta sec" data-codigo="${esc(k.codigo)}">Activado. Ver código</button>` : `<button class="cta" data-activa="${o.id}">Activar</button>`;
+    return k && k.estado === 'entregado' ? '<button class="cta dos" disabled>Usado</button>' : k ? `<button class="cta sec" data-codigo="${esc(k.codigo)}">Activado. Ver código</button>` : this.yo && this.yo.ha_comprado === false ? '<button class="cta luego" disabled>Con tu primera compra</button>' : `<button class="cta" data-activa="${o.id}">Activar</button>`;
   },
   precio: (o) => (o.precio_ahora ? `<p class="pvp"><b>${esc(o.precio_ahora)}</b>${o.precio_antes ? `<s>${esc(o.precio_antes)}</s>` : ''}</p>` : ''),
   plazo(o) { if (!o.hasta) return ''; const d = Math.round((new Date(o.hasta) - new Date(new Date().toLocaleDateString('sv-SE'))) / 864e5); return d <= 0 ? 'Último día' : d === 1 ? 'Hasta mañana' : d <= 7 ? `Quedan ${d} días` : `Hasta el ${dia(o.hasta)}`; },

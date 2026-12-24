@@ -74,7 +74,7 @@ const num = (n) => Number(n || 0).toLocaleString('es-ES');
 const fecha = (f) => f ? new Date(f).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
 const fechaHora = (f) => f ? new Date(f).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 function toast(t, mal) { let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; document.body.appendChild(e); } e.textContent = t; e.className = mal ? 'mal on' : 'on'; clearTimeout(e._t); e._t = setTimeout(() => e.className = '', 3200); }
-function modal(html) { let m = $('#mod'); if (!m) { m = document.createElement('div'); m.id = 'mod'; m.innerHTML = '<div class="sheet"></div>'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m) cerrarModal(); }); } $('.sheet', m).innerHTML = html; m.classList.add('on'); return $('.sheet', m); }
+function modal(html) { let m = $('#mod'); if (!m) { m = document.createElement('div'); m.id = 'mod'; m.innerHTML = '<div class="sheet"></div>'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m) cerrarModal(); }); } $('.sheet', m).innerHTML = html; m.classList.add('on'); m.scrollTop = $('.sheet', m).scrollTop = 0; return $('.sheet', m); }
 function cerrarModal() { const m = $('#mod'); if (m) { m.classList.remove('on'); $('.sheet', m).innerHTML = ''; } }
 async function seguro(fn, btn) { if (btn) btn.disabled = true; try { return await fn(); } catch (e) { toast(e.message, true); } finally { if (btn) btn.disabled = false; } }
 

@@ -1477,8 +1477,8 @@ create or replace function caduca_el(c clientes, r reglas) returns date language
 $$;
 
 -- Estado real de un código: uno sin entregar que ha pasado de hora está caducado
-create or replace function estado_canje(k canjes) returns text language sql stable as $$
-  select case when k.estado = 'pendiente' and k.expira is not null and k.expira <= now() then 'caducado' else k.estado end;
+create or replace function estado_canje(k canjes) returns text language sql stable set search_path = public as $$
+  select case when k.estado = 'pendiente' and (k.expira <= now() or exists(select 1 from ofertas o where o.id = k.oferta_id and (not o.activa or o.hasta < hoy()))) then 'caducado' else k.estado end; -- un cupón retirado deja de valer
 $$;
 create or replace function nombre_canje(k canjes) returns text language sql stable set search_path = public as $$
   select coalesce((select nombre from recompensas where id = k.recompensa_id),
@@ -1881,7 +1881,7 @@ begin
         'segundos', ceil(extract(epoch from k.expira - now()))::int, 'entregado',k.entregado,'puntos',k.puntos,'cobrado',k.cobrado,
         'recompensa_id',k.recompensa_id,'oferta_id',k.oferta_id,'recompensa',nombre_canje(k)) order by k.creado desc)
         from (select * from canjes where cliente_id = c.id order by (oferta_id is not null) desc, creado desc limit 80) k), '[]'::jsonb),
-    'telefono_fin', right(c.telefono,3), 'alta', c.alta);
+    'telefono_fin', right(c.telefono,3), 'alta', c.alta, 'ha_comprado', c.ultima_compra is not null);
 end $$;
 
 -- Pedir un premio: da un código que caduca a los pocos minutos. No quita puntos hasta que lo entregan en caja.
@@ -1923,6 +1923,7 @@ begin
   if not found then raise exception 'vincula primero tu tarjeta'; end if;
   select * into o from app_ofertas() x where x.id = p_oferta and x.cupon and x.negocio = c.club;
   if not found then raise exception 'esa oferta ya no está'; end if;
+  if c.ultima_compra is null then raise exception 'los cupones se activan después de tu primera compra'; end if; -- si no, se repetirían abriendo cuentas
   select * into k from canjes where cliente_id = c.id and oferta_id = o.id and estado <> 'anulado';
   if found and k.estado = 'entregado' then raise exception 'ya has usado este cupón'; end if;
   if found then
@@ -2065,6 +2066,8 @@ begin
   if coalesce(trim(p_motivo),'') = '' then raise exception 'pon un motivo'; end if;
   if coalesce(p_puntos,0) = 0 then raise exception 'pon los puntos'; end if;
   select * into c from clientes where id = p_cliente for update;
+  if not found or c.baja is not null then raise exception 'ese cliente ya no está'; end if;
+  if abs(p_puntos) > 100000 then raise exception 'son demasiados puntos: revísalo'; end if;
   if c.puntos + p_puntos < 0 then raise exception 'el saldo no puede quedar negativo'; end if;
   update clientes set puntos = puntos + p_puntos where id = c.id returning * into c;
   insert into movimientos(cliente_id, negocio, tipo, puntos, detalle, usuario) values (c.id, c.club, 'ajuste', p_puntos, p_motivo, auth.uid());
@@ -2146,6 +2149,9 @@ begin
     update tarjetas set estado='activa', cliente_id=t.cliente_id, asignada=now() where codigo=p_nuevo;
     update tarjetas set estado='bloqueada', bloqueada=coalesce(bloqueada,now()), motivo='sustituida por '||p_nuevo where codigo=p_codigo;
   elsif p_accion = 'desbloquear' then
+    if exists(select 1 from clientes where id = t.cliente_id and baja is not null) then raise exception 'el cliente de esa tarjeta se dio de baja'; end if;
+    if t.cliente_id is not null and exists(select 1 from tarjetas where cliente_id = t.cliente_id and estado = 'activa' and codigo <> p_codigo) then
+      raise exception 'ese cliente ya tiene otra tarjeta activa'; end if;
     update tarjetas set estado = case when cliente_id is null then 'disponible' else 'activa' end, bloqueada=null, motivo=null where codigo=p_codigo;
   else raise exception 'acción no válida'; end if;
   perform auditar('tarjeta_'||p_accion, jsonb_build_object('codigo',p_codigo,'nuevo',p_nuevo));
