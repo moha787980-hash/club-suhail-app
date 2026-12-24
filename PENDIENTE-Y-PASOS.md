@@ -14,19 +14,29 @@
 | 8 | Tarjeta en el Wallet | Tú decides | Ver el apartado de Wallet, más abajo |
 | 9 | Cartel de privacidad (RGPD) en la caja | Tú y tu gestor | LEEME.md, apartado de seguridad |
 
-## Publicar las dos apps de puntos, en orden
+## Publicar desde clubsuhail.com, en orden
 
-Nada de esto está hecho. La rama es `claude/project-thread-1m4xjt`.
+Solo cuando la persona diga «publícala». La rama es `claude/project-thread-1m4xjt`.
 
-1. **Copia de seguridad** de la base de datos.
-2. **Base:** aplicar `005_carta_kebab.sql` (con los precios de la carta confirmados) y `006_club_puntos.sql`. No cambian clientes, puntos ni tarjetas: `tests/test_migracion.sh` lo comprueba. Los puntos del Kebab se quedan apagados.
-3. **Función `tpv`:** desplegar la de `supabase/functions/tpv` (es la que está funcionando, más `devolucion`). Después, pasar una tarjeta y cobrar en Caja Suhail.
-4. **Cada noche:** `007_tarea_diaria.sql` (caducidad, avisos y cumpleaños).
-5. **Web y Android:** pasar la rama a `main`. Salen la web y dos APK de prueba.
-6. **Kebab:** elegir dónde se llevan los puntos. Si es aquí, encenderlos en Gestión → Reglas, crear sus premios y añadir sus tarjetas. Si es en HioPOS, dejarlos apagados.
-7. **Tarjetas del Kebab:** probar una en el kiosco antes de imprimir el resto.
+1. **Copia:** ejecutar `supabase/publicar/1_copia.sql` y apuntar los totales. Si ya hay una copia, se para sola.
+2. **Base:** aplicar `005_carta_kebab.sql` (la carta impresa) y `006_club_puntos.sql`. La 006 va entera o no va: si falla algo, no cambia nada.
+3. **Comprobar:** `supabase/publicar/2_comprobar.sql`. Las cinco primeras líneas tienen que decir `true`. Aquí se ven las reglas de las dos tiendas.
+4. **Función `tpv`:** desplegar `supabase/functions/tpv` **sin «Verify JWT»**, como está ahora. Guardar antes la que hay. Después, identificar una tarjeta desde Caja Suhail y ver que responde.
+5. **Cada noche:** `007_tarea_diaria.sql`.
+6. **Web:** pasar la rama a `main`. GitHub publica solo en un par de minutos. Mirar que las dos tareas de la pestaña Actions acaban bien.
+7. **Mirar en clubsuhail.com:** entrada, Kebab, Supermercado, `/caja.html` y `/admin.html`.
 
-**Falta aparte:** poner `integracion-caja/devoluciones.js` en Caja Suhail, y los avisos al móvil (función `enviar-push` con sus claves; en Android, además, Firebase).
+**Si algo falla**
+
+- **La web:** deshacer el cambio en `main` (`git revert`). La web de antes funciona con la base nueva; quien tenga la app sigue dentro.
+- **La caja del súper:** volver a desplegar la función `tpv` guardada en el paso 4.
+- **La base:** `supabase/publicar/9_vuelta_atras.sql`. Vuelven las funciones de antes y no se borra nada.
+
+Está ensayado: `tests/test_publicar.sh` (web de antes, nueva y otra vez la de antes) y `tests/test_vuelta_atras.sh`.
+
+**Puntos del Kebab:** salen apagados. Se encienden en Gestión → Reglas cuando esté claro que se apuntan solo aquí. Mientras, la app guarda la tarjeta, enseña su QR y la carta.
+
+**Falta aparte:** `integracion-caja/devoluciones.js` en Caja Suhail (mientras, las devoluciones se apuntan en `/caja.html`) y los avisos al móvil (función `enviar-push` con sus claves).
 
 ## Cambiar el aspecto tú mismo
 

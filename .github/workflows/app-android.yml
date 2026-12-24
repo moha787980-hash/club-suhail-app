@@ -1,10 +1,8 @@
-# Crea las dos apps de Android (APK de prueba) al publicar en main. Salen en la pestaña "Releases".
+# Crea las dos apps de Android (APK de prueba). Salen en la pestaña "Releases".
 # Para subirlas a Google Play falta firmarlas con la clave de la cuenta de la tienda.
 name: Apps Android (APK)
 on:
-  push:
-    branches: [main]
-  workflow_dispatch: {}
+  workflow_dispatch: {} # a mano: cada APK de prueba sale con otra firma y Android no deja actualizar una con otra. No repartirlos a clientes
 permissions:
   contents: write
 jobs:

@@ -15,7 +15,7 @@ const ICO = {
 const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 
 const Club = {
-  D: {}, en: 'inicio', seg: 'puntos', visto: null, alta: 'nueva', instalar: null, sinRed: false,
+  D: {}, en: 'inicio', seg: 'puntos', visto: null, alta: 'nueva', instalar: null, sinRed: false, vistas: new Set(),
   get K() { return 'clubSuhail.datos.' + CLUB.club; },
   get yo() { return this.D.yo || null; },
   /* Kebab con el club aún apagado (los puntos los lleva solo HioPOS): la app guarda el número de la tarjeta en el móvil y enseña su QR. */
@@ -116,6 +116,7 @@ const Club = {
     const l = this.listos().length, g = $('.nav .cod'); const i = $('i', g); if (i) i.remove(); if (l) g.insertAdjacentHTML('beforeend', `<i aria-label="${l} por usar">${l}</i>`);
     const m = CLUB.alPintar && CLUB.alPintar[this.en]; if (m) m();
     if (this.en === 'cuenta') this.push.estado();
+    if (this.en === 'ofertas' && this.yo && !this.sinRed) for (const o of this.D.ofertas || []) if (!this.vistas.has(o.id)) { this.vistas.add(o.id); Api.rpc('app_oferta_evento', { p_id: o.id, p_tipo: 'vista' }).catch(() => {}); } // para el resumen del encargado
     if (this.abierto) this.pintaCodigo();
   },
   listos() { const t = this.D.cuando || 0; return this.yo && !this.cerrado ? this.yo.canjes.filter((k) => k.estado === 'pendiente' && (k.segundos == null || t + k.segundos * 1000 > Date.now())) : []; },

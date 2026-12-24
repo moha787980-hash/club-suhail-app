@@ -4,6 +4,7 @@
 <meta name="theme-color" content="#D4201A"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kebab Suhail">
 <meta name="description" content="La app del Kebab Suhail de Fuengirola: tu código, tus puntos, premios, ofertas y la carta.">
+<script>/* cada app tiene su propia dirección, para que el móvil no confunda una con otra */if(!window.Capacitor&&!/\.html$/.test(location.pathname))history.replaceState(null,'','kebab.html'+location.hash)</script>
 <link rel="manifest" href="kebab.webmanifest"><link rel="apple-touch-icon" href="img/icon-kebab-192.png"><link rel="icon" href="img/icon-kebab-192.png">
 <link rel="preload" href="img/anton.woff2" as="font" type="font/woff2" crossorigin>
 <title>Kebab Suhail</title>
@@ -54,9 +55,9 @@ CLUB.bienvenida=()=>`<section class="caja alta">${cartel}<div class="b"><h2>Come
 CLUB.sinClub=n=>{const antes=Date.now()<Date.UTC(2026,11,31,23);
   if(n)return `<h1 style="text-align:center">Tu tarjeta</h1><button class="mini" data-codigo aria-label="Ver el código en grande">${codigoQRSVG(n)}<span>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</span></button><p class="guardada">Pásala por el lector del kiosco al pedir. <b>Cada 10 €, 1 € para ti.${antes?' Empieza el 1 de enero.':''}</b></p>`;
   const iphone=/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone;
-  return `<section class="caja alta">${cartel}<div class="b"><h2>Tu tarjeta, en el móvil</h2><p class="mt">Guárdala una vez y pásala por el lector del kiosco al pedir.${antes?' Empieza el 1 de enero.':''}</p>
+  return `<section class="caja alta">${cartel}<div class="b">${iphone?'<p class="aviso" style="margin:0 0 14px">En iPhone, primero pon la app en la pantalla de inicio: botón Compartir y «Añadir a pantalla de inicio». Ábrela desde ahí y guarda la tarjeta. Así no se borra.</p>':''}<h2>Tu tarjeta, en el móvil</h2><p class="mt">Guárdala una vez y pásala por el lector del kiosco al pedir.${antes?' Empieza el 1 de enero.':''}</p>
     <button class="cta" data-kb="camara">Escanear el QR de la tarjeta</button><label class="fld"><span>O escribe el número que hay debajo del QR</span><input data-kbn inputmode="numeric" autocomplete="off" maxlength="17" placeholder="9 630000 000000"></label><button class="cta sec" data-kb="guardar">Guardar tarjeta</button>
-    ${iphone?'<p class="aviso">En iPhone, primero pon la app en la pantalla de inicio: botón Compartir y «Añadir a pantalla de inicio». Ábrela desde ahí y guarda la tarjeta. Así no se borra.</p>':''}<p class="info mt">¿Aún no tienes tarjeta? Pídela en el Kebab.</p></div></section>`};
+    <p class="info mt">¿Aún no tienes tarjeta? Pídela en el Kebab.</p></div></section>`};
 
 // ---- carta ----
 const nombre=f=>`<span>${esc(f.nombre)}${f.detalle?`<small>${esc(f.detalle)}</small>`:''}</span>`,linea=f=>`<div class="l">${nombre(f)}<b>${esc((f.precios||[])[0]||'')}</b></div>`;

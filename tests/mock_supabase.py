@@ -5,7 +5,7 @@ import json, os, re, uuid, psycopg2, psycopg2.extras, mimetypes
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qsl, unquote
 DSN = "host=/tmp port=5499 user=postgres dbname=club"
-WEB = os.path.join(os.path.dirname(__file__), '..', 'web')
+WEB = os.environ.get('WEB') or os.path.join(os.path.dirname(__file__), '..', 'web')
 mimetypes.add_type('image/webp', '.webp'); mimetypes.add_type('font/woff2', '.woff2'); mimetypes.add_type('application/wasm', '.wasm')
 UP = '/tmp/club_uploads'; os.makedirs(UP, exist_ok=True)
 EMBEDS = {('clientes', 'tarjetas'): "(select coalesce(jsonb_agg(jsonb_build_object({cols})),'[]') from tarjetas e where e.cliente_id = m.id)",
@@ -163,4 +163,4 @@ class H(BaseHTTPRequestHandler):
         return self.send(200, {'ok': True})
 
 if __name__ == '__main__':
-    print('http://localhost:8787'); ThreadingHTTPServer(('127.0.0.1', 8787), H).serve_forever()
+    print('http://localhost:8787'); ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('PUERTO') or 8787)), H).serve_forever()

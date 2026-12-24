@@ -2055,7 +2055,12 @@ end $$;
 -- PERMISOS: lo interno no se puede llamar desde el móvil
 -- =====================================================================
 grant update (cumple) on clientes to authenticated;  -- la regla ad_clientes_upd solo deja al encargado
-revoke execute on all functions in schema public from public;
+-- Solo las del Club: en la misma base hay otras (los pedidos de la web) que no se tocan
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname !~ '^(web_|admin_pedido)'
+      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
+    execute format('revoke execute on function %s from public', f); end loop;
+end $$;
 revoke execute on function hoy(), mult_hoy(reglas), codigo_canje(), codigo_digital(text), caduca_el(clientes,reglas), estado_canje(canjes), nombre_canje(canjes),
   resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint)
   from anon, authenticated;

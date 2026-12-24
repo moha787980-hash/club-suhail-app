@@ -4,6 +4,7 @@
 <meta name="theme-color" content="#E8361E"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Súper Suhail">
 <meta name="description" content="La app del Supermercado Suhail de Fuengirola: tu código, tus puntos, premios y ofertas.">
+<script>/* cada app tiene su propia dirección, para que el móvil no confunda una con otra */if(!window.Capacitor&&!/\.html$/.test(location.pathname))history.replaceState(null,'','index.html'+location.hash)</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="icon" href="img/icon-192.png">
 <script>try{if(!location.hash&&/kebab/.test(localStorage.getItem('clubSuhail.lado')||''))location.replace('kebab.html')}catch(e){}</script>
 <link rel="preload" href="img/anton.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,7 +42,7 @@ body{font-size:16px;font-weight:500}.info,.fila small,.of .pie{font-size:14.5px}
 </style></head>
 <body>
 <section id="elige" hidden>
-  <a class="puerta psup" href="#inicio"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt=""></span><span class="ro"><b>Supermercado</b>Puntos, premios y ofertas</span></a>
+  <a class="puerta psup" href="index.html#inicio"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt=""></span><span class="ro"><b>Supermercado</b>Puntos, premios y ofertas</span></a>
   <a class="puerta pkeb" href="kebab.html"><span class="esc"><img class="lg" data-src="img/logo-kebab.webp" alt=""><img class="fo" data-src="img/kebab-corte.webp" alt=""></span><span class="ro"><b>Kebab</b>Puntos, premios, ofertas y carta</span></a>
 </section>
 <div class="app"><header class="cab"><img src="img/logo-super.webp" alt="Supermercado Suhail" width="460" height="282"></header></div>
@@ -50,7 +51,7 @@ window.CLUB_CONFIG_APP='cliente';
 const CON_TIENDA=false; // la app es solo de puntos y premios. Con true vuelven los pasillos y la lista de la compra (js/pasillos.js)
 if(CON_TIENDA)document.write('<script src="js/pasillos.js"><\/script>');
 window.CLUB={club:'supermercado',nombre:'Supermercado Suhail',barras:true,ensena:'Enséñalo en caja al pagar',whatsapp:'34624701719',
-  guarda:['img/mont.woff2','img/anton.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp'],
+  guarda:['./','img/mont.woff2','img/anton.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp'],
   privacidad:'<h3>Tus datos</h3><p>Los guarda Carnicerías Suhail SL (B93031128), Av. Conde San Isidro 47, 29640 Fuengirola.</p><p>Usamos tu nombre, teléfono, cumpleaños si lo pones y compras con tarjeta solo para llevar tus puntos y premios. Las ofertas, solo si marcas la casilla.</p><p>Puedes verlos en Mi cuenta y borrarlos cuando quieras con «Borrar mi cuenta». También puedes escribir a supermercadosuhail@gmail.com o reclamar en aepd.es.</p>'};
 </script>
 <script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script>

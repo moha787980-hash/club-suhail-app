@@ -7,7 +7,7 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 | Carpeta / archivo | Qué es |
 |---|---|
 | `web/index.html` | App del **Supermercado**, solo de puntos y premios: inicio, premios, mi código, ofertas y mi cuenta. El cliente se da de alta con nombre y teléfono; en otro móvil entra con su **teléfono + las 4 últimas cifras de su tarjeta** |
-| `app-movil/` | Las **dos apps de Android**. `node preparar.mjs kebab android` o `supermercado android`. GitHub crea los dos APK al publicar |
+| `app-movil/` | Las **dos apps de Android**. `node preparar.mjs kebab android` o `supermercado android`. Los APK de prueba se crean a mano en GitHub (Actions → Apps Android) y no se reparten a clientes: falta la firma fija |
 | `.github/workflows/` | Automático: publica la web y crea el APK de Android |
 | `web/kebab.html` | App del **Kebab**, igual pero con sus clientes, sus puntos y su carta. No comparte nada con la del súper. Colores y letras: arriba del todo de cada archivo |
 | `web/js/club.js` | Lo que hacen las dos apps. Los puntos los calcula siempre el servidor |
@@ -123,6 +123,8 @@ Hace falta PostgreSQL 16, Python, psycopg2 y Playwright:
 sh tests/reset_db.sh && python3 tests/test_db.py
 sh tests/reset_db.sh && python3 tests/test_club.py
 sh tests/test_migracion.sh
+sh tests/test_vuelta_atras.sh
+sh tests/test_publicar.sh
 sh tests/reset_db.sh && psql -h /tmp -p 5499 -U postgres -d club -q -f tests/demo.sql
 python3 tests/mock_supabase.py &
 node tests/test_apps.js
