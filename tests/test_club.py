@@ -25,7 +25,7 @@ S("insert into staff values (%s,'Hakim','cajero','supermercado',true,now())", st
 S("insert into staff values (%s,'Bilal','cajero','kebab',true,now())", str(ids['ckebab']))
 A, CS, CK, ANA, ANAK, LUIS, MALO = (conn(ids[k]) for k in ('admin', 'csuper', 'ckebab', 'ana', 'ana_k', 'luis', 'malo'))
 T, ANON = conn(role='service_role'), conn(role='anon')
-check('reglas de salida: Kebab 1 punto cada 2 €, súper cada 20 €, sin bienvenida', S("select string_agg(negocio||centimos_por_tramo||'/'||puntos_por_tramo||'/'||puntos_bienvenida,' ' order by negocio) from reglas") == 'kebab200/1/0 supermercado2000/1/0')
+check('reglas de salida: Kebab 1 punto por euro, súper cada 20 €, sin bienvenida', S("select string_agg(negocio||centimos_por_tramo||'/'||puntos_por_tramo||'/'||puntos_bienvenida,' ' order by negocio) from reglas") == 'kebab100/1/0 supermercado2000/1/0')
 S("update reglas set centimos_por_tramo=100 where negocio='kebab'")  # números redondos para las cuentas de abajo
 S("update reglas set centimos_por_tramo=1000, puntos_bienvenida=2, puntos_cumple=5 where negocio='supermercado'")  
 alta = "select app_alta(%s,%s,true,%s,%s,%s,%s)"

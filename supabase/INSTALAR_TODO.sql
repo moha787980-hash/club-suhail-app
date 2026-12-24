@@ -1420,9 +1420,9 @@ alter table mensajes
   add column if not exists negocio text not null default 'supermercado' references negocios(id),
   add column if not exists cliente_id uuid references clientes(id) on delete cascade; -- aviso para una sola persona
 
--- Kebab: cada 20 €, 1 €  (1 punto cada 2 € y 10 puntos = 1 €)
+-- Kebab: cada 10 €, 1 €  (1 punto por euro y 10 puntos = 1 €)
 insert into reglas(negocio, centimos_por_tramo, puntos_por_tramo, valor_punto_centimos, minimo_compra_cent, minimo_canje_puntos, paso_canje_puntos, puntos_bienvenida, caducidad_meses, caducidad_por_punto)
-values ('kebab', 200, 1, 10, 0, 10, 10, 0, 6, true) on conflict (negocio) do nothing;
+values ('kebab', 100, 1, 10, 0, 10, 10, 0, 6, true) on conflict (negocio) do nothing;
 
 -- Sin regalo de bienvenida: se podría repetir abriendo cuentas (decidido el 24-12-2026). Quien ya lo tiene, lo conserva.
 update reglas set puntos_bienvenida = 0;
