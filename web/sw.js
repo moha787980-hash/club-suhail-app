@@ -1,6 +1,6 @@
 // Guarda la app en el móvil para que abra rápido. Los datos siempre se piden al servidor.
-const V='club-suhail-v2';
-const SHELL=['./','index.html','css/club.css','css/tema.css','js/api.js','js/config.js','img/logo-super.webp','img/logo-kebab.webp','img/tacos.jpg','img/anton.woff2','img/mont.woff2','img/icon-192.png'];
+const V='club-suhail-v3';
+const SHELL=['./','index.html','css/club.css','css/tema.css','js/api.js','js/qr.js','js/tarjeta-kebab.js','js/config.js','img/logo-super.webp','img/logo-kebab.webp','img/tacos.jpg','img/anton.woff2','img/mont.woff2','img/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);

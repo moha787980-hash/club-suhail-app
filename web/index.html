@@ -70,7 +70,7 @@ body{background:#F4F5F7}
 .lpill{display:inline-block;background:#fff;border-radius:60px;padding:8px 18px;position:relative;box-shadow:0 8px 20px rgba(0,0,0,.15)}.lpill img{height:58px;display:block}
 .ltit{font-family:Montserrat;font-weight:500;font-size:36px;margin-top:16px;position:relative}.ltit b{font-weight:900}
 .lsub{font-weight:800;letter-spacing:.14em;font-size:12px;color:#FFD36B;position:relative;text-transform:uppercase}
-.lcard{position:relative;z-index:2;margin:-92px auto -70px;transform:rotate(-4deg);width:78%;max-width:330px;aspect-ratio:1.586;border-radius:18px;background:linear-gradient(135deg,#FF6A47,#E0301A 60%,#C9230F);box-shadow:0 18px 40px rgba(80,10,0,.45);padding:16px;text-align:left;overflow:hidden}
+.lcard{position:relative;z-index:2;margin:-92px auto -70px;transform:rotate(-4deg);width:78%;max-width:330px;aspect-ratio:1.586;border-radius:18px;background:linear-gradient(135deg,#FF6A47,#E0301A 60%,#C9230F);box-shadow:0 18px 40px rgba(80,10,0,.45);padding:16px;text-align:left;overflow:hidden;color:#fff}
 .lcard .club{font-size:22px;font-weight:600;position:relative}.lcard .club b{font-weight:900}
 .lcard img{position:absolute;right:12px;top:12px;height:44px}.lcard .nm{position:absolute;left:16px;bottom:44%;font-weight:800;letter-spacing:.12em;font-size:15px}
 .lcard .nm small{display:block;font-size:10px;opacity:.8;letter-spacing:.14em;font-weight:700}
@@ -90,24 +90,49 @@ body{background:#F4F5F7}
 .nav button.on::before{content:"";position:absolute;top:-2px;width:44px;height:30px;border-radius:12px;background:#FFF1EC;z-index:-1}
 .nav button svg{position:relative}
 .sec h4{font-size:17px}
+/* dos tarjetas: supermercado y Kebab */
+.sel{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#E6E9EF;border-radius:14px;padding:4px;margin-bottom:14px}
+.lform .sel{z-index:3}@media(max-width:350px){.card .club{font-size:21px}.card img{height:46px}}
+.sel button{background:none;border-radius:11px;padding:10px 6px;min-height:44px;font-weight:800;font-size:15px;color:#4B5261}
+.sel button[aria-pressed=true]{background:#fff;color:var(--red);box-shadow:0 2px 8px rgba(20,30,60,.14)}
+.lpill.dos{display:inline-flex;gap:16px;align-items:center;border-radius:24px;padding:10px 18px}.lpill.dos img{height:54px}
+.kbc{aspect-ratio:auto;height:116px}.kbc .nm{bottom:14px}
+#s-tarjeta .bar,.kbq{position:relative}@media(max-height:700px){#card{aspect-ratio:auto;height:clamp(126px,calc(100vh - 508px),156px)}}
+.kbq{margin-top:12px;padding:12px 16px 14px}.kbq svg{display:block;max-width:none;margin:0 auto 4px;width:220px;width:clamp(170px,calc(100dvh - 430px),280px)}
+.kbrow{position:relative;display:flex;align-items:center;gap:14px;width:calc(100% - 8px);margin:12px 4px 0;padding:12px 16px;background:#fff;border-radius:18px;text-align:left;box-shadow:0 4px 16px rgba(20,30,60,.06)}
+.kbrow img{height:40px}.kbrow span{flex:1}.kbrow b{display:block;font-weight:900;font-size:15px}.kbrow small{color:var(--mut);font-weight:600;font-size:13px}.kbrow svg{width:20px;height:20px;color:var(--red)}
+#cam{position:fixed;inset:0;background:#000;z-index:70}#cam video{width:100%;height:100%;object-fit:cover;display:block}
+#cam .marco{position:absolute;left:50%;top:42%;width:min(64vw,280px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:20px;box-shadow:0 0 0 200vmax rgba(0,0,0,.45)}
+#cam .pie{position:absolute;left:0;right:0;bottom:0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-weight:800;font-size:17px}
+#cam .cta{max-width:420px;margin:16px auto 0;background:#fff;color:var(--navy)}
 </style></head>
 <body>
 <div class="phone">
   <!-- Entrar: teléfono + 4 últimas cifras de la tarjeta -->
   <section id="vLogin" hidden>
     <div class="lhero"><div class="bigS">S</div>
-      <div class="lpill"><img src="img/logo-super.webp" alt="Supermercado Suhail"></div>
+      <div class="lpill dos"><img src="img/logo-super.webp" alt="Supermercado Suhail"><img src="img/logo-kebab.webp" alt="Kebab Suhail"></div>
       <h1 class="ltit">Club <b>SUHAIL</b></h1><p class="lsub">Tu compra tiene recompensa</p>
     </div>
-    <div class="lcard"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>TARJETA DE SOCIO</small>•••• •••• 0050</div></div>
+    <div class="lcard"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt="" id="lLogo"><div class="nm"><small>TARJETA DE SOCIO</small>•••• •••• 0050</div></div>
     <div class="lform">
+      <div class="sel" role="group" aria-label="Elige la tarjeta"><button data-lado="super">Supermercado</button><button data-lado="kebab">Kebab</button></div>
+      <div data-de="kebab" data-kebab hidden></div>
+      <div data-de="super">
       <h2 class="t">Entra en tu cuenta</h2>
       <label class="fld"><span>Tu número de teléfono</span><input id="lTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="600 00 00 00"></label>
       <label class="fld"><span>Las 4 últimas cifras de tu tarjeta</span><input id="lUlt" inputmode="numeric" maxlength="4" placeholder="0000" class="pin"></label>
       <p class="info">Son las 4 últimas cifras del número que hay debajo del código de barras.</p>
       <button class="cta red" id="bEntrar">Entrar</button>
       <p class="info" style="text-align:center">¿Aún no tienes tarjeta? Pídela gratis en la caja del Supermercado Suhail.</p>
+      </div>
     </div>
+  </section>
+
+  <!-- Quien solo tiene la tarjeta del Kebab: abre la app y ve su QR, sin entrar en ninguna cuenta -->
+  <section id="vKebab" hidden>
+    <header class="top"><img src="img/logo-kebab.webp" alt="Kebab Suhail"><span class="sp"></span></header>
+    <div class="scr on"><div class="sel" role="group" aria-label="Elige la tarjeta"><button data-lado="super">Supermercado</button><button data-lado="kebab">Kebab</button></div><div data-kebab></div><div id="kInfo"></div></div>
   </section>
 
   <div id="vApp" hidden>
@@ -116,7 +141,8 @@ body{background:#F4F5F7}
 
     <section class="scr on" id="s-inicio">
       <div class="homehead"><div class="bigS">S</div><div class="hello">¡Hola, <span id="hiName"></span>!</div><div class="sub2" id="hiSub"></div></div>
-      <div class="card mini" id="miniCard" data-go="tarjeta"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>MIS PUNTOS</small><span class="anton" style="font-size:30px" id="miniPts"></span></div><div class="tap">Toca para ver el código</div></div>
+      <div class="card mini" id="miniCard" data-go="tarjeta" data-lado="super"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>MIS PUNTOS</small><span class="anton" style="font-size:30px" id="miniPts"></span></div><div class="tap">Toca para ver el código</div></div>
+      <button class="kbrow" data-go="tarjeta" data-lado="kebab"><img src="img/logo-kebab.webp" alt=""><span><b>Tarjeta del Kebab</b><small id="kbTxt"></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div id="hero"></div>
       <div class="kpis"><div class="kpi"><small>Puntos</small><b id="kPts"></b></div><div class="kpi"><small>Para canjear</small><b class="r" id="kEur"></b></div></div>
       <div id="novedades"></div>
@@ -126,9 +152,13 @@ body{background:#F4F5F7}
     </section>
 
     <section class="scr" id="s-tarjeta">
+      <div class="sel" role="group" aria-label="Elige la tarjeta"><button data-lado="super">Supermercado</button><button data-lado="kebab">Kebab</button></div>
+      <div data-de="kebab" data-kebab hidden></div>
+      <div data-de="super">
       <div class="card" id="card"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>SOCIO</small><span id="cName"></span></div></div>
       <div class="bar" style="margin-top:14px"><div id="barcode"></div><p class="sub" style="margin-top:6px">Enséñala en caja para sumar puntos</p></div>
       <div class="list" style="margin-top:14px"><div class="row"><div><b>¿Has perdido tu tarjeta?</b><small>Pide en caja que la bloqueen y te den otra. Tus puntos pasan a la nueva.</small></div></div></div>
+      </div>
     </section>
 
     <section class="scr" id="s-puntos">
@@ -168,16 +198,33 @@ body{background:#F4F5F7}
 <script>window.CLUB_CONFIG_APP='cliente'</script>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/tarjeta-kebab.js"></script>
 <script>
 {
 const LOGOS={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp',carniceria:'img/logo-super.webp'};
 const COLORES=['#1E4FA8','#E8361E','#138A4B','#8A4B12','#9B4DCA','#2A8FBD','#C48A00'];
 let D={yo:null,reglas:null,rws:[],ofs:[],biz:[]},cat='Todos';
-const show=(id)=>['vLogin','vApp'].forEach(v=>$('#'+v).hidden=v!==id);
+const show=(id)=>['vLogin','vKebab','vApp'].forEach(v=>$('#'+v).hidden=v!==id);
 
 function go(s){$$('.scr').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===s));scrollTo(0,0);
   if(location.hash!=='#'+s)history.replaceState(null,'','#'+s)}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go)}const o=e.target.closest('[data-salir]');if(o){Api.salir().then(()=>start())}});
+
+// ---- Dos tarjetas: la del supermercado (con cuenta) y la del Kebab (guardada en el móvil: funciona sin cuenta y sin internet) ----
+let lado='super',sinRed=false;
+function ponLado(l){lado=l;
+  $$('.sel [data-lado]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lado===l));$$('[data-de]').forEach(x=>x.hidden=x.dataset.de!==l);
+  $('#lLogo').src=LOGOS[l==='kebab'?'kebab':'supermercado'];$('#kbTxt').textContent=Kebab.numero?'Toca para ver tu QR':'Toca para guardarla en el móvil';Kebab.pinta()}
+function sinCuenta(){const k=lado==='kebab'&&Kebab.numero;ponLado(lado);show(k?'vKebab':'vLogin');if(k)kebabInfo();
+  if((location.hash==='#kebab')!==(lado==='kebab'))history.replaceState(null,'',lado==='kebab'?'#kebab':location.pathname+location.search)}
+const entrada=()=>{lado=Kebab.numero||location.hash==='#kebab'?'kebab':'super';sinCuenta()}; // al abrir, quien tiene guardada la del Kebab ve su QR
+Kebab.alCambiar=()=>{if($('#vApp').hidden)sinCuenta();else ponLado(lado);scrollTo(0,0)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lado]');if(!b)return;ponLado(b.dataset.lado);if($('#vApp').hidden){if(lado==='super'&&sinRed)start();else sinCuenta()}});
+// ofertas, carta, dirección y teléfono del Kebab, para quien no tiene cuenta
+async function kebabInfo(){const k=$('#kInfo');if(k.innerHTML)return;
+  try{const [b,o]=await Promise.all([Api.sel('negocios','id=eq.kebab&select=*'),Api.rpc('app_ofertas')]),of=o.filter(x=>x.negocio==='kebab');
+    k.innerHTML=(of.length?'<div class="sec" style="margin-bottom:10px"><h4>Ofertas del Kebab</h4></div>'+of.map(ofertaHTML).join(''):'')+(b[0]?'<div style="height:14px"></div>'+negocioHTML(b[0]):'')}catch(e){}}
 
 // ---- Entrar con teléfono + 4 cifras de la tarjeta ----
 $('#lUlt').onkeydown=e=>{if(e.key==='Enter')$('#bEntrar').click()};
@@ -188,15 +235,26 @@ $('#bEntrar').onclick=e=>seguro(async()=>{const t=$('#lTel').value.replace(/\D/g
   await start()},e.target);
 
 async function start(){
-  if(!Api.ses){show('vLogin');return}
+  sinRed=false;if(!Api.ses){entrada();return}
   try{
     const [yo,reg,rws,ofs,biz,msg]=await Promise.all([Api.rpc('app_yo'),Api.sel('reglas','negocio=eq.supermercado&select=*'),
       Api.sel('recompensas','activa=eq.true&select=*&order=puntos.asc'),Api.rpc('app_ofertas'),Api.sel('negocios','select=*&order=orden.asc'),Api.rpc('app_mensajes').catch(()=>[])]);
-    if(!yo){show('vLogin');return}
+    if(!yo){entrada();return}
     const hoy=new Date().toISOString().slice(0,10);
     D={yo,msg:msg||[],reglas:reg[0],rws:rws.filter(r=>(!r.desde||r.desde<=hoy)&&(!r.hasta||r.hasta>=hoy)),ofs,biz};
-    show('vApp');render();pushEstado();go((location.hash||'#inicio').slice(1)||'inicio');
-  }catch(e){toast(e.message,true);if(!Api.ses)show('vLogin')}
+    show('vApp');render();const h=location.hash.slice(1);ponLado(h==='kebab'?h:lado);pushEstado();go(h==='kebab'?'tarjeta':$('#s-'+h)?h:'inicio');
+  }catch(e){sinRed=!!Api.ses;if(!Api.ses||Kebab.numero)entrada();toast(/fetch|load failed|network/i.test(e.message)?'No hay internet. Prueba otra vez.':e.message,true)}
+}
+
+const ofertaHTML=o=>`<div class="hero" style="margin:0 0 14px">${o.foto_url?`<div class="img" style="background-image:url('${esc(o.foto_url)}')"></div>`:''}<div class="bd"><h3>${esc(o.titulo)}</h3>${o.descripcion?`<p>${esc(o.descripcion)}</p>`:''}<div class="pr">${o.precio_ahora?`<span class="now">${esc(o.precio_ahora)}</span>`:''}${o.precio_antes?`<span class="old">${esc(o.precio_antes)}</span>`:''}</div>${o.hasta?`<p style="font-size:12px">Hasta el ${fecha(o.hasta)}</p>`:''}</div></div>`;
+const etiquetas={glovo:'Pedir en Glovo',ubereats:'Pedir en Uber Eats',justeat:'Pedir en Just Eat',web:'Pedir en nuestra web',whatsapp:'Pedir por WhatsApp',maps:'Cómo llegar'};
+function negocioHTML(b){
+  if(b.estado==='proximamente')return `<div class="biz"><div class="soon"><small>PRÓXIMAMENTE</small><b>${esc(b.nombre.toUpperCase())}</b><p class="info" style="color:#fff;opacity:.9">${esc(b.descripcion||'')}</p>${b.direccion?`<p class="info" style="color:#fff;opacity:.8">${esc(b.direccion)}</p>`:''}</div></div>`;
+  const menu=(b.menu||[]).map(m=>m.fotos?`<h4 style="margin:14px 0 8px;font-weight:900">${esc(m.seccion)}</h4><div class="hs gal">${m.fotos.map(f=>`<div class="tile"><div class="ph foto" style="background-image:url('${esc(f.img)}')"></div><div class="n">${esc(f.nombre)}</div></div>`).join('')}</div>`:`<table class="menu"><tr><th>${esc(m.seccion)}</th>${(m.columnas||[]).map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${(m.filas||[]).map(f=>`<tr><td>${esc(f.nombre)}</td>${(f.precios||[]).map(x=>`<td class="pz">${esc(x)}</td>`).join('')}</tr>`).join('')}</table>${m.nota?`<p class="info">${esc(m.nota)}</p>`:''}`).join('');
+  const links=Object.entries(b.enlaces||{}).filter(([k,u])=>/^https:\/\//.test(u)).map(([k,u])=>`<a class="cta ${k==='maps'?'ghost':'red'}" href="${esc(u)}" target="_blank" rel="noopener">${esc(etiquetas[k]||k)}</a>`).join('');
+  return `<div class="biz"><div class="hd"><img src="${esc(b.logo_url||LOGOS[b.id]||LOGOS.supermercado)}" alt=""><div><b>${esc(b.nombre)}</b><small>${esc(b.direccion||'')}</small></div></div>
+    ${b.foto_url||b.id==='kebab'?`<div class="foto" style="background-image:url('${esc(b.foto_url||'img/tacos.jpg')}')"></div>`:''}
+    <div class="bd">${b.descripcion?`<p class="info">${esc(b.descripcion)}</p>`:''}${b.horario?`<p class="info"><b>Horario:</b> ${esc(b.horario)}</p>`:''}${b.telefono?`<p class="info"><b>Tel.</b> ${esc(b.telefono)}</p>`:''}${menu}${links}</div></div>`
 }
 
 function render(){
@@ -235,16 +293,9 @@ function render(){
   $('#chips').innerHTML=cats.map(k=>`<button class="chip ${k===cat?'on':''}" data-cat="${esc(k)}">${esc(k)}</button>`).join('');
   $('#rws').innerHTML=D.rws.filter(x=>cat==='Todos'||x.categoria===cat).map((x,i)=>{const ok=p>=x.puntos&&x.stock>0;
     return `<div class="rw">${ph(x,i,x.categoria)}<div class="n">${esc(x.nombre)}</div><div class="p">${num(x.puntos)} <small>puntos</small></div><button data-rw="${x.id}" ${ok?'':'disabled'}>${x.stock<=0?'Agotado':ok?'Canjear':'Te faltan '+num(x.puntos-p)}</button></div>`}).join('')||'<p class="sub">No hay premios en esta categoría.</p>';
-  $('#ofs').innerHTML=D.ofs.map(o=>`<div class="hero" style="margin:0 0 14px">${o.foto_url?`<div class="img" style="background-image:url('${esc(o.foto_url)}')"></div>`:''}<div class="bd"><h3>${esc(o.titulo)}</h3>${o.descripcion?`<p>${esc(o.descripcion)}</p>`:''}<div class="pr">${o.precio_ahora?`<span class="now">${esc(o.precio_ahora)}</span>`:''}${o.precio_antes?`<span class="old">${esc(o.precio_antes)}</span>`:''}</div>${o.hasta?`<p style="font-size:12px">Hasta el ${fecha(o.hasta)}</p>`:''}</div></div>`).join('')||'<div class="empty">No hay ofertas ahora mismo.</div>';
+  $('#ofs').innerHTML=D.ofs.map(ofertaHTML).join('')||'<div class="empty">No hay ofertas ahora mismo.</div>';
   // negocios
-  const etiquetas={glovo:'Pedir en Glovo',ubereats:'Pedir en Uber Eats',justeat:'Pedir en Just Eat',web:'Pedir en nuestra web',whatsapp:'Pedir por WhatsApp',maps:'Cómo llegar'};
-  $('#biz').innerHTML=D.biz.map(b=>{
-    if(b.estado==='proximamente')return `<div class="biz"><div class="soon"><small>PRÓXIMAMENTE</small><b>${esc(b.nombre.toUpperCase())}</b><p class="info" style="color:#fff;opacity:.9">${esc(b.descripcion||'')}</p>${b.direccion?`<p class="info" style="color:#fff;opacity:.8">${esc(b.direccion)}</p>`:''}</div></div>`;
-    const menu=(b.menu||[]).map(m=>m.fotos?`<h4 style="margin:14px 0 8px;font-weight:900">${esc(m.seccion)}</h4><div class="hs gal">${m.fotos.map(f=>`<div class="tile"><div class="ph foto" style="background-image:url('${esc(f.img)}')"></div><div class="n">${esc(f.nombre)}</div></div>`).join('')}</div>`:`<table class="menu"><tr><th>${esc(m.seccion)}</th>${(m.columnas||[]).map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${(m.filas||[]).map(f=>`<tr><td>${esc(f.nombre)}</td>${(f.precios||[]).map(x=>`<td class="pz">${esc(x)}</td>`).join('')}</tr>`).join('')}</table>${m.nota?`<p class="info">${esc(m.nota)}</p>`:''}`).join('');
-    const links=Object.entries(b.enlaces||{}).filter(([k,u])=>/^https:\/\//.test(u)).map(([k,u])=>`<a class="cta ${k==='maps'?'ghost':'red'}" href="${esc(u)}" target="_blank" rel="noopener">${esc(etiquetas[k]||k)}</a>`).join('');
-    return `<div class="biz"><div class="hd"><img src="${esc(b.logo_url||LOGOS[b.id]||LOGOS.supermercado)}" alt=""><div><b>${esc(b.nombre)}</b><small>${esc(b.direccion||'')}</small></div></div>
-      ${b.foto_url||b.id==='kebab'?`<div class="foto" style="background-image:url('${esc(b.foto_url||'img/tacos.jpg')}')"></div>`:''}
-      <div class="bd">${b.descripcion?`<p class="info">${esc(b.descripcion)}</p>`:''}${b.horario?`<p class="info"><b>Horario:</b> ${esc(b.horario)}</p>`:''}${b.telefono?`<p class="info"><b>Tel.</b> ${esc(b.telefono)}</p>`:''}${menu}${links}</div></div>`}).join('');
+  $('#biz').innerHTML=D.biz.map(negocioHTML).join('');
   // perfil
   $('#perfil').innerHTML=`<div class="row"><div><b>${esc(y.nombre)} ${esc(y.apellidos||'')}</b><small>Socio desde ${fecha(y.alta)}</small></div></div><div class="row"><div><b>Teléfono</b><small>*** *** ${esc(y.telefono_fin||'')}</small></div></div><div class="row"><div><b>Tarjeta</b><small>${esc(y.tarjeta||'—')}</small></div></div>`;
   $('#optIn').checked=!!y.acepta_ofertas;
@@ -266,7 +317,7 @@ $('#pushOn').onchange=e=>seguro(async()=>{const reg=await navigator.serviceWorke
     const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(CFG.vapidPublic)});const j=sub.toJSON();
     await Api.rpc('app_push_guardar',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});toast('Avisos activados')}
   else{const sub=await reg.pushManager.getSubscription();if(sub){await Api.rpc('app_push_borrar',{p_endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}toast('Avisos desactivados')}});
-addEventListener('hashchange',()=>{const s=location.hash.slice(1);if($('#s-'+s))go(s)});
+addEventListener('hashchange',()=>{const s=location.hash.slice(1);if(s==='kebab'){ponLado('kebab');if($('#vApp').hidden)sinCuenta();else go('tarjeta')}else if($('#s-'+s))go(s)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 start();
 }

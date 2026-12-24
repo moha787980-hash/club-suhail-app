@@ -9,6 +9,7 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 | `web/index.html` | App del cliente: inicio con «¡Hola, nombre!», oferta destacada, tarjeta digital, puntos, premios, ofertas, negocios con fotos y perfil. El cliente entra con su **teléfono + las 4 últimas cifras de su tarjeta** |
 | `app-movil/` | La **app de Android** (APK instalable). Se crea sola en GitHub con cada cambio |
 | `.github/workflows/` | Automático: publica la web y crea el APK de Android |
+| `web/js/tarjeta-kebab.js` | La **tarjeta del Kebab** dentro de la app: el cliente la guarda en su móvil (con la cámara o escribiendo el número) y enseña su QR en el kiosco. Funciona sin cuenta y sin internet |
 | `web/caja.html` | Caja web: pasar tarjeta, alta de socio, cobrar con o sin puntos, entregar premios y pantalla para el cliente |
 | `web/admin.html` | Gestión (solo encargado): clientes, tarjetas, reglas de puntos, premios, ofertas, negocios, mensajes, personal, estadísticas e historial |
 | `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |
@@ -93,6 +94,9 @@ Si el TPV repite un `ticket` (por ejemplo, al reintentar tras un corte de intern
 | Restaurantes | 0000000000001 → 0000000000049 | Blanca |
 | Supermercado | 0000000000050 → 0000000000549 | Roja |
 | Premium | 1000000000001 → 1000000000050 | Dorada |
+| Kebab | 963 + 9 cifras al azar + la de control, en un QR | Roja o azul, con el logo del Kebab |
+
+Las del Kebab son otras tarjetas: sus puntos los lleva la caja del Kebab, no esta base de datos, y no se mezclan con los del supermercado. Aquí no está la lista de sus números, porque este repositorio lo puede ver cualquiera.
 
 Para tarjetas nuevas, usa Gestión → Tarjetas → Añadir tarjetas.
 
@@ -116,4 +120,5 @@ Hace falta PostgreSQL 16, Python, psycopg2 y Playwright:
 ```
 sh tests/reset_db.sh && python3 tests/test_db.py
 sh tests/reset_db.sh && python3 tests/mock_supabase.py &  python3 tests/test_web.py
+sh tests/reset_db.sh && python3 tests/test_app_kebab.py
 ```

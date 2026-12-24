@@ -705,6 +705,9 @@ $$;
 revoke execute on function destinatarios_push(bigint) from public, anon, authenticated;
 grant execute on function destinatarios_push(bigint) to service_role;
 alter table mensajes add column if not exists enviados int not null default 0;
+-- La carta, la dirección y el teléfono se ven en la app sin entrar en una cuenta (quien solo tiene la tarjeta del Kebab).
+-- La regla pub_negocios ya lo permitía, pero usa es_staff() y faltaba este permiso. Sin sesión es_staff() siempre dice que no.
+grant execute on function es_staff(text) to anon;
 -- Datos iniciales de Club Suhail
 insert into negocios(id,nombre,tipo,estado,descripcion,direccion,telefono,horario,suma_puntos,orden,menu) values
 ('supermercado','Supermercado Suhail','supermercado','activo','Tu supermercado de confianza en Fuengirola. Aquí sumas y canjeas tus puntos del Club Suhail.','Avenida Conde San Isidro, 47 · 29640 Fuengirola','952 58 72 92',null,true,1,'[]'),
