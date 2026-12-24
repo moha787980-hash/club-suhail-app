@@ -71,7 +71,7 @@ check('saldo final 3 puntos', q(A, "select puntos from clientes where id=%s", ci
 
 print('App del cliente')
 check('teléfono + 4 cifras equivocadas falla', 'no coinciden' in q(U, "select app_vincular('600114521','1234')")['error'])
-check('las 4 cifras de una de plástico no bastan (van seguidas)', 'Pide en caja' in q(X, "select app_vincular('600114521','0050')")['error'])
+check('las 4 cifras de una de plástico no bastan', 'Pide en caja' in q(X, "select app_vincular('600114521','0050')")['error'])
 k = q(C, "select caja_codigo_app('0000000000050')")['codigo']; r = q(U, "select app_vincular('+34 600 11 45 21',%s)", k); check('entra con su teléfono (+34 y espacios) y el código que da la caja', r['nombre'] == 'Fátima', r)
 check('el código vale una sola vez', 'error' in q(X, "select app_vincular('600114521',%s)", k))
 for i in range(4): q(X, "select app_vincular('600114521','9999')")

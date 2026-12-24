@@ -31,6 +31,7 @@ Solo cuando la persona diga «publícala». La rama es `claude/project-thread-1m
 5. **Función `tpv`:** desplegar `supabase/functions/tpv` **sin «Verify JWT»**, como está ahora. Guardar antes la que hay. Después, identificar una tarjeta desde Caja Suhail y ver que responde.
 6. **Cada noche:** `007_tarea_diaria.sql`.
 7. **Web:** pasar la rama a `main`. GitHub publica solo en un par de minutos. Mirar que las tareas de la pestaña Actions acaban bien. El APK solo se hace a mano, y con firma de prueba no se reparte.
+   Los pasos 2 a 7 van seguidos, sin dejar uno para otro día: entre la base y la web, quien no esté dentro no puede entrar.
 8. **Mirar en clubsuhail.com:** entrada, Kebab, Supermercado, `/caja.html` y `/admin.html`.
 9. **A los 30 días:** borrar la copia con `8_borrar_copia.sql`, con permiso de la persona.
 
@@ -44,7 +45,7 @@ Está ensayado: `tests/test_publicar.sh` (web de antes, nueva y otra vez la de a
 
 **Puntos del Kebab:** salen apagados. Se encienden en Gestión → Reglas cuando esté claro que se apuntan solo aquí. Mientras, la app guarda la tarjeta, enseña su QR y la carta.
 
-**Entrar en la app con una tarjeta de plástico del súper:** esos números van seguidos y se adivinan, así que las 4 últimas cifras no bastan. En `/caja.html` se pasa la tarjeta y se toca «Código para entrar en la app»: 6 cifras, una sola vez, 15 minutos. Quien ya está dentro sigue dentro.
+**Entrar en la app con una tarjeta de plástico del súper:** se entra con un código que da la caja. En `/caja.html` se pasa la tarjeta y se toca «Código para entrar en la app»: 6 cifras, una sola vez, 15 minutos. Quien ya está dentro sigue dentro.
 
 **Caja Suhail 13.9 el primer día, sin tocarla:** suma, usa puntos y entrega premios. Si un código no vale, el motivo sale dentro del aviso. Lo que no hace es restar los puntos de las devoluciones: mientras, se apuntan en `/caja.html`.
 

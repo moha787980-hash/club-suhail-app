@@ -422,8 +422,8 @@ begin
   return jsonb_build_object('codigo', cod, 'minutos', 15);
 end $$;
 
--- Entrar en una cuenta que ya existe: teléfono y el código de caja, o las 4 últimas cifras si la tarjeta tiene el número al azar
--- (las del móvil y las del Kebab). Las de plástico del súper van seguidas y se adivinan: solo con código. Quien ya está dentro sigue dentro.
+-- Entrar en una cuenta que ya existe: teléfono y el código de caja, o las 4 últimas cifras en las tarjetas
+-- del móvil y del Kebab. Las de plástico del súper, solo con código. Quien ya está dentro sigue dentro.
 drop function if exists app_vincular(text, text);
 create or replace function app_vincular(p_telefono text, p_ultimos4 text, p_club text default 'supermercado') returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -449,7 +449,7 @@ begin
 end $$;
 
 -- Hacerse socio desde el móvil, sin pasar por caja. El regalo de bienvenida llega con la primera compra.
--- p_codigo: la tarjeta de plástico del Kebab, si ya la tiene (su número es al azar; las del súper van seguidas y se activan en caja).
+-- p_codigo: la tarjeta de plástico del Kebab, si ya la tiene (las del súper se activan en caja).
 create or replace function app_alta(p_nombre text, p_telefono text, p_acepta_datos boolean, p_acepta_ofertas boolean default false,
                                     p_cumple text default null, p_club text default 'supermercado', p_codigo text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$

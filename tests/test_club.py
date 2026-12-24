@@ -43,7 +43,7 @@ check('sin permiso de datos, no', 'permiso' in q(MALO, "select app_alta('Malo','
 check('nombre, teléfono y cumpleaños se revisan', all('error' in q(MALO, "select app_alta(%s,%s,true,false,%s)", *x) for x in [('M', '611111111', None), ('Malo', '123', None), ('Malo', '611111111', '13-40')]))
 S("insert into tarjetas(codigo,serie) values ('9631111111119','kebab'),('9621111111111','supermercado')")
 r = q(LUIS, alta, 'Luis', '622222222', False, None, 'kebab', '9631111111119'); check('Kebab: se da de alta con su tarjeta de plástico', r.get('tarjeta') == '9631111111119', r)
-r = q(MALO, alta, 'Malo', '633333333', False, None, 'supermercado', '9621111111111'); check('las del súper van seguidas: no se activan desde el móvil', 'error' in r, r)
+r = q(MALO, alta, 'Malo', '633333333', False, None, 'supermercado', '9621111111111'); check('las del súper no se activan desde el móvil', 'error' in r, r)
 check('sin sesión no se puede', err(ANON, alta, 'X Y', '644444444', False, None, 'kebab', None) != '')
 
 print('Los dos clubes, separados')
