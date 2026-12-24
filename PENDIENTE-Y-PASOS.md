@@ -14,11 +14,14 @@
 | 8 | Tarjeta en el Wallet | Tú decides | Ver el apartado de Wallet, más abajo |
 | 9 | Cartel de privacidad (RGPD) en la caja | Tú y tu gestor | LEEME.md, apartado de seguridad |
 
-## Lanzar la tarjeta del Kebab (empieza el 1 de enero de 2027)
+## Lanzar la app con el Kebab (empieza el 1 de enero de 2027)
+
+Es una sola app, con el supermercado y el Kebab separados: se elige al abrir y dentro de uno no sale nada del otro.
 
 1. **Probar una tarjeta en el kiosco**, con la fidelización ya activada, antes de imprimir el resto. Si el kiosco necesita otro número, se cambia aquí: `comprueba` en `web/js/tarjeta-kebab.js`.
 2. **Supabase:** hecho el 24-12-2026 (`supabase/migrations/004_carta_sin_cuenta.sql`: la carta se ve sin entrar en una cuenta).
-3. **Publicar:** pasar la rama `claude/app-tarjeta-kebab` a `main`. La web y la app de Android salen solas.
+3. **Carta:** confirmar los precios y aplicar `supabase/migrations/005_carta_kebab.sql` (está copiada de la carta impresa).
+4. **Publicar:** pasar la rama `claude/app-tarjeta-kebab` a `main`. La web y la app de Android salen solas.
 
 ## Cambiar el aspecto tú mismo
 

@@ -9,7 +9,8 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 | `web/index.html` | App del cliente: inicio con «¡Hola, nombre!», oferta destacada, tarjeta digital, puntos, premios, ofertas, negocios con fotos y perfil. El cliente entra con su **teléfono + las 4 últimas cifras de su tarjeta** |
 | `app-movil/` | La **app de Android** (APK instalable). Se crea sola en GitHub con cada cambio |
 | `.github/workflows/` | Automático: publica la web y crea el APK de Android |
-| `web/js/tarjeta-kebab.js` | La **tarjeta del Kebab** dentro de la app: el cliente la guarda en su móvil (con la cámara o escribiendo el número) y enseña su QR en el kiosco. Funciona sin cuenta y sin internet |
+| `web/kebab.html` | El **Kebab**, aparte del supermercado: su tarjeta con QR, sus ofertas, su carta y dónde está. Al abrir la app el cliente elige Supermercado o Kebab, el móvil lo recuerda y dentro de uno no sale nada del otro. Enlaces directos: `clubsuhail.com/#super` y `clubsuhail.com/kebab`. Colores y letras: arriba del todo del archivo |
+| `web/js/tarjeta-kebab.js` | La **tarjeta del Kebab**: el cliente la guarda en su móvil (con la cámara o escribiendo el número) y enseña su QR en el kiosco. Funciona sin cuenta y sin internet |
 | `web/caja.html` | Caja web: pasar tarjeta, alta de socio, cobrar con o sin puntos, entregar premios y pantalla para el cliente |
 | `web/admin.html` | Gestión (solo encargado): clientes, tarjetas, reglas de puntos, premios, ofertas, negocios, mensajes, personal, estadísticas e historial |
 | `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |

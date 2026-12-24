@@ -66,7 +66,7 @@ async def main():
         # ---------- APP DEL CLIENTE (móvil) ----------
         print('App del cliente')
         ap = await page(390, 844)
-        await ap.goto(B + '/index.html'); await ap.wait_for_selector('#vLogin:not([hidden])'); await ap.screenshot(path='/tmp/app_login.png')
+        await ap.goto(B + '/index.html#super'); await ap.wait_for_selector('#vLogin:not([hidden])'); await ap.screenshot(path='/tmp/app_login.png')
         await ap.fill('#lTel', '600 11 45 21'); await ap.fill('#lUlt', '1234'); await ap.click('#bEntrar'); await ap.wait_for_timeout(500)
         check('teléfono con tarjeta equivocada rechazado', 'no coinciden' in await ap.inner_text('#toast'))
         await ap.fill('#lUlt', '0050'); await ap.click('#bEntrar'); await ap.wait_for_selector('#vApp:not([hidden])')
@@ -82,7 +82,7 @@ async def main():
         await ap.click('.sheet .cta'); await ap.screenshot(path='/tmp/app_premios.png')
         await ap.click('.ptsbtn'); await ap.wait_for_timeout(300); check('premio pendiente en Mis puntos', code in await ap.inner_text('#pend'))
         await ap.click('.nav [data-go=negocios]'); await ap.wait_for_timeout(200); n = await ap.inner_text('#biz')
-        check('negocios: kebab con carta y carnicería próximamente', 'Tacos franceses' in n and 'PRÓXIMAMENTE' in n and 'Glovo' not in n)
+        check('negocios: súper y carnicería próximamente, y nada del Kebab (va en kebab.html)', 'PRÓXIMAMENTE' in n and 'Tacos franceses' not in n and 'Kebab' not in n)
         await ap.screenshot(path='/tmp/app_negocios.png', full_page=True)
         # ---------- entregar el premio en caja ----------
         await cj.fill('#code', code); await cj.press('#code', 'Enter'); await cj.wait_for_selector('#bEnt'); await cj.click('#bEnt'); await cj.wait_for_timeout(400)
