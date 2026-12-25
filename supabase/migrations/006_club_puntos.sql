@@ -102,13 +102,13 @@ begin
 end $$;
 
 -- Con caducidad por punto se gastan primero los más antiguos: la siguiente fecha y cuántos caducan ese día
-create or replace function lote_caduca(p_cliente uuid, p_meses int, out dia date, out n int)
+create or replace function lote_caduca(p_cliente uuid, p_meses int, p_hasta date default null, out dia date, out n int, out ultimo date)
 language sql stable security definer set search_path = public as $$
   with g as (select ((fecha + make_interval(months => p_meses)) at time zone 'Europe/Madrid')::date d, puntos, sum(puntos) over (order by fecha, id) ac
              from movimientos where cliente_id = p_cliente and puntos > 0),
        u as (select coalesce(-sum(puntos), 0) gastado from movimientos where cliente_id = p_cliente and puntos < 0),
        v as (select d, least(puntos, ac - gastado) q from g, u where ac > gastado)
-  select d, sum(q)::int from v group by d order by d limit 1;
+  select min(d), sum(q)::int, max(d) from v where d <= greatest((select min(d) from v), p_hasta); -- lo primero que caduca o, con fecha, todo lo que caduca hasta ese día
 $$;
 create or replace function caduca_el(c clientes, r reglas) returns date language sql stable set search_path = public as $$
   select case when r.caducidad_meses > 0 and c.puntos > 0 then
@@ -690,13 +690,17 @@ begin
   if not (es_staff('admin') or es_tarea()) then raise exception 'solo administrador'; end if;
   cad := caducar_puntos();
   delete from intentos_vincular where fecha < now() - interval '30 days';
-  for x in select c.id, c.club, case when r.caducidad_por_punto then least(c.puntos, (select n from lote_caduca(c.id, r.caducidad_meses))) else c.puntos end puntos, r.caducidad_por_punto pp, caduca_el(c, r) d from clientes c join reglas r on r.negocio = c.club
-           where c.baja is null and c.puntos > 0 and caduca_el(c, r) - hoy() between 0 and r.aviso_caducidad_dias
-             and c.aviso_caducidad is distinct from caduca_el(c, r) loop
+  -- por punto, un aviso junta todo lo que caduca en esos días: a quien compra cada semana no le llega uno por semana
+  for x in select c.id, c.club, r.caducidad_por_punto pp, coalesce(l.dia, caduca_el(c, r)) d, l.ultimo, least(c.puntos, coalesce(l.n, c.puntos)) puntos, hoy() + r.aviso_caducidad_dias hasta
+           from clientes c join reglas r on r.negocio = c.club
+           left join lateral lote_caduca(c.id, r.caducidad_meses, hoy() + r.aviso_caducidad_dias) l on r.caducidad_por_punto
+           where c.baja is null and c.puntos > 0 and coalesce(l.dia, caduca_el(c, r)) - hoy() between 0 and r.aviso_caducidad_dias
+             and case when r.caducidad_por_punto then c.aviso_caducidad is null or l.dia > c.aviso_caducidad else c.aviso_caducidad is distinct from caduca_el(c, r) end loop
     insert into mensajes(titulo, texto, segmento, negocio, cliente_id)
-    values ('Tus puntos caducan pronto', case when x.pp then x.puntos || case when x.puntos = 1 then ' punto caduca' else ' puntos caducan' end || ' el ' || to_char(x.d, 'DD/MM/YYYY') || '. Úsalos antes.'
+    values ('Tus puntos caducan pronto', case when x.pp then x.puntos || case when x.puntos = 1 then ' punto caduca' else ' puntos caducan' end
+              || case when x.ultimo > x.d then ' entre el ' || to_char(x.d, 'DD/MM/YYYY') || ' y el ' || to_char(x.ultimo, 'DD/MM/YYYY') else ' el ' || to_char(x.d, 'DD/MM/YYYY') end || '. Úsalos antes.'
             else 'Tienes ' || x.puntos || ' puntos hasta el ' || to_char(x.d, 'DD/MM/YYYY') || '. Haz una compra o úsalos antes.' end, 'todos', x.club, x.id);
-    update clientes set aviso_caducidad = x.d where id = x.id; av := av + 1;
+    update clientes set aviso_caducidad = case when x.pp then x.hasta else x.d end where id = x.id; av := av + 1;
   end loop;
   for x in select id from clientes where baja is null and cumple in (to_char(hoy(), 'MM-DD'), '02-29') loop
     if regalo_cumple(x.id) > 0 then cu := cu + 1; end if;
@@ -857,7 +861,7 @@ do $$ declare f regprocedure; begin
     execute format('revoke execute on function %s from public', f); end loop;
 end $$;
 revoke execute on function hoy(), mult_hoy(reglas), codigo_canje(), codigo_digital(text), caduca_el(clientes,reglas), estado_canje(canjes), nombre_canje(canjes),
-  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text), lote_caduca(uuid,int)
+  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text), lote_caduca(uuid,int,date)
   from anon, authenticated;
 revoke execute on function app_vincular(text,text,text), app_alta(text,text,boolean,boolean,text,text,text), app_pulso(), app_yo(), app_canjear(bigint), app_anular(text),
   app_activar(bigint), app_datos(text,text), app_borrar_cuenta(), app_mensajes(), app_push_guardar(text,text,text), app_push_borrar(text), app_push_activo(),

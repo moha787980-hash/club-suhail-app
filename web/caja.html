@@ -133,7 +133,7 @@ async function buscar(){
   const c=$('#code').value.trim().toUpperCase();if(!c)return;$('#cErr').textContent='';const antes=actual&&actual.codigo;limpiar();
   await seguro(async()=>{
     const r=await Api.rpc('caja_identificar',{p_codigo:c,p_negocio:neg});
-    if(r.tipo==='desconocido'){$('#cErr').textContent='Código no reconocido en esta tienda.';return}
+    if(r.tipo==='desconocido'){$('#cErr').textContent=neg!=='kebab'&&/^963/.test(c)?'Es una tarjeta del Kebab. Aquí no vale.':neg==='kebab'&&/^\d{13}$/.test(c)&&!/^963/.test(c)?'Es una tarjeta del Supermercado. Aquí no vale.':'Código no reconocido en esta tienda.';return}
     if(r.tipo==='bloqueada'){$('#cErr').textContent='Tarjeta bloqueada (perdida o cambiada por otra). No suma puntos.';return}
     if(r.tipo==='canje'){
       if(r.estado!=='pendiente'){$('#cErr').textContent=porque(r);return}
@@ -167,10 +167,14 @@ $('#bCobrar').onclick=async e=>{
   if(!(amt>=0)){toast('Escribe bien el total, por ejemplo 12,50',true);return}
   const p=Pend.v,misma=p&&p.codigo===actual.codigo&&p.amt===amt&&p.usar===usar;
   if(p&&!misma){toast('Antes repite o quita la compra sin confirmar',true);return}
+  if(amt>=50000&&!misma&&!await seguroGrande(amt))return;
   if(usar&&!misma&&!await confirma(quien,usar))return;
   // el mismo número si hay que repetir porque falló internet: así no suma dos veces
   await cobra(misma?p:{neg,codigo:actual.codigo,quien,amt,usar,ticket:$('#tk').value.trim()||ref},e.target);
 };
+// 4250 en vez de 42,50: se pregunta antes de sumar
+function seguroGrande(amt){return new Promise(ok=>{const s=modal(`<h3>¿Está bien el total?</h3><p style="font-size:34px;font-weight:900;margin:10px 0 16px">${eur(amt)}</p><button class="cta red" id="ok">Sí, es correcto</button><button class="cta ghost" id="no">Corregir</button>`);
+  $('#ok',s).onclick=()=>{cerrarModal();ok(true)};$('#no',s).onclick=()=>{cerrarModal();ok(false);$('#amt').select()}})}
 // Con el número de una tarjeta no basta para gastar puntos: se pregunta el nombre
 function confirma(quien,usar){return new Promise(ok=>{
   const s=modal(`<h3>Pregunta el nombre al cliente</h3><p class="sub">Va a usar ${num(usar)} puntos de la tarjeta de:</p><p style="font-size:24px;font-weight:900;margin:10px 0 16px">${esc(quien)}</p><button class="cta red" id="ok">Sí, es esta persona</button><button class="cta ghost" id="no">No coincide</button>`);

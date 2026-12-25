@@ -231,6 +231,11 @@ S("insert into tarjetas(codigo,serie) values('9630000000901','kebab'),('96300000
 q(A, "select admin_tarjeta('9630000000901','sustituir','9630000000902')"); check('la tarjeta perdida y cambiada no se desbloquea', 'otra tarjeta activa' in err(A, "select admin_tarjeta('9630000000901','desbloquear')"))
 check('corregir puntos: ni a quien no existe ni cantidades disparatadas', 'ya no está' in err(A, "select admin_ajuste(%s,5,'x')", str(uuid.uuid4())) and 'demasiados' in err(A, "select admin_ajuste(%s,2000000000,'x')", zc))
 q(A, "select admin_baja_cliente(%s)", zc); check('ni la de quien se dio de baja', 'baja' in err(A, "select admin_tarjeta('9630000000902','desbloquear')"))
+g = CK.cursor(); g.execute("set role postgres"); g.execute("insert into clientes(nombre,telefono,club,acepta_datos,puntos) values ('Avisos','699000111','kebab',true,9) returning id"); av = g.fetchone()[0]
+for d in (10, 17, 24): g.execute("insert into movimientos(cliente_id,negocio,tipo,puntos,fecha) values (%s,'kebab','compra',3,now()-make_interval(months => (select caducidad_meses from reglas where negocio='kebab'))+make_interval(days => %s))", (av, d))
+CK.commit(); avisa = lambda: (S("select tarea_diaria()"), g.execute("select count(*),max(texto) from mensajes where cliente_id=%s", (av,)), g.fetchone())[2]
+r1 = avisa(); g.execute("update movimientos set fecha=fecha-interval '7 days' where cliente_id=%s", (av,)); g.execute("update clientes set aviso_caducidad=aviso_caducidad-7 where id=%s", (av,)); CK.commit(); r2 = avisa(); CK.commit()
+check('quien compra cada semana recibe un solo aviso con todo lo que caduca este mes', r1[0] == 1 and r1[1].startswith('9 puntos caducan entre el') and r2[0] == 1, (r1, r2))
 g = CK.cursor(); g.execute("set role postgres"); g.execute("select count(*) from auditoria"); n0 = g.fetchone()[0]
 g.execute("insert into ofertas(titulo,negocio) values ('Vista','kebab') returning id"); vi = g.fetchone()[0]
 g.execute("update ofertas set vistas=vistas+1 where id=%s", (vi,)); g.execute("update ofertas set clics=clics+1 where id=%s", (vi,)); g.execute("update ofertas set titulo='Otra' where id=%s", (vi,)); g.execute("delete from ofertas where id=%s", (vi,))
