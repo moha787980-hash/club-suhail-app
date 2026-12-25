@@ -144,7 +144,15 @@ const Club = {
   oferta(o) { return `<article class="caja of${o.cupon ? ' cu' : ''}"><button class="abre" data-oferta="${o.id}">${this.imagen(o.foto_url)}<span class="b"><b class="h">${uni(o.titulo)}</b>${this.precio(o).replace(/<(\/?)p/g, '<$1span')}${this.plazo(o) ? `<small>${this.plazo(o)}</small>` : ''}</span></button>${this.botonCupon(o)}</article>`; },
   verOferta(id) {
     const o = (this.D.ofertas || []).find((x) => x.id === id); if (!o) return;
-    modal(`<div class="ver">${this.imagen(o.foto_url)}<h3>${esc(o.titulo)}</h3>${this.precio(o)}${o.descripcion ? `<p class="mt">${esc(o.descripcion)}</p>` : ''}${o.condiciones ? `<p class="info mt">${esc(o.condiciones)}</p>` : ''}${o.hasta ? `<p class="info mt">Hasta el ${dia(o.hasta)}.</p>` : ''}${this.botonCupon(o)}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
+    modal(`<div class="ver">${this.imagen(o.foto_url)}<h3>${esc(o.titulo)}</h3>${this.precio(o)}${o.descripcion ? `<p class="mt">${esc(o.descripcion)}</p>` : ''}${o.condiciones ? `<p class="info mt">${esc(o.condiciones)}</p>` : ''}${o.hasta ? `<p class="info mt">Hasta el ${dia(o.hasta)}.</p>` : ''}${this.botonCupon(o)}${o.cupon && !this.cerrado ? this.requisitos([['Ser socio', this.yo], ['Tu primera compra', this.yo && this.yo.ha_comprado !== false], ['Una vez por persona', this.yo]]) : ''}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
+  },
+  // Lo que hace falta, con su marca verde si ya se cumple
+  requisitos(l) { return `<ul class="req">${l.map(([t, si]) => `<li class="${si ? 'si' : ''}">${t}<svg viewBox="0 0 24 24" role="img" aria-label="${si ? 'Cumplido' : 'Pendiente'}"><circle cx="12" cy="12" r="11"/>${si ? '<path d="M7 12.5l3.4 3.4L17 9"/>' : ''}</svg></li>`).join('')}</ul>`; },
+  verPremio(id) {
+    const x = (this.D.premios || []).find((z) => z.id === id), y = this.yo; if (!x) return; const p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === id), falta = x.puntos - p;
+    modal(`<div class="ver">${this.imagen(x.foto_url)}<h3>${esc(x.nombre)}</h3><p class="cu2"><b>${num(x.puntos)}</b> puntos</p>${x.hasta ? `<p class="info mt">Hasta el ${dia(x.hasta)}.</p>` : ''}
+      ${k ? `<button class="cta sec" onclick="cerrarModal()" data-codigo="${esc(k.codigo)}">Ver código</button>` : !y ? '<button class="cta" data-ve="entrar">Hazte socio gratis</button>' : x.stock <= 0 ? '<button class="cta" disabled>Agotado</button>' : falta > 0 ? `<button class="cta" disabled>Te ${falta === 1 ? 'falta' : 'faltan'} ${plural(falta, 'punto', 'puntos')}</button>` : `<button class="cta" data-pide="${x.id}">Pedir</button>`}
+      ${this.requisitos([['Ser socio', y], [`Tener ${plural(x.puntos, 'punto', 'puntos')}`, y && falta <= 0]])}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
   },
   // Los premios por puntos, con el descuento del club el primero de su nivel
   niveles() {
@@ -154,7 +162,7 @@ const Club = {
   },
   ficha(x) {
     const y = this.yo, p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === x.id && !x.dto), ok = y && p >= x.puntos && x.stock > 0;
-    return `<article class="caja pr${ok || k || !y ? '' : ' no'}">${x.dto ? `<span class="foto eu"><b>${x.corto}</b><i>menos en tu compra</i></span>` : this.imagen(x.foto_url)}<div class="b"><p class="nm">${uni(x.nombre)}</p>${x.hasta ? `<small>${this.plazo(x)}</small>` : ''}${CLUB.pts && y ? `<p class="pts">${num(x.puntos)} puntos</p>` : ''}${k ? `<button class="boton sec" data-codigo="${esc(k.codigo)}">Ver código</button>` : x.stock <= 0 ? '<p class="falta">Agotado</p>' : !y ? `<p class="falta">${plural(x.puntos, 'punto', 'puntos')}</p>` : ok ? (x.dto ? '<button class="boton" data-dto>Usar</button>' : `<button class="boton" data-pide="${x.id}">Pedir</button>`) : `<p class="falta">Te ${x.puntos - p === 1 ? 'falta' : 'faltan'} ${plural(x.puntos - p, 'punto', 'puntos')}</p>`}</div></article>`;
+    return `<article class="caja pr${ok || k || !y ? '' : ' no'}">${x.dto ? `<span class="foto eu"><b>${x.corto}</b><i>menos en tu compra</i></span>` : `<button class="vf" data-premio="${x.id}" aria-label="Ver ${esc(x.nombre)}">${this.imagen(x.foto_url)}</button>`}<div class="b"><p class="nm">${uni(x.nombre)}</p>${x.hasta ? `<small>${this.plazo(x)}</small>` : ''}${CLUB.pts && y ? `<p class="pts">${num(x.puntos)} puntos</p>` : ''}${k ? `<button class="boton sec" data-codigo="${esc(k.codigo)}">Ver código</button>` : x.stock <= 0 ? '<p class="falta">Agotado</p>' : !y ? `<p class="falta">${plural(x.puntos, 'punto', 'puntos')}</p>` : ok ? (x.dto ? '<button class="boton" data-dto>Usar</button>' : `<button class="boton" data-pide="${x.id}">Pedir</button>`) : `<p class="falta">Te ${x.puntos - p === 1 ? 'falta' : 'faltan'} ${plural(x.puntos - p, 'punto', 'puntos')}</p>`}</div></article>`;
   },
   // Mientras no haya cupones puestos
   pronto() { return `<section class="caja pronto"><img src="${CLUB.pronto}" alt=""><div class="b"><h2>Próximamente</h2><p>Aquí saldrán los cupones de ${esc(CLUB.nombre)}.</p></div></section>`; },
@@ -175,7 +183,7 @@ const Club = {
         ? `<h1>Hola, ${esc(y.nombre.split(' ')[0])}</h1>${this.cajaPuntos()}${puede.length ? `<button class="cta" data-ve="premios">${puede.length === 1 ? `Ya puedes pedir ${esc(puede[0].nombre)}` : `Ya puedes pedir ${puede.length} premios`}</button>` : ''}`
         : CLUB.bienvenida(this);
       return arriba + (y && !this.cerrado ? (D.mensajes || []).slice(0, 2).map((m) => `<section class="caja mt"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join('') : '')
-        + (cu.length ? tira('Cupones', cu.map((o) => this.oferta(o)), 'ofertas') : `<div class="sobre"><h2>Cupones</h2></div>${this.pronto()}`) + tira('Premios', y || !this.cerrado ? (this.cerrado ? [] : (D.premios || []).filter((x) => x.stock > 0).slice(0, 8).map((x) => `<button class="caja pmini" data-ve="premios">${this.imagen(x.foto_url)}<span class="b"><b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)) : [], 'premios')
+        + (cu.length ? tira('Cupones', cu.map((o) => this.oferta(o)), 'ofertas') : `<div class="sobre"><h2>Cupones</h2></div>${this.pronto()}`) + tira('Premios', y || !this.cerrado ? (this.cerrado ? [] : (D.premios || []).filter((x) => x.stock > 0).slice(0, 8).map((x) => `<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b"><b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)) : [], 'premios')
         + tira('Ofertas de hoy', of.map((o) => this.oferta(o)), 'ofertas') + (CLUB.inicio ? CLUB.inicio(this) : '');
     },
     premios() {
@@ -275,7 +283,8 @@ const Club = {
     if (d.seg) { this.seg = d.seg; return this.pinta(); }
     if (d.alta) { const er = $('#aE'); if (er) er.textContent = ''; this.alta = d.alta; return this.pinta(); }
     if (d.oferta) return this.verOferta(+d.oferta);
-    if (d.pide) return seguro(async () => { const k = await Api.rpc('app_canjear', { p_recompensa: +d.pide }); await this.trae(true); this.abreCodigo(k.codigo); }, b);
+    if (d.premio) return this.verPremio(+d.premio);
+    if (d.pide) return seguro(async () => { const k = await Api.rpc('app_canjear', { p_recompensa: +d.pide }); cerrarModal(); await this.trae(true); this.abreCodigo(k.codigo); }, b);
     if (d.activa) { if (!this.yo) return this.ve('entrar'); return seguro(async () => { await Api.rpc('app_activar', { p_oferta: +d.activa }); cerrarModal(); await this.trae(true); toast('Cupón activado'); }, b); }
     if (d.quita) return seguro(async () => { await Api.rpc('app_anular', { p_codigo: d.quita }); this.cual = 'tarjeta'; await this.trae(true); }, b);
     if ('plastico' in d) return leerQR('Pon el QR de la tarjeta dentro del cuadro', (t) => Tarjeta.comprueba(t)).then((n) => { if (n) { this.plastico = n; $('#plast').textContent = `Usarás tu tarjeta ${n}.`; } });

@@ -97,7 +97,9 @@ async function supermercado() {
   check('Súper: se leen el QR y el código de barras', (await leer(p, '#codigo .qr > svg', ['QRCode'])).includes(cod) && (await leer(p, '#codigo .bar', ['Code128'])).includes(cod), cod);
   caja(`caja_compra('${cod}',13200,'T-${t}')`); check('Súper: los puntos llegan solos', await ve(p, '#fiesta')); await p.waitForSelector('#fiesta', { state: 'detached' });
   check('Súper: 132 € son 26 puntos, sin regalo de bienvenida', puntos(cod) === 26, puntos(cod)); await p.click('[data-cierra]');
-  await p.goto(W + '#premios'); await p.click('[data-pide] >> nth=0'); await p.waitForSelector('#reloj'); const k = (await texto(p, '#codigo .num')).trim();
+  await p.goto(W + '#premios'); await p.click('.pr .vf >> nth=0'); check('Súper: el premio en grande dice lo que hace falta', await ve(p, '.sheet .req') && await p.locator('.sheet .req .si').count() === 2 && await p.locator('.sheet [data-pide]').isVisible()); await p.click('.sheet .cta.dos');
+  { const n = await p.locator('.lista .pr').count(); await p.click('.filtros button >> nth=1'); const m = await p.locator('.lista .pr').count(); await p.click('.filtros button >> nth=0'); check('Súper: el filtro de premios deja solo los de esos puntos', m > 0 && m < n && await p.locator('.lista .pr').count() === n, [n, m]); }
+  await p.click('.pr [data-pide] >> nth=0'); await p.waitForSelector('#reloj'); const k = (await texto(p, '#codigo .num')).trim();
   check('Súper: el código de barras del premio se lee (caja del súper)', (await leer(p, '#codigo .bar', ['Code128'])).includes(k), k);
   await p.click('text=No lo quiero'); await p.waitForTimeout(500); check('Súper: anular el premio no quita puntos', puntos(cod) === 26 && sql(`select estado from canjes where codigo='${k}'`) === 'anulado'); await p.click('[data-cierra]');
   await p.goto(W + '#inicio'); check('Súper: solo puntos y premios, sin pasillos ni lista', !/lista|Qué hay en la tienda/.test(await texto(p, '#pantalla')));

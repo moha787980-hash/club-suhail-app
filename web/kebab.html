@@ -39,7 +39,7 @@ h1{margin:14px 0 12px}.tienes{display:none}
 .heroe{text-align:left;margin:0 -16px 16px;padding:0 16px 20px;background:var(--gold);border-radius:0 0 26px 26px}.heroe>img{display:block;height:212px;margin:-34px auto 8px;max-width:100%;object-fit:contain}.heroe h1{margin:0}.heroe p{font-size:19px;line-height:1.3;margin-top:6px}.heroe .cta{margin-top:16px}
 /* accesos con foto, de dos en dos */
 .accesos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:4px 0 8px}.accesos button{position:relative;height:196px;border-radius:12px;overflow:hidden;background:var(--c);color:var(--t);text-align:left;box-shadow:var(--sombra)}.accesos b{position:absolute;left:14px;right:12px;bottom:14px;font:700 19px/1.12 Barlow,sans-serif;text-wrap:balance}.accesos img{position:absolute;left:8%;top:12px;width:84%;height:122px;object-fit:contain}
-.sheet:has(.ver){background:var(--c1)}.ver .foto{border-radius:0}.ver .pvp b{color:var(--ink)}.ver .info,.ver .pvp s{color:#3b2f2b}
+.sheet:has(.ver){background:var(--c1);max-height:94vh}.ver .req li{border-color:rgba(35,28,26,.18)}.ver .req svg{stroke:#3b2f2b}.ver .cta:disabled{opacity:1;background:#fff;color:#3b2f2b}.ver .foto{border-radius:0}.ver .pvp b{color:var(--ink)}.ver .info,.ver .pvp s{color:#3b2f2b}
 .pr .nm,.of .h{font:700 18px/1.2 Barlow,sans-serif;color:var(--ink)}
 /* tus puntos */
 .saldo{display:flex;align-items:center;gap:14px;padding:18px 18px 6px}.saldo>div{flex:1}
@@ -141,7 +141,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o
     +(y&&!this.cerrado?(D.mensajes||[]).slice(0,2).map(m=>`<section class="caja"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'')
     +`<div class="accesos">${this.cerrado?acceso('Hamburguesas','carta','hamburguesa-corte','var(--red)','#fff'):acceso(puede.length?'Elige tu premio':'Mira los premios','premios','alitas-corte','var(--red)','#fff')}${acceso('Mira nuestra carta','carta',this.cerrado?'alitas-corte':'hamburguesa-corte','var(--gold)')}</div>`
     +`<div class="sobre"><h2>Cupones</h2>${cu.length?'<button class="enlace" data-ve="ofertas">Ver todo</button>':''}</div>${cu.length?`<div class="tira">${cu.slice(0,8).map(o=>this.oferta(o)).join('')}</div>`:this.pronto()}`
-    +tira('Premios',pr.slice(0,8).map(x=>`<button class="caja pmini" data-ve="premios">${this.imagen(x.foto_url)}<span class="b"><b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`),'premios')
+    +tira('Premios',pr.slice(0,8).map(x=>`<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b"><b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`),'premios')
     +tira('Ofertas de hoy',of.map(o=>this.oferta(o)),'ofertas')+apartados(this)};
 // fotos recortadas donde las hay, para que se vean sobre color
 const imagen=Club.imagen;Club.imagen=function(u){const c=u&&u.replace(/(kebab|hamburguesa|alitas|patatas)\.webp$/,'$1-corte.webp');return imagen.call(this,/^(img\/)?(kebab|hamburguesa|alitas|patatas)\.webp$/.test(u||'')?c:u).replace('class="foto"',/-corte|k-lata/.test(c||'')?'class="foto corte"':'class="foto"')};

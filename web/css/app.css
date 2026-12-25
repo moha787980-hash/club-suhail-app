@@ -45,6 +45,9 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 .of .cta{width:auto;margin:0 12px 12px;min-height:48px;padding:8px;font-size:17px;line-height:1.15}
 .ver .foto{height:min(38vh,300px);border-radius:14px;margin-bottom:14px}.ver .pvp{margin-top:10px}.ver .pvp b{font-size:32px}
 
+.vf{display:block;width:100%}.una .pr .vf{flex:none;width:46%}.una .pr .vf .foto{width:100%}
+.cu2{font-weight:700;font-size:18px}.cu2 b{font:var(--precio)}.req{list-style:none;margin-top:16px}.req li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;border-top:1px solid var(--line);font-weight:600}.req svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--mut);stroke-width:1.6}.req .si circle{fill:#0C7A3E;stroke:none}.req .si path{stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
 /* cupones, mientras no hay */
 .pronto{display:flex;align-items:center;gap:6px;min-height:132px}.pronto img{flex:none;width:38%;height:116px;object-fit:contain;margin-left:14px}.pronto p{margin-top:6px;color:var(--mut)}
 

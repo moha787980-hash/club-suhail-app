@@ -51,6 +51,7 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 .lista{display:grid;grid-template-columns:1fr 1fr;margin:0 -16px;border-top:1px solid var(--line)}.lista .pr{margin:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);padding:14px 14px 16px}.lista .pr:nth-child(odd){border-right:1px solid var(--line)}.lista .foto{background:none;height:134px;border-radius:10px}.lista .foto.eu{background:var(--gold)}.lista .foto.eu b{font-size:46px}.lista .b{padding:10px 0 0}.lista .nm{font-weight:700;font-size:16px}.pts{font-weight:700;color:var(--mut);margin-top:auto;padding:6px 0 8px;font-size:15.5px}.pr .pts+.falta{margin-top:0;padding-top:0;min-height:46px;display:flex;align-items:center;font-size:15px}
 .lista .boton{margin-top:0;background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue);border-radius:99px}.lista .boton.sec{background:var(--verde);color:#fff;box-shadow:none}
 /* lo que aún no alcanza: la foto más suave */.pr.no .foto{filter:none;opacity:1}.pr.no .foto img{opacity:.5}.pr.no .nm,.pr.no .falta{color:var(--mut)}
+.ver .foto{border-radius:12px}.ver .cta:disabled{opacity:1;background:var(--hueco);color:var(--mut)}
 /* mi código, como una tarjeta sobre azul */
 #codigo{background:linear-gradient(var(--blue) 250px,#fff 250px)}#codigo .arr h2{color:#fff}#codigo .x{color:#fff}#codigo .qr{margin:4px 0 auto;background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(15,35,80,.22);padding:6px 10px 12px;max-width:448px}#codigo .cuales{margin-bottom:6px}#codigo .cuales [aria-selected=true]{background:var(--gold);color:var(--ink)}
 /* entrada, cuando aún no es socio */
@@ -105,7 +106,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o
     +(y?(D.mensajes||[]).slice(0,2).map(m=>`<section class="caja"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'')
     +`<div class="vitr">${puede.length?`<button data-ve="premios"><span class="fo"><img class="ent" src="${esc(puede[puede.length-1].foto_url||'img/puerta-super.webp')}" alt=""></span><b>${puede.length===1?'Ya puedes pedir un premio':`Ya puedes pedir ${puede.length} premios`}</b></button>`:''}${y?`<button data-ve="premios"><span class="fo"><img class="ent" src="img/puerta-super.webp" alt=""></span><b>${trato(this)}</b></button>`:''}<button data-ve="cuenta"><img src="img/tienda-super.webp" alt=""><b>Dónde estamos y horario</b></button></div>`
     +(cu.length?sobre('Cupones','ofertas')+tira(cu.map(o=>this.oferta(o))):sobre('Cupones')+this.pronto())
-    +(pr.length?sobre('Cambia tus puntos','premios')+tira(pr.map(x=>`<button class="caja pmini" data-ve="premios">${this.imagen(x.foto_url)}<span class="b">${moneda} <b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)):'')
+    +(pr.length?sobre('Cambia tus puntos','premios')+tira(pr.map(x=>`<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b">${moneda} <b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)):'')
     +(of.length?sobre('Ofertas de hoy','ofertas')+tira(of.map(o=>this.oferta(o))):'')};
 // ---- cupones ----
 Club.P.ofertas=function(){const o=this.D.ofertas;if(!o)return `<h1>Cupones</h1><p class="caja nada">${this.sinRed?'Necesitas internet para verlos.':'Cargando…'}</p>`;
