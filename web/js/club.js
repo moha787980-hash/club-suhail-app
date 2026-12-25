@@ -264,7 +264,7 @@ const Club = {
     if ('cierra' in d) return this.cierraCodigo();
     if (d.cual) { this.cual = d.cual; this.nota = ''; return this.pintaCodigo(); }
     if (d.seg) { this.seg = d.seg; return this.pinta(); }
-    if (d.alta) { this.alta = d.alta; return this.pinta(); }
+    if (d.alta) { const er = $('#aE'); if (er) er.textContent = ''; this.alta = d.alta; return this.pinta(); }
     if (d.oferta) return this.verOferta(+d.oferta);
     if (d.pide) return seguro(async () => { const k = await Api.rpc('app_canjear', { p_recompensa: +d.pide }); await this.trae(true); this.abreCodigo(k.codigo); }, b);
     if (d.activa) { if (!this.yo) return this.ve('entrar'); return seguro(async () => { await Api.rpc('app_activar', { p_oferta: +d.activa }); cerrarModal(); await this.trae(true); toast('Cupón activado'); }, b); }
