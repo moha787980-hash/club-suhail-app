@@ -15,7 +15,7 @@
 @font-face{font-family:Anton;src:url(img/anton.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Lobster;src:url(img/lobster.woff2) format('woff2');font-display:swap}
 :root{--red:#D4201A;--red2:#901824;--blue:#1B3F97;--navy:#0E2466;--gold:#FBBF1E;
---fondo:#F4F3F1;--ink:#231C1A;--mut:#655C58;--line:#E9E5E1;--hueco:#EFECE8;--acento:var(--gold);--acento-ink:#231C1A;--pri:#C8171E;--pri-ink:#fff;--c1:#F08F78;--c2:#EBCB6B;--c3:#86C8EA;--c4:#F0969A;--sec:#231C1A;--foco:#1B3F97;
+--fondo:#fff;--ink:#231C1A;--mut:#655C58;--line:#E9E5E1;--hueco:#EFECE8;--acento:var(--gold);--acento-ink:#231C1A;--pri:#C8171E;--pri-ink:#fff;--c1:#FFD766;--c2:#CBE5F6;--c3:#FFD0BD;--c4:#D9EBCB;--sec:#231C1A;--foco:#1B3F97;
 --r:16px;--sombra:0 1px 2px rgba(35,28,26,.08),0 4px 14px rgba(35,28,26,.07);--txt:Barlow,'Arial Narrow',system-ui,sans-serif;--h1:800 37px/1.05 Barlow,sans-serif;--h1c:var(--ink);--h2:800 22px/1.15 Barlow,sans-serif;--h2c:var(--ink);--num:800 19px/1 Barlow,sans-serif;--precio:800 28px/1 Barlow,sans-serif;--cifra:800 74px/.95 Barlow,sans-serif;--cifrac:var(--ink);
 --nav:#fff;--nav-ink:#655C58;--nav-on:#C8171E;--nav-borde:1px solid var(--line);--cod:var(--gold);--cod-ink:#231C1A;--fiesta:var(--red);--fiesta-n:var(--gold)}
 body{font-size:18px}
@@ -35,8 +35,8 @@ h1{margin:14px 0 12px}.tienes{display:none}
 /* filtros de los premios */
 .filtros{display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 4px;padding:2px 16px 8px}.filtros::-webkit-scrollbar{display:none}.filtros button{flex:none;min-height:46px;padding:0 18px;border-radius:99px;border:2px solid var(--pri);color:var(--pri);font-weight:700;font-size:16.5px;background:#fff}.nivel{scroll-margin-top:74px}
 /* inicio: la foto en grande sobre color */
-body[data-en=inicio]{background:linear-gradient(#F6B3B1,#EE8D8F 460px)}[data-en=inicio] .cab{background:none;border:0;position:static;margin-bottom:0}
-.heroe{text-align:left;margin-bottom:16px}.heroe>img{display:block;height:212px;margin:-34px auto 8px;max-width:100%;object-fit:contain}.heroe h1{margin:0}.heroe p{font-size:19px;line-height:1.3;margin-top:6px}.heroe .cta{margin-top:16px}
+[data-en=inicio] .cab{background:var(--gold);border:0;position:static;margin-bottom:0}
+.heroe{text-align:left;margin:0 -16px 16px;padding:0 16px 20px;background:var(--gold);border-radius:0 0 26px 26px}.heroe>img{display:block;height:212px;margin:-34px auto 8px;max-width:100%;object-fit:contain}.heroe h1{margin:0}.heroe p{font-size:19px;line-height:1.3;margin-top:6px}.heroe .cta{margin-top:16px}
 /* accesos con foto, de dos en dos */
 .accesos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:4px 0 8px}.accesos button{position:relative;height:196px;border-radius:12px;overflow:hidden;background:var(--c);color:var(--t);text-align:left;box-shadow:var(--sombra)}.accesos b{position:absolute;left:14px;right:12px;bottom:14px;font:700 19px/1.12 Barlow,sans-serif;text-wrap:balance}.accesos img{position:absolute;left:8%;top:12px;width:84%;height:122px;object-fit:contain}
 .sheet:has(.ver){background:var(--c1)}.ver .foto{border-radius:0}.ver .pvp b{color:var(--ink)}.ver .info,.ver .pvp s{color:#3b2f2b}
@@ -149,7 +149,7 @@ const imagen=Club.imagen;Club.imagen=function(u){const c=u&&u.replace(/(kebab|ha
 const premios=Club.P.premios;Club.P.premios=function(){let i=1;const n=[];let h=premios.call(this).replace(/<div class="nivel"><b>([\d.]+)<\/b>/g,(t,x)=>{n.push(x);return `<div class="nivel" id="n${x}"><b>${x}</b>`});h=h.replace(/<div class="rej una">/g,()=>`<div class="rej una" style="--n:var(--c${i++%4+1})">`);return n.length>2?h.replace('</h1>',`</h1><div class="filtros">${n.map(x=>`<button data-nivel="${x}">${x} puntos</button>`).join('')}</div>`):h};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');if(b)document.getElementById('n'+b.dataset.nivel).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 // arriba a la derecha, los puntos
-CLUB.arriba=C=>{document.body.dataset.en=C.en;let b=$('.pill');const y=C.yo;if(!y||C.cerrado||C.en==='inicio'){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.textContent=plural(y.puntos,'punto','puntos')};
+CLUB.arriba=C=>{document.body.dataset.en=C.cerrado?'':C.en;let b=$('.pill');const y=C.yo;if(!y||C.cerrado||C.en==='inicio'){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.textContent=plural(y.puntos,'punto','puntos')};
 Club.empieza();
 }
 </script>
