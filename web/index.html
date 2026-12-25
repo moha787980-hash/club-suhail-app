@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="css/app.css">
 <style>
 /* Aspecto del Supermercado. Los colores y las letras se cambian aquí. */
-@font-face{font-family:Anton;src:url(img/anton.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Montserrat;font-weight:100 900;src:url(img/mont.woff2) format('woff2');font-display:swap}
 /* todo sobre blanco, con el azul del logo, el precio en amarillo y los botones redondos */
 :root{--red:#D42D16;--blue:#1E4FA8;--navy:#163A80;--gold:#F9C80E;--verde:#0B7F55;
@@ -52,6 +51,7 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 .lista .boton{margin-top:0;background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue);border-radius:99px}.lista .boton.sec{background:var(--verde);color:#fff;box-shadow:none}
 /* lo que aún no alcanza: la foto más suave */.pr.no .foto{filter:none;opacity:1}.pr.no .foto img{opacity:.5}.pr.no .nm,.pr.no .falta{color:var(--mut)}
 .ver .foto{border-radius:12px}.ver .cta:disabled{opacity:1;background:var(--hueco);color:var(--mut)}
+[data-en=premios] .sin{margin:0 -16px;border-radius:0}[data-en=entrar] .nav .cod{display:none}
 /* mi código, como una tarjeta sobre azul */
 #codigo{background:linear-gradient(var(--blue) 250px,#fff 250px)}#codigo .arr h2{color:#fff}#codigo .x{color:#fff}#codigo .qr{margin:4px 0 auto;background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(15,35,80,.22);padding:6px 10px 12px;max-width:448px}#codigo .cuales{margin-bottom:6px}#codigo .cuales [aria-selected=true]{background:var(--gold);color:var(--ink)}
 /* entrada, cuando aún no es socio */
@@ -68,8 +68,8 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 #elige{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:90;display:grid;grid-template-rows:1fr 1fr;background:#fff}#elige[hidden]{display:none}
 .puerta{display:flex;flex-direction:column;text-decoration:none;color:#fff;min-height:0}.puerta .esc{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:16px 16px 0}
 .puerta .lg{flex:none;height:clamp(56px,10vh,84px)}.puerta .fo{flex:0 1 auto;min-height:0;max-width:100%;object-fit:contain;object-position:center bottom}
-.puerta .ro{flex:none;padding:14px 20px 16px;font-weight:600;font-size:15px;line-height:1.3}.puerta .ro b{display:block;font:400 31px/1.1 Anton,Impact,sans-serif}
-.psup .ro{background:#D42D16}.pkeb .esc{background:#F5B81C}.pkeb .fo{margin-bottom:-14px;position:relative;z-index:1}.pkeb .ro{background:#1B3F97;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.puerta .ro{flex:none;padding:14px 20px 16px;font-weight:600;font-size:15px;line-height:1.3}.puerta .ro b{display:block;font:800 27px/1.15 Montserrat,sans-serif}
+.psup .ro{background:#1E4FA8}.pkeb .esc{background:#FBBF1E}.pkeb .fo{margin-bottom:-14px;position:relative;z-index:1}.pkeb .ro{background:#C8171E;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 </style></head>
 <body>
 <section id="elige" hidden>
@@ -82,7 +82,7 @@ window.CLUB_CONFIG_APP='cliente';
 const CON_TIENDA=false; // la app es solo de puntos y premios. Con true vuelven los pasillos y la lista de la compra (js/pasillos.js)
 if(CON_TIENDA)document.write('<script src="js/pasillos.js"><\/script>');
 window.CLUB={pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',whatsapp:'34624701719',
-  guarda:['./','img/mont.woff2','img/anton.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp']};
+  guarda:['./','img/mont.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp','img/tienda-super.webp']};
 </script>
 <script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script>
 <script>
@@ -96,7 +96,7 @@ $('.psup').onclick=()=>{elige.hidden=true;lado='super';pon('clubSuhail.lado','su
 
 CLUB.pts=true;
 const moneda='<i class="mon" aria-hidden="true"></i>';
-CLUB.arriba=C=>{document.body.dataset.en=C.en;let b=$('.pill');if(!C.yo){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.setAttribute('aria-label',plural(C.yo.puntos,'punto','puntos'));b.innerHTML=moneda+num(C.yo.puntos)};
+CLUB.arriba=C=>{$('meta[name=theme-color]').content=C.en==='premios'?'#1E4FA8':'#FFFFFF';document.body.dataset.en=C.en;let b=$('.pill');if(!C.yo){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.setAttribute('aria-label',plural(C.yo.puntos,'punto','puntos'));b.innerHTML=moneda+num(C.yo.puntos)};
 // ---- inicio ----
 const cajaPuntos=Club.cajaPuntos;Club.cajaPuntos=function(){return cajaPuntos.call(this).replace('<p class="n">',`<p class="n">${moneda}`)};
 const trato=C=>{const r=C.D.reglas,d=C.descuento();return r&&d?`Con ${euros(Math.ceil(d.puntos/r.puntos_por_tramo)*r.centimos_por_tramo)} de compras tienes ${euros(d.cent(d.puntos))}`:'Tu compra tiene premio'};

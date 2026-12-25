@@ -16,7 +16,7 @@
 @font-face{font-family:Lobster;src:url(img/lobster.woff2) format('woff2');font-display:swap}
 :root{--red:#D4201A;--red2:#901824;--blue:#1B3F97;--navy:#0E2466;--gold:#FBBF1E;
 --fondo:#fff;--ink:#231C1A;--mut:#655C58;--line:#E9E5E1;--hueco:#EFECE8;--acento:var(--gold);--acento-ink:#231C1A;--pri:#C8171E;--pri-ink:#fff;--c1:#FFD766;--c2:#CBE5F6;--c3:#FFD0BD;--c4:#D9EBCB;--sec:#231C1A;--foco:#1B3F97;
---r:16px;--sombra:0 1px 2px rgba(35,28,26,.08),0 4px 14px rgba(35,28,26,.07);--txt:Barlow,'Arial Narrow',system-ui,sans-serif;--h1:800 37px/1.05 Barlow,sans-serif;--h1c:var(--ink);--h2:800 22px/1.15 Barlow,sans-serif;--h2c:var(--ink);--num:800 19px/1 Barlow,sans-serif;--precio:800 28px/1 Barlow,sans-serif;--cifra:800 74px/.95 Barlow,sans-serif;--cifrac:var(--ink);
+--r:16px;--sombra:0 0 0 1px rgba(35,28,26,.07),0 3px 12px rgba(35,28,26,.07);--txt:Barlow,'Arial Narrow',system-ui,sans-serif;--h1:800 37px/1.05 Barlow,sans-serif;--h1c:var(--ink);--h2:800 22px/1.15 Barlow,sans-serif;--h2c:var(--ink);--num:800 19px/1 Barlow,sans-serif;--precio:800 28px/1 Barlow,sans-serif;--cifra:800 74px/.95 Barlow,sans-serif;--cifrac:var(--ink);
 --nav:#fff;--nav-ink:#655C58;--nav-on:#C8171E;--nav-borde:1px solid var(--line);--cod:var(--gold);--cod-ink:#231C1A;--fiesta:var(--red);--fiesta-n:var(--gold)}
 body{font-size:18px}
 /* arriba: el logo a un lado y tus puntos al otro, siempre a la vista */
@@ -37,6 +37,7 @@ h1{margin:14px 0 12px}.tienes{display:none}
 /* inicio: la foto en grande sobre color */
 [data-en=inicio] .cab{background:var(--gold);border:0;position:static;margin-bottom:0}
 .heroe{text-align:left;margin:0 -16px 16px;padding:0 16px 20px;background:var(--gold);border-radius:0 0 26px 26px}.heroe>img{display:block;height:212px;margin:-34px auto 8px;max-width:100%;object-fit:contain}.heroe h1{margin:0}.heroe p{font-size:19px;line-height:1.3;margin-top:6px}.heroe .cta{margin-top:16px}
+[data-en=inicio] .sin{margin:0 -16px;border-radius:0;background:#231C1A;color:#fff}.sin+.heroe>img{margin-top:0;padding-top:10px}
 /* accesos con foto, de dos en dos */
 .accesos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:4px 0 8px}.accesos button{position:relative;height:196px;border-radius:12px;overflow:hidden;background:var(--c);color:var(--t);text-align:left;box-shadow:var(--sombra)}.accesos b{position:absolute;left:14px;right:12px;bottom:14px;font:700 19px/1.12 Barlow,sans-serif;text-wrap:balance}.accesos img{position:absolute;left:8%;top:12px;width:84%;height:122px;object-fit:contain}
 .sheet:has(.ver){background:var(--c1);max-height:94vh}.ver .req li{border-color:rgba(35,28,26,.18)}.ver .req svg{stroke:#3b2f2b}.ver .cta:disabled{opacity:1;background:#fff;color:#3b2f2b}.ver .foto{border-radius:0}.ver .pvp b{color:var(--ink)}.ver .info,.ver .pvp s{color:#3b2f2b}
@@ -66,6 +67,7 @@ h1{margin:14px 0 12px}.tienes{display:none}
 .t b{background:var(--gold);color:var(--red2);font:400 21px/1 Anton,Impact,sans-serif;border-radius:9px;padding:6px 2px 7px;text-align:center;white-space:nowrap}.t.cols{padding:2px 0 0;font-size:16px;color:var(--red);text-align:center}
 @media(max-width:389px){.c4 .t{grid-template-columns:repeat(4,1fr);row-gap:5px}.c4 .t>span:first-child{grid-column:1/-1}.c4 .cols>span:first-child{display:none}}
 .l{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line)}.l small,.t small{display:block;font-size:16px;color:var(--mut);line-height:1.2}.l>span{flex:1}.l:has(.pl){align-items:center}.pl{flex:none;width:84px;height:66px;object-fit:contain;border-radius:10px}.pl.llena{object-fit:cover}.l b{flex:none;font:400 22px/1 Anton,Impact,sans-serif;color:var(--red);white-space:nowrap}
+.sheet:has(.l:nth-of-type(-n+3) .pl) .l{min-height:70px;align-items:center}
 .nota{display:inline-block;background:var(--red);color:#fff;border-radius:9px;padding:6px 11px;margin-top:8px;font-size:17px;line-height:1.2}.tit .nota{padding:4px 10px 5px;margin-top:6px}
 .lacarta{display:flex;align-items:center;width:100%;text-align:left;background:var(--gold);padding:14px 0 14px 18px;min-height:104px}.lacarta h2{flex:none;font:400 31px/1.05 Lobster,cursive}.lacarta img{height:100px;margin:0 -30px -14px auto}
 </style></head>
@@ -74,7 +76,7 @@ h1{margin:14px 0 12px}.tienes{display:none}
 <script>
 window.CLUB_CONFIG_APP='kebab';
 window.CLUB={pronto:'img/k-rollo.webp',edad:15,club:'kebab',nombre:'Kebab Suhail',barras:false,ensena:'Pásalo por el lector al pedir',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
-  guarda:['img/kebab-corte.webp','img/carta-delante.webp','img/carta-detras.webp','img/lobster.woff2','img/barlow.woff2','img/anton.woff2','img/icon-kebab-192.png','kebab.webmanifest','js/lector/zxing.js']};
+  guarda:['img/kebab-corte.webp','img/patatas-corte.webp','img/hamburguesa-corte.webp','img/alitas-corte.webp','img/k-rollo.webp','img/carta-delante.webp','img/carta-detras.webp','img/lobster.woff2','img/barlow.woff2','img/anton.woff2','img/icon-kebab-192.png','kebab.webmanifest','js/lector/zxing.js']};
 </script>
 <script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script>
 <script>
@@ -116,7 +118,7 @@ CLUB.pantallas={carta(){return `<h1>Nuestra carta</h1>${papel(this)}${((this.D.n
 const vuelta=n=>{cara=n;const p=$('#papel');if(!p)return;p.dataset.cara=n;$$('.hoja',p).forEach((h,i)=>{h.inert=i!==n});$$('[data-cara][role]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.cara===n))};
 document.addEventListener('click',e=>{const c=e.target.closest('[role=tab][data-cara]'),a=e.target.closest('[data-apartado]');
   if(c)vuelta(+c.dataset.cara);
-  if(a){const m=Club.D.negocio.menu[+a.dataset.apartado];modal(`<div class="grande">${seccion(m,'x')}</div><button class="cta" onclick="cerrarModal()">Volver a la carta</button>`)}});
+  if(a){const m=Club.D.negocio.menu[+a.dataset.apartado];modal(`<div class="grande">${seccion(m,'x')}</div><button class="cta" onclick="cerrarModal()">Cerrar</button>`)}});
 let x0=null,y0=0;document.addEventListener('touchstart',e=>{const t=e.touches[0];x0=e.touches.length===1&&e.target.closest('#papel')?t.clientX:null;y0=t.clientY},{passive:true});
 document.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0;if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(t.clientY-y0)&&(!window.visualViewport||visualViewport.scale<1.05))vuelta(1-cara);x0=null},{passive:true});
 
@@ -132,7 +134,7 @@ const APARTADOS=[[/box/i,'Kebab Box','kebabbox'],[/^kebabs/i,'Kebabs','kebab'],[
 const apartados=C=>{const m=(C.D.negocio||{}).menu||[],l=APARTADOS.map(([r,t,f])=>{const i=m.findIndex(x=>r.test(x.seccion));return i<0?'':`<button data-apartado="${i}"><img src="img/${f}.webp" alt="" loading="lazy">${t}</button>`}).join('');
   return `<div class="sobre"><h2>La carta</h2><button class="enlace" data-ve="carta">Ver todo</button></div>${l?`<div class="apart">${l}</div>`:''}`};
 const saldo=C=>{const y=C.yo,x=C.proximo(),ya=x?Math.min(100,Math.max(3,(y.puntos-(x.desde||0))/(x.n-(x.desde||0))*100)):0;
-  return `<section class="caja puntos">${y.caduca_pronto?`<p class="cad">${plural(y.caduca_puntos,'punto caduca','puntos caducan')} el ${dia(y.caduca)}. Úsalos antes.</p>`:''}<div class="saldo"><div><p class="n"><b>${num(y.puntos)}</b><span>${y.puntos===1?'punto':'puntos'}</span></p><p class="vale">Valen ${eur(y.valor_cent)}</p></div><button data-codigo>${ico('codigo')}Mi código</button></div>
+  return `<section class="caja puntos">${y.caduca_pronto?`<p class="cad">${plural(y.caduca_puntos,'punto caduca','puntos caducan')} el ${dia(y.caduca)}. Úsalos antes.</p>`:''}<div class="saldo"><div><p class="n"><b>${num(y.puntos)}</b><span>${y.puntos===1?'punto':'puntos'}</span></p>${y.puntos?`<p class="vale">Valen ${eur(y.valor_cent)}</p>`:''}</div><button data-codigo>${ico('codigo')}Mi código</button></div>
     <div class="meta">${x?`<div class="barra" role="img" aria-label="${num(y.puntos)} de ${num(x.n)} puntos"><i style="width:${ya}%"></i></div><p class="prox"><span>Te ${x.n-y.puntos===1?'falta':'faltan'} ${plural(x.n-y.puntos,'punto','puntos')} para ${esc(x.t)}</span></p>`:''}</div></section>`};
 Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o.cupon&&!this.cerrado),of=(D.ofertas||[]).filter(o=>!o.cupon),pr=this.cerrado?[]:(D.premios||[]).filter(x=>x.stock>0),puede=y?pr.filter(x=>x.puntos<=y.puntos):[];
   const tira=(t,l,ve)=>l.length?`<div class="sobre"><h2>${t}</h2><button class="enlace" data-ve="${ve}">Ver todo</button></div><div class="tira">${l.slice(0,8).join('')}</div>`:'';
@@ -149,7 +151,7 @@ const imagen=Club.imagen;Club.imagen=function(u){const c=u&&u.replace(/(kebab|ha
 const premios=Club.P.premios;Club.P.premios=function(){let i=1;const n=[];let h=premios.call(this).replace(/<div class="nivel"><b>([\d.]+)<\/b>/g,(t,x)=>{n.push(x);return `<div class="nivel" id="n${x}"><b>${x}</b>`});h=h.replace(/<div class="rej una">/g,()=>`<div class="rej una" style="--n:var(--c${i++%4+1})">`);return n.length>2?h.replace('</h1>',`</h1><div class="filtros">${n.map(x=>`<button data-nivel="${x}">${x} puntos</button>`).join('')}</div>`):h};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');if(b)document.getElementById('n'+b.dataset.nivel).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 // arriba a la derecha, los puntos
-CLUB.arriba=C=>{document.body.dataset.en=C.cerrado?'':C.en;let b=$('.pill');const y=C.yo;if(!y||C.cerrado||C.en==='inicio'){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.textContent=plural(y.puntos,'punto','puntos')};
+CLUB.arriba=C=>{$('meta[name=theme-color]').content=C.en==='inicio'&&!C.cerrado?'#FBBF1E':'#FFFFFF';document.body.dataset.en=C.cerrado?'':C.en;let b=$('.pill');const y=C.yo;if(!y||C.cerrado||C.en==='inicio'){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.textContent=plural(y.puntos,'punto','puntos')};
 Club.empieza();
 }
 </script>

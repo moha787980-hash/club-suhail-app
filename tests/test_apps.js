@@ -71,9 +71,9 @@ async function kebab() {
   await c.fill('#code', k); await c.click('#bBuscar'); check('Caja: el mismo código no vale dos veces', await ve(c, 'text=No vale dos veces'));
   // la carta de papel: dos caras, se le da la vuelta y cada apartado se abre en grande
   await p.goto(W + 'kebab.html#carta'); await p.waitForSelector('.h0 [data-apartado]'); await p.waitForFunction(() => [...document.querySelectorAll('.hoja img')].every((i) => i.naturalWidth));
-  await p.click('.h0 [aria-label="Ver Packs Suhail"]'); check('Carta: por delante, se toca un apartado y sale en grande', /Pack Mix[\s\S]*19,99/.test(await texto(p, '#mod'))); await p.click('text=Volver a la carta');
+  await p.click('.h0 [aria-label="Ver Packs Suhail"]'); check('Carta: por delante, se toca un apartado y sale en grande', /Pack Mix[\s\S]*19,99/.test(await texto(p, '#mod'))); await p.click('#mod .cta');
   await p.click('[role=tab][data-cara="1"]'); await p.waitForTimeout(650); await p.click('.h1 [aria-label="Ver Especialidad marroquí"]');
-  check('Carta: por detrás también, con sus fotos', /Harira[\s\S]*3 €/.test(await texto(p, '#mod')) && await p.locator('#mod img.pl').count() === 4); await p.click('text=Volver a la carta');
+  check('Carta: por detrás también, con sus fotos', /Harira[\s\S]*3 €/.test(await texto(p, '#mod')) && await p.locator('#mod img.pl').count() === 4); await p.click('#mod .cta');
   check('Carta: la dirección abre el mapa y Glovo abre Glovo', /maps/.test(await p.getAttribute('.h1 [aria-label="Cómo llegar"]', 'href')) && /glovoapp/.test(await p.getAttribute('.h1 [aria-label="Pedir por Glovo"]', 'href')));
   await p.evaluate(() => { const e = document.querySelector('#papel'), t = (n, x) => e.dispatchEvent(Object.assign(new Event(n, { bubbles: true }), { touches: n === 'touchend' ? [] : [{ clientX: x, clientY: 9 }], changedTouches: [{ clientX: x, clientY: 9 }] })); t('touchstart', 80); t('touchend', 260); });
   check('Carta: con el dedo se le da la vuelta', await p.getAttribute('#papel', 'data-cara') === '0');

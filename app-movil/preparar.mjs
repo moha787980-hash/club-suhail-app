@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 const APPS = {
-  supermercado: { appId: 'es.suhail.club', nombre: 'Supermercado Suhail', corto: 'Súper Suhail', pagina: 'index.html', color: '#E8361E', barra: 'DARK', sobra: ['kebab.html', 'js/lector', 'js/pasillos.js', 'img/pasillos', 'img/logo-kebab.webp', 'img/lobster.woff2', 'img/barlow.woff2'] },
-  kebab: { appId: 'es.suhail.kebab', nombre: 'Kebab Suhail', corto: 'Kebab Suhail', pagina: 'kebab.html', color: '#D4201A', barra: 'DARK', camara: true, sobra: ['js/pasillos.js', 'img/pasillos', 'img/logo-super.webp'] },
+  supermercado: { appId: 'es.suhail.club', nombre: 'Supermercado Suhail', corto: 'Súper Suhail', pagina: 'index.html', color: '#FFFFFF', barra: 'LIGHT', sobra: ['kebab.html', 'js/lector', 'js/pasillos.js', 'img/pasillos', 'img/logo-kebab.webp', 'img/lobster.woff2', 'img/barlow.woff2'] },
+  kebab: { appId: 'es.suhail.kebab', nombre: 'Kebab Suhail', corto: 'Kebab Suhail', pagina: 'kebab.html', color: '#FFFFFF', barra: 'LIGHT', camara: true, sobra: ['js/pasillos.js', 'img/pasillos', 'img/logo-super.webp'] },
 };
 const [tienda, sistema = 'android'] = process.argv.slice(2), a = APPS[tienda];
 if (!a || !['android', 'ios'].includes(sistema)) throw new Error('Uso: node preparar.mjs supermercado|kebab android|ios');

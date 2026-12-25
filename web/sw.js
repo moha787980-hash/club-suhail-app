@@ -1,6 +1,6 @@
 // Guarda la app en el móvil: abre al momento con lo guardado y, por detrás, trae lo nuevo para la próxima vez.
 // Los datos (puntos, premios…) se piden siempre al servidor; lo último visto lo guarda la propia página.
-const V='club-suhail-v12';
+const V='club-suhail-v13';
 const BASE=['css/app.css','js/config.js','js/api.js','js/qr.js','js/lector.js','js/club.js'];
 const limpia=u=>{const x=new URL(u);x.hash='';x.search='';return x.href};
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting())));
