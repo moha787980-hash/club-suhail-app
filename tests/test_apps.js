@@ -101,12 +101,12 @@ async function supermercado() {
   { const n = await p.locator('.lista .pr').count(); await p.click('.filtros button >> nth=1'); const m = await p.locator('.lista .pr').count(); await p.click('.filtros button >> nth=0'); check('Súper: el filtro de premios deja solo los de esos puntos', m > 0 && m < n && await p.locator('.lista .pr').count() === n, [n, m]); }
   await p.click('.pr [data-pide] >> nth=0'); await p.waitForSelector('#reloj'); const k = (await texto(p, '#codigo .num')).trim();
   check('Súper: el código de barras del premio se lee (caja del súper)', (await leer(p, '#codigo .bar', ['Code128'])).includes(k), k);
-  await p.click('text=No lo quiero'); await p.waitForTimeout(500); check('Súper: anular el premio no quita puntos', puntos(cod) === 26 && sql(`select estado from canjes where codigo='${k}'`) === 'anulado'); await p.click('[data-cierra]');
+  await p.click('text=No lo quiero'); await p.waitForSelector('#reloj', { state: 'detached' }); check('Súper: anular el premio no quita puntos', puntos(cod) === 26 && sql(`select estado from canjes where codigo='${k}'`) === 'anulado'); await p.click('[data-cierra]');
   // el mismo cliente en otro móvil, y otra persona que prueba con su teléfono
   const q = await movil(); await q.goto(W + '#entrar'); await q.click('[data-alta=ya]'); await q.fill('#aT', t); await q.fill('#aU', cod.slice(-4) === '0000' ? '1111' : '0000'); await q.click('#fEntrar .cta:has-text("Entrar")'); await q.waitForTimeout(500);
   check('Con el teléfono y otra tarjeta no se entra', !!(await texto(q, '#aE')) || !(await q.evaluate(() => Club.yo))); await q.fill('#aU', cod.slice(-4)); await q.click('#fEntrar .cta:has-text("Entrar")'); check('Con su tarjeta entra en otro móvil', await ve(q, 'text=Hola, Fátima'));
   // borrar la cuenta
-  await q.goto(W + '#cuenta'); await q.click('[data-borrar]'); await q.click('.sheet .cta >> nth=0'); await q.waitForTimeout(900); check('Borrar la cuenta quita sus datos', sql(`select count(*) from clientes where telefono='${t}'`) === '0');
+  await q.goto(W + '#cuenta'); await q.click('[data-borrar]'); await q.click('.sheet .cta >> nth=0'); check('Borrar la cuenta quita sus datos', await ve(q, 'text=Cuenta borrada') && sql(`select count(*) from clientes where telefono='${t}'`) === '0');
 }
 
 // ---- 2b. Los productos del súper: las familias y, dentro, la foto de cada uno ----
