@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Súper Suhail">
-<meta name="description" content="La app del Supermercado Suhail de Fuengirola: tu código, tus puntos, premios y ofertas.">
+<meta name="description" content="La app del Supermercado Suhail de Fuengirola: tu código, tus puntos, premios, ofertas y productos.">
 <script>/* cada app tiene su propia dirección, para que el móvil no confunda una con otra */if(!window.Capacitor&&!/\.html$/.test(location.pathname))history.replaceState(null,'','index.html'+location.hash)</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="icon" href="img/icon-192.png">
 <script>try{if(!location.hash&&/kebab/.test(localStorage.getItem('clubSuhail.lado')||''))location.replace('kebab.html')}catch(e){}</script>
@@ -25,9 +25,9 @@ body{font-size:16px;font-weight:500}.info,.fila small,.of .pie{font-size:14.5px}
 .pill{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 15px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
 h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:15px}.sobre{margin-top:28px}
 .seg button{font-size:15px}
-/* abajo: cuatro apartados y tu código flotando encima */
+/* abajo: cinco apartados y tu código flotando encima */
 .app{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
-.nav{grid-template-columns:repeat(4,1fr)!important}.nav button{font-size:12.5px;font-weight:600;letter-spacing:0!important}.nav [data-ve]{position:relative}.nav [aria-current=page]{font-weight:800}.nav [aria-current=page]::before{content:"";position:absolute;top:-7px;left:22%;right:22%;height:3px;background:var(--blue)}
+.nav{grid-template-columns:repeat(5,1fr)!important}.nav button{font-size:clamp(10.5px,3.2vw,12.5px);font-weight:600;letter-spacing:0!important}.nav [data-ve]{position:relative}.nav [aria-current=page]{font-weight:800}.nav [aria-current=page]::before{content:"";position:absolute;top:-7px;left:22%;right:22%;height:3px;background:var(--blue)}
 .nav .cod{position:absolute;right:14px;bottom:calc(100% + 12px);flex-direction:row;gap:10px;min-height:56px;padding:0 24px 0 20px;border-radius:99px;background:var(--blue);color:#fff;font-size:16.5px;font-weight:700;box-shadow:0 4px 14px rgba(15,35,80,.32)}.nav .cod span{width:auto;height:auto;margin:0;border:0;background:none}.nav .cod svg{width:28px;height:28px}.nav .cod i{margin:0;top:-8px;right:-2px;left:auto}
 /* fotos sobre azul claro */
 .foto{background:var(--hueco)}.foto img{mix-blend-mode:multiply;padding:12px}.foto.llena img,.foto.logo img{mix-blend-mode:normal}.foto.eu{background:var(--gold)}.foto.eu i{font-size:13.5px}
@@ -57,14 +57,12 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 #codigo{background:linear-gradient(var(--blue) 250px,#fff 250px)}#codigo .arr h2{color:#fff}#codigo .x{color:#fff}#codigo .qr{margin:4px 0 auto;background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(15,35,80,.22);padding:6px 10px 12px;max-width:448px}#codigo .cuales{margin-bottom:6px}#codigo .cuales [aria-selected=true]{background:var(--gold);color:var(--ink)}
 /* entrada, cuando aún no es socio */
 .hola{box-shadow:none;background:var(--hueco)}.hola .f{padding:18px 18px 0}.hola img{width:100%;height:150px;object-fit:contain;mix-blend-mode:multiply}.hola h2{font-size:25px}
-/* pasillos */
-.pas{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pas button{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sombra);text-align:left;display:flex;flex-direction:column}.pas img{width:100%;height:96px;object-fit:cover;display:block}.pas span{padding:10px 12px 12px;font-weight:700;font-size:15px;line-height:1.2}
-.busca{width:100%;min-height:54px;border:0;border-radius:14px;padding:0 16px;font-size:18px;background:#fff;box-shadow:var(--sombra);margin-bottom:16px}.busca:focus{outline:3px solid var(--navy)}
-.prod{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:8px 16px;border-top:1px solid var(--line);text-align:left;font-weight:600;font-size:16.5px}.prod:first-of-type{border-top:0}
-.prod i{flex:none;font-style:normal;font-weight:700;font-size:14.5px;border-radius:10px;padding:9px 14px;background:var(--hueco);color:var(--navy)}.prod[aria-pressed=true] i{background:var(--navy);color:#fff}
-.lis .fila{padding:4px 6px 4px 18px}.lis label{display:flex;align-items:center;gap:14px;flex:1;min-height:52px;font-weight:600;font-size:17px;cursor:pointer}.lis input{width:28px;height:28px;accent-color:#0C7A3E;flex:none}.lis input:checked+span{text-decoration:line-through;color:var(--mut)}.lis .fuera{width:48px;height:48px;font-size:26px;color:var(--mut)}
+/* productos: las familias y, dentro, cada producto con su foto */
+.fam{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fa{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sombra);text-align:left;display:flex;flex-direction:column}.fa img{display:block;width:100%;height:auto;aspect-ratio:25/16;background:var(--hueco)}.fa b{padding:11px 12px 13px;font-weight:700;font-size:15.5px;line-height:1.2}.tira .fa{flex:0 0 172px;scroll-snap-align:start}
+.busca{-webkit-appearance:none;appearance:none;width:100%;min-height:54px;border:0;border-radius:var(--r);padding:0 16px;font-size:17px;background:#fff;box-shadow:inset 0 0 0 1px #9AA3B5;margin-bottom:16px}.busca:focus{outline:3px solid var(--foco)}.busca::placeholder{color:var(--mut)}
+.lista .pd{text-align:left}.lista .pd .foto{height:150px}.pd .foto img{padding:4px;mix-blend-mode:normal}.ver .foto.pd{height:min(250px,36vh)}.ver .pd img{padding:15px}
+.sigue{margin-top:18px}
 .dosb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.latienda{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:16px 18px;margin-top:20px}.latienda p{margin-top:3px;color:var(--mut)}.latienda b{flex:none;font:var(--num);background:var(--navy);color:#fff;border-radius:12px;padding:12px 15px}
 /* la entrada de clubsuhail.com: cada app va por su lado */
 #elige{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:90;display:grid;grid-template-rows:1fr 1fr;background:#fff}#elige[hidden]{display:none}
 .puerta{display:flex;flex-direction:column;text-decoration:none;color:#fff;min-height:0}.puerta .esc{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:16px 16px 0}
@@ -74,18 +72,16 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 </style></head>
 <body>
 <section id="elige" hidden>
-  <a class="puerta psup" href="index.html#inicio"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt=""></span><span class="ro"><b>Supermercado</b>Puntos, premios y ofertas</span></a>
+  <a class="puerta psup" href="index.html#inicio"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt=""></span><span class="ro"><b>Supermercado</b>Puntos, premios, ofertas y productos</span></a>
   <a class="puerta pkeb" href="kebab.html"><span class="esc"><img class="lg" data-src="img/logo-kebab.webp" alt=""><img class="fo" data-src="img/kebab-corte.webp" alt=""></span><span class="ro"><b>Kebab</b>Puntos, premios, ofertas y carta</span></a>
 </section>
 <div class="app"><header class="cab"><img src="img/logo-super.webp" alt="Supermercado Suhail" width="460" height="282"></header></div>
 <script>
 window.CLUB_CONFIG_APP='cliente';
-const CON_TIENDA=false; // la app es solo de puntos y premios. Con true vuelven los pasillos y la lista de la compra (js/pasillos.js)
-if(CON_TIENDA)document.write('<script src="js/pasillos.js"><\/script>');
-window.CLUB={pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',whatsapp:'34624701719',
+window.CLUB={productos:true,pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',whatsapp:'34624701719',
   guarda:['./','img/mont.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp','img/tienda-super.webp']};
 </script>
-<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/productos.js"></script><script src="js/club.js"></script>
 <script>
 {
 // La primera vez se elige app; el móvil lo recuerda. Quien ya usaba la del súper entra directo.
@@ -108,7 +104,8 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o
     +`<div class="vitr">${puede.length?`<button data-ve="premios"><span class="fo"><img class="ent" src="${esc(puede[puede.length-1].foto_url||'img/puerta-super.webp')}" alt=""></span><b>${puede.length===1?'Ya puedes pedir un premio':`Ya puedes pedir ${puede.length} premios`}</b></button>`:''}${y?`<button data-ve="premios"><span class="fo"><img class="ent" src="img/puerta-super.webp" alt=""></span><b>${trato(this)}</b></button>`:''}<button data-ve="cuenta"><img src="img/tienda-super.webp" alt=""><b>Dónde estamos y horario</b></button></div>`
     +(cu.length?sobre('Cupones','ofertas')+tira(cu.map(o=>this.oferta(o))):sobre('Cupones')+this.pronto())
     +(pr.length?sobre('Cambia tus puntos','premios')+tira(pr.map(x=>`<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b">${moneda} <b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)):'')
-    +(of.length?sobre('Ofertas de hoy','ofertas')+tira(of.map(o=>this.oferta(o))):'')};
+    +(of.length?sobre('Ofertas de hoy','ofertas')+tira(of.map(o=>this.oferta(o))):'')
+    +sobre('Productos','productos')+tira(FAMILIAS.map(fa))};
 // ---- cupones ----
 Club.P.ofertas=function(){const o=this.D.ofertas;if(!o)return `<h1>Cupones</h1><p class="caja nada">${this.sinRed?'Necesitas internet para verlos.':'Cargando…'}</p>`;
   const cu=o.filter(x=>x.cupon),of=o.filter(x=>!x.cupon),a=this.yo?cu.filter(x=>this.yo.canjes.some(k=>k.oferta_id===x.id&&k.estado!=='anulado')).length:0;
@@ -122,34 +119,33 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');i
 
 CLUB.bienvenida=C=>{const r=C.D.reglas,d=C.descuento();return `<section class="caja hola"><div class="f"><img src="img/puerta-super.webp" alt=""></div><div class="b"><h2 role="heading" aria-level="1">Tu compra tiene premio</h2><p class="mt">${r?C.regla():'Suma puntos en cada compra y cámbialos por descuentos y regalos.'}</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`};
 
-if(CON_TIENDA){
-// ---- lista de la compra: vive en este móvil, funciona sin internet ----
-const KL='clubSuhail.lista';let lista=lee(KL)||[];const guardaL=()=>pon(KL,lista),tiene=n=>lista.some(x=>x.n===n);
-const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const prod=n=>`<button class="prod" data-prod="${esc(n)}" aria-pressed="${tiene(n)}">${esc(n)}<i>${tiene(n)?'En la lista':'Añadir'}</i></button>`;
-const pas=p=>`<button data-pasillo="${p.id}"><img src="img/pasillos/${p.id}.webp" alt="" loading="lazy"><span>${esc(p.nombre)}</span></button>`;
-let pasillo='',texto='';
-const hallados=()=>{const q=llano(texto.trim()),r=PASILLOS.flatMap(p=>p.productos).filter(n=>llano(n).includes(q));
-  return `<section class="caja">${r.slice(0,40).map(prod).join('')}${r.some(n=>llano(n)===q)?'':prod(texto.trim())}</section>`};
-CLUB.pantallas={
-  tienda(){const p=PASILLOS.find(x=>x.id===pasillo);
-    return `<h1>${p?esc(p.nombre):'Qué hay en la tienda'}</h1>${p?`<section class="caja">${p.productos.map(prod).join('')}</section><button class="cta dos" data-pasillo="">Ver todos los pasillos</button>`
-      :`<input class="busca" id="busca" type="search" placeholder="Buscar un producto" aria-label="Buscar un producto" value="${esc(texto)}" autocomplete="off"><div id="res">${texto.trim()?hallados():`<div class="pas">${PASILLOS.map(pas).join('')}</div>`}</div>`}${lista.length?`<button class="cta sec" data-ve="lista">Ver mi lista (${lista.length})</button>`:''}`},
-  lista(){return `<h1>Mi lista</h1>${lista.length?`<section class="caja lis">${lista.map((x,i)=>`<div class="fila"><label><input type="checkbox" data-hecho="${i}" ${x.h?'checked':''}><span>${esc(x.n)}</span></label><button class="fuera" data-fuera="${i}" aria-label="Quitar ${esc(x.n)}">×</button></div>`).join('')}</section>
-      <a class="cta" href="https://wa.me/${CLUB.whatsapp}?text=${encodeURIComponent('Hola, quiero pedir:\n'+lista.filter(x=>!x.h).map(x=>x.n).join('\n'))}" target="_blank" rel="noopener">Pedir por WhatsApp</a>`:'<p class="caja nada">Aún no has añadido nada.</p>'}
-    <button class="cta dos" data-ve="tienda">Añadir productos</button>${lista.length?'<button class="cta dos" data-vacia>Vaciar la lista</button>':''}`}};
-document.addEventListener('input',e=>{if(e.target.id!=='busca')return;texto=e.target.value;$('#res').innerHTML=texto.trim()?hallados():`<div class="pas">${PASILLOS.map(pas).join('')}</div>`});
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if('pasillo' in d){pasillo=d.pasillo;texto='';Club.ve('tienda')}
-  else if(d.ve==='tienda'){pasillo=''}
-  if(d.prod){lista=tiene(d.prod)?lista.filter(x=>x.n!==d.prod):[...lista,{n:d.prod}];guardaL();b.outerHTML=prod(d.prod)}
-  if(d.fuera){lista.splice(+d.fuera,1);guardaL();Club.pinta()}
-  if('vacia' in d)Club.pregunta('¿Vaciar la lista?','Se quitan todos los productos.','Vaciar',async()=>{lista=[];guardaL();Club.pinta()})},true);
-document.addEventListener('change',e=>{const i=e.target.dataset.hecho;if(i!=null){lista[i].h=e.target.checked;guardaL();Club.pinta()}});
-
-CLUB.inicio=C=>`<button class="caja latienda" data-ve="lista"><div><h2>Mi lista de la compra</h2><p>${lista.length?plural(lista.filter(x=>!x.h).length,'producto','productos')+' por comprar':'Apunta lo que necesitas'}</p></div><b>${lista.length?'Ver':'Empezar'}</b></button>
-  <div class="sobre"><h2>Qué hay en la tienda</h2><button class="enlace" data-ve="tienda">Ver todo</button></div><div class="pas">${PASILLOS.slice(0,4).map(pas).join('')}</div>`;
-}
+// ---- productos: cada familia es una pantalla (#productos-te), así que el botón de volver del móvil funciona y se puede enlazar ----
+const fa=f=>`<button class="fa" data-ve="productos-${f.id}"><img src="img/productos/f-${f.id}.webp" width="600" height="384" alt="" loading="lazy" decoding="async"><b>${esc(f.nombre)}</b></button>`;
+const pd=([c,n,t])=>`<button class="pr pd" data-producto="${c}"><span class="foto"><img src="img/productos/${c}.webp" alt="" loading="lazy" decoding="async"></span><span class="b"><b class="nm">${uni(n)}</b>${t?`<small>${uni(t)}</small>`:''}</span></button>`;
+const pregunta=(q,clase='cta')=>`<a class="${clase}" href="https://wa.me/${CLUB.whatsapp}?text=${encodeURIComponent('Hola, ¿tenéis esto hoy en el supermercado?\n'+q)}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>`;
+const llano=s=>' '+s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/cous ?cous|cus cus/g,'cuscus').replace(/\bhumus/g,'hummus').replace(/hierba mate/g,'yerba mate').replace(/[^a-z0-9]+/g,' ').trim();
+let texto='';
+const busca=()=>{const q=llano(texto).split(' ').filter(Boolean),r=new Map(),mira=(ok,de)=>{for(const f of FAMILIAS)for(const p of f.productos)if(!r.has(p[0])&&q.every(x=>llano(de(p,f)).includes(ok+x)))r.set(p[0],p)};
+  if(q.length){mira(' ',p=>p[1]);mira(' ',(p,f)=>p[1]+' '+f.nombre);if(!r.size)mira('',p=>p[1])}return [...r.values()].slice(0,40)};
+const hallados=()=>{const r=busca();return r.length?`<div class="lista">${r.map(pd).join('')}</div>`:`<div class="nada"><p>No sale en la app, pero puede que lo tengamos.</p>${pregunta(texto.trim())}</div>`};
+const dentro=()=>texto.trim()?hallados():`<div class="fam">${FAMILIAS.map(fa).join('')}</div>`;
+const familia=(f,i)=>{const s=FAMILIAS[(i+1)%FAMILIAS.length];return `<h1>${esc(f.nombre)}</h1>
+  <div class="filtros"><button data-ve="productos" aria-pressed="false">Todas</button>${FAMILIAS.map(x=>`<button data-ve="productos-${x.id}" aria-pressed="${x===f}">${esc(x.corto)}</button>`).join('')}</div>
+  <div class="lista">${f.productos.map(pd).join('')}</div><button class="cta dos sigue" data-ve="productos-${s.id}">Siguiente: ${esc(s.nombre)}</button>`};
+CLUB.pantallas={productos:()=>`<h1>Productos</h1><input class="busca" id="busca" type="search" placeholder="Buscar un producto" aria-label="Buscar un producto" autocomplete="off" enterkeyhint="search"><div id="res"></div>`};
+const llena=()=>{$('#busca').value=texto;$('#res').innerHTML=dentro()};
+CLUB.alPintar={productos:llena};
+FAMILIAS.forEach((f,i)=>{CLUB.pantallas['productos-'+f.id]=()=>familia(f,i);
+  CLUB.alPintar['productos-'+f.id]=()=>{const b=$('.filtros [aria-pressed=true]'),c=b.parentNode;c.scrollLeft+=b.getBoundingClientRect().left-(innerWidth-b.offsetWidth)/2}});
+document.addEventListener('input',e=>{if(e.target.id==='busca'){texto=e.target.value;$('#res').innerHTML=dentro()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='busca')e.target.blur()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-producto]');if(!b)return;if(document.activeElement.id==='busca')document.activeElement.blur(); // que al cerrar no vuelva a salir el teclado
+  const [c,n,t]=FAMILIAS.flatMap(f=>f.productos).find(p=>p[0]===b.dataset.producto);
+  modal(`<div class="ver"><span class="foto pd"><img src="img/productos/${c}.webp" alt=""></span><h3>${uni(n)}</h3>${t?`<p class="info">${uni(t)}</p>`:''}${pregunta(t?n+', '+t:n)}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`)});
+// De una familia a otra no se apila: «atrás» vuelve a la lista, y la lista sigue por donde iba. Al salir de Productos, o al tocarlo otra vez, se borra lo buscado
+const ve=Club.ve,esFam=p=>p.startsWith('productos-');let alto=0;
+Club.ve=function(p,h){const de=this.en;if(!esFam(de))alto=de==='productos'?scrollY:0;if(p===de||!p.startsWith('productos'))texto='';ve.call(this,p,h||esFam(de)&&esFam(p));
+  if(this.en==='productos'){if(esFam(de))scrollTo(0,alto);else if(de===p)llena()}};
 // ---- la tienda ----
 CLUB.donde=C=>{const b=C.D.negocio||{direccion:'Avenida Conde San Isidro, 47 · 29640 Fuengirola',telefono:'952 58 72 92'},t=(b.telefono||'').replace(/\D/g,'');
   return `<section class="caja"><div class="b"><h2>${esc(b.direccion||'').split(' · ').join('<br>')}</h2><p class="info mt">${esc(b.horario||'De 10:00 a 20:00')}</p><a class="cta" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Supermercado Suhail, Av. Conde San Isidro 47, 29640 Fuengirola')}" target="_blank" rel="noopener">Cómo llegar</a><div class="dosb">${t?`<a class="cta dos" href="tel:+34${t}">Llamar</a>`:''}<a class="cta dos" href="https://wa.me/${CLUB.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></div></div></section>`};

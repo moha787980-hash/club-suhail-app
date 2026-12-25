@@ -6,11 +6,12 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 
 | Carpeta / archivo | Qué es |
 |---|---|
-| `web/index.html` | App del **Supermercado**, solo de puntos y premios: inicio, premios, mi código, ofertas y mi cuenta. El cliente se da de alta con nombre y teléfono; en otro móvil entra con su **teléfono y un código de 6 cifras que da la caja** (o las 4 últimas de su tarjeta, si se la hizo en la app) |
+| `web/index.html` | App del **Supermercado**: puntos y premios, y los productos por familias, cada uno con su foto y sin precio. Inicio, productos, premios, mi código, cupones y mi cuenta. El cliente se da de alta con nombre y teléfono; en otro móvil entra con su **teléfono y un código de 6 cifras que da la caja** (o las 4 últimas de su tarjeta, si se la hizo en la app) |
 | `app-movil/` | Las **dos apps de Android**. `node preparar.mjs kebab android` o `supermercado android`. Los APK de prueba se crean a mano en GitHub (Actions → Apps Android) y no se reparten a clientes: falta la firma fija |
 | `.github/workflows/` | Automático: publica la web y crea el APK de Android |
 | `web/kebab.html` | App del **Kebab**, igual pero con sus clientes, sus puntos y su carta. No comparte nada con la del súper. Colores y letras: arriba del todo de cada archivo |
 | `web/js/club.js` | Lo que hacen las dos apps. Los puntos los calcula siempre el servidor |
+| `web/js/productos.js` y `web/img/productos/` | Las 19 familias y los 190 productos del Supermercado, con sus fotos. Los escribe `herramientas/productos.py` con la lista de la web (`suhail-web`): no se cambian a mano |
 | `web/caja.html` | Caja web para las dos tiendas: pasar tarjeta, móvil o premio (lector o cámara), alta, cobrar, cupones y devoluciones |
 | `web/admin.html` | Gestión (solo encargado), con Supermercado y Kebab por separado: clientes, corregir puntos, tarjetas, reglas, premios, ofertas y cupones, avisos, personal e historial |
 | `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |
@@ -114,6 +115,13 @@ Para tarjetas nuevas, usa Gestión → Tarjetas → Añadir tarjetas.
 ## Cambiar las reglas de puntos
 
 En Gestión → Reglas: cada cuántos € se gana, cuántos puntos, el valor de cada punto, la compra mínima, de cuánto en cuánto se canjea, los puntos de bienvenida, la caducidad y los días con puntos dobles. Los cambios valen desde la siguiente compra.
+
+## Fotos de los productos del Supermercado
+
+- **De dónde salen:** son las mismas de la web (`suhail-web`, su `CREDITOS.md`). Los paquetes, de Open Food Facts, Open Beauty Facts (Heno de Pravia, Agrado y Giorgi) y Open Products Facts (Fairy y Volvone), cada uno por su código de barras. Las aceitunas y las semillas sueltas, de Pexels.
+- **Licencia:** las de los paquetes son CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/deed.es), de los colaboradores de esas webs. Se pueden usar si se citan, y las portadas de las familias (`f-*.webp`), que están hechas con ellas, llevan la misma licencia. Lo dice la página de ayuda del Supermercado.
+- **Cambios:** recortadas, enderezadas, sin fondo y con la luz igualada.
+- Las marcas y el diseño de los envases son de sus dueños: salen para reconocer lo que se vende.
 
 ## Volver a pasar las pruebas (para quien programe)
 

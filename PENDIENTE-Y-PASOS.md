@@ -59,6 +59,8 @@ Está ensayado: `tests/test_publicar.sh` (web de antes, nueva y otra vez la de a
 
 - **Colores y letras:** los de cada app, arriba del todo de `web/kebab.html` y `web/index.html`; los de la caja y la gestión, en `web/css/tema.css`.
 - **Fotos, ofertas, premios, negocios, horarios y textos:** todo se cambia desde Gestión (`/admin.html`), sin tocar el código.
+- **Familias y productos del Supermercado:** salen de la lista de la web. Se vuelven a hacer con `python3 herramientas/productos.py <carpeta de suhail-web>`. No llevan precio porque no se ha dado.
+  Faltan la hierbabuena, el cilantro, el perejil y las aceitunas verdes: no están en las listas de la tienda. Si se venden, se quitan de `FUERA` en ese archivo.
 - **Logos e imágenes fijas:** están en `web/img`. Sustituye el archivo por otro con el mismo nombre.
 
 ## Pasos para empezar a trabajar con la tarjeta (el primer día)

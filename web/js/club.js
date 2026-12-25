@@ -10,7 +10,7 @@ const quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ICO = {
   inicio: '<path d="M3.5 11.5 12 4l8.5 7.5V20h-6v-5.5h-5V20h-6z"/>', premios: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 5.5 8 4s3.5 0 4 3c.5-3 3-4.5 4-3s-1 3-4 3"/>',
   codigo: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM19 13v2M13 19v2"/>', ofertas: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
-  cuenta: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.5 3.5-7 8-7s7.5 2.5 8 7"/>', carta: '<path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 12.500V21M18 21v-7h-3V7c0-2.5 1.2-4 3-4z"/>'
+  productos: '<path d="M3 10h18l-2 10.5H5zM8 10l3-6.5M16 10l-3-6.5"/>', cuenta: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.5 3.5-7 8-7s7.5 2.5 8 7"/>', carta: '<path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 12.500V21M18 21v-7h-3V7c0-2.5 1.2-4 3-4z"/>'
 };
 const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 
@@ -37,7 +37,7 @@ const Club = {
     addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.instalar = e; if (this.en === 'cuenta') this.pinta(); });
     document.addEventListener('click', (e) => this.toca(e));
     const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; // el botón de volver de Android
-    if (A) A.addListener('backButton', () => { const m = $('#mod'), c = $('#cam'); if (m && m.classList.contains('on')) cerrarModal(); else if (c && !c.hidden) Camara.cierra(); else if (this.abierto) this.cierraCodigo(); else if (this.en !== 'inicio') this.ve('inicio'); else A.exitApp(); });
+    if (A) A.addListener('backButton', () => { const m = $('#mod'), c = $('#cam'); if (m && m.classList.contains('on')) cerrarModal(); else if (c && !c.hidden) Camara.cierra(); else if (this.abierto) this.cierraCodigo(); else if (this.en !== 'inicio') this.ve(this.en.includes('-') ? this.en.split('-')[0] : 'inicio'); else A.exitApp(); });
     this.trae();
     setTimeout(() => this.guardaApp(), 1500);
   },
@@ -101,10 +101,11 @@ const Club = {
   // ---- pantallas ----
   esqueleto() {
     const b = (k, t, c) => `<button data-ve="${k}">${ico(c || k)}${t}</button>`;
-    $('.app').insertAdjacentHTML('beforeend', `<main id="pantalla"></main><nav class="nav" aria-label="Menú">${b('inicio', 'Inicio')}<button data-ve="premios" id="nPremios">${ico('premios')}Premios</button><button class="cod" data-codigo><span>${ico('codigo')}</span>Mi código</button>${b('ofertas', 'Cupones')}${b('cuenta', 'Mi cuenta')}</nav>`);
+    $('.app').insertAdjacentHTML('beforeend', `<main id="pantalla"></main><nav class="nav" aria-label="Menú">${b('inicio', 'Inicio')}${CLUB.productos ? b('productos', 'Productos') : ''}<button data-ve="premios" id="nPremios">${ico('premios')}Premios</button><button class="cod" data-codigo><span>${ico('codigo')}</span>Mi código</button>${b('ofertas', 'Cupones')}${b('cuenta', 'Mi cuenta')}</nav>`);
     document.body.insertAdjacentHTML('beforeend', '<section id="codigo" role="dialog" aria-label="Mi código" hidden></section>');
   },
   ve(p, desdeHash) {
+    const act = document.activeElement; if (act && $('#pantalla').contains(act)) act.blur(); // al cambiar de pantalla se cierra el teclado
     if (p === 'codigo') { this.en = 'inicio'; this.pinta(); return this.abreCodigo(); }
     if (p === 'tarjeta') p = 'inicio'; if (p === 'puntos' || p === 'perfil') p = 'cuenta'; // nombres de antes
     if (!this.P[p] && !(CLUB.pantallas && CLUB.pantallas[p])) p = 'inicio';
@@ -115,15 +116,18 @@ const Club = {
     if (this.D.negocio && this.cerrado && (this.en === 'premios' || this.en === 'entrar')) { this.en = this.en === 'premios' ? 'carta' : 'inicio'; history.replaceState(null, '', '#' + this.en); } // sin puntos no hay premios ni alta: un enlace viejo no debe llegar ahí
     const f = this.P[this.en] || CLUB.pantallas[this.en], act = document.activeElement;
     if (act && $('#pantalla').contains(act) && /INPUT|SELECT/.test(act.tagName) && act.type !== 'checkbox') return; // está escribiendo: no se le toca
-    const escrito = $$('#fEntrar [id]').filter((i) => /INPUT|SELECT/.test(i.tagName)).map((i) => [i.id, i.type === 'checkbox', i.type === 'checkbox' ? i.checked : i.value]), pega = ($('#aE') || {}).textContent; // si se repinta el alta, no se pierde lo que ya ha puesto
-    $('#pantalla').innerHTML = (this.sinRed && this.en !== 'entrar' ? `<p class="sin">Sin internet.${this.numero ? ' Tu código funciona igual.' : ''}</p>` : '') + f.call(this);
-    for (const [id, marca, v] of escrito) { const i = $('#pantalla #' + id); if (i) i[marca ? 'checked' : 'value'] = v; }
-    if (pega && $('#aE')) $('#aE').textContent = pega;
+    const html = (this.sinRed && this.en !== 'entrar' ? `<p class="sin">Sin internet.${this.numero ? ' Tu código funciona igual.' : ''}</p>` : '') + f.call(this);
+    if (html !== this.puesto) { // si no ha cambiado nada no se toca: las fotos no parpadean y las tiras se quedan donde estaban
+      const escrito = $$('#fEntrar [id]').filter((i) => /INPUT|SELECT/.test(i.tagName)).map((i) => [i.id, i.type === 'checkbox', i.type === 'checkbox' ? i.checked : i.value]), pega = ($('#aE') || {}).textContent; // si se repinta el alta, no se pierde lo que ya ha puesto
+      $('#pantalla').innerHTML = this.puesto = html;
+      for (const [id, marca, v] of escrito) { const i = $('#pantalla #' + id); if (i) i[marca ? 'checked' : 'value'] = v; }
+      if (pega && $('#aE')) $('#aE').textContent = pega;
+      const m = CLUB.alPintar && CLUB.alPintar[this.en]; if (m) m();
+    }
     const n = $('#nPremios'), c = this.cerrado; if (n.dataset.ve !== (c ? 'carta' : 'premios')) { n.dataset.ve = c ? 'carta' : 'premios'; n.innerHTML = c ? ico('carta') + 'Carta' : ico('premios') + 'Premios'; }
-    $$('.nav [data-ve]').forEach((b) => b.setAttribute('aria-current', b.dataset.ve === this.en ? 'page' : 'false'));
+    $$('.nav [data-ve]').forEach((b) => b.setAttribute('aria-current', b.dataset.ve === this.en.split('-')[0] ? 'page' : 'false'));
     const l = this.listos().length, g = $('.nav .cod'); const i = $('i', g); if (i) i.remove(); if (l) g.insertAdjacentHTML('beforeend', `<i aria-label="${l} por usar">${l}</i>`);
     if (CLUB.arriba) CLUB.arriba(this);
-    const m = CLUB.alPintar && CLUB.alPintar[this.en]; if (m) m();
     if (this.en === 'cuenta') this.push.estado();
     if (this.en === 'ofertas' && this.yo && !this.sinRed) for (const o of this.D.ofertas || []) if (!this.vistas.has(o.id)) { this.vistas.add(o.id); Api.rpc('app_oferta_evento', { p_id: o.id, p_tipo: 'vista' }).catch(() => {}); } // para el resumen del encargado
     if (this.abierto) this.pintaCodigo();

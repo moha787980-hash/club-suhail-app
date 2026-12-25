@@ -2,7 +2,7 @@
    Uso:  sh tests/reset_db.sh && psql -h /tmp -p 5499 -U postgres -d club -q -f tests/demo.sql
          python3 tests/mock_supabase.py &        (deja el servidor en http://localhost:8787)
          node tests/test_apps.js                 (necesita Playwright)                                              */
-const { chromium } = require('playwright'), { execFileSync } = require('child_process');
+const { chromium } = require('playwright'), { execFileSync } = require('child_process'), fs = require('fs'), path = require('path');
 const W = 'http://localhost:8787/';
 const sql = (q) => execFileSync('psql', ['-h', '/tmp', '-p', '5499', '-U', 'postgres', '-d', 'club', '-Atqc', q]).toString().trim();
 const caja = (q) => sql(`begin;set local request.jwt.claim.role='service_role';select ${q};commit`);
@@ -102,12 +102,36 @@ async function supermercado() {
   await p.click('.pr [data-pide] >> nth=0'); await p.waitForSelector('#reloj'); const k = (await texto(p, '#codigo .num')).trim();
   check('Súper: el código de barras del premio se lee (caja del súper)', (await leer(p, '#codigo .bar', ['Code128'])).includes(k), k);
   await p.click('text=No lo quiero'); await p.waitForTimeout(500); check('Súper: anular el premio no quita puntos', puntos(cod) === 26 && sql(`select estado from canjes where codigo='${k}'`) === 'anulado'); await p.click('[data-cierra]');
-  await p.goto(W + '#inicio'); check('Súper: solo puntos y premios, sin pasillos ni lista', !/lista|Qué hay en la tienda/.test(await texto(p, '#pantalla')));
   // el mismo cliente en otro móvil, y otra persona que prueba con su teléfono
   const q = await movil(); await q.goto(W + '#entrar'); await q.click('[data-alta=ya]'); await q.fill('#aT', t); await q.fill('#aU', cod.slice(-4) === '0000' ? '1111' : '0000'); await q.click('#fEntrar .cta:has-text("Entrar")'); await q.waitForTimeout(500);
   check('Con el teléfono y otra tarjeta no se entra', !!(await texto(q, '#aE')) || !(await q.evaluate(() => Club.yo))); await q.fill('#aU', cod.slice(-4)); await q.click('#fEntrar .cta:has-text("Entrar")'); check('Con su tarjeta entra en otro móvil', await ve(q, 'text=Hola, Fátima'));
   // borrar la cuenta
   await q.goto(W + '#cuenta'); await q.click('[data-borrar]'); await q.click('.sheet .cta >> nth=0'); await q.waitForTimeout(900); check('Borrar la cuenta quita sus datos', sql(`select count(*) from clientes where telefono='${t}'`) === '0');
+}
+
+// ---- 2b. Los productos del súper: las familias y, dentro, la foto de cada uno ----
+async function productos() {
+  const p = await movil(), k = await movil(), a = await movil();
+  await p.goto(W + '#inicio'); check('Súper: en inicio salen las familias', await ve(p, '.tira .fa'));
+  const F = await p.evaluate(() => FAMILIAS), fotos = [...new Set(F.flatMap((f) => f.productos.map((x) => x[0])))].concat(F.map((f) => 'f-' + f.id)).map((x) => x + '.webp').sort(), hay = fs.readdirSync(path.join(__dirname, '../web/img/productos')).sort();
+  check('Productos: cada uno tiene su foto y no sobra ninguna', fotos.join() === hay.join(), [fotos.filter((x) => !hay.includes(x)), hay.filter((x) => !fotos.includes(x))]);
+  const malas = await p.evaluate((l) => Promise.all(l.map(async (x) => { const i = new Image(); i.src = 'img/productos/' + x; try { await i.decode(); return Math.max(i.naturalWidth, i.naturalHeight) >= 400 ? '' : x; } catch (e) { return x; } })).then((r) => r.filter(Boolean)), fotos); check('Productos: todas las fotos se abren y son grandes', !malas.length, malas);
+  check('Productos: todos con nombre y ninguno repetido en su familia', F.every((f) => f.nombre && f.corto && f.productos.length > 2 && f.productos.every((x) => x[1]) && new Set(f.productos.map((x) => x[0])).size === f.productos.length));
+  await p.click('.nav [data-ve=productos]'); check('Productos: el menú lleva a todas las familias', await ve(p, '.fam') && await p.locator('.fam .fa img').count() === F.length && await p.getAttribute('.nav [data-ve=productos]', 'aria-current') === 'page');
+  await p.evaluate(() => { scrollTo(0, 500); document.querySelector('.fam [data-ve=productos-conservas]').click(); }); const c = F.find((f) => f.id === 'conservas');
+  check('Productos: dentro sale cada producto con su foto y su nombre', await ve(p, 'h1:has-text("Conservas")') && await p.locator('.pd img').count() === c.productos.length && await p.waitForFunction(() => document.querySelector('.pd img').naturalWidth > 0).then(() => true, () => false) && await p.evaluate(() => scrollY) === 0);
+  check('Productos: sin precios, y la familia marcada se ve arriba', !/€/.test(await texto(p, '#pantalla')) && await p.evaluate(() => { const b = document.querySelector('.filtros [aria-pressed=true]').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }));
+  await p.evaluate(() => { document.querySelector('.pd').marca = 1; return Club.trae(true); }); check('Al llegar datos no se repinta lo que no ha cambiado', await p.evaluate(() => document.querySelector('.pd').marca === 1));
+  await p.click('.sigue'); await p.click('.filtros [data-ve=productos-te]'); await ve(p, 'h1:has-text("Té")'); await p.goBack(); check('Productos: «atrás» vuelve a las familias, por donde iba', await ve(p, '.fam') && Math.abs(await p.evaluate(() => scrollY) - 500) < 3, await p.evaluate(() => [location.hash, scrollY]));
+  await p.goto(W + '#productos-te'); await p.click('.pd >> nth=1'); const [, n, g] = F[0].productos[1], wa = decodeURIComponent(await p.getAttribute('.sheet a[href*="wa.me"]', 'href'));
+  check('Productos: al tocarlo sale en grande y pregunta por WhatsApp con su nombre', (await texto(p, '.sheet')).includes(n) && wa.startsWith('https://wa.me/34624701719?text=') && wa.endsWith(`\n${n}, ${g}`), wa); await p.click('.sheet .cta.dos');
+  const busca = async (q) => { await p.fill('#busca', q); return (await p.locator('#res .pd .nm').allInnerTexts()).join(' | '); };
+  await p.goto(W + '#productos'); const cus = await busca('couscous'), te = await busca('TÉ'), aza = await busca('zzz'); check('Productos: el buscador encuentra lo que es, se escriba como se escriba', /Cuscús Dari/.test(cus) && /^Té /.test(te) && !/Tomate|Aceite/.test(te), [cus, te]);
+  check('Productos: si no sale, se puede preguntar por WhatsApp', !aza && /zzz$/.test(await p.getAttribute('#res a[href*="wa.me"]', 'href')));
+  await p.evaluate(() => document.querySelector('.nav [data-ve=premios]').click()); check('Con el teclado abierto también se cambia de pantalla', await ve(p, '.tengo')); await p.click('.nav [data-ve=productos]'); check('Productos: al volver, el buscador está vacío', await ve(p, '.fam') && await p.inputValue('#busca') === '');
+  // el botón de volver de Android: de la familia a la lista, de la lista a inicio y de ahí se sale
+  await a.addInitScript(() => { window.Capacitor = { Plugins: { App: { addListener: (e, f) => { window.atras = f; }, exitApp: () => { window.fuera = true; } } } }; }); await a.goto(W + '#productos-te'); await a.waitForSelector('.pd'); const pasos = []; for (let i = 0; i < 3; i++) { await a.evaluate(() => atras()); pasos.push(await a.evaluate(() => window.fuera ? 'fuera' : location.hash)); } check('Android: el botón de volver sale de la familia paso a paso', pasos.join() === '#productos,#inicio,fuera', pasos);
+  await k.goto(W + 'kebab.html#productos'); await ve(k, 'text=Hazte socio gratis'); check('Kebab: no lleva los productos del súper', await k.locator('[data-ve^=productos]').count() === 0 && await k.evaluate(() => typeof FAMILIAS === 'undefined' && !performance.getEntriesByType('resource').some((x) => /productos/.test(x.name))));
 }
 
 // ---- 3. Gestión ----
@@ -162,11 +186,12 @@ async function gestion() {
 // ---- 4. Sin internet, con la app ya abierta una vez ----
 async function sinInternet(pag, club, nombre) {
   const p = await movil({ serviceWorkers: 'allow' }), t = tel(); await alta(p, pag, 'Nora', t); const cod = tarjetaDe(t, club);
-  await p.goto(W + pag + '#inicio'); await p.waitForTimeout(3500); await p.context().setOffline(true); await p.goto(W + pag + '#inicio').catch(() => {}); await p.reload();
+  await p.goto(W + pag + '#inicio'); await p.waitForTimeout(3500); if (club === 'supermercado') { await p.evaluate(() => Club.ve('productos-te')); await p.waitForTimeout(600); } await p.context().setOffline(true); await p.goto(W + pag + '#inicio').catch(() => {}); await p.reload();
   check(`${nombre} sin internet: abre y lo dice`, await ve(p, 'text=Sin internet') && /Hola, Nora/.test(await texto(p))); await p.click('.nav [data-codigo]'); await p.waitForSelector('#codigo .qr svg');
   check(`${nombre} sin internet: el código se ve y se lee`, (await leer(p, '#codigo .qr > svg', ['QRCode'])).includes(cod)); await p.click('[data-cierra]');
   const rotas = await p.evaluate(() => [...document.images].filter((i) => i.offsetParent && i.getBoundingClientRect().top < innerHeight && i.complete && !i.naturalWidth).map((i) => i.src)); check(`${nombre} sin internet: el logo y las fotos de arriba se ven`, !rotas.length, rotas);
   if (club === 'kebab') { await p.goto(W + 'kebab.html#carta').catch(() => {}); check('Kebab sin internet: la carta se ve', /€/.test(await texto(p, '#pantalla'))); }
+  else { await p.goto(W + '#productos-te').catch(() => {}); await p.waitForSelector('.pd'); await p.waitForTimeout(400); check('Súper sin internet: los productos ya vistos salen con su foto', await p.evaluate(() => [...document.querySelectorAll('.pd img')].slice(0, 4).every((i) => i.naturalWidth > 0))); }
   await p.context().setOffline(false); await p.waitForFunction(() => !/Sin internet/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {}); check(`${nombre}: al volver internet sigue dentro`, /Hola, Nora/.test(await (p.goto(W + pag + '#inicio').then(() => p.waitForTimeout(500)).then(() => texto(p)))));
 }
 
@@ -184,7 +209,8 @@ async function rapidez(pag, nombre) {
 async function tamanos(pag, nombre) {
   const t = tel(), p = await movil(); await alta(p, pag, 'Nora', t); caja(`caja_compra('${tarjetaDe(t, pag ? 'kebab' : 'supermercado')}',40000,'M-${t}',0,'${pag ? 'kebab' : 'supermercado'}')`);
   const malas = []; for (const [w, h] of [[320, 568], [360, 640], [390, 664], [430, 932]]) { await p.setViewportSize({ width: w, height: h });
-    for (const x of ['inicio', 'premios', 'ofertas', 'cuenta', ...(pag ? ['carta'] : [])]) { await p.goto(W + pag + '#' + x); await p.waitForTimeout(80); const r = await p.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(); return { ancho: document.documentElement.scrollWidth <= innerWidth, nav: n.bottom <= innerHeight + 1 && n.right <= innerWidth + 1, toque: [...document.querySelectorAll('.nav button')].every((b) => b.offsetHeight >= 44) }; }); if (!Object.values(r).every(Boolean)) malas.push([w, h, x, r]); }
+    for (const x of ['inicio', 'premios', 'ofertas', 'cuenta', ...(pag ? ['carta'] : ['productos', 'productos-especias', 'productos-casa'])]) { await p.goto(W + pag + '#' + x); await p.waitForTimeout(80); const r = await p.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(); return { ancho: document.documentElement.scrollWidth <= innerWidth, nav: n.bottom <= innerHeight + 1 && n.right <= innerWidth + 1, toque: [...document.querySelectorAll('.nav button')].every((b) => b.offsetHeight >= 44), entero: [...document.querySelectorAll('.nav button:not(.cod),.filtros button,.fa b,.nm,h1')].every((b) => b.scrollWidth <= b.clientWidth + 1) }; }); if (!Object.values(r).every(Boolean)) malas.push([w, h, x, r]); }
+    if (!pag) { await p.goto(W + '#productos-pan'); await p.click('.pd >> nth=0'); await p.waitForTimeout(80); const f = await p.evaluate(() => { const s = document.querySelector('.sheet'); return s.scrollHeight <= s.clientHeight + 1 && s.getBoundingClientRect().top >= 0; }); if (!f) malas.push([w, h, 'ficha de un producto']); await p.click('.sheet .cta.dos'); }
     await p.goto(W + pag + '#inicio'); await p.click('.nav [data-codigo]'); await p.waitForTimeout(80); const c = await p.evaluate(() => { const o = document.querySelector('#codigo'), q = o.querySelector('.qr > svg').getBoundingClientRect(); return { cabe: o.scrollHeight <= innerHeight + 1, qr: q.width >= 170 && q.bottom <= innerHeight, ancho: Math.round(q.width) }; }); if (!c.cabe || !c.qr) malas.push([w, h, 'código', c]); await p.click('[data-cierra]');
     await p.goto(W + pag + '#premios'); await p.click(".pr >> nth=1 >> .boton"); await p.waitForSelector('#reloj'); const k = await p.evaluate(() => { const o = document.querySelector('#codigo'); return { alto: o.scrollHeight, cabe: o.scrollHeight <= innerHeight + 1, qr: o.querySelector('.qr > svg').getBoundingClientRect().width >= 120 }; }); if (!k.cabe || !k.qr) malas.push([w, h, 'premio', k]); await p.click('[data-cierra]'); }
   check(`${nombre}: en cuatro tamaños de móvil todo cabe y el código entra entero`, !malas.length, JSON.stringify(malas));
@@ -210,7 +236,7 @@ async function apagado() {
   sql("update negocios set suma_puntos=true where id='kebab'"); sql("update reglas set puntos_bienvenida=0, centimos_por_tramo=500, fechas_dobles='{}' where negocio='supermercado'"); sql("update reglas set centimos_por_tramo=100 where negocio='kebab'"); sql("update recompensas set activa=true, stock=greatest(stock,20)");
   lector = await (await nav.newContext({ serviceWorkers: 'block' })).newPage(); await lector.goto(W + 'js/lector/LICENCIA.txt'); await lector.addScriptTag({ url: W + 'js/lector/zxing.js' });
   await lector.evaluate((u) => ZXingWASM.prepareZXingModule({ overrides: { locateFile: (p) => u + 'js/lector/' + p } }), W);
-  const partes = { kebab, supermercado, gestion, corteK: () => corte('kebab.html', 'kebab', 'Kebab'), corteS: () => corte('', 'supermercado', 'Súper'), sinK: () => sinInternet('kebab.html', 'kebab', 'Kebab'), sinS: () => sinInternet('', 'supermercado', 'Súper'), tamK: () => tamanos('kebab.html', 'Kebab'), tamS: () => tamanos('', 'Súper') }, solo = process.argv.slice(2);
+  const partes = { kebab, supermercado, productos, gestion, corteK: () => corte('kebab.html', 'kebab', 'Kebab'), corteS: () => corte('', 'supermercado', 'Súper'), sinK: () => sinInternet('kebab.html', 'kebab', 'Kebab'), sinS: () => sinInternet('', 'supermercado', 'Súper'), tamK: () => tamanos('kebab.html', 'Kebab'), tamS: () => tamanos('', 'Súper') }, solo = process.argv.slice(2);
   const corre = (n, f) => (solo.length && !solo.includes(n) ? null : f().catch((e) => check(n + ': el recorrido llega al final', false, String(e.stack || e).slice(0, 700))));
   await Promise.all(Object.entries(partes).map(([n, f]) => corre(n, f))); // no dependen unas de otras
   await corre('apagado', apagado); // cambia el Kebab para todos: va sola
