@@ -68,6 +68,8 @@ h1{margin:14px 0 12px}.tienes{display:none}
 @media(max-width:389px){.c4 .t{grid-template-columns:repeat(4,1fr);row-gap:5px}.c4 .t>span:first-child{grid-column:1/-1}.c4 .cols>span:first-child{display:none}}
 .l{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line)}.l small,.t small{display:block;font-size:16px;color:var(--mut);line-height:1.2}.l>span{flex:1}.l:has(.pl){align-items:center}.pl{flex:none;width:84px;height:66px;object-fit:contain;border-radius:10px}.pl.llena{object-fit:cover}.l b{flex:none;font:400 22px/1 Anton,Impact,sans-serif;color:var(--red);white-space:nowrap}
 .sheet:has(.l:nth-of-type(-n+3) .pl) .l{min-height:70px;align-items:center}
+/* tu código: tarjeta blanca sobre amarillo; el QR siempre en negro sobre blanco para que lo lea el kiosco */
+#codigo{background:var(--gold)}#codigo .qr{background:#fff;border-radius:20px;overflow:hidden;max-width:448px;padding:4px 4px 16px;box-shadow:0 4px 18px rgba(90,60,0,.18)}#codigo .qr>svg{max-width:100%;width:min(100%,380px,calc(100dvh - 350px))}#codigo .cuales{margin-bottom:10px}#codigo .cuales button{background:#fff}#codigo .cuales [aria-selected=true]{background:var(--ink);color:#fff}#codigo .abj,#codigo .abj .info,#codigo .abj b{color:var(--ink)}
 .nota{display:inline-block;background:var(--red);color:#fff;border-radius:9px;padding:6px 11px;margin-top:8px;font-size:17px;line-height:1.2}.tit .nota{padding:4px 10px 5px;margin-top:6px}
 .lacarta{display:flex;align-items:center;width:100%;text-align:left;background:var(--gold);padding:14px 0 14px 18px;min-height:104px}.lacarta h2{flex:none;font:400 31px/1.05 Lobster,cursive}.lacarta img{height:100px;margin:0 -30px -14px auto}
 </style></head>

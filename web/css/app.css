@@ -77,7 +77,7 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 #codigo .qr{margin:auto 0;text-align:center;width:100%}#codigo .qr>svg{display:block;margin:0 auto;width:min(calc(100vw - 32px),380px,calc(100dvh - 330px));min-width:200px;height:auto}
 #codigo.barras .qr>svg{width:min(78vw,320px,calc(100dvh - 375px));min-width:180px}
 #codigo .num{font-size:22px;letter-spacing:.07em;font-variant-numeric:tabular-nums;margin-top:-4px}#codigo .num.letras{font:var(--precio);font-size:44px;letter-spacing:.12em;margin-top:2px}
-#codigo .bar svg{display:block;width:min(100%,340px);height:clamp(76px,20vh,170px);margin:8px auto -14px}#codigo .bar svg text{display:none}
+#codigo .soc{font-size:18px;color:var(--mut);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-height:700px){#codigo .soc{display:none}}#codigo .bar svg{display:block;width:min(100%,340px);height:clamp(76px,20vh,170px);margin:8px auto -14px}#codigo .bar svg text{display:none}
 #codigo .que{font-size:19px;font-weight:700;margin-top:10px;text-wrap:balance}#codigo .reloj{color:var(--mut);font-size:17px;margin-top:4px;font-variant-numeric:tabular-nums}
 #codigo .abj{margin-top:6px;text-align:center;font-size:18px}#codigo .abj b{font:var(--precio);color:var(--cifrac)}
 

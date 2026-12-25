@@ -23,7 +23,7 @@ table.t th{text-align:left;font-size:11px;color:var(--mut);text-transform:upperc
 table.t td{padding:9px 8px;border-bottom:1px solid var(--line);font-weight:600;vertical-align:middle}
 table.t td.n{text-align:right;white-space:nowrap}
 .f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 14px}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar input,.bar select{padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:15px;flex:1;min-width:180px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar.plazo{padding:0;margin:8px 0 4px;background:none}.bar input,.bar select{padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:15px;flex:1;min-width:180px}
 .foto{display:flex;align-items:center;gap:16px;margin-top:12px;padding:12px;border:2px dashed #B9C6E2;border-radius:16px;cursor:pointer;position:relative;color:var(--blue)}.foto .thumb[style=""]{display:none}.foto .thumb{width:96px;height:96px;background-size:contain;background-repeat:no-repeat;background-color:#fff}.foto input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}.foto:focus-within{outline:3px solid var(--blue)}
 .encuadre{position:fixed;inset:0;z-index:90;background:rgba(10,18,40,.75);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}.encuadre>div{background:#fff;border-radius:22px;padding:18px;width:100%;max-width:440px}.encuadre canvas{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);margin-top:10px;touch-action:none;cursor:grab}.encuadre input{width:100%;padding:0;height:40px}
 details.mas{margin-top:14px}details.mas summary{font-weight:800;padding:12px 0;cursor:pointer}
@@ -198,8 +198,8 @@ V.premios=async()=>{const rs=await Api.sel('recompensas','select=*&negocio=eq.'+
     const s=modal(`<h3>Poner un premio</h3><label class="fld"><span>Producto</span><select id="q"><option value="">Producto nuevo</option>${rs.filter(x=>!ahora.includes(x)).map(x=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join('')}</select></label>
      <label class="fld" id="nv"><span>Nombre</span><input id="n"></label>${fotoInput('f','')}
      <div class="f2"><label class="fld"><span>Cuánto vale en la tienda (€)</span><input id="eu" inputmode="decimal" autocomplete="off"></label><label class="fld"><span>Puntos que cuesta</span><input id="p" type="number" min="1"></label></div><p class="info" id="ex"></p>
-     <div class="f2"><label class="fld"><span>Hasta qué día</span><input id="h" type="date" min="${dHoy}" value="${mas(6)}"></label><label class="fld"><span>Cuántos hay para regalar</span><input id="st" type="number" min="1" value="10"></label></div>
-     <div class="bar" style="margin-top:10px"><button class="sm" data-dd="6">1 semana</button><button class="sm" data-dd="29">1 mes</button></div><button class="cta" id="ok">Ponerlo en la app</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+     <label class="fld"><span>Hasta qué día</span><input id="h" type="date" min="${dHoy}" value="${mas(6)}"></label><div class="bar plazo"><button class="sm" data-dd="6">1 semana</button><button class="sm" data-dd="29">1 mes</button></div>
+     <label class="fld"><span>Cuántos hay para regalar</span><input id="st" type="number" min="1" value="10"></label><button class="cta" id="ok">Ponerlo en la app</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
     enlazarFoto('f');const uno=()=>rs.find(x=>x.id==$('#q',s).value);
     const ex=()=>{const p=+$('#p',s).value;$('#ex',s).textContent=p>0?`El cliente lo consigue con ${num(Math.ceil(p/g.puntos_por_tramo)*g.centimos_por_tramo/100)} € de compras.`:''};
     $('#q',s).onchange=()=>{const x=uno();$('#nv',s).hidden=!!x;$('#fU').value=x&&x.foto_url||'';$('#fT').style.backgroundImage=x&&x.foto_url?`url('${encodeURI(x.foto_url)}')`:'';$('#p',s).value=x?x.puntos:'';if(x&&x.stock>0)$('#st',s).value=x.stock;ex()};
@@ -223,7 +223,7 @@ V.ofertas=async()=>{const [todas,ngs]=await Promise.all([Api.sel('ofertas','sele
     const s=modal(`<h3>${otra?'Volver a poner':o.id?'Editar':'Poner'} ${o.cupon?'un cupón':'una oferta'}</h3>${fotoInput('f',o.foto_url)}
      <label class="fld"><span>Qué es</span><input id="ti" value="${esc(o.titulo)}" placeholder="${neg==='kebab'?'2 kebabs de pollo':'Aceite de oliva 1 L'}"></label>
      <div class="f2"><label class="fld"><span>Precio de antes</span><input id="pa" value="${esc(o.precio_antes||'')}" placeholder="9,58 €"></label><label class="fld"><span>Precio ahora</span><input id="pn" value="${esc(o.precio_ahora||'')}" placeholder="7,50 € o 2x9 €"></label></div>
-     <label class="fld"><span>Hasta qué día</span><input id="d2" type="date" value="${fin}"></label><div class="bar" style="margin-top:10px"><button class="sm" data-dd="6">1 semana</button><button class="sm" data-dd="29">1 mes</button></div>
+     <label class="fld"><span>Hasta qué día</span><input id="d2" type="date" value="${fin}"></label><div class="bar plazo"><button class="sm" data-dd="6">1 semana</button><button class="sm" data-dd="29">1 mes</button></div>
      <label class="chk"><input type="checkbox" id="cu" ${o.cupon?'checked':''}> Es un cupón: se activa con un toque y se usa una vez</label>
      <label class="fld"><span>Condiciones (si las hay)</span><input id="co" value="${esc(o.condiciones||'')}" placeholder="Un cupón por cliente"></label>
      <details class="mas"><summary>Más opciones</summary><label class="fld"><span>Descripción</span><input id="de" value="${esc(o.descripcion||'')}"></label>

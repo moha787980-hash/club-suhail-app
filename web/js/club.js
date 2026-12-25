@@ -261,7 +261,7 @@ const Club = {
     c.innerHTML = `<div class="arr"><h2>${k ? 'Enseña este código' : 'Mi código'}</h2><button class="x" data-cierra aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
       ${L.length ? `<div class="cuales" role="tablist"><button role="tab" data-cual="tarjeta" aria-selected="${!k}">Sumar puntos</button>${L.map((x) => `<button role="tab" data-cual="${esc(x.codigo)}" aria-selected="${k === x}">${esc(x.recompensa.replace('Cupón: ', ''))}</button>`).join('')}</div>` : ''}
       <div class="qr">${codigoQRSVG(cod)}<p class="num${k ? ' letras' : ''}">${esc(n)}</p>${barras ? `<div class="bar">${codigoBarrasSVG(cod)}</div>` : ''}
-      ${k ? `<p class="que">${esc(k.recompensa.replace('Cupón: ', ''))}</p><p class="reloj" id="reloj"></p>${k.oferta_id || k.cobrado ? '' : `<button class="enlace" style="color:#444" data-quita="${esc(k.codigo)}">No lo quiero</button>`}` : `<p class="que">${esc(this.nota || CLUB.ensena)}</p>`}</div>
+      ${k ? `<p class="que">${esc(k.recompensa.replace('Cupón: ', ''))}</p><p class="reloj" id="reloj"></p>${k.oferta_id || k.cobrado ? '' : `<button class="enlace" style="color:#444" data-quita="${esc(k.codigo)}">No lo quiero</button>`}` : `${y && y.nombre && !this.cerrado ? `<p class="soc">${esc(y.nombre)}</p>` : ''}<p class="que">${esc(this.nota || CLUB.ensena)}</p>`}</div>
       <div class="abj">${this.sinRed ? '<p class="info">Sin internet. El código funciona igual.</p>' : ''}${y && !this.cerrado ? `<b>${num(y.puntos)}</b> ${y.puntos === 1 ? 'punto' : 'puntos'}` : ''}</div>`;
     this.tic();
   },
