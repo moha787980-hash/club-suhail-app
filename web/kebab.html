@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#D4201A"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kebab Suhail">
 <meta name="description" content="La app del Kebab Suhail de Fuengirola: tu código, tus puntos, premios, ofertas y la carta.">
 <script>/* cada app tiene su propia dirección, para que el móvil no confunda una con otra */if(!window.Capacitor&&!/\.html$/.test(location.pathname))history.replaceState(null,'','kebab.html'+location.hash)</script>
@@ -10,22 +10,40 @@
 <title>Kebab Suhail</title>
 <link rel="stylesheet" href="css/app.css">
 <style>
-/* Aspecto del Kebab: los colores y las letras de su carta impresa. Se cambian aquí. */
-@font-face{font-family:Lobster;src:url(img/lobster.woff2) format('woff2');font-display:swap}
+/* Aspecto del Kebab: fondo claro, tarjetas blancas, botones amarillos y la foto del plato en grande. Los colores se cambian aquí. */
 @font-face{font-family:Barlow;font-weight:100 900;src:url(img/barlow.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Anton;src:url(img/anton.woff2) format('woff2');font-display:swap}
-:root{--red:#D4201A;--red2:#901824;--blue:#1B3F97;--navy:#0E2466;--gold:#F5B81C;--crema:#FEF4DC;
---fondo:var(--red);--ink:#2B0E0C;--mut:#6D3B34;--line:#F0DDBB;--hueco:#FBE9C4;--acento:var(--gold);--acento-ink:#6E0F18;--pri:var(--red);--pri-ink:#fff;--sec:var(--blue);--foco:#0E2466;
---r:18px;--sombra:5px 6px 0 var(--red2);--txt:Barlow,'Arial Narrow',system-ui,sans-serif;--h1:400 40px/1.08 Lobster,cursive;--h1c:#fff;--h2:400 25px/1.12 Anton,Impact,sans-serif;--h2c:var(--red2);--num:400 21px/1 Anton,Impact,sans-serif;--precio:400 29px/1 Anton,Impact,sans-serif;--cifra:400 92px/1 Anton,Impact,sans-serif;--cifrac:var(--red);
---nav:var(--navy);--nav-ink:#fff;--nav-on:var(--gold);--nav-borde:4px solid var(--gold);--cod:var(--gold);--cod-ink:var(--navy);--fiesta:var(--red);--fiesta-n:var(--gold)}
-body{font-size:18.5px}.nav .cod span{border-color:var(--navy)}
-.nav button{font-size:16px}.nav .cod{font-size:16px}
-.sobre h2{font:400 31px/1.1 Lobster,cursive}
-.cta{border-radius:14px}.app>main>.cta{background:var(--gold);color:var(--red2);box-shadow:5px 6px 0 var(--red2)}
+@font-face{font-family:Lobster;src:url(img/lobster.woff2) format('woff2');font-display:swap}
+:root{--red:#D4201A;--red2:#901824;--blue:#1B3F97;--navy:#0E2466;--gold:#FBBF1E;
+--fondo:#F4F3F1;--ink:#231C1A;--mut:#655C58;--line:#E9E5E1;--hueco:#EFECE8;--acento:var(--gold);--acento-ink:#231C1A;--pri:var(--gold);--pri-ink:#231C1A;--sec:#231C1A;--foco:#1B3F97;
+--r:16px;--sombra:0 1px 2px rgba(35,28,26,.08),0 4px 14px rgba(35,28,26,.07);--txt:Barlow,'Arial Narrow',system-ui,sans-serif;--h1:800 33px/1.08 Barlow,sans-serif;--h1c:var(--ink);--h2:800 22px/1.15 Barlow,sans-serif;--h2c:var(--ink);--num:800 19px/1 Barlow,sans-serif;--precio:800 28px/1 Barlow,sans-serif;--cifra:800 74px/.95 Barlow,sans-serif;--cifrac:var(--ink);
+--nav:#fff;--nav-ink:#655C58;--nav-on:#231C1A;--nav-borde:1px solid var(--line);--cod:var(--gold);--cod-ink:#231C1A;--fiesta:var(--red);--fiesta-n:var(--gold)}
+body{font-size:18px}
+/* arriba: el logo a un lado y tus puntos al otro, siempre a la vista */
+.cab{position:sticky;top:0;z-index:15;justify-content:space-between;margin:0 -16px 6px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#fff;border-bottom:1px solid var(--line);min-height:62px}.cab img{height:46px}
+.pill{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border-radius:99px;background:var(--gold);font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+h1{margin:14px 0 12px}.tienes{display:none}
+.nav button{font-size:14.5px;font-weight:600}.nav [aria-current=page]{font-weight:800}.nav [aria-current=page]::before{content:"";position:absolute;top:-1px;width:44px;height:4px;border-radius:0 0 4px 4px;background:var(--gold)}.nav .cod{font-size:14.5px;color:var(--ink);font-weight:700}
+.cta,.boton{border-radius:10px}.cta.dos{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}.enlace{text-underline-offset:4px}
+.seg [aria-selected=true]{color:var(--ink)}
+.pvp b{background:none;padding:0;color:var(--red);font-size:25px}.pvp s{font-size:16px}
+.nivel{margin:26px 0 10px}.nivel b{background:none;padding:0;font-size:25px}.nivel span{font-size:19px;color:var(--ink)}
+.foto.eu{background:var(--gold)}.pr .nm,.of .h{font:700 18px/1.2 Barlow,sans-serif;color:var(--ink)}
+/* tus puntos */
+.saldo{display:flex;align-items:center;gap:14px;padding:18px 18px 6px}.saldo>div{flex:1}
+.saldo button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:108px;height:108px;border-radius:14px;background:var(--gold);font-weight:800;font-size:16px}.saldo svg{width:46px;height:46px}
+.meta{padding:0 18px 18px}.meta .barra{height:10px;margin:10px 0 10px}.meta .prox{font-size:17px}
+@media(max-width:380px){.saldo{gap:8px;padding:16px 14px 6px}.saldo button{width:92px;height:92px}.puntos .saldo .n{flex-wrap:wrap;gap:0 8px}.puntos .saldo .n b{font-size:52px}}
+/* carteles grandes que pasan con el dedo */
+.carteles{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:2px 16px 12px;scroll-padding:0 16px}.carteles::-webkit-scrollbar{display:none}
+.cartel{position:relative;flex:0 0 calc(100% - 26px);scroll-snap-align:start;height:216px;border-radius:var(--r);overflow:hidden;background:var(--c);color:var(--t);text-align:left;box-shadow:var(--sombra)}.cartel:only-child{flex-basis:100%}
+.cartel b{position:absolute;left:20px;top:20px;max-width:49%;font:800 clamp(21px,8vw,32px)/1.02 Barlow,sans-serif;text-wrap:balance;z-index:1}.cartel i{position:absolute;left:20px;bottom:20px;z-index:1;font-style:normal;font-weight:800;font-size:17px;background:#fff;color:#231C1A;border-radius:10px;padding:12px 16px}.cartel img{position:absolute;right:var(--x,-22px);bottom:var(--y,-14px);height:var(--h,190px);max-width:none}
+/* apartados de la carta, con su foto */
+.apart{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.apart button{background:#fff;border-radius:14px;box-shadow:var(--sombra);padding:8px 6px 12px;font-weight:700;font-size:16px;line-height:1.1}.apart img{display:block;width:100%;height:78px;object-fit:contain;margin-bottom:8px}
 /* entrada, cuando aún no es socio */
-.alta .f{background:var(--gold);display:flex;justify-content:space-between;align-items:center;gap:6px;padding:14px 0 14px 18px;overflow:hidden}.alta .f p{flex:none;font:400 33px/1.12 Anton,Impact,sans-serif;color:var(--red2)}.alta .f span{display:block}.alta .f span+span{color:#B5150F}.alta .f img{height:118px;margin:0 -52px -30px 0}
-.alta h2{font:400 32px/1.05 Lobster,cursive;color:var(--red)}
-.guardada{text-align:center;color:#fff;font-size:21px;margin:2px 0 18px;text-wrap:balance}.guardada b{color:var(--gold)}
+.alta .f{position:relative;height:196px;background:var(--gold);overflow:hidden}.alta .f p{position:absolute;left:20px;top:22px;font:800 38px/1.02 Barlow,sans-serif}.alta .f span{display:block}.alta .f img{position:absolute;right:-74px;bottom:-22px;height:158px}
+.alta h2{font:800 27px/1.1 Barlow,sans-serif}
+.guardada{text-align:center;font-size:20px;margin:2px 0 18px;text-wrap:balance}
 .mini{display:block;margin:0 auto 14px;padding:0;border-radius:20px;background:#fff;box-shadow:var(--sombra);overflow:hidden;width:min(76vw,290px)}.mini svg{display:block;width:100%}.mini span{display:block;padding:0 0 12px;margin-top:-8px;font-size:21px;letter-spacing:.08em}
 /* carta */
 .caras{background:#fff;border-radius:14px;box-shadow:var(--sombra);margin-bottom:16px;overflow:hidden}
@@ -33,7 +51,7 @@ body{font-size:18.5px}.nav .cod span{border-color:var(--navy)}
 .hoja{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .55s cubic-bezier(.3,.1,.2,1);border-radius:10px;overflow:hidden;background:var(--red)}
 .hoja img{display:block;width:100%;height:100%}.h1{transform:rotateY(180deg)}.papel[data-cara="1"] .h0{transform:rotateY(-180deg)}.papel[data-cara="1"] .h1{transform:none}
 .zona{position:absolute;padding:0;background:none;border-radius:10px;-webkit-tap-highlight-color:transparent}.zona:active{background:rgba(245,184,28,.28)}
-.toca{text-align:center;color:#fff;margin:12px 0 16px}.grande .sec{margin:0;box-shadow:none}
+.toca{text-align:center;color:var(--mut);margin:12px 0 16px}.grande .sec{margin:0;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.hoja{transition:none}}
 .sec{scroll-margin-top:72px}.sec .tit{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--gold);padding:10px 16px;min-height:62px}.sec .tit h2{text-transform:uppercase}.sec .tit img{height:74px;margin:-4px 0 -14px}.sec .c{padding:8px 16px 14px}
 .t{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),50px);gap:0 7px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.t:first-child,.l:first-child{border-top:0}
@@ -47,7 +65,7 @@ body{font-size:18.5px}.nav .cod span{border-color:var(--navy)}
 <div class="app"><header class="cab"><img src="img/logo-kebab.webp" alt="Kebab Suhail" width="480" height="283"></header></div>
 <script>
 window.CLUB_CONFIG_APP='kebab';
-window.CLUB={edad:15,club:'kebab',nombre:'Kebab Suhail',barras:false,ensena:'Pásalo por el lector al pedir',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
+window.CLUB={pronto:'img/k-rollo.webp',edad:15,club:'kebab',nombre:'Kebab Suhail',barras:false,ensena:'Pásalo por el lector al pedir',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
   guarda:['img/kebab-corte.webp','img/carta-delante.webp','img/carta-detras.webp','img/lobster.woff2','img/barlow.woff2','img/anton.woff2','img/icon-kebab-192.png','kebab.webmanifest','js/lector/zxing.js']};
 </script>
 <script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script>
@@ -55,7 +73,7 @@ window.CLUB={edad:15,club:'kebab',nombre:'Kebab Suhail',barras:false,ensena:'Pá
 {
 pon('clubSuhail.lado','kebab'); // clubsuhail.com abre aquí la próxima vez en este móvil
 const cartel=`<div class="f"><p><span>Cada 10 €,</span><span>1 € para ti</span></p><img src="img/kebab-corte.webp" alt=""></div>`;
-CLUB.bienvenida=()=>`<section class="caja alta">${cartel}<div class="b"><h2 role="heading" aria-level="1">Come y gana puntos</h2><p class="mt">Cada euro es un punto. Con 10 puntos tienes 1 € para tu próximo pedido.</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`;
+CLUB.bienvenida=()=>`<section class="caja alta">${cartel}<div class="b"><h2 role="heading" aria-level="1">Gana puntos con cada pedido</h2><p class="mt">Cada euro es un punto. Con 10 puntos tienes 1 € para tu próximo pedido.</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`;
 // Mientras los puntos los lleve solo HioPOS: la tarjeta se guarda en el móvil y se enseña su QR
 CLUB.sinClub=n=>{const antes=Date.now()<Date.UTC(2026,11,31,23);
   if(n)return `<h1 style="text-align:center">Tu tarjeta</h1><button class="mini" data-codigo aria-label="Ver el código en grande">${codigoQRSVG(n)}<span>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</span></button><p class="guardada">Pásala por el lector del kiosco al pedir. <b>Cada 10 €, 1 € para ti.${antes?' Empieza el 1 de enero.':''}</b></p>`;
@@ -98,7 +116,26 @@ document.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTo
 const glovo=C=>`<a class="cta sec" href="${esc(enl(C,'glovo')||CLUB.glovo)}" target="_blank" rel="noopener">Pedir por Glovo</a>`;
 CLUB.donde=C=>{const b=C.D.negocio||{nombre:'Kebab Suhail',direccion:'C/ Jacinto Benavente, 10 · 29640 Fuengirola'};
   return `<section class="caja"><div class="b"><h2>${esc(b.direccion||'').split(' · ').join('<br>')}</h2>${b.horario?`<p class="info mt">${esc(b.horario)}</p>`:''}<a class="cta" href="${esc(maps(C))}" target="_blank" rel="noopener">Cómo llegar</a>${glovo(C)}</div></section>`};
-CLUB.inicio=C=>C.cerrado?'':`<button class="caja lacarta" data-ve="carta" style="margin-top:20px"><h2>Mira<br>la carta</h2><img src="img/hamburguesa-corte.webp" alt=""><img src="img/patatas-corte.webp" alt="" style="margin-left:0;margin-right:-6px"></button>`;
+
+// ---- inicio: tus puntos y tu código, los carteles, los cupones, los premios y la carta ----
+const cartelon=(t,b,ve,foto,c,x='')=>`<button class="cartel" data-ve="${ve}" style="--c:${c[0]};--t:${c[1]};${x}"><b>${t}</b><i>${b}</i><img src="img/${foto}.webp" alt=""></button>`;
+const APARTADOS=[[/box/i,'Kebab Box','kebabbox'],[/^kebabs/i,'Kebabs','kebab'],[/hamburguesas/i,'Hamburguesas','hamburguesa'],[/alitas/i,'Alitas','alitas'],[/^men/i,'Menús','k-menu'],[/bebidas/i,'Bebidas','k-lata']];
+const apartados=C=>{const m=(C.D.negocio||{}).menu||[],l=APARTADOS.map(([r,t,f])=>{const i=m.findIndex(x=>r.test(x.seccion));return i<0?'':`<button data-apartado="${i}"><img src="img/${f}.webp" alt="" loading="lazy">${t}</button>`}).join('');
+  return `<div class="sobre"><h2>La carta</h2><button class="enlace" data-ve="carta">Ver todo</button></div>${l?`<div class="apart">${l}</div>`:''}`};
+const saldo=C=>{const y=C.yo,x=C.proximo(),ya=x?Math.min(100,Math.max(3,(y.puntos-(x.desde||0))/(x.n-(x.desde||0))*100)):0;
+  return `<section class="caja puntos">${y.caduca_pronto?`<p class="cad">${plural(y.caduca_puntos,'punto caduca','puntos caducan')} el ${dia(y.caduca)}. Úsalos antes.</p>`:''}<div class="saldo"><div><p class="n"><b>${num(y.puntos)}</b><span>${y.puntos===1?'punto':'puntos'}</span></p><p class="vale">Valen ${eur(y.valor_cent)}</p></div><button data-codigo>${ico('codigo')}Mi código</button></div>
+    <div class="meta">${x?`<div class="barra" role="img" aria-label="${num(y.puntos)} de ${num(x.n)} puntos"><i style="width:${ya}%"></i></div><p class="prox"><span>Te ${x.n-y.puntos===1?'falta':'faltan'} ${plural(x.n-y.puntos,'punto','puntos')} para ${esc(x.t)}</span></p>`:''}</div></section>`};
+Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o.cupon&&!this.cerrado),of=(D.ofertas||[]).filter(o=>!o.cupon),pr=this.cerrado?[]:(D.premios||[]).filter(x=>x.stock>0),puede=y?pr.filter(x=>x.puntos<=y.puntos):[];
+  const tira=(t,l,ve)=>l.length?`<div class="sobre"><h2>${t}</h2><button class="enlace" data-ve="${ve}">Ver todo</button></div><div class="tira">${l.slice(0,8).join('')}</div>`:'';
+  const rojo=['var(--red)','#fff'],oro=['var(--gold)','#231C1A'];
+  return (this.cerrado?Tarjeta.inicio():y?`<h1>Hola, ${esc(y.nombre.split(' ')[0])}</h1>${saldo(this)}`:CLUB.bienvenida(this))
+    +(y&&!this.cerrado?(D.mensajes||[]).slice(0,2).map(m=>`<section class="caja"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'')
+    +`<div class="carteles">${puede.length?cartelon(puede.length===1?'Ya tienes un premio':`Ya puedes pedir ${puede.length} premios`,'Elegir premio','premios','patatas-corte',oro,'--x:-4px;--h:196px'):''}${cartelon('Hamburguesa doble','Ver la carta','carta','hamburguesa-corte',rojo,'--x:-26px;--h:176px;--y:-6px')}${cartelon('Alitas crujientes','Ver la carta','carta','alitas-corte',oro,'--x:-10px;--h:186px')}</div>`
+    +`<div class="sobre"><h2>Cupones</h2>${cu.length?'<button class="enlace" data-ve="ofertas">Ver todo</button>':''}</div>${cu.length?`<div class="tira">${cu.slice(0,8).map(o=>this.oferta(o)).join('')}</div>`:this.pronto()}`
+    +tira('Premios',pr.slice(0,8).map(x=>`<button class="caja pmini" data-ve="premios">${this.imagen(x.foto_url)}<span class="b"><b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`),'premios')
+    +tira('Ofertas de hoy',of.map(o=>this.oferta(o)),'ofertas')+apartados(this)};
+// arriba a la derecha, los puntos
+CLUB.arriba=C=>{let b=$('.pill');const y=C.yo;if(!y||C.cerrado||C.en==='inicio'){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.textContent=plural(y.puntos,'punto','puntos')};
 Club.empieza();
 }
 </script>
