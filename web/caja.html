@@ -8,7 +8,7 @@
 body{background:#E9ECF1}
 .desk{max-width:1100px;margin:0 auto;padding:20px}
 .dh{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}.dh img{height:46px}
-.dh h1{font-family:Anton;font-weight:400;font-size:26px;color:var(--navy)}.dh .sp{flex:1}
+.dh h1{font-weight:800;font-size:22px;color:var(--navy)}.dh .sp{flex:1}
 .who{background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:12px;color:var(--mut)}
 #sNeg{padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:800;min-height:44px}
 .sm{min-height:44px;font-size:14px}.err{font-size:15px}
@@ -17,16 +17,16 @@ body{background:#E9ECF1}
 .scan{display:flex;gap:10px}.scan input{flex:1;padding:16px;border-radius:14px;border:2px solid var(--blue);font-size:22px;font-weight:700;letter-spacing:.05em}
 .scan button{background:var(--blue);color:#fff;font-weight:800;padding:0 22px;border-radius:14px;min-height:52px}
 .cli{display:flex;gap:16px;align-items:center;margin-top:14px;padding:14px;border-radius:14px;background:#F2F6FF}
-.cli .av{width:54px;height:54px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:22px;flex:none}
+.cli .av{width:54px;height:54px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;flex:none}
 .cli b{font-size:19px;font-weight:900;display:block}.cli small{color:var(--mut);font-weight:700}
-.cli .s{margin-left:auto;text-align:right}.cli .s b{font-family:Anton;font-weight:400;font-size:30px;color:var(--red)}
+.cli .s{margin-left:auto;text-align:right}.cli .s b{font-weight:800;font-size:26px;color:var(--navy)}
 .listo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 14px;border-radius:14px;background:#E4F6EC;font-weight:700}.listo button{background:#0C7A3E;color:#fff}
 .avisa{background:#FFF3D6;color:#5A3D00;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-weight:700;font-size:15px}
 .ult{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ult:first-child{border-top:0}.ult b{display:block}.ult small{color:var(--mut);font-weight:600}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ticket{font-family:'Courier New',monospace;font-size:13px;background:#FFFEF8;border:1px dashed #cfc7a8;border-radius:8px;padding:14px;white-space:pre-wrap;line-height:1.45;min-height:120px}
 .visor{background:#0F2C66;color:#fff;border-radius:14px;padding:22px;text-align:center;font-weight:700}
-.visor b{font-family:Anton;font-weight:400;font-size:32px;display:block;color:#FFD36B;margin-top:4px}
+.visor b{font-weight:800;font-size:28px;display:block;color:#FFD36B;margin-top:4px}
 .login{max-width:420px;margin:60px auto;background:#fff;border-radius:20px;padding:26px}.login img{height:80px;display:block;margin:0 auto 10px}
 #cam{position:fixed;inset:0;z-index:80;background:#000;color:#fff}#cam[hidden]{display:none}#cam video{width:100%;height:100%;object-fit:cover}
 #cam .marco{position:absolute;left:50%;top:42%;width:min(70vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:22px}
@@ -36,14 +36,14 @@ body{background:#E9ECF1}
 body.vmode{background:#0F2C66}body.vmode .desk,body.vmode .login{display:none}
 #visorFull{display:none;min-height:100vh;color:#fff;text-align:center;flex-direction:column;align-items:center;justify-content:center;padding:30px}
 body.vmode #visorFull{display:flex}#visorFull img{height:120px;margin-bottom:30px;background:#fff;border-radius:80px;padding:6px}
-#visorFull .l1{font-size:34px;font-weight:800}#visorFull .l2{font-family:Anton;font-size:80px;color:#FFD36B;line-height:1.05;margin-top:10px}
+#visorFull .l1{font-size:34px;font-weight:800}#visorFull .l2{font-weight:800;font-size:80px;color:#FFD36B;line-height:1.05;margin-top:10px}
 </style></head>
 <body>
 <div class="login" id="vLogin" hidden>
   <img src="img/logo-super.webp" alt="Suhail"><h2 class="t" style="text-align:center">Caja · Club Suhail</h2>
   <label class="fld"><span>Correo del trabajador</span><input id="lEmail" type="email" autocomplete="username"></label>
   <label class="fld"><span>Contraseña</span><input id="lPass" type="password" autocomplete="current-password"></label>
-  <button class="cta red" id="bLogin">Entrar</button><div class="err" id="lErr"></div>
+  <button class="cta" id="bLogin">Entrar</button><div class="err" id="lErr"></div>
 </div>
 <div class="desk" id="vCaja" hidden>
   <div class="dh"><img id="logo" src="img/logo-super.webp" alt=""><h1>Caja</h1>
@@ -60,7 +60,7 @@ body.vmode #visorFull{display:flex}#visorFull img{height:120px;margin-bottom:30p
         <div class="f2"><label class="fld"><span>Total del ticket (€)</span><input id="amt" inputmode="decimal" autocomplete="off"></label>
           <label class="fld"><span>Usar puntos del cliente</span><select id="usar"></select></label></div>
         <label class="fld"><span>Nº de ticket del TPV (opcional)</span><input id="tk" autocomplete="off" placeholder="Si lo dejas vacío se crea uno"></label>
-        <button class="cta red" id="bCobrar" disabled>Cobrar y sumar puntos</button></div>
+        <button class="cta" id="bCobrar" disabled>Cobrar y sumar puntos</button></div>
     </div>
     <div>
       <div class="panel"><h3 id="tUlt"></h3><div id="ult"></div></div>
@@ -152,7 +152,7 @@ function ponerCliente(codigo,c){
   $('#cli').innerHTML=`<div class="cli"><div class="av">${esc((c.nombre||'?')[0])}</div><div><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b><small>Tarjeta ${esc(codigo)}${c.tipo!=='normal'?' · '+esc(c.tipo):''}</small></div><div class="s"><small>Puntos</small><b>${num(c.puntos)}</b><small>${eur(c.canjeable_cent)} para usar</small></div></div><p style="margin-top:10px"><button class="sm" id="bApp">Código para entrar en la app</button></p>`+
     (c.listos||[]).map(k=>`<div class="listo"><span>${k.cupon?'Cupón':'Premio'}: ${esc(k.nombre)}</span><button class="sm" data-listo="${esc(k.codigo)}">${k.cupon?'Usar':'Entregar'}</button></div>`).join('');
   $('#bApp').onclick=ev=>seguro(async()=>{const x=await Api.rpc('caja_codigo_app',{p_codigo:codigo,p_negocio:neg});
-    modal(`<h3>Código para ${esc(c.nombre)}</h3><p class="sub">En la app: «Ya soy socio», su teléfono y este código. Vale una vez y dura ${x.minutos} minutos. Dáselo solo a la persona de la tarjeta.</p><p id="cApp" style="font-family:Anton;font-size:54px;letter-spacing:.08em;text-align:center;margin:14px 0">${esc(x.codigo)}</p><button class="cta" onclick="cerrarModal()">Hecho</button>`)},ev.target);
+    modal(`<h3>Código para ${esc(c.nombre)}</h3><p class="sub">En la app: «Ya soy socio», su teléfono y este código. Vale una vez y dura ${x.minutos} minutos. Dáselo solo a la persona de la tarjeta.</p><p id="cApp" style="font-weight:800;font-size:54px;letter-spacing:.08em;text-align:center;margin:14px 0">${esc(x.codigo)}</p><button class="cta" onclick="cerrarModal()">Hecho</button>`)},ev.target);
   $$('[data-listo]').forEach(b=>b.onclick=()=>entregar(b.dataset.listo,codigo,b));
   const o=['<option value="0">No usar puntos</option>'];
   for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${num(k)} puntos = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
@@ -173,11 +173,11 @@ $('#bCobrar').onclick=async e=>{
   await cobra(misma?p:{neg,codigo:actual.codigo,quien,amt,usar,ticket:$('#tk').value.trim()||ref},e.target);
 };
 // 4250 en vez de 42,50: se pregunta antes de sumar
-function seguroGrande(amt){return new Promise(ok=>{const s=modal(`<h3>¿Está bien el total?</h3><p style="font-size:34px;font-weight:900;margin:10px 0 16px">${eur(amt)}</p><button class="cta red" id="ok">Sí, es correcto</button><button class="cta ghost" id="no">Corregir</button>`);
+function seguroGrande(amt){return new Promise(ok=>{const s=modal(`<h3>¿Está bien el total?</h3><p style="font-size:34px;font-weight:900;margin:10px 0 16px">${eur(amt)}</p><button class="cta" id="ok">Sí, es correcto</button><button class="cta ghost" id="no">Corregir</button>`);
   $('#ok',s).onclick=()=>{cerrarModal();ok(true)};$('#no',s).onclick=()=>{cerrarModal();ok(false);$('#amt').select()}})}
 // Con el número de una tarjeta no basta para gastar puntos: se pregunta el nombre
 function confirma(quien,usar){return new Promise(ok=>{
-  const s=modal(`<h3>Pregunta el nombre al cliente</h3><p class="sub">Va a usar ${num(usar)} puntos de la tarjeta de:</p><p style="font-size:24px;font-weight:900;margin:10px 0 16px">${esc(quien)}</p><button class="cta red" id="ok">Sí, es esta persona</button><button class="cta ghost" id="no">No coincide</button>`);
+  const s=modal(`<h3>Pregunta el nombre al cliente</h3><p class="sub">Va a usar ${num(usar)} puntos de la tarjeta de:</p><p style="font-size:24px;font-weight:900;margin:10px 0 16px">${esc(quien)}</p><button class="cta" id="ok">Sí, es esta persona</button><button class="cta ghost" id="no">No coincide</button>`);
   $('#ok',s).onclick=()=>{cerrarModal();ok(true)};$('#no',s).onclick=()=>{cerrarModal();ok(false)}})}
 async function cobra(v,btn){
   cobrando=true;btn.disabled=true;Pend.v=v;
@@ -204,7 +204,7 @@ function alta(codigo){
    <label class="fld"><span>Teléfono móvil</span><input id="aT" inputmode="tel" maxlength="15" autocomplete="off"></label>
    <label class="chk"><input type="checkbox" id="aC"> Le he dicho que usamos su nombre, teléfono y compras para llevar sus puntos, y acepta las condiciones (están en clubsuhail.com)</label>
    <label class="chk"><input type="checkbox" id="aO"> Quiere recibir ofertas por la app y WhatsApp (opcional)</label>
-   <div class="err" id="aE"></div><button class="cta red" id="aOk">Crear socio</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+   <div class="err" id="aE"></div><button class="cta" id="aOk">Crear socio</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
   $('#aOk',s).onclick=ev=>{const t=$('#aT',s).value.replace(/\D/g,'');
     if(!$('#aN',s).value.trim()||t.length<9){$('#aE',s).textContent='Pon el nombre y un teléfono de 9 cifras';return}
     if(!$('#aC',s).checked){$('#aE',s).textContent='Falta el permiso del cliente para guardar sus datos';return}

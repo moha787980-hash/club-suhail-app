@@ -1,12 +1,11 @@
-@font-face{font-family:Anton;src:url(../img/anton.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Montserrat;font-weight:100 900;src:url(../img/mont.woff2) format('woff2');font-display:swap}
 :root{--red:#E8361E;--red2:#C5240F;--blue:#1E4FA8;--navy:#163A80;--gold:#E2B13C;--ink:#16181D;--mut:#6B7280;--bg:#F4F5F7;--line:#E6E8EC;--ok:#138A4B}
 html{color-scheme:only light}.sheet:focus{outline:0}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Montserrat,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
 button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
-.anton{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.02em}
-h2.t{font-family:Anton;font-weight:400;font-size:26px;color:var(--navy);margin:2px 0 12px}
+.anton{font-weight:800;letter-spacing:.02em}
+h2.t{font-weight:800;font-size:22px;color:var(--navy);margin:2px 0 12px}
 .sub{color:var(--mut);font-weight:600;font-size:14px}
 .cta{display:block;width:100%;margin-top:12px;background:var(--blue);color:#fff;font-weight:800;padding:14px;border-radius:14px;font-size:15px;text-align:center;text-decoration:none}
 .cta.red{background:var(--red)}.cta.ghost{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}.cta.dark{background:#111}
@@ -29,9 +28,9 @@ h2.t{font-family:Anton;font-weight:400;font-size:26px;color:var(--navy);margin:2
 #mod{position:fixed;inset:0;background:rgba(10,15,25,.55);display:none;align-items:flex-end;justify-content:center;z-index:60}
 #mod.on{display:flex}
 .sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px;max-height:90vh;overflow:auto}
-.sheet h3{font-family:Anton;font-weight:400;font-size:24px;color:var(--navy)}
+.sheet h3{font-weight:800;font-size:20px;color:var(--navy)}
 @media(min-width:700px){#mod{align-items:center}.sheet{border-radius:22px}}
-.code{font-family:Anton;font-size:34px;letter-spacing:.12em;color:var(--red);text-align:center;margin:12px 0;background:#FFF1EC;border-radius:14px;padding:12px}
+.code{font-weight:800;font-size:32px;letter-spacing:.1em;color:var(--navy);text-align:center;margin:12px 0;background:#FFF1EC;border-radius:14px;padding:12px}
 .empty{padding:22px;text-align:center;color:var(--mut);font-weight:600}
 /* tarjeta */
 .card{border-radius:20px;background:linear-gradient(135deg,#F2502E,#E0301A 55%,#C9230F);color:#fff;padding:20px;aspect-ratio:1.586;position:relative;overflow:hidden;box-shadow:0 14px 30px rgba(200,40,15,.3)}

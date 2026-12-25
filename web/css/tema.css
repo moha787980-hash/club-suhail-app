@@ -12,10 +12,10 @@
   --ok:    #0E7340;   /* verde de «activo» */
   --ink:   #16181D;   /* color del texto */
   --bg:    #F4F5F7;   /* fondo de la app */
-  /* Letras: Montserrat para textos, Anton para títulos y precios.
+  /* Letras: Montserrat para todo; los títulos, en negrita.
      Para usar otra, cambia el nombre (debe estar en Google Fonts o en la carpeta img) */
   --letra-texto:  Montserrat, system-ui, sans-serif;
-  --letra-titulo: Anton, Impact, sans-serif;
+  --letra-titulo: Montserrat, system-ui, sans-serif;
 }
 body{font-family:var(--letra-texto)}
-.anton,h2.t,.hello,.hero h3,.pr .now,.kpi b,.big b,.code,.sheet h3{font-family:var(--letra-titulo)}
+.anton,h2.t,.hello,.hero h3,.pr .now,.kpi b,.big b,.code,.sheet h3{font-family:var(--letra-titulo);font-weight:800}

@@ -8,7 +8,7 @@
 body{background:#E9ECF1}
 .desk{max-width:1180px;margin:0 auto;padding:20px}
 .dh{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}.dh img{height:46px}
-.dh h1{font-family:Anton;font-weight:400;font-size:26px;color:var(--navy)}.dh .sp{flex:1}
+.dh h1{font-weight:800;font-size:22px;color:var(--navy)}.dh .sp{flex:1}
 .who{background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:12px;color:var(--mut)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .tabs button{background:#fff;padding:10px 14px;border-radius:12px;font-weight:800;font-size:13px;color:var(--mut);min-height:40px}.tabs button.on{background:var(--navy);color:#fff}
@@ -16,7 +16,7 @@ body{background:#E9ECF1}
 .panel .hint{color:var(--mut);font-weight:600;font-size:13px;margin:-4px 0 12px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:#fff;border-radius:16px;padding:16px}.stat small{font-weight:700;color:var(--mut);font-size:12px;text-transform:uppercase}
-.stat b{display:block;font-family:Anton;font-weight:400;font-size:30px;color:var(--navy)}
+.stat b{display:block;font-weight:800;font-size:26px;color:var(--navy)}
 .scroll{overflow-x:auto}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 table.t th{text-align:left;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
@@ -30,9 +30,9 @@ details.mas{margin-top:14px}details.mas summary{font-weight:800;padding:12px 0;c
 .thumb{width:46px;height:46px;border-radius:10px;background:#EEF2FA center/cover;flex:none}
 .cta.inline{display:inline-block;width:auto;padding:11px 18px;margin-top:0}
 .login{max-width:420px;margin:60px auto;background:#fff;border-radius:20px;padding:26px}.login img{height:80px;display:block;margin:0 auto 10px}
-.meter{height:8px;background:#EEF2FA;border-radius:6px;overflow:hidden;min-width:80px}.meter i{display:block;height:100%;background:var(--red)}
+.meter{height:8px;background:#EEF2FA;border-radius:6px;overflow:hidden;min-width:80px}.meter i{display:block;height:100%;background:var(--blue)}
 .sm{min-height:40px;font-size:13px}
-#sNeg{display:flex;gap:6px;background:#fff;border-radius:14px;padding:5px}#sNeg button{min-height:42px;padding:0 16px;border-radius:10px;font-weight:800;color:var(--mut)}#sNeg .on{background:var(--red);color:#fff}
+#sNeg{display:flex;gap:6px;background:#fff;border-radius:14px;padding:5px}#sNeg button{min-height:42px;padding:0 16px;border-radius:10px;font-weight:800;color:var(--mut)}#sNeg .on{background:var(--navy);color:#fff}
 .fechas{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fechas button{background:#EEF2FA;color:var(--blue);font-weight:800;border-radius:10px;padding:0 12px;min-height:44px}
 .dobla{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 @media(max-width:560px){.desk{padding:12px}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px 14px;padding:0 12px}.tabs button{flex:none}.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:12px}.stat b{font-size:25px}.dobla{grid-template-columns:1fr}
@@ -44,7 +44,7 @@ details.mas{margin-top:14px}details.mas summary{font-weight:800;padding:12px 0;c
   <img src="img/logo-super.webp" alt="Supermercado Suhail"><h2 class="t" style="text-align:center">Gestión · Club Suhail</h2>
   <label class="fld"><span>Correo</span><input id="lEmail" type="email" autocomplete="username"></label>
   <label class="fld"><span>Contraseña</span><input id="lPass" type="password" autocomplete="current-password"></label>
-  <button class="cta red" id="bLogin">Entrar</button><div class="err" id="lErr"></div>
+  <button class="cta" id="bLogin">Entrar</button><div class="err" id="lErr"></div>
 </div>
 <div class="desk" id="vAdmin" hidden>
   <div class="dh"><img id="logo" src="img/logo-super.webp" alt=""><h1>Gestión</h1><div id="sNeg" role="group" aria-label="Tienda"><button data-neg="supermercado">Supermercado</button><button data-neg="kebab">Kebab</button></div><span class="sp"></span><a class="sm" href="caja.html">Ir a la caja</a><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
@@ -87,7 +87,7 @@ const aFoto=async(ancho,alto,dibuja)=>{const c=document.createElement('canvas');
 const encoge=i=>{const k=Math.min(1,800/Math.max(i.naturalWidth,i.naturalHeight)),w=Math.round(i.naturalWidth*k),h=Math.round(i.naturalHeight*k);return aFoto(w,h,g=>g.drawImage(i,0,0,w,h))};
 // Encuadrar: se mueve con el dedo y se acerca con la barra. El marco es como se verá en la app. Devuelve la foto, o null si se cancela
 function encuadra(i){return new Promise(listo=>{const W=800,H=660,cabe=Math.min(W/i.naturalWidth,H/i.naturalHeight),llena=Math.max(W/i.naturalWidth,H/i.naturalHeight);let k=llena,x=(W-i.naturalWidth*k)/2,y=(H-i.naturalHeight*k)/2,p=null;
-  const o=document.createElement('div');o.className='encuadre';o.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Encuadrar la foto"><h3>Encuadra la foto</h3><p>Muévela con el dedo.</p><canvas width="${W}" height="${H}"></canvas><label class="fld"><span>Alejar o acercar</span><input type="range" min="0" max="100" value="0"></label><button class="cta red">Usar esta foto</button><button class="cta ghost">Cancelar</button></div>`;document.body.append(o);
+  const o=document.createElement('div');o.className='encuadre';o.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Encuadrar la foto"><h3>Encuadra la foto</h3><p>Muévela con el dedo.</p><canvas width="${W}" height="${H}"></canvas><label class="fld"><span>Alejar o acercar</span><input type="range" min="0" max="100" value="0"></label><button class="cta">Usar esta foto</button><button class="cta ghost">Cancelar</button></div>`;document.body.append(o);
   const c=$('canvas',o),g=c.getContext('2d'),r=$('input',o),tope=llena*3,ajusta=(a,t,l)=>t<=l?(l-t)/2:Math.min(0,Math.max(l-t,a));
   const pon=()=>{x=ajusta(x,i.naturalWidth*k,W);y=ajusta(y,i.naturalHeight*k,H);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(i,x,y,i.naturalWidth*k,i.naturalHeight*k)};r.value=Math.log(k/cabe)/Math.log(tope/cabe)*100;pon();
   r.oninput=()=>{const n=cabe*(tope/cabe)**(r.value/100);x=W/2-(W/2-x)*n/k;y=H/2-(H/2-y)*n/k;k=n;pon()};
@@ -162,13 +162,13 @@ V.reglas=async()=>{const [rs,ns]=await Promise.all([Api.sel('reglas','negocio=eq
   <div class="panel"><h3>Regalos y caducidad</h3><div class="f2">${n('r7','Regalo de bienvenida (puntos)',r.puntos_bienvenida)}${n('r9','Regalo de cumpleaños (puntos)',r.puntos_cumple)}${n('r8','Meses hasta que caducan (0 = nunca)',r.caducidad_meses)}<label class="fld"><span>Se cuentan desde</span><select id="r12"><option value="">La última compra: caducan todos</option><option value="1" ${r.caducidad_por_punto?'selected':''}>El día que se ganó cada punto</option></select></label>${n('r10','Avisar X días antes de caducar',r.aviso_caducidad_dias)}${n('r11','Minutos que vale el código de un premio',r.minutos_canje)}</div></div>
   <div class="panel"><h3>Días de puntos dobles</h3><p class="hint">Cada semana:</p><div class="f2">${D.map((d,i)=>`<label class="fld"><span>${d}</span><select data-d="${i}">${[1,2,3].map(m=>`<option ${(dias[i]||1)==m?'selected':''} value="${m}">${m===1?'Normal':m===2?'Puntos dobles':'Puntos triples'}</option>`).join('')}</select></label>`).join('')}</div>
    <p class="hint" style="margin-top:16px">Solo un día suelto:</p><div class="bar"><input id="fN" type="date" aria-label="Día"><select id="fM" aria-label="Puntos"><option value="2">Puntos dobles</option><option value="3">Puntos triples</option></select><button class="cta inline ghost" id="fA">Añadir día</button></div><div class="fechas" id="fL"></div></div>
-  <button class="cta red" id="ok" style="margin-bottom:20px">Guardar reglas</button>`;
+  <button class="cta" id="ok" style="margin-bottom:20px">Guardar reglas</button>`;
   const fl=()=>{$('#fL').innerHTML=Object.keys(fd).sort().map(k=>`<button data-f="${k}" aria-label="Quitar ${fecha(k)}">${fecha(k)} · x${fd[k]} · Quitar</button>`).join('')};fl();
   $('#fA').onclick=()=>{const k=$('#fN').value;if(!k)return toast('Elige el día',true);fd[k]=+$('#fM').value;fl()};
   $('#fL').onclick=e=>{const b=e.target.closest('[data-f]');if(b){delete fd[b.dataset.f];fl()}};
   const ex=()=>{const tr=+$('#r1').value,pp=+$('#r2').value,v=+$('#r3').value,st=+$('#r6').value;$('#ex').textContent=tr>0?`Ejemplo: una compra de 40 € da ${Math.floor(40/tr)*pp} puntos. ${st} puntos valen ${(st*v).toFixed(2).replace('.',',')} €. El cliente recupera un ${(pp/tr*v*100).toFixed(1).replace('.',',')} % de lo que compra.`:''};
   ex();$$('#body input').forEach(i=>i.oninput=ex);
-  if($('#enc'))$('#enc').onclick=()=>{const s=modal(`<h3>${on?'¿Apagar los puntos del Kebab?':'¿Encender los puntos del Kebab?'}</h3><p class="sub">${on?'Los clientes dejan de ver sus puntos en la app. No se borra nada.':'Los clientes verán puntos y premios en la app. Los puntos deben apuntarse solo aquí, no en dos sitios.'}</p><button class="cta red" id="si">${on?'Apagar':'Encender'}</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+  if($('#enc'))$('#enc').onclick=()=>{const s=modal(`<h3>${on?'¿Apagar los puntos del Kebab?':'¿Encender los puntos del Kebab?'}</h3><p class="sub">${on?'Los clientes dejan de ver sus puntos en la app. No se borra nada.':'Los clientes verán puntos y premios en la app. Los puntos deben apuntarse solo aquí, no en dos sitios.'}</p><button class="cta" id="si">${on?'Apagar':'Encender'}</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
     $('#si',s).onclick=ev=>seguro(async()=>{await Api.upd('negocios','id=eq.kebab',{suma_puntos:!on});cerrarModal();toast(on?'Apagados':'Encendidos');await pinta()},ev.target)};
   $('#ok').onclick=e=>seguro(async()=>{const md={};$$('[data-d]').forEach(s=>{if(+s.value>1)md[s.dataset.d]=+s.value});const v=i=>+$('#r'+i).value;
     if(!(v(1)>0)||!(v(3)>0)||!(v(5)>0)||!(v(6)>0))throw new Error('Revisa las reglas: hay un número que no puede ser cero');
@@ -181,7 +181,7 @@ V.premios=async()=>{const rs=await Api.sel('recompensas','select=*&negocio=eq.'+
   const dHoy=new Date().toLocaleDateString('sv-SE'),mas=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv-SE')},ahora=rs.filter(x=>x.activa&&(!x.hasta||x.hasta>=dHoy));
   B().innerHTML=`<div class="panel"><h3>Lo que se regala ahora en el ${NOMBRE[neg]}</h3><p class="hint">Elige 1, 2 o 3 productos cada semana o cada mes. Al llegar la fecha se quitan solos.</p>
    ${ahora.map(x=>`<div class="ahora"><div class="thumb" style="${x.foto_url?`background-image:url('${esc(x.foto_url)}')`:''}"></div><div><b>${esc(x.nombre)}</b><small>${num(x.puntos)} puntos${x.hasta?' · hasta el '+fecha(x.hasta):' · sin fecha'}${x.stock<=0?' · agotado':''}</small></div><button class="sm r" data-q="${x.id}">Quitar</button></div>`).join('')||'<p class="empty">Ahora no hay ningún premio.</p>'}
-   <button class="cta inline red" id="poner" style="margin-top:12px">Poner un premio</button></div>
+   <button class="cta inline" id="poner" style="margin-top:12px">Poner un premio</button></div>
    <div class="panel"><h3>Todos los premios guardados</h3><button class="cta inline ghost" id="nuevo">Añadir premio con todos los datos</button><div class="scroll" style="margin-top:12px"><table class="t cards"><tr><th></th><th>Producto</th><th>Categoría</th><th>Puntos</th><th>Stock</th><th>Fechas</th><th>Estado</th><th></th></tr>
    ${rs.map(x=>`<tr><td><div class="thumb" style="${x.foto_url?`background-image:url('${esc(x.foto_url)}')`:''}"></div></td><td>${esc(x.nombre)}</td><td>${esc(x.categoria)}</td><td class="n">${num(x.puntos)}</td><td class="n">${num(x.stock)}</td><td>${x.hasta?'Hasta el '+fecha(x.hasta):''}</td><td><span class="pill ${x.activa?'p-ok':'p-gr'}">${x.activa?'Activo':'Oculto'}</span></td><td><button class="sm" data-e="${x.id}">Editar</button></td></tr>`).join('')}</table></div></div>`;
   const form=(x)=>{x=x||{nombre:'',categoria:neg==='kebab'?'Kebabs':'Alimentación',puntos:50,stock:10,activa:true};
@@ -199,7 +199,7 @@ V.premios=async()=>{const rs=await Api.sel('recompensas','select=*&negocio=eq.'+
      <label class="fld" id="nv"><span>Nombre</span><input id="n"></label>${fotoInput('f','')}
      <div class="f2"><label class="fld"><span>Cuánto vale en la tienda (€)</span><input id="eu" inputmode="decimal" autocomplete="off"></label><label class="fld"><span>Puntos que cuesta</span><input id="p" type="number" min="1"></label></div><p class="info" id="ex"></p>
      <div class="f2"><label class="fld"><span>Hasta qué día</span><input id="h" type="date" min="${dHoy}" value="${mas(6)}"></label><label class="fld"><span>Cuántos hay para regalar</span><input id="st" type="number" min="1" value="10"></label></div>
-     <div class="bar" style="margin-top:10px"><button class="sm" data-dd="6">1 semana</button><button class="sm" data-dd="29">1 mes</button></div><button class="cta red" id="ok">Ponerlo en la app</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+     <div class="bar" style="margin-top:10px"><button class="sm" data-dd="6">1 semana</button><button class="sm" data-dd="29">1 mes</button></div><button class="cta" id="ok">Ponerlo en la app</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
     enlazarFoto('f');const uno=()=>rs.find(x=>x.id==$('#q',s).value);
     const ex=()=>{const p=+$('#p',s).value;$('#ex',s).textContent=p>0?`El cliente lo consigue con ${num(Math.ceil(p/g.puntos_por_tramo)*g.centimos_por_tramo/100)} € de compras.`:''};
     $('#q',s).onchange=()=>{const x=uno();$('#nv',s).hidden=!!x;$('#fU').value=x&&x.foto_url||'';$('#fT').style.backgroundImage=x&&x.foto_url?`url('${encodeURI(x.foto_url)}')`:'';$('#p',s).value=x?x.puntos:'';if(x&&x.stock>0)$('#st',s).value=x.stock;ex()};
@@ -217,7 +217,7 @@ V.ofertas=async()=>{const [todas,ngs]=await Promise.all([Api.sel('ofertas','sele
   const vivas=os.filter(vig),resto=os.filter(o=>!vig(o)),mas=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv-SE')};
   const fila=o=>`<div class="ahora"><div class="thumb" style="${o.foto_url?`background-image:url('${esc(o.foto_url)}')`:''}"></div><div><b>${esc(o.titulo)}</b><small>${[o.cupon?'Cupón':'',esc(o.precio_ahora||''),o.hasta?'hasta el '+fecha(o.hasta):'sin fecha',!vig(o)&&o.activa&&o.desde>hoy?'empieza el '+fecha(o.desde):'',o.cupon?num(o.clics)+' activados':num(o.vistas)+' veces vista'].filter(Boolean).join(' · ')}</small></div><div class="bts">${vig(o)||!vivas.some(v=>!!v.cupon===!!o.cupon&&v.titulo.trim().toLowerCase()===o.titulo.trim().toLowerCase())?`<button class="sm" data-e="${o.id}">${vig(o)?'Editar':'Volver a poner'}</button>`:'<small>Ya está puesta</small>'}${vig(o)?`<button class="sm r" data-q="${o.id}">Quitar</button>`:''}</div></div>`;
   B().innerHTML=`<div class="panel"><h3>Lo que se ve ahora en el ${NOMBRE[neg]}</h3><p class="hint">Una <b>oferta</b> solo se enseña. Un <b>cupón</b> lo activa el cliente con un toque y lo usa una sola vez en caja. Al llegar la fecha se quitan solos.</p>${vivas.map(fila).join('')||'<p class="empty">Ahora no hay ninguna.</p>'}
-   <div class="bar" style="margin-top:12px"><button class="cta inline red" id="nuevo">Poner una oferta</button><button class="cta inline" id="nuevoC">Poner un cupón</button></div></div>
+   <div class="bar" style="margin-top:12px"><button class="cta inline" id="nuevo">Poner una oferta</button><button class="cta inline" id="nuevoC">Poner un cupón</button></div></div>
    ${resto.length?`<div class="panel"><h3>Las de antes</h3>${resto.map(fila).join('')}</div>`:''}`;
   const form=(o)=>{const otra=o.id&&!vig(o),fin=otra&&o.hasta&&o.hasta<hoy?mas(6):o.id?o.hasta||'':mas(6);
     const s=modal(`<h3>${otra?'Volver a poner':o.id?'Editar':'Poner'} ${o.cupon?'un cupón':'una oferta'}</h3>${fotoInput('f',o.foto_url)}
@@ -229,7 +229,7 @@ V.ofertas=async()=>{const [todas,ngs]=await Promise.all([Api.sel('ofertas','sele
      <details class="mas"><summary>Más opciones</summary><label class="fld"><span>Descripción</span><input id="de" value="${esc(o.descripcion||'')}"></label>
      <div class="f2"><label class="fld"><span>Empieza el día</span><input id="d1" type="date" value="${o.desde||hoy}"></label><label class="fld"><span>Quién la ve</span><select id="sg">${[['todos','Todos los socios'],['con_ofertas','Solo los que aceptan ofertas'],['normal','Solo tarjeta normal'],['restaurante','Solo restaurantes'],['premium','Solo premium']].map(([v,t])=>`<option value="${v}" ${o.segmento===v?'selected':''}>${t}</option>`).join('')}</select></label></div>
      ${ng.length>1?`<label class="fld"><span>Negocio</span><select id="ne">${ng.map(n=>`<option value="${n.id}" ${n.id===o.negocio?'selected':''}>${esc(n.nombre)}</option>`).join('')}</select></label>`:''}<label class="chk"><input type="checkbox" id="ds" ${o.destacada?'checked':''}> Destacada (sale la primera)</label></details>
-     <button class="cta red" id="ok">Ponerla en la app</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>${o.id?'<button class="cta ghost" id="del">Borrar</button>':''}`);
+     <button class="cta" id="ok">Ponerla en la app</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>${o.id?'<button class="cta ghost" id="del">Borrar</button>':''}`);
     $$('[data-dd]',s).forEach(b=>b.onclick=()=>{$('#d2',s).value=mas(+b.dataset.dd)});
     enlazarFoto('f');
     $('#ok',s).onclick=e=>seguro(async()=>{const d={titulo:$('#ti',s).value.trim(),negocio:$('#ne',s)?$('#ne',s).value:o.negocio,descripcion:$('#de',s).value||null,precio_antes:$('#pa',s).value||null,precio_ahora:$('#pn',s).value||null,desde:$('#d1',s).value||hoy,hasta:$('#d2',s).value||null,
