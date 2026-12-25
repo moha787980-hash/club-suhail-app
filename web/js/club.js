@@ -137,7 +137,7 @@ const Club = {
   },
   botonCupon(o) {
     if (!o.cupon || this.cerrado) return ''; const k = this.yo && this.yo.canjes.find((x) => x.oferta_id === o.id && x.estado !== 'anulado');
-    return k && k.estado === 'entregado' ? '<button class="cta dos" disabled>Usado</button>' : k ? `<button class="cta sec" data-codigo="${esc(k.codigo)}">Activado. Ver código</button>` : this.yo && this.yo.ha_comprado === false ? '<button class="cta luego" disabled>Con tu primera compra</button>' : `<button class="cta" data-activa="${o.id}">Activar</button>`;
+    return k && k.estado === 'entregado' ? '<button class="cta dos" disabled>Usado</button>' : k ? `<button class="cta sec" data-codigo="${esc(k.codigo)}"><svg viewBox="0 0 24 24" role="img" aria-label="Activado" class="ok"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Ver código</button>` : this.yo && this.yo.ha_comprado === false ? '<button class="cta luego" disabled>Con tu primera compra</button>' : `<button class="cta" data-activa="${o.id}">Activar</button>`;
   },
   precio: (o) => (o.precio_ahora ? `<p class="pvp"><b>${esc(o.precio_ahora)}</b>${o.precio_antes ? `<s>${esc(o.precio_antes)}</s>` : ''}</p>` : ''),
   plazo(o) { if (!o.hasta) return ''; const d = Math.round((new Date(o.hasta) - new Date(new Date().toLocaleDateString('sv-SE'))) / 864e5); return d <= 0 ? 'Último día' : d === 1 ? 'Hasta mañana' : d <= 7 ? `Quedan ${d} días` : `Hasta el ${dia(o.hasta)}`; },
@@ -151,7 +151,7 @@ const Club = {
   requisitos(l) { return `<ul class="req">${l.map(([t, si]) => `<li class="${si ? 'si' : ''}">${t}<svg viewBox="0 0 24 24" role="img" aria-label="${si ? 'Cumplido' : 'Pendiente'}"><circle cx="12" cy="12" r="11"/>${si ? '<path d="M7 12.5l3.4 3.4L17 9"/>' : ''}</svg></li>`).join('')}</ul>`; },
   verPremio(id) {
     const x = (this.D.premios || []).find((z) => z.id === id), y = this.yo; if (!x) return; const p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === id), falta = x.puntos - p;
-    modal(`<div class="ver">${this.imagen(x.foto_url)}<h3>${esc(x.nombre)}</h3><p class="cu2"><b>${num(x.puntos)}</b> puntos</p>${x.hasta ? `<p class="info mt">Hasta el ${dia(x.hasta)}.</p>` : ''}
+    modal(`<div class="ver">${this.imagen(x.foto_url)}<h3>${esc(x.nombre)}</h3><p class="cu2">${CLUB.pts ? '<i class="mon" aria-hidden="true"></i> ' : ''}<b>${num(x.puntos)}</b> puntos</p>${x.hasta ? `<p class="info mt">Hasta el ${dia(x.hasta)}.</p>` : ''}
       ${k ? `<button class="cta sec" onclick="cerrarModal()" data-codigo="${esc(k.codigo)}">Ver código</button>` : !y ? '<button class="cta" data-ve="entrar">Hazte socio gratis</button>' : x.stock <= 0 ? '<button class="cta" disabled>Agotado</button>' : falta > 0 ? `<button class="cta" disabled>Te ${falta === 1 ? 'falta' : 'faltan'} ${plural(falta, 'punto', 'puntos')}</button>` : `<button class="cta" data-pide="${x.id}">Pedir</button>`}
       ${this.requisitos([['Ser socio', y], [`Tener ${plural(x.puntos, 'punto', 'puntos')}`, y && falta <= 0]])}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
   },
@@ -163,10 +163,10 @@ const Club = {
   },
   ficha(x) {
     const y = this.yo, p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === x.id && !x.dto), ok = y && p >= x.puntos && x.stock > 0;
-    return `<article class="caja pr${ok || k || !y ? '' : ' no'}">${x.dto ? `<span class="foto eu"><b>${x.corto}</b><i>menos en tu compra</i></span>` : `<button class="vf" data-premio="${x.id}" aria-label="Ver ${esc(x.nombre)}">${this.imagen(x.foto_url)}</button>`}<div class="b"><p class="nm">${uni(x.nombre)}</p>${x.hasta ? `<small>${this.plazo(x)}</small>` : ''}${CLUB.pts && y ? `<p class="pts">${num(x.puntos)} puntos</p>` : ''}${k ? `<button class="boton sec" data-codigo="${esc(k.codigo)}">Ver código</button>` : x.stock <= 0 ? '<p class="falta">Agotado</p>' : !y ? `<p class="falta">${plural(x.puntos, 'punto', 'puntos')}</p>` : ok ? (x.dto ? '<button class="boton" data-dto>Usar</button>' : `<button class="boton" data-pide="${x.id}">Pedir</button>`) : `<p class="falta">Te ${x.puntos - p === 1 ? 'falta' : 'faltan'} ${plural(x.puntos - p, 'punto', 'puntos')}</p>`}</div></article>`;
+    return `<article class="caja pr${ok || k || !y ? '' : ' no'}">${x.dto ? `<span class="foto eu"><b>${x.corto}</b><i>menos en tu compra</i></span>` : `<button class="vf" data-premio="${x.id}" aria-label="Ver ${esc(x.nombre)}">${this.imagen(x.foto_url)}</button>`}<div class="b"><p class="nm">${uni(x.nombre)}</p>${x.hasta ? `<small>${this.plazo(x)}</small>` : ''}${CLUB.pts && y ? `<p class="pts"><i class="mon" aria-hidden="true"></i> ${num(x.puntos)} puntos</p>` : ''}${k ? `<button class="boton sec" data-codigo="${esc(k.codigo)}">Ver código</button>` : x.stock <= 0 ? '<p class="falta">Agotado</p>' : !y ? `<p class="falta">${plural(x.puntos, 'punto', 'puntos')}</p>` : ok ? (x.dto ? '<button class="boton" data-dto>Usar</button>' : `<button class="boton" data-pide="${x.id}">Pedir</button>`) : `<p class="falta">Te ${x.puntos - p === 1 ? 'falta' : 'faltan'} ${plural(x.puntos - p, 'punto', 'puntos')}</p>`}</div></article>`;
   },
   // Mientras no haya cupones puestos
-  pronto() { return `<section class="caja pronto"><img src="${CLUB.pronto}" alt=""><div class="b"><h2>Próximamente</h2><p>Aquí saldrán los cupones de ${esc(CLUB.nombre)}.</p></div></section>`; },
+  pronto() { return `<section class="caja pronto"><img src="${CLUB.pronto}" alt=""><div class="b"><h2>Próximamente</h2><p>Aquí saldrán tus cupones.</p></div></section>`; },
   // Foto de producto (se ve entera) o foto de ambiente (llena el hueco). Sin foto, el logo.
   imagen(u) { return u ? `<span class="foto${/tacos|\/fotos\/|k-(dulces|harira|pastela|chuletas|pinchitos|zaza)/.test(u) ? ' llena' : ''}"><img src="${esc(u)}" alt="" loading="lazy"></span>` : `<span class="foto logo"><img src="${CLUB.club === 'kebab' ? 'img/logo-kebab.webp' : 'img/logo-super.webp'}" alt="" loading="lazy"></span>`; },
   cajaPuntos() {
@@ -284,8 +284,7 @@ const Club = {
     if (d.cual) { this.cual = d.cual; this.nota = ''; return this.pintaCodigo(); }
     if (d.seg) { this.seg = d.seg; return this.pinta(); }
     if (d.alta) { const er = $('#aE'); if (er) er.textContent = ''; this.alta = d.alta; return this.pinta(); }
-    if (d.oferta) return this.verOferta(+d.oferta);
-    if (d.premio) return this.verPremio(+d.premio);
+    if (d.oferta || d.premio) { const t = b.closest('.caja'), c = t && getComputedStyle(t).backgroundColor; if (d.oferta) this.verOferta(+d.oferta); else this.verPremio(+d.premio); if (c) $('#mod .sheet').style.setProperty('--ficha', c); return; } // en grande, con el mismo color de su ficha
     if (d.pide) return seguro(async () => { const k = await Api.rpc('app_canjear', { p_recompensa: +d.pide }); cerrarModal(); await this.trae(true); this.abreCodigo(k.codigo); }, b);
     if (d.activa) { if (!this.yo) return this.ve('entrar'); return seguro(async () => { await Api.rpc('app_activar', { p_oferta: +d.activa }); cerrarModal(); await this.trae(true); toast('Cupón activado'); }, b); }
     if (d.quita) return seguro(async () => { await Api.rpc('app_anular', { p_codigo: d.quita }); this.cual = 'tarjeta'; await this.trae(true); }, b);
