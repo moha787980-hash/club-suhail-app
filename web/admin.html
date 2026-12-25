@@ -25,6 +25,7 @@ table.t td.n{text-align:right;white-space:nowrap}
 .f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 14px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar input,.bar select{padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:15px;flex:1;min-width:180px}
 .foto{display:flex;align-items:center;gap:16px;margin-top:12px;padding:12px;border:2px dashed #B9C6E2;border-radius:16px;cursor:pointer;position:relative;color:var(--blue)}.foto .thumb[style=""]{display:none}.foto .thumb{width:96px;height:96px;background-size:contain;background-repeat:no-repeat;background-color:#fff}.foto input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}.foto:focus-within{outline:3px solid var(--blue)}
+.encuadre{position:fixed;inset:0;z-index:90;background:rgba(10,18,40,.75);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}.encuadre>div{background:#fff;border-radius:22px;padding:18px;width:100%;max-width:440px}.encuadre canvas{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);margin-top:10px;touch-action:none;cursor:grab}.encuadre input{width:100%;padding:0;height:40px}
 details.mas{margin-top:14px}details.mas summary{font-weight:800;padding:12px 0;cursor:pointer}
 .thumb{width:46px;height:46px;border-radius:10px;background:#EEF2FA center/cover;flex:none}
 .cta.inline{display:inline-block;width:auto;padding:11px 18px;margin-top:0}
@@ -81,13 +82,21 @@ async function pinta(){$('#logo').src=LOGO[neg];$$('#sNeg button').forEach(b=>b.
     if(otra)B().innerHTML='<div class="panel empty">Cargando…</div>'}while(otra);pintando=false}
 const fotoInput=(id,url)=>`<label class="foto"><span class="thumb" id="${id}T" style="${url?`background-image:url('${esc(url)}')`:''}"></span><b>${url?'Cambiar la foto':'Elegir una foto'}</b><input type="file" id="${id}" accept="image/*"><input type="hidden" id="${id}U" value="${esc(url||'')}"></label>`;
 // La foto del móvil pesa varios megas: se deja en 800 puntos y unos 80 KB antes de subirla, para que la app abra rápido
-async function encoge(f){const i=new Image(),u=URL.createObjectURL(f);try{i.src=u;await i.decode()}catch(e){throw new Error('Esa foto no se puede abrir. Prueba con otra o hazle una captura.')}finally{URL.revokeObjectURL(u)}
-  const k=Math.min(1,800/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);
-  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return new File([b],'foto.jpg',{type:'image/jpeg'})}
-function enlazarFoto(id){$('#'+id).onchange=e=>{const f=e.target.files[0];if(!f)return;
+async function abreFoto(f){const i=new Image(),u=URL.createObjectURL(f);try{i.src=u;await i.decode();return i}catch(e){throw new Error('Esa foto no se puede abrir. Prueba con otra o hazle una captura.')}finally{URL.revokeObjectURL(u)}}
+const aFoto=async(ancho,alto,dibuja)=>{const c=document.createElement('canvas');c.width=ancho;c.height=alto;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,ancho,alto);dibuja(g);return new File([await new Promise(r=>c.toBlob(r,'image/jpeg',.82))],'foto.jpg',{type:'image/jpeg'})};
+const encoge=i=>{const k=Math.min(1,800/Math.max(i.naturalWidth,i.naturalHeight)),w=Math.round(i.naturalWidth*k),h=Math.round(i.naturalHeight*k);return aFoto(w,h,g=>g.drawImage(i,0,0,w,h))};
+// Encuadrar: se mueve con el dedo y se acerca con la barra. El marco es como se verá en la app. Devuelve la foto, o null si se cancela
+function encuadra(i){return new Promise(listo=>{const W=800,H=660,cabe=Math.min(W/i.naturalWidth,H/i.naturalHeight),llena=Math.max(W/i.naturalWidth,H/i.naturalHeight);let k=llena,x=(W-i.naturalWidth*k)/2,y=(H-i.naturalHeight*k)/2,p=null;
+  const o=document.createElement('div');o.className='encuadre';o.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Encuadrar la foto"><h3>Encuadra la foto</h3><p>Muévela con el dedo.</p><canvas width="${W}" height="${H}"></canvas><label class="fld"><span>Alejar o acercar</span><input type="range" min="0" max="100" value="0"></label><button class="cta red">Usar esta foto</button><button class="cta ghost">Cancelar</button></div>`;document.body.append(o);
+  const c=$('canvas',o),g=c.getContext('2d'),r=$('input',o),tope=llena*3,ajusta=(a,t,l)=>t<=l?(l-t)/2:Math.min(0,Math.max(l-t,a));
+  const pon=()=>{x=ajusta(x,i.naturalWidth*k,W);y=ajusta(y,i.naturalHeight*k,H);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(i,x,y,i.naturalWidth*k,i.naturalHeight*k)};r.value=Math.log(k/cabe)/Math.log(tope/cabe)*100;pon();
+  r.oninput=()=>{const n=cabe*(tope/cabe)**(r.value/100);x=W/2-(W/2-x)*n/k;y=H/2-(H/2-y)*n/k;k=n;pon()};
+  c.onpointerdown=e=>{p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!p)return;const f=W/c.clientWidth;x+=(e.clientX-p[0])*f;y+=(e.clientY-p[1])*f;p=[e.clientX,e.clientY];pon()};c.onpointerup=c.onpointercancel=()=>p=null;
+  const [si,no]=$$('button',o);si.onclick=()=>{o.remove();listo(aFoto(W,H,g=>g.drawImage(c,0,0)))};no.onclick=()=>{o.remove();listo(null)};si.focus()})}
+function enlazarFoto(id,entera){$('#'+id).onchange=e=>{const f=e.target.files[0];if(!f)return;
   // mientras sube, no se puede guardar sin ella
   const t=$('#'+id+'T').parentNode.querySelector('b'),ok=$('#ok'),h=$('#'+id+'U');t.textContent='Subiendo la foto…';if(ok)ok.disabled=true;
-  seguro(async()=>{try{const u=await Api.subirFoto(await encoge(f));h.value=u;$('#'+id+'T').style.backgroundImage=`url('${u}')`}finally{t.textContent=h.value?'Cambiar la foto':'Elegir una foto';e.target.value='';if(ok)ok.disabled=false}})}}
+  seguro(async()=>{try{const i=await abreFoto(f),l=await(entera?encoge(i):encuadra(i));if(!l)return;const u=await Api.subirFoto(l);h.value=u;$('#'+id+'T').style.backgroundImage=`url('${u}')`}finally{t.textContent=h.value?'Cambiar la foto':'Elegir una foto';e.target.value='';if(ok)ok.disabled=false}})}}
 const V={};
 
 const lista=(t,filas,vacio)=>`<div class="panel"><h3>${t}</h3>${filas.length?`<table class="t">${filas.join('')}</table>`:`<p class="sub">${vacio}</p>`}</div>`;
@@ -248,7 +257,7 @@ V.negocios=async()=>{const ns=await Api.sel('negocios','select=*&order=orden.asc
      <h3 style="margin-top:14px;font-size:18px">Enlaces (solo enlaces reales que empiecen por https://)</h3><div class="f2">${['glovo','ubereats','justeat','web','whatsapp','maps'].map(k=>`<label class="fld"><span>${k}</span><input data-l="${k}" value="${esc(en[k]||'')}" placeholder="https://"></label>`).join('')}</div>
      <label class="fld"><span>Carta / catálogo (formato JSON, opcional)</span><textarea id="me" rows="4" style="font-family:monospace;font-size:12px">${esc(JSON.stringify(n.menu||[],null,1))}</textarea></label>
      <p class="info">Logo</p>${fotoInput('lg',n.logo_url)}<p class="info">Foto grande</p>${fotoInput('fo',n.foto_url)}<button class="cta" id="ok">Guardar</button>`);
-    enlazarFoto('lg');enlazarFoto('fo');
+    enlazarFoto('lg',true);enlazarFoto('fo',true);
     $('#ok',s).onclick=e=>seguro(async()=>{const enl={};$$('[data-l]',s).forEach(i=>{const v=i.value.trim();if(v){if(!/^https:\/\//.test(v))throw new Error('El enlace de '+i.dataset.l+' debe empezar por https://');enl[i.dataset.l]=v}});
       let menu;try{menu=JSON.parse($('#me',s).value||'[]')}catch(er){throw new Error('La carta no tiene un formato válido')}
       const d={nombre:$('#no',s).value.trim(),estado:$('#es',s).value,direccion:$('#di',s).value||null,telefono:$('#te',s).value||null,horario:$('#ho',s).value||null,orden:+$('#or',s).value,descripcion:$('#de',s).value||null,enlaces:enl,menu,logo_url:$('#lgU').value||null,foto_url:$('#foU').value||null};
