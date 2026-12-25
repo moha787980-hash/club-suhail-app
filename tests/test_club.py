@@ -236,6 +236,11 @@ for d in (10, 17, 24): g.execute("insert into movimientos(cliente_id,negocio,tip
 CK.commit(); avisa = lambda: (S("select tarea_diaria()"), g.execute("select count(*),max(texto) from mensajes where cliente_id=%s", (av,)), g.fetchone())[2]
 r1 = avisa(); g.execute("update movimientos set fecha=fecha-interval '7 days' where cliente_id=%s", (av,)); g.execute("update clientes set aviso_caducidad=aviso_caducidad-7 where id=%s", (av,)); CK.commit(); r2 = avisa(); CK.commit()
 check('quien compra cada semana recibe un solo aviso con todo lo que caduca este mes', r1[0] == 1 and r1[1].startswith('9 puntos caducan entre el') and r2[0] == 1, (r1, r2))
+g.execute("insert into movimientos(cliente_id,negocio,tipo,puntos,fecha) values (%s,'kebab','compra',4,now()-make_interval(months => (select caducidad_meses from reglas where negocio='kebab'))+interval '26 days')", (av,)); CK.commit(); r3 = avisa(); CK.commit()
+g.execute("update movimientos set fecha=fecha-interval '12 days' where cliente_id=%s", (av,)); g.execute("update clientes set aviso_caducidad=aviso_caducidad-12 where id=%s", (av,)); CK.commit(); r4 = avisa(); CK.commit()
+check('lo que no se ha avisado se avisa con unos 15 días', r3[0] == 1 and r4[0] == 2, (r3, r4))
+g.execute("update clientes set aviso_caducidad=null where id=%s", (av,)); g.execute("select caducidad_meses from reglas where negocio='kebab'"); mm = g.fetchone()[0]; g.execute("update reglas set caducidad_meses=0 where negocio='kebab'"); CK.commit(); r5 = avisa(); g.execute("update reglas set caducidad_meses=%s where negocio='kebab'", (mm,)); CK.commit()
+check('si los puntos no caducan nunca, no se avisa', r5[0] == 2, r5)
 g = CK.cursor(); g.execute("set role postgres"); g.execute("select count(*) from auditoria"); n0 = g.fetchone()[0]
 g.execute("insert into ofertas(titulo,negocio) values ('Vista','kebab') returning id"); vi = g.fetchone()[0]
 g.execute("update ofertas set vistas=vistas+1 where id=%s", (vi,)); g.execute("update ofertas set clics=clics+1 where id=%s", (vi,)); g.execute("update ofertas set titulo='Otra' where id=%s", (vi,)); g.execute("delete from ofertas where id=%s", (vi,))

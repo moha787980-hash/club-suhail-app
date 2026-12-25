@@ -133,7 +133,7 @@ async function buscar(){
   const c=$('#code').value.trim().toUpperCase();if(!c)return;$('#cErr').textContent='';const antes=actual&&actual.codigo;limpiar();
   await seguro(async()=>{
     const r=await Api.rpc('caja_identificar',{p_codigo:c,p_negocio:neg});
-    if(r.tipo==='desconocido'){$('#cErr').textContent=neg!=='kebab'&&/^963/.test(c)?'Es una tarjeta del Kebab. Aquí no vale.':neg==='kebab'&&/^\d{13}$/.test(c)&&!/^963/.test(c)?'Es una tarjeta del Supermercado. Aquí no vale.':'Código no reconocido en esta tienda.';return}
+    if(r.tipo==='desconocido'){$('#cErr').textContent=neg!=='kebab'&&/^963/.test(c)?'Es una tarjeta del Kebab. Aquí no vale.':neg==='kebab'&&/^962\d{10}$/.test(c)?'Es una tarjeta del Supermercado. Aquí no vale.':'Código no reconocido en esta tienda.';return}
     if(r.tipo==='bloqueada'){$('#cErr').textContent='Tarjeta bloqueada (perdida o cambiada por otra). No suma puntos.';return}
     if(r.tipo==='canje'){
       if(r.estado!=='pendiente'){$('#cErr').textContent=porque(r);return}

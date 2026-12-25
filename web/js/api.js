@@ -22,7 +22,7 @@ const Api = {
     if (!r.ok) {
       const m = (d && (d.message || d.msg || d.error_description || d.error)) || ('Error ' + r.status);
       if (r.status === 401 && this.ses) this.save(null);
-      throw Object.assign(new Error(Api.traducir(String(m))), { red: r.status >= 500 });
+      throw Object.assign(new Error(r.status >= 500 ? 'Ahora no funciona. Prueba en un minuto.' : Api.traducir(String(m))), { red: r.status >= 500 });
     }
     return d;
   },

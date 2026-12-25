@@ -85,7 +85,7 @@ async function kebab() {
   await c.click('[data-dev][data-q="3400"]'); await c.fill('#dI', '10'); await c.click('#ok'); await ve(c, 'text=Devuelto'); check('Caja: devolver 10 € resta 10 puntos', puntos(cod) === 4, puntos(cod));
   await c.click('[data-dev][data-q="2400"]'); await c.click('#ok'); await c.waitForSelector('text=Devuelta'); check('Caja: devolver el resto no deja puntos negativos', puntos(cod) === 0, puntos(cod));
   await p.goto(W + 'kebab.html#cuenta'); await p.reload(); check('Kebab: la devolución sale en su historial', await ve(p, 'text=Devolución')); const cta = await texto(p); check('Kebab: sin botón de llamar (se pide solo por Glovo)', !/Llamar/.test(cta) && await p.locator('a[href^="tel:"]').count() === 0);
-  await c.fill('#code', sql("select codigo from tarjetas where serie='supermercado' limit 1")); await c.click('#bBuscar'); check('Caja: una tarjeta del súper no vale en el Kebab', await ve(c, 'text=Es una tarjeta del Supermercado'));
+  await c.fill('#code', sql("select codigo from tarjetas where serie='supermercado' limit 1")); await c.click('#bBuscar'); check('Caja: una tarjeta del súper no vale en el Kebab', await ve(c, 'text=no reconocido en esta tienda'));
 }
 
 // ---- 2. Un cliente del súper y el encargado ----
@@ -115,6 +115,7 @@ async function corte(pag, neg, nombre) {
   await p.route('**/rpc/app_alta', async (r) => { if (n++) return r.continue(); await r.fetch(); await r.abort(); });
   await alta(p, pag, 'Corte', t).catch(() => {});
   check(`${nombre}: si se corta al hacerse socio, entra igual`, await ve(p, 'text=Ya eres socio'));
+  { const z = await movil(); await z.goto(W + pag + '#inicio'); await z.waitForTimeout(600); await z.route('**/rpc/app_alta', (r) => r.fulfill({ status: 503, body: '{}' })); await z.route('**/rpc/app_yo', (r) => r.fulfill({ status: 503, body: '{}' })); await alta(z, pag, 'Error', tel()).catch(() => {}); await z.waitForTimeout(4500); check(`${nombre}: si el servidor falla en el alta, lo dice y no se borra`, /Ahora no funciona/.test(await texto(z, '#aE'))); }
   check(`${nombre}: y queda una sola cuenta`, sql(`select count(*) from clientes where telefono='${t}' and club='${neg}'`) === '1');
   const q = await movil(), t0 = Date.now(); await q.route('**/rest/v1/**', (r) => (Date.now() - t0 < 2500 ? r.fulfill({ status: 503, body: '{}' }) : r.continue())); await q.goto(W + pag + '#inicio');
   check(`${nombre}: si el servidor falla al abrir, lo dice y se arregla solo`, await ve(q, 'text=Sin internet') && await ve(q, 'text=Hazte socio gratis') && await q.waitForFunction(() => !/Sin internet/.test(document.body.innerText), null, { timeout: 9000 }).then(() => true).catch(() => false));

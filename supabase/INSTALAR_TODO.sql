@@ -2050,12 +2050,14 @@ begin
   if not (es_staff('admin') or es_tarea()) then raise exception 'solo administrador'; end if;
   cad := caducar_puntos();
   delete from intentos_vincular where fecha < now() - interval '30 days';
-  -- por punto, un aviso junta todo lo que caduca en esos días: a quien compra cada semana no le llega uno por semana
+  -- por punto, un aviso junta todo lo que caduca en esos días: a quien compra cada semana le llegan como mucho dos al mes
   for x in select c.id, c.club, r.caducidad_por_punto pp, coalesce(l.dia, caduca_el(c, r)) d, l.ultimo, least(c.puntos, coalesce(l.n, c.puntos)) puntos, hoy() + r.aviso_caducidad_dias hasta
            from clientes c join reglas r on r.negocio = c.club
            left join lateral lote_caduca(c.id, r.caducidad_meses, hoy() + r.aviso_caducidad_dias) l on r.caducidad_por_punto
-           where c.baja is null and c.puntos > 0 and coalesce(l.dia, caduca_el(c, r)) - hoy() between 0 and r.aviso_caducidad_dias
-             and case when r.caducidad_por_punto then c.aviso_caducidad is null or l.dia > c.aviso_caducidad else c.aviso_caducidad is distinct from caduca_el(c, r) end loop
+           where c.baja is null and c.puntos > 0 and r.caducidad_meses > 0 and coalesce(l.dia, caduca_el(c, r)) - hoy() between 0 and r.aviso_caducidad_dias
+             and case when r.caducidad_por_punto then c.aviso_caducidad is null or l.dia > c.aviso_caducidad
+                 or (lote_caduca(c.id, r.caducidad_meses, hoy() + r.aviso_caducidad_dias / 2)).ultimo > c.aviso_caducidad -- lo que aún no se ha avisado, con tiempo de usarlo
+               else c.aviso_caducidad is distinct from caduca_el(c, r) end loop
     insert into mensajes(titulo, texto, segmento, negocio, cliente_id)
     values ('Tus puntos caducan pronto', case when x.pp then x.puntos || case when x.puntos = 1 then ' punto caduca' else ' puntos caducan' end
               || case when x.ultimo > x.d then ' entre el ' || to_char(x.d, 'DD/MM/YYYY') || ' y el ' || to_char(x.ultimo, 'DD/MM/YYYY') else ' el ' || to_char(x.d, 'DD/MM/YYYY') end || '. Úsalos antes.'

@@ -114,9 +114,10 @@ const Club = {
   pinta() {
     const f = this.P[this.en] || CLUB.pantallas[this.en], act = document.activeElement;
     if (act && $('#pantalla').contains(act) && /INPUT|SELECT/.test(act.tagName) && act.type !== 'checkbox') return; // está escribiendo: no se le toca
-    const escrito = $$('#fEntrar [id]').filter((i) => /INPUT|SELECT/.test(i.tagName)).map((i) => [i.id, i.type === 'checkbox', i.type === 'checkbox' ? i.checked : i.value]); // si se repinta el alta, no se pierde lo que ya ha puesto
+    const escrito = $$('#fEntrar [id]').filter((i) => /INPUT|SELECT/.test(i.tagName)).map((i) => [i.id, i.type === 'checkbox', i.type === 'checkbox' ? i.checked : i.value]), pega = ($('#aE') || {}).textContent; // si se repinta el alta, no se pierde lo que ya ha puesto
     $('#pantalla').innerHTML = (this.sinRed && this.en !== 'entrar' ? `<p class="sin">Sin internet.${this.numero ? ' Tu código funciona igual.' : ''}</p>` : '') + f.call(this);
     for (const [id, marca, v] of escrito) { const i = $('#pantalla #' + id); if (i) i[marca ? 'checked' : 'value'] = v; }
+    if (pega && $('#aE')) $('#aE').textContent = pega;
     const n = $('#nPremios'), c = this.cerrado; if (n.dataset.ve !== (c ? 'carta' : 'premios')) { n.dataset.ve = c ? 'carta' : 'premios'; n.innerHTML = c ? ico('carta') + 'Carta' : ico('premios') + 'Premios'; }
     $$('.nav [data-ve]').forEach((b) => b.setAttribute('aria-current', b.dataset.ve === this.en ? 'page' : 'false'));
     const l = this.listos().length, g = $('.nav .cod'); const i = $('i', g); if (i) i.remove(); if (l) g.insertAdjacentHTML('beforeend', `<i aria-label="${l} por usar">${l}</i>`);
