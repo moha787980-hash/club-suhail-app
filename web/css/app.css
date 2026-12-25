@@ -52,7 +52,7 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 .pronto{display:flex;align-items:center;gap:6px;min-height:132px}.pronto img{flex:none;width:38%;height:116px;object-fit:contain;margin-left:14px}.pronto p{margin-top:6px;color:var(--mut)}
 
 /* listas y cuenta */
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:var(--hueco);padding:5px;border-radius:14px;margin:14px 14px 4px}.seg button{min-height:44px;border-radius:10px;font-weight:700;font-size:16px}.seg [aria-selected=true]{background:#fff;color:var(--sec);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--hueco);padding:5px;border-radius:14px;margin:14px 14px 4px}.fila .v{text-align:right}.fila .v small{display:block;font-weight:600}div.nada .enlace{margin-top:4px;min-height:44px}.sobre{align-items:center}.cta.luego{font-size:15px}.seg button{min-height:44px;padding:0 2px;border-radius:10px;font-weight:700;font-size:16px}.seg button{letter-spacing:-.02em}.seg [aria-selected=true]{background:#fff;color:var(--sec);box-shadow:0 1px 4px rgba(0,0,0,.18)}
 .fila{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;border-top:1px solid var(--line);min-height:56px;width:100%;text-align:left;text-decoration:none;color:inherit}.fila:first-child{border-top:0}
 .fila b{display:block;font-weight:700}.fila small{display:block;color:var(--mut);font-size:15px;line-height:1.3}.fila .v{flex:none;font:var(--num);font-variant-numeric:tabular-nums}.fila .mas{color:#0C7A3E}.fila .menos{color:var(--mut)}
 .nada{padding:22px 18px;color:var(--mut);text-align:center}

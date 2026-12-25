@@ -112,6 +112,7 @@ const Club = {
     if (location.hash !== '#' + p) history[desdeHash ? 'replaceState' : 'pushState'](null, '', '#' + p);
   },
   pinta() {
+    if (this.D.negocio && this.cerrado && (this.en === 'premios' || this.en === 'entrar')) { this.en = this.en === 'premios' ? 'carta' : 'inicio'; history.replaceState(null, '', '#' + this.en); } // sin puntos no hay premios ni alta: un enlace viejo no debe llegar ahí
     const f = this.P[this.en] || CLUB.pantallas[this.en], act = document.activeElement;
     if (act && $('#pantalla').contains(act) && /INPUT|SELECT/.test(act.tagName) && act.type !== 'checkbox') return; // está escribiendo: no se le toca
     const escrito = $$('#fEntrar [id]').filter((i) => /INPUT|SELECT/.test(i.tagName)).map((i) => [i.id, i.type === 'checkbox', i.type === 'checkbox' ? i.checked : i.value]), pega = ($('#aE') || {}).textContent; // si se repinta el alta, no se pierde lo que ya ha puesto
@@ -203,11 +204,12 @@ const Club = {
       if (this.cerrado) return `<h1>Mi cuenta</h1>${Tarjeta.cuenta()}${inst}${donde}${legales}`;
       if (!y) return `<h1>Mi cuenta</h1>${CLUB.bienvenida(this)}${inst}${donde}${legales}`;
       const lab = { compra: 'Compra', descuento: 'Descuento en caja', canje: 'Premio', bono: 'Regalo', ajuste: 'Corrección', caducidad: 'Puntos caducados', devolucion: 'Devolución' };
+      const vacio = (t, ve, b) => `<div class="nada"><p>${t}</p><button class="enlace" ${ve === 'codigo' ? 'data-codigo' : `data-ve="${ve}"`}>${b}</button></div>`;
       const mv = (m, v) => `<div class="fila"><div><b>${m.tipo === 'canje' || m.tipo === 'bono' || m.tipo === 'ajuste' ? esc(m.detalle || lab[m.tipo]) : lab[m.tipo]}</b><small>${fechaHora(m.fecha)}</small></div>${v}</div>`;
       const compras = y.movimientos.filter((m) => m.tipo === 'compra' || m.tipo === 'devolucion'), usados = y.canjes.filter((k) => k.estado === 'entregado');
-      const lista = { puntos: y.movimientos.map((m) => mv(m, `<span class="v ${m.puntos > 0 ? 'mas' : 'menos'}">${m.puntos > 0 ? '+' : ''}${num(m.puntos)}</span>`)).join('') || '<p class="nada">Aún no hay movimientos.</p>',
-        compras: compras.map((m) => mv(m, `<span class="v">${eur(m.importe_cent)}</span>`)).join('') || '<p class="nada">Aún no hay compras.</p>',
-        premios: usados.map((k) => `<div class="fila"><div><b>${esc(k.recompensa)}</b><small>${fechaHora(k.entregado)}</small></div>${k.puntos ? `<span class="v menos">${num(k.puntos)}</span>` : ''}</div>`).join('') || '<p class="nada">Aún no has usado ninguno.</p>' }[this.seg];
+      const lista = { puntos: y.movimientos.map((m) => mv(m, `<span class="v ${m.puntos > 0 ? 'mas' : 'menos'}">${m.puntos > 0 ? '+' : ''}${num(m.puntos)}</span>`)).join('') || vacio('Aquí verás los puntos que ganas y los que gastas.', 'codigo', 'Ver mi código'),
+        compras: compras.map((m) => mv(m, `<span class="v">${eur(m.importe_cent)}${m.puntos ? `<small>${m.puntos > 0 ? '+' : ''}${plural(m.puntos, 'punto', 'puntos')}</small>` : ''}</span>`)).join('') || vacio('Enseña tu código al pagar y tus compras saldrán aquí.', 'codigo', 'Ver mi código'),
+        premios: usados.map((k) => `<div class="fila"><div><b>${esc(k.recompensa)}</b><small>${fechaHora(k.entregado)}</small></div>${k.puntos ? `<span class="v menos">${plural(k.puntos, 'punto', 'puntos')}</span>` : ''}</div>`).join('') || vacio('Aquí saldrán los premios que ya has usado.', 'premios', 'Ver los premios') }[this.seg];
       const cum = y.cumple && y.cumple.split('-').reverse().join('/');
       return `<h1>${esc(y.nombre)}</h1><section class="caja"><div class="seg" role="tablist">${[['puntos', 'Puntos'], ['compras', 'Compras'], ['premios', 'Premios']].map(([k, t]) => `<button role="tab" data-seg="${k}" aria-selected="${this.seg === k}">${t}</button>`).join('')}</div>${lista}</section>
         <section class="caja"><div class="fila"><div><b>Mi tarjeta</b><small>${esc(y.tarjeta || 'Sin tarjeta. Pídela en caja.')}</small></div></div><div class="fila"><div><b>Teléfono</b><small>Acaba en ${esc(y.telefono_fin || '')}</small></div></div>
