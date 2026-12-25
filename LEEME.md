@@ -24,7 +24,7 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 
 Probado con pruebas automáticas en una base PostgreSQL con las mismas reglas de seguridad que Supabase y en un navegador de verdad (ver el final):
 
-- Puntos: súper, 1 punto cada 20 €; Kebab, 1 punto por euro; en los dos, 10 puntos son 1 €. Lo que sobra se guarda para la siguiente compra.
+- Puntos: súper, 1 punto cada 5 €; Kebab, 1 punto por euro; en los dos, 10 puntos son 1 €. Lo que sobra se guarda para la siguiente compra.
 - Un mismo ticket nunca suma dos veces.
 - Dos cajas a la vez no pueden gastar los mismos puntos y el saldo nunca queda en negativo.
 - Descuento en caja: 10 puntos = 1 €, de 10 en 10.

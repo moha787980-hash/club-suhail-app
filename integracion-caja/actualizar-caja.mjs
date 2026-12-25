@@ -20,7 +20,7 @@ const CAMBIOS = [
     `modal(H(r.estado==="entregado"?"Premio ya entregado":"Este código no vale")+\`<div class="errbox">\${r.estado==="entregado"?"El premio "+esc(code)+" ("+esc(r.recompensa||"")+") ya se entregó. No se puede dar dos veces.":esc(r.recompensa||"")+(r.motivo&&!String(r.recompensa).includes(r.motivo)?". "+esc(r.motivo):"")}</div>`],
   [`· los puntos ya están descontados.`, `· los puntos se restan al darle a «Entregado».`],
   [`else toast("Ese premio ya estaba entregado")`, `else toast(x.motivo||"Ese premio ya estaba entregado")`],
-  // el papel con el código de socio dice la regla del Club (1 punto cada 20 €), no el ajuste propio de la caja
+  // el papel con el código de socio dice la regla del Club (1 punto cada 5 €), no el ajuste propio de la caja
   [`${'${clubN(cf.ppe)} PUNTO${cf.ppe===1?"":"S"} POR CADA EURO.'}`,
     `${'${cloOn()&&S.cloReglas&&S.cloReglas.centimos_por_tramo?clubN(S.cloReglas.puntos_por_tramo||1)+" PUNTO"+((S.cloReglas.puntos_por_tramo||1)===1?"":"S")+" POR CADA "+eur(S.cloReglas.centimos_por_tramo/100):clubN(cf.ppe)+" PUNTO"+(cf.ppe===1?"":"S")+" POR CADA EURO"}.'}`],
 ];

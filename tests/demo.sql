@@ -1,6 +1,6 @@
 -- Datos de mentira para probar y enseñar la app. Solo en la base de pruebas.
 update negocios set suma_puntos = true where id = 'kebab';
-update reglas set centimos_por_tramo = 2000 where negocio = 'supermercado';
+update reglas set centimos_por_tramo = 500 where negocio = 'supermercado';
 update recompensas set activa = false where negocio = 'supermercado';
 update reglas set caducidad_meses = 24, caducidad_por_punto = true where negocio = 'supermercado';
 insert into recompensas(negocio,nombre,categoria,puntos,stock,foto_url,hasta) values
