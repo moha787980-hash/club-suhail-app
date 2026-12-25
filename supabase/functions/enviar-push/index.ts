@@ -6,7 +6,7 @@ import webpush from "npm:web-push@3.6.7";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-webpush.setVapidDetails("mailto:" + (Deno.env.get("VAPID_EMAIL") ?? "moha787980@gmail.com"), Deno.env.get("VAPID_PUBLIC")!, Deno.env.get("VAPID_PRIVATE")!);
+webpush.setVapidDetails("mailto:" + (Deno.env.get("VAPID_EMAIL") ?? "club@clubsuhail.com"), Deno.env.get("VAPID_PUBLIC")!, Deno.env.get("VAPID_PRIVATE")!);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   if (!m) return json({ error: "mensaje no encontrado" }, 404);
   const { data: subs, error } = await db.rpc("destinatarios_push", { p_mensaje: m.id });
   if (error) return json({ error: error.message }, 400);
-  const payload = JSON.stringify({ title: m.titulo, body: m.texto, url: "./index.html#inicio" });
+  const payload = JSON.stringify({ title: m.titulo, body: m.texto, url: (m.negocio === "kebab" ? "./kebab.html" : "./index.html") + "#inicio" });
   let ok = 0, caducadas = 0;
   for (const s of subs ?? []) {
     try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload); ok++; }

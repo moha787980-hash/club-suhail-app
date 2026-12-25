@@ -25,7 +25,7 @@ def check(name, cond, extra=''):
     else: fails += 1; print('  FALLO', name, extra)
 
 su = psycopg2.connect(DSN); su.autocommit = True
-su.cursor().execute("update reglas set puntos_bienvenida=0")  # las cuentas de abajo empiezan en 0 puntos
+su.cursor().execute("update reglas set puntos_bienvenida=0, centimos_por_tramo=500 where negocio='supermercado'")  # las cuentas de abajo empiezan en 0 puntos
 admin, cajero, cli_user, intruso = (uuid.uuid4() for _ in range(4))
 s = su.cursor()
 for u, e in [(admin,'a@x.es'),(cajero,'c@x.es'),(cli_user,'cliente@x.es'),(intruso,'i@x.es')]:
@@ -71,7 +71,9 @@ check('saldo final 3 puntos', q(A, "select puntos from clientes where id=%s", ci
 
 print('App del cliente')
 check('teléfono + 4 cifras equivocadas falla', 'no coinciden' in q(U, "select app_vincular('600114521','1234')")['error'])
-r = q(U, "select app_vincular('+34 600 11 45 21','0050')"); check('entra con su teléfono (+34 y espacios) y 4 últimas de la tarjeta', r['nombre'] == 'Fátima', r)
+check('las 4 cifras de una de plástico no bastan', 'Pide en caja' in q(X, "select app_vincular('600114521','0050')")['error'])
+k = q(C, "select caja_codigo_app('0000000000050')")['codigo']; r = q(U, "select app_vincular('+34 600 11 45 21',%s)", k); check('entra con su teléfono (+34 y espacios) y el código que da la caja', r['nombre'] == 'Fátima', r)
+check('el código vale una sola vez', 'error' in q(X, "select app_vincular('600114521',%s)", k))
 for i in range(4): q(X, "select app_vincular('600114521','9999')")
 check('tras 5 fallos con ese teléfono se bloquea una hora (aunque acierte)', 'Demasiados intentos' in (q(X, "select app_vincular('600114521','0050')") or {}).get('error',''))
 su.cursor().execute("delete from intentos_vincular")
@@ -79,7 +81,7 @@ yo = q(U, "select app_yo()"); check('ve sus movimientos', len(yo['movimientos'])
 check('intruso no ve datos del cliente', q(X, "select count(*) from clientes") == 0 and q(X, "select count(*) from movimientos") == 0)
 check('el cliente solo ve su ficha', q(U, "select count(*) from clientes") == 1)
 check('cliente no puede escribir puntos directamente', err(U, "update clientes set puntos=9999") is not None)
-ofs = q(U, "select count(*) from app_ofertas()"); check('ve ofertas activas', ofs >= 3)
+check('ve las ofertas de su club y ninguna del Kebab', q(U, "select count(*) from app_ofertas()") >= 1 and q(U, "select count(*) from app_ofertas() where negocio='kebab'") == 0)
 
 print('Recompensas y doble canje')
 q(A, "select admin_ajuste(%s, 100, 'prueba')", cid)
@@ -87,8 +89,9 @@ check('ajuste queda en auditoría', q(A, "select count(*) from auditoria where a
 rw = q(A, "select id from recompensas where nombre like 'Suavizante%%'")
 stock0 = q(A, "select stock from recompensas where id=%s", rw)
 k = q(U, "select app_canjear(%s)", rw); code = k['codigo']
-check('canje descuenta 30 puntos y 1 de stock', q(A,"select puntos from clientes where id=%s",cid) == 73 and q(A,"select stock from recompensas where id=%s",rw) == stock0-1, k)
+check('pedir el premio no quita puntos todavía', q(A,"select puntos from clientes where id=%s",cid) == 103 and 0 < k['segundos'] <= 600, k)
 r = q(C, "select caja_entregar_canje(%s)", code); check('primera entrega OK', r['ok'], r)
+check('al entregarlo descuenta 30 puntos y 1 de stock', q(A,"select puntos from clientes where id=%s",cid) == 73 and q(A,"select stock from recompensas where id=%s",rw) == stock0-1)
 r = q(C, "select caja_entregar_canje(%s)", code); check('segunda entrega rechazada', not r['ok'] and r['estado'] == 'entregado', r)
 
 print('Simultaneidad (dos cajas a la vez con el mismo cliente)')
@@ -115,17 +118,17 @@ check('resumen para el panel', q(A, "select admin_resumen()")['socios'] == 1)
 check('cajero no ve el resumen', q(C, "select admin_resumen()") is None)
 
 print('Avisos en el móvil')
-q(U, "select app_push_guardar('https://push.example/abc','k1','a1')")
+q(U, "select app_push_guardar('https://fcm.googleapis.com/abc','k1','a1')")
 check('el cliente activa avisos', q(U, "select app_push_activo()") is True)
 check('dirección de aviso no válida rechazada', 'no válida' in (err(U, "select app_push_guardar('http://x','k','a')") or ''))
-check('intruso sin tarjeta no puede activar', 'vincula' in (err(X, "select app_push_guardar('https://push.example/z','k','a')") or ''))
-check('un cliente no ve los avisos de otros', q(X, "select count(*) from push_subs") == 0)
+check('intruso sin tarjeta no puede activar', 'vincula' in (err(X, "select app_push_guardar('https://fcm.googleapis.com/z','k','a')") or ''))
+check('un cliente no ve los avisos de otros', 'permission denied' in (err(X, "select count(*) from push_subs") or ''))
 mid = q(A, "insert into mensajes(titulo,texto,segmento) values ('Hola','Prueba','con_ofertas') returning id")
 check('cliente no puede pedir la lista de destinatarios', err(U, "select count(*) from destinatarios_push(%s)", mid) is not None)
 check('la lista respeta el permiso de ofertas', q(T, "select count(*) from destinatarios_push(%s)", mid) == 1)
 q(U, "select app_preferencias(false)")
 check('si quita el permiso, ya no recibe ofertas', q(T, "select count(*) from destinatarios_push(%s)", mid) == 0)
-q(U, "select app_push_borrar('https://push.example/abc')")
+q(U, "select app_push_borrar('https://fcm.googleapis.com/abc')")
 check('desactivar avisos', q(U, "select app_push_activo()") is False)
 
 print(f'\n{ok} correctas, {fails} fallos'); sys.exit(1 if fails else 0)

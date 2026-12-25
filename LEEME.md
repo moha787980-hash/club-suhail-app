@@ -6,30 +6,32 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 
 | Carpeta / archivo | Qué es |
 |---|---|
-| `web/index.html` | App del cliente: inicio con «¡Hola, nombre!», oferta destacada, tarjeta digital, puntos, premios, ofertas, negocios con fotos y perfil. El cliente entra con su **teléfono + las 4 últimas cifras de su tarjeta** |
-| `app-movil/` | La **app de Android** (APK instalable). Se crea sola en GitHub con cada cambio |
+| `web/index.html` | App del **Supermercado**, solo de puntos y premios: inicio, premios, mi código, ofertas y mi cuenta. El cliente se da de alta con nombre y teléfono; en otro móvil entra con su **teléfono y un código de 6 cifras que da la caja** (o las 4 últimas de su tarjeta, si se la hizo en la app) |
+| `app-movil/` | Las **dos apps de Android**. `node preparar.mjs kebab android` o `supermercado android`. Los APK de prueba se crean a mano en GitHub (Actions → Apps Android) y no se reparten a clientes: falta la firma fija |
 | `.github/workflows/` | Automático: publica la web y crea el APK de Android |
-| `web/caja.html` | Caja web: pasar tarjeta, alta de socio, cobrar con o sin puntos, entregar premios y pantalla para el cliente |
-| `web/admin.html` | Gestión (solo encargado): clientes, tarjetas, reglas de puntos, premios, ofertas, negocios, mensajes, personal, estadísticas e historial |
+| `web/kebab.html` | App del **Kebab**, igual pero con sus clientes, sus puntos y su carta. No comparte nada con la del súper. Colores y letras: arriba del todo de cada archivo |
+| `web/js/club.js` | Lo que hacen las dos apps. Los puntos los calcula siempre el servidor |
+| `web/caja.html` | Caja web para las dos tiendas: pasar tarjeta, móvil o premio (lector o cámara), alta, cobrar, cupones y devoluciones |
+| `web/admin.html` | Gestión (solo encargado), con Supermercado y Kebab por separado: clientes, corregir puntos, tarjetas, reglas, premios, ofertas y cupones, avisos, personal e historial |
 | `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |
 | `supabase/seed.sql` | Datos iniciales: 3 negocios, reglas, las 601 tarjetas impresas, premios y ofertas de ejemplo |
 | `supabase/functions/tpv` | API para que tu TPV (Caja Suhail) sume puntos |
 | `supabase/functions/personal` | Alta de trabajadores desde la gestión |
-| `integracion-caja/club-suhail-tpv.js` | Módulo para pegar en Caja Suhail |
+| `integracion-caja/` | Módulo del Club para Caja Suhail y el trozo que falta para las devoluciones |
 | `tests/` | Pruebas automáticas (base de datos y navegador) |
 
 ## Qué está terminado y probado
 
-Probado con pruebas automáticas en una base PostgreSQL real con las mismas reglas de seguridad que Supabase (47 pruebas de base de datos + 33 en navegador, todas correctas):
+Probado con pruebas automáticas en una base PostgreSQL con las mismas reglas de seguridad que Supabase y en un navegador de verdad (ver el final):
 
-- Puntos: 40 € → 8 puntos (1 punto cada 5 €). Lo que sobra se guarda para la siguiente compra (7 € → 1 punto y quedan 2 €).
+- Puntos: súper, 1 punto cada 5 €; Kebab, 1 punto por euro; en los dos, 10 puntos son 1 €. Lo que sobra se guarda para la siguiente compra.
 - Un mismo ticket nunca suma dos veces.
 - Dos cajas a la vez no pueden gastar los mismos puntos y el saldo nunca queda en negativo.
 - Descuento en caja: 10 puntos = 1 €, de 10 en 10.
-- Premios: se descuentan puntos y stock a la vez. El código del premio solo se entrega una vez.
+- Premios: al pedirlo sale un código que caduca a los minutos. Los puntos y el stock se quitan al entregarlo, una sola vez.
 - Tarjetas: alta (solo con el permiso del cliente), bloquear, sustituir (los puntos pasan a la nueva), importar códigos y detectar los que no valen.
 - Permisos: el cajero solo usa la caja. Solo el encargado entra en la gestión y cambia puntos, reglas y ofertas. Cada cliente solo ve sus datos.
-- La app del cliente: entrar con teléfono + 4 últimas cifras de la tarjeta (con +34 o espacios también vale; 5 fallos bloquean ese teléfono una hora), canjear y ver la oferta destacada, las novedades y las fotos de premios y negocios.
+- La app del cliente: entrar con teléfono y código de caja, o las 4 últimas cifras si la tarjeta es del móvil o del Kebab (con +34 o espacios también vale; 5 fallos bloquean ese teléfono una hora), canjear y ver la oferta destacada, las novedades y las fotos de premios y negocios.
 - La gestión: ajustar puntos, crear ofertas con foto, cambiar reglas (viernes x2), mensajes, crear un cajero y buscar tarjetas.
 
 ## Qué depende de ti (no se puede probar sin tus cuentas)
@@ -52,7 +54,7 @@ Probado con pruebas automáticas en una base PostgreSQL real con las mismas regl
 2. **Base de datos**: abre *SQL Editor*, pega todo el archivo `supabase/INSTALAR_TODO.sql` y pulsa *Run*. Crea las tablas, la seguridad, los avisos, los 3 negocios, las 601 tarjetas, los premios y las ofertas.
 3. **Tu usuario de encargado**: en *Authentication → Users → Add user*, crea tu correo con una contraseña. Copia su *UID* y ejecuta en el SQL Editor:
    `insert into staff(user_id,nombre,rol) values ('PEGA-EL-UID','Encargado','admin');`
-4. **Acceso de clientes con teléfono**: en *Authentication → Sign In / Providers*, activa **Allow anonymous sign-ins**. El cliente no necesita correo ni contraseña: entra con su teléfono y las 4 últimas cifras de su tarjeta (máximo 5 intentos por hora por teléfono).
+4. **Acceso de clientes con teléfono**: en *Authentication → Sign In / Providers*, activa **Allow anonymous sign-ins**. El cliente no necesita correo ni contraseña: entra con su teléfono y el código que le da la caja, o las 4 últimas cifras si se hizo la tarjeta en la app (máximo 5 intentos por hora por teléfono).
 5. **Funciones** (3: `tpv`, `personal` y `enviar-push`). Hay dos formas de subirlas:
    - **Sin instalar nada:** en *Edge Functions → Deploy a new function → Via Editor*, crea cada una con su nombre y pega el contenido de su `index.ts`. En `tpv`, desactiva *Verify JWT*.
    - **Con el ordenador:** instala Supabase CLI (`npm i -g supabase`) y en esta carpeta ejecuta:
@@ -67,7 +69,7 @@ Probado con pruebas automáticas en una base PostgreSQL real con las mismas regl
    - **iPhone**: abre la dirección web en Safari → Compartir → *Añadir a pantalla de inicio*. Queda con su icono, como una app. Para tenerla en la App Store hace falta la cuenta de desarrollador de Apple (99 €/año), lo mismo que para Wallet.
 9. **Trabajadores**: en Gestión → Personal, crea a Hakim, Bilal y Said como *Cajero*.
 10. **Caducidad automática** (opcional): en *Database → Extensions* activa `pg_cron` y ejecuta:
-    `select cron.schedule('caducar', '0 4 * * *', 'select caducar_puntos()');`
+    `select cron.schedule('club-diario', '0 4 * * *', 'select tarea_diaria()');` (o ejecuta `supabase/migrations/007_tarea_diaria.sql`)
 
 ## API para el TPV
 
@@ -81,7 +83,8 @@ Para dar de alta una caja, ejecuta en el SQL Editor (cambia la clave por una tuy
 | `identificar` | `codigo` | `tipo` (cliente / nueva / bloqueada / canje / desconocido) y los datos del cliente con sus puntos |
 | `compra` | `codigo`, `importe_cent`, `ticket`, `usar_puntos` | `ganados`, `descuento_cent`, `total_cent` y el cliente con sus puntos actualizados |
 | `alta` | `codigo`, `nombre`, `apellidos`, `telefono`, `acepta_datos`, `acepta_ofertas` | el cliente nuevo |
-| `entregar` | `codigo` del premio | `ok` |
+| `entregar` | `codigo` del premio o cupón | `ok` |
+| `devolucion` | `ticket` de la compra, `referencia` de la devolución, `importe_cent` (sin él, todo) | `puntos` restados y el cliente |
 
 Si el TPV repite un `ticket` (por ejemplo, al reintentar tras un corte de internet), la API devuelve `repetido: true` y no suma otra vez.
 
@@ -93,6 +96,9 @@ Si el TPV repite un `ticket` (por ejemplo, al reintentar tras un corte de intern
 | Restaurantes | 0000000000001 → 0000000000049 | Blanca |
 | Supermercado | 0000000000050 → 0000000000549 | Roja |
 | Premium | 1000000000001 → 1000000000050 | Dorada |
+| Kebab | 963 + 9 cifras al azar + la de control, en un QR | Roja o azul, con el logo del Kebab |
+
+Las del Kebab son otras tarjetas y no se mezclan con las del supermercado. En **Gestión → Reglas** se encienden y se apagan los puntos del Kebab: apagados, la app solo enseña el código y la carta (los puntos los lleva HioPOS); encendidos, se suman aquí. Nunca en los dos sitios a la vez. La lista de sus números no está en GitHub porque este repositorio lo puede ver cualquiera: se añade desde Gestión.
 
 Para tarjetas nuevas, usa Gestión → Tarjetas → Añadir tarjetas.
 
@@ -115,5 +121,11 @@ Hace falta PostgreSQL 16, Python, psycopg2 y Playwright:
 
 ```
 sh tests/reset_db.sh && python3 tests/test_db.py
-sh tests/reset_db.sh && python3 tests/mock_supabase.py &  python3 tests/test_web.py
+sh tests/reset_db.sh && python3 tests/test_club.py
+sh tests/test_migracion.sh
+sh tests/test_vuelta_atras.sh
+sh tests/test_publicar.sh
+sh tests/reset_db.sh && psql -h /tmp -p 5499 -U postgres -d club -q -f tests/demo.sql
+python3 tests/mock_supabase.py &
+node tests/test_apps.js
 ```

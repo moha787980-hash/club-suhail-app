@@ -1,0 +1,18 @@
+-- SOLO SI ALGO FALLA EN LA BASE. Vuelven las funciones de antes, tal como estaban en la copia. No se borra ningún cliente, compra ni punto nuevo.
+-- Si lo que falla es solo la web, no hace falta: la web de antes funciona con la base nueva. Basta con deshacer el cambio en main.
+begin;
+drop trigger if exists a_cumple on clientes;
+-- los premios pedidos y aún sin entregar no habían quitado puntos: se anulan para que nadie se los lleve gratis
+update canjes set estado = 'anulado' where estado = 'pendiente' and not cobrado;
+do $$ declare f record; r text; quien text; begin
+  for f in select p.oid::regprocedure::text firma from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname !~ '^(web_|admin_pedido)'
+      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') and p.oid::regprocedure::text not in (select firma from copia_club.funciones) loop
+    execute 'drop function ' || f.firma; end loop;
+  for f in select * from copia_club.funciones loop
+    begin execute f.def; exception when others then execute 'drop function ' || f.firma; execute f.def; end;
+    execute format('revoke all on function %s from public, anon, authenticated, service_role', f.firma);
+    if f.permisos is null then execute format('grant execute on function %s to public', f.firma);
+    else foreach r in array f.permisos loop quien := split_part(r, '=', 1); if r like '%=%X%' then execute format('grant execute on function %s to %s', f.firma, case when quien = '' then 'public' else quien end); end if; end loop; end if;
+  end loop; end $$;
+commit;
+select 'funciones de antes puestas' que, count(*) from copia_club.funciones;

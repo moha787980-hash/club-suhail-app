@@ -5,9 +5,11 @@ import json, os, re, uuid, psycopg2, psycopg2.extras, mimetypes
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qsl, unquote
 DSN = "host=/tmp port=5499 user=postgres dbname=club"
-WEB = os.path.join(os.path.dirname(__file__), '..', 'web')
+WEB = os.environ.get('WEB') or os.path.join(os.path.dirname(__file__), '..', 'web')
+mimetypes.add_type('image/webp', '.webp'); mimetypes.add_type('font/woff2', '.woff2'); mimetypes.add_type('application/wasm', '.wasm')
 UP = '/tmp/club_uploads'; os.makedirs(UP, exist_ok=True)
 EMBEDS = {('clientes', 'tarjetas'): "(select coalesce(jsonb_agg(jsonb_build_object({cols})),'[]') from tarjetas e where e.cliente_id = m.id)",
+          ('movimientos', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)",
           ('tarjetas', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)"}
 OPS = {'eq': '=', 'neq': '<>', 'like': 'like', 'ilike': 'ilike', 'gt': '>', 'gte': '>=', 'lt': '<', 'lte': '<='}
 
@@ -138,7 +140,8 @@ class H(BaseHTTPRequestHandler):
             if a=='identificar': c.execute("select caja_identificar(%s,%s)",(str(b.get('codigo','')),neg))
             elif a=='compra': c.execute("select caja_compra(%s,%s,%s,%s,%s,%s)",(str(b.get('codigo','')),round(float(b.get('importe_cent'))),cid+':'+str(b.get('ticket')),int(b.get('usar_puntos') or 0),neg,int(round(float(b.get('extra_cent') or 0)))))
             elif a=='alta': c.execute("select caja_alta(%s,%s,%s,%s,%s,%s,%s)",(b.get('codigo',''),b.get('nombre',''),b.get('apellidos',''),b.get('telefono',''),b.get('acepta_datos') is True,b.get('acepta_ofertas') is True,neg))
-            elif a=='entregar': c.execute("select caja_entregar_canje(%s)",(str(b.get('codigo','')),))
+            elif a=='entregar': c.execute("select caja_entregar_canje(%s,%s)",(str(b.get('codigo','')),neg))
+            elif a=='devolucion': c.execute("select caja_devolucion(%s,%s,%s,%s)",(cid+':'+str(b.get('ticket')),b.get('importe_cent'),cid+':'+str(b.get('referencia')),neg))
             elif a=='premios': c.execute("select jsonb_build_object('premios',coalesce(jsonb_agg(jsonb_build_object('nombre',nombre,'categoria',categoria,'puntos',puntos,'stock',stock) order by orden),'[]')) from recompensas where negocio=%s and activa and stock>0 and (desde is null or desde<=current_date) and (hasta is null or hasta>=current_date)",(neg,))
             elif a=='reglas': c.execute("select jsonb_build_object('reglas',to_jsonb(r)) from reglas r where negocio=%s",(neg,))
             elif a=='reglas_guardar':
@@ -146,7 +149,10 @@ class H(BaseHTTPRequestHandler):
                 c.execute("update reglas set centimos_por_tramo=%s,puntos_por_tramo=%s,valor_punto_centimos=%s,minimo_compra_cent=%s,minimo_canje_puntos=%s,paso_canje_puntos=%s,puntos_bienvenida=%s,caducidad_meses=%s,actualizado=now() where negocio=%s returning jsonb_build_object('reglas',to_jsonb(reglas))",
                   (int(g['centimos_por_tramo']),int(g['puntos_por_tramo']),float(g['valor_punto_centimos']),int(g['minimo_compra_cent']),int(g['minimo_canje_puntos']),int(g['paso_canje_puntos']),int(g['puntos_bienvenida']),int(g['caducidad_meses']),neg))
             else: return self.send(400,{'error':'acción desconocida'})
-            r=c.fetchone()[0]; su.commit(); return self.send(200,r)
+            r=c.fetchone()[0]; su.commit()
+            mot={'caducado':'el código ha caducado, que lo pida otra vez en la app','anulado':'el cliente lo canceló','sin_puntos':'al cliente no le quedan puntos para este premio','agotado':'este premio está agotado'}.get(r.get('estado')) if isinstance(r,dict) and r.get('tipo')=='canje' else None
+            if mot: r['motivo']=mot; r['recompensa']=f"{r['recompensa']}. OJO: {mot}"
+            return self.send(200,r)
         except psycopg2.Error as e:
             su.rollback(); return self.send(400,{'error':(e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ','')})
 
@@ -156,8 +162,8 @@ class H(BaseHTTPRequestHandler):
         c.execute("select rol from staff where user_id=%s and activo", (uid,)); r = c.fetchone()
         if not r or r[0] != 'admin': return self.send(403, {'error': 'solo administrador'})
         nid = str(uuid.uuid4()); c.execute('insert into auth.users values (%s,%s)', (nid, b['email']))
-        c.execute("insert into staff(user_id,nombre,rol) values (%s,%s,%s)", (nid, b['nombre'], b['rol']))
+        c.execute("insert into staff(user_id,nombre,rol,negocio) values (%s,%s,%s,%s)", (nid, b['nombre'], b['rol'], b.get('negocio') or 'supermercado'))
         return self.send(200, {'ok': True})
 
 if __name__ == '__main__':
-    print('http://localhost:8787'); ThreadingHTTPServer(('127.0.0.1', 8787), H).serve_forever()
+    print('http://localhost:8787'); ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('PUERTO') or 8787)), H).serve_forever()

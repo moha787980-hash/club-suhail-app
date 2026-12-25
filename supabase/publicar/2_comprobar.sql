@@ -1,0 +1,7 @@
+-- PASO 3, después de aplicar la 006. Las cinco primeras tienen que decir «true». Compara con la copia: si entre medias hubo una compra, puede cambiar esa ficha.
+select 'mismos clientes, con sus puntos' que, not exists (select id, nombre, telefono, puntos, resto_cent from copia_club.clientes except select id, nombre, telefono, puntos, resto_cent from public.clientes) bien
+union all select 'mismas tarjetas', not exists (select codigo, estado, cliente_id from copia_club.tarjetas except select codigo, estado, cliente_id from public.tarjetas)
+union all select 'mismas compras', not exists (select id, cliente_id, tipo, puntos, importe_cent, ticket from copia_club.movimientos except select id, cliente_id, tipo, puntos, importe_cent, ticket from public.movimientos)
+union all select 'súper, todavía: 10 € = 1 punto, 10 puntos = 1 € (el paso siguiente lo pone en 5 €)', exists (select 1 from public.reglas where negocio = 'supermercado' and centimos_por_tramo = 1000 and puntos_por_tramo = 1 and valor_punto_centimos = 10 and paso_canje_puntos = 10 and minimo_canje_puntos = 10)
+union all select 'Kebab: 1 € = 1 punto, 10 puntos = 1 €', exists (select 1 from public.reglas where negocio = 'kebab' and centimos_por_tramo = 100 and puntos_por_tramo = 1 and valor_punto_centimos = 10 and paso_canje_puntos = 10 and minimo_canje_puntos = 10)
+union all select 'puntos del Kebab encendidos (se decide aparte)', (select suma_puntos from public.negocios where id = 'kebab');
