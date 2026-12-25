@@ -1,30 +1,60 @@
 <!DOCTYPE html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#E8361E"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Súper Suhail">
 <meta name="description" content="La app del Supermercado Suhail de Fuengirola: tu código, tus puntos, premios y ofertas.">
 <script>/* cada app tiene su propia dirección, para que el móvil no confunda una con otra */if(!window.Capacitor&&!/\.html$/.test(location.pathname))history.replaceState(null,'','index.html'+location.hash)</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="icon" href="img/icon-192.png">
 <script>try{if(!location.hash&&/kebab/.test(localStorage.getItem('clubSuhail.lado')||''))location.replace('kebab.html')}catch(e){}</script>
-<link rel="preload" href="img/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/mont.woff2" as="font" type="font/woff2" crossorigin>
 <title>Supermercado Suhail</title>
 <link rel="stylesheet" href="css/app.css">
 <style>
 /* Aspecto del Supermercado. Los colores y las letras se cambian aquí. */
 @font-face{font-family:Anton;src:url(img/anton.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Montserrat;font-weight:100 900;src:url(img/mont.woff2) format('woff2');font-display:swap}
-:root{--red:#E8361E;--red2:#C5240F;--blue:#1E4FA8;--navy:#163A80;--gold:#F4C430;
---fondo:#EEF1F6;--ink:#16181D;--mut:#545B68;--line:#E3E6EC;--hueco:#E6EBF4;--acento:var(--gold);--acento-ink:#3B2A00;--pri:#D42D16;--pri-ink:#fff;--sec:var(--navy);--foco:#163A80;
---r:16px;--sombra:0 2px 0 #D5DBE6;--txt:Montserrat,system-ui,sans-serif;--h1:400 33px/1.1 Anton,Impact,sans-serif;--h1c:var(--navy);--h2:400 23px/1.15 Anton,Impact,sans-serif;--h2c:var(--navy);--num:400 20px/1 Anton,Impact,sans-serif;--precio:400 28px/1 Anton,Impact,sans-serif;--cifra:400 84px/1 Anton,Impact,sans-serif;--cifrac:#D42D16;
---nav:#fff;--nav-ink:#4A5160;--nav-on:#D42D16;--nav-borde:1px solid #D5DBE6;--cod:#D42D16;--cod-ink:#fff;--fiesta:var(--navy);--fiesta-n:var(--gold)}
-body{font-size:16px;font-weight:500}.info,.fila small,.of .pie{font-size:14.5px}.chk,.aviso,.sin,.cad{font-size:15px}.cta{font-size:16.5px}
-.nav button{font-size:12px}.nav .cod{font-size:12px}
-/* la banda roja de arriba */
-.app::before{content:"";position:absolute;left:0;right:0;top:0;height:176px;background:var(--red)}
-.app>header,.app>main{position:relative}.cab img{height:62px}.app>main>h1:first-child,.app>main>.sin+h1{color:#fff}.app>main>h1:first-child{margin-bottom:16px}
-.puntos .vale{color:var(--mut)}.nivel span{color:var(--navy)}
-.hola .f{display:flex;align-items:center;gap:8px;padding:16px 0 0 18px;overflow:hidden;background:#fff}.hola img{width:100%;height:120px;object-fit:contain}.hola .f{padding:18px 18px 0}
+/* todo sobre blanco, con el azul del logo, el precio en amarillo y los botones redondos */
+:root{--red:#D42D16;--blue:#1E4FA8;--navy:#163A80;--gold:#F9C80E;--verde:#0B7F55;
+--fondo:#fff;--ink:#1B2333;--mut:#596173;--line:#E1E5EC;--hueco:#EDF3FB;--acento:var(--gold);--acento-ink:#1B2333;--pri:var(--blue);--pri-ink:#fff;--sec:var(--blue);--foco:#163A80;
+--r:12px;--sombra:0 0 0 1px var(--line);--txt:Montserrat,system-ui,sans-serif;--h1:800 27px/1.15 Montserrat,sans-serif;--h1c:var(--ink);--h2:800 20px/1.2 Montserrat,sans-serif;--h2c:var(--ink);--num:800 17px/1 Montserrat,sans-serif;--precio:800 24px/1 Montserrat,sans-serif;--cifra:800 60px/1 Montserrat,sans-serif;--cifrac:var(--ink);
+--nav:#fff;--nav-ink:#596173;--nav-on:var(--blue);--nav-borde:1px solid var(--line);--cod:var(--blue);--cod-ink:#fff;--fiesta:var(--navy);--fiesta-n:var(--gold)}
+body{font-size:16px;font-weight:500}.info,.fila small,.of .pie{font-size:14.5px}.chk,.aviso,.sin,.cad{font-size:15px}.cta{font-size:16px;font-weight:700;border-radius:99px;min-height:52px}.cta.dos{box-shadow:inset 0 0 0 1.5px var(--blue)}
+/* arriba: el logo, y tus puntos con su moneda */
+.cab{position:sticky;top:0;z-index:15;justify-content:space-between;margin:0 -16px 4px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#fff;min-height:62px}.cab img{height:46px}
+.mon{display:inline-block;flex:none;width:1.15em;height:1.15em;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 .13em #E0A800,inset 0 0 0 .2em #FFE680;vertical-align:-.2em}
+.pill{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 15px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:15px}.sobre{margin-top:28px}
+/* abajo: cuatro apartados y tu código flotando encima */
+.app{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+.nav{grid-template-columns:repeat(4,1fr)!important}.nav button{font-size:12.5px;font-weight:600;letter-spacing:0!important}.nav [data-ve]{position:relative}.nav [aria-current=page]{font-weight:800}.nav [aria-current=page]::before{content:"";position:absolute;top:-7px;left:22%;right:22%;height:3px;background:var(--blue)}
+.nav .cod{position:absolute;right:14px;bottom:calc(100% + 12px);flex-direction:row;gap:10px;min-height:56px;padding:0 24px 0 20px;border-radius:99px;background:var(--blue);color:#fff;font-size:16.5px;font-weight:700;box-shadow:0 4px 14px rgba(15,35,80,.32)}.nav .cod span{width:auto;height:auto;margin:0;border:0;background:none}.nav .cod svg{width:28px;height:28px}.nav .cod i{margin:0;top:-8px;right:-2px;left:auto}
+/* fotos sobre azul claro */
+.foto{background:var(--hueco)}.foto img{mix-blend-mode:multiply;padding:12px}.foto.llena img,.foto.logo img{mix-blend-mode:normal}.foto.eu{background:var(--gold)}.foto.eu i{font-size:13.5px}
+.pvp b{border-radius:5px;font-size:20px;padding:6px 10px}.of .h{font:700 16px/1.25 Montserrat,sans-serif;color:var(--ink)}.pr small,.of small{font-size:14px}.of .cta{min-height:46px;font-size:15px}
+.cta.sec[data-codigo]{background:var(--verde)}
+/* tus puntos */
+.puntos{background:var(--blue);color:#fff;box-shadow:none}.puntos .n b,.puntos .vale{color:#fff}.puntos .barra{height:10px;background:rgba(255,255,255,.28)}.prox{font-size:16px}.prox img{background:#fff;border-radius:10px;padding:4px;width:58px;height:58px;margin:0 0 0 auto}.puntos .mon{width:38px;height:38px;align-self:center;box-shadow:inset 0 0 0 5px #E0A800,inset 0 0 0 7px #FFE680}
+.puntos .n{flex-wrap:wrap;gap:0 10px}@media(max-width:340px){.puntos .n b{font-size:50px}.puntos .mon{width:32px;height:32px}}
+/* escaparate */
+.vitr{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:1px 16px 4px;scroll-padding:0 16px}.vitr::-webkit-scrollbar{display:none}
+.vitr button{flex:0 0 calc(100% - 34px);scroll-snap-align:start;border-radius:var(--r);overflow:hidden;box-shadow:var(--sombra);text-align:left}.vitr img{display:block;width:100%;height:158px;object-fit:cover;background:var(--hueco)}.vitr button:only-child{flex-basis:100%}.vitr .ent{background:none;object-fit:contain;mix-blend-mode:multiply;padding:12px}.vitr .fo{display:block;background:var(--hueco)}.vitr b{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;font-weight:700;font-size:16px;line-height:1.25}.vitr b::after{content:"";flex:none;width:9px;height:9px;border:solid var(--blue);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
+/* cupones: un tique por línea, foto a un lado y lo demás al otro */
+.cus{display:grid;gap:12px;margin-bottom:18px}.cus .of,.tira .cu{display:grid;grid-template-columns:46% 1fr;margin:0}.tira .cu{flex-basis:calc(100% - 34px)}.cu .abre{display:contents}.cu{grid-template-rows:1fr auto}.cu .foto{grid-row:1/3;position:relative;height:auto;min-height:176px}.cu .foto img{position:absolute;inset:0}.cu .foto::after{content:"";position:absolute;right:-1px;top:10px;bottom:10px;border-right:2px dashed #B9C6DA}.cu .abre .b{padding:14px 14px 6px}.cu>.cta{margin:4px 14px 14px;min-height:46px;height:46px;align-self:end}
+.act{color:var(--verde);font-weight:700;font-size:15px;margin:-8px 0 14px}
+.pronto{background:var(--hueco);box-shadow:none}.pronto img{mix-blend-mode:multiply}
+/* premios: cabecera azul con tus puntos y la rejilla debajo */
+[data-en=premios] .cab{background:var(--blue);margin-bottom:0}[data-en=premios] .cab .pill{display:none}
+.tengo{margin:0 -16px;padding:6px 20px 34px;background:var(--blue);color:#fff;text-align:center}.tengo h1{color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:30px;margin:0 0 4px}.tengo p{font-size:15px}.tengo .cta{background:#fff;color:var(--blue)}
+.hoja{position:relative;margin:-20px -16px 0;padding:16px 16px 0;background:#fff;border-radius:16px 16px 0 0}
+.filtros{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 14px}.filtros::-webkit-scrollbar{display:none}.filtros button{flex:none;min-height:44px;padding:0 16px;border-radius:99px;box-shadow:inset 0 0 0 1px #9AA3B5;font-weight:600;font-size:15px}.filtros [aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:none}
+.lista{display:grid;grid-template-columns:1fr 1fr;margin:0 -16px;border-top:1px solid var(--line)}.lista .pr{margin:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);padding:14px 14px 16px}.lista .pr:nth-child(odd){border-right:1px solid var(--line)}.lista .foto{background:none;height:134px;border-radius:10px}.lista .foto.eu{background:var(--gold)}.lista .foto.eu b{font-size:46px}.lista .b{padding:10px 0 0}.lista .nm{font-weight:700;font-size:16px}.pts{font-weight:700;color:var(--mut);margin-top:auto;padding:6px 0 8px;font-size:15.5px}.pr .pts+.falta{margin-top:0;padding-top:0;min-height:46px;display:flex;align-items:center;font-size:15px}
+.lista .boton{margin-top:0;background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue);border-radius:99px}.lista .boton.sec{background:var(--verde);color:#fff;box-shadow:none}
+/* lo que aún no alcanza: la foto más suave */.pr.no .foto{filter:none;opacity:1}.pr.no .foto img{opacity:.5}.pr.no .nm,.pr.no .falta{color:var(--mut)}
+/* mi código, como una tarjeta sobre azul */
+#codigo{background:linear-gradient(var(--blue) 250px,#fff 250px)}#codigo .arr h2{color:#fff}#codigo .x{color:#fff}#codigo .qr{margin:4px 0 auto;background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(15,35,80,.22);padding:6px 10px 12px;max-width:448px}#codigo .cuales{margin-bottom:6px}#codigo .cuales [aria-selected=true]{background:var(--gold);color:var(--ink)}
+/* entrada, cuando aún no es socio */
+.hola{box-shadow:none;background:var(--hueco)}.hola .f{padding:18px 18px 0}.hola img{width:100%;height:150px;object-fit:contain;mix-blend-mode:multiply}.hola h2{font-size:25px}
 /* pasillos */
 .pas{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pas button{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sombra);text-align:left;display:flex;flex-direction:column}.pas img{width:100%;height:96px;object-fit:cover;display:block}.pas span{padding:10px 12px 12px;font-weight:700;font-size:15px;line-height:1.2}
 .busca{width:100%;min-height:54px;border:0;border-radius:14px;padding:0 16px;font-size:18px;background:#fff;box-shadow:var(--sombra);margin-bottom:16px}.busca:focus{outline:3px solid var(--navy)}
@@ -62,6 +92,31 @@ const elige=$('#elige'),mira=()=>{const h=location.hash.slice(1);if(h==='super')
   if(!window.Capacitor&&(h==='elige'||(!h&&!lado&&!Api.ses))){$$('[data-src]',elige).forEach(i=>i.src=i.dataset.src);elige.hidden=false}else{elige.hidden=true;lado='super';pon('clubSuhail.lado','super')}};
 mira();addEventListener('hashchange',mira);
 $('.psup').onclick=()=>{elige.hidden=true;lado='super';pon('clubSuhail.lado','super')};
+
+CLUB.pts=true;
+const moneda='<i class="mon" aria-hidden="true"></i>';
+CLUB.arriba=C=>{document.body.dataset.en=C.en;let b=$('.pill');if(!C.yo){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.setAttribute('aria-label',plural(C.yo.puntos,'punto','puntos'));b.innerHTML=moneda+num(C.yo.puntos)};
+// ---- inicio ----
+const cajaPuntos=Club.cajaPuntos;Club.cajaPuntos=function(){return cajaPuntos.call(this).replace('<p class="n">',`<p class="n">${moneda}`)};
+const trato=C=>{const r=C.D.reglas,d=C.descuento();return r&&d?`Con ${euros(Math.ceil(d.puntos/r.puntos_por_tramo)*r.centimos_por_tramo)} de compras tienes ${euros(d.cent(d.puntos))}`:'Tu compra tiene premio'};
+Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o.cupon),of=(D.ofertas||[]).filter(o=>!o.cupon),pr=(D.premios||[]).filter(x=>x.stock>0),puede=y?pr.filter(x=>x.puntos<=y.puntos):[];
+  const sobre=(t,ve)=>`<div class="sobre"><h2>${t}</h2>${ve?`<button class="enlace" data-ve="${ve}">Ver todo</button>`:''}</div>`,tira=l=>`<div class="tira">${l.slice(0,8).join('')}</div>`;
+  return (y?`<h1>Hola, ${esc(y.nombre.split(' ')[0])}</h1>${this.cajaPuntos()}`:CLUB.bienvenida(this))
+    +(y?(D.mensajes||[]).slice(0,2).map(m=>`<section class="caja"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'')
+    +`<div class="vitr">${puede.length?`<button data-ve="premios"><span class="fo"><img class="ent" src="${esc(puede[puede.length-1].foto_url||'img/puerta-super.webp')}" alt=""></span><b>${puede.length===1?'Ya puedes pedir un premio':`Ya puedes pedir ${puede.length} premios`}</b></button>`:''}${y?`<button data-ve="premios"><span class="fo"><img class="ent" src="img/puerta-super.webp" alt=""></span><b>${trato(this)}</b></button>`:''}<button data-ve="cuenta"><img src="img/tienda-super.webp" alt=""><b>Dónde estamos y horario</b></button></div>`
+    +(cu.length?sobre('Cupones','ofertas')+tira(cu.map(o=>this.oferta(o))):sobre('Cupones')+this.pronto())
+    +(pr.length?sobre('Cambia tus puntos','premios')+tira(pr.map(x=>`<button class="caja pmini" data-ve="premios">${this.imagen(x.foto_url)}<span class="b">${moneda} <b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)):'')
+    +(of.length?sobre('Ofertas de hoy','ofertas')+tira(of.map(o=>this.oferta(o))):'')};
+// ---- cupones ----
+Club.P.ofertas=function(){const o=this.D.ofertas;if(!o)return `<h1>Cupones</h1><p class="caja nada">${this.sinRed?'Necesitas internet para verlos.':'Cargando…'}</p>`;
+  const cu=o.filter(x=>x.cupon),of=o.filter(x=>!x.cupon),a=this.yo?cu.filter(x=>this.yo.canjes.some(k=>k.oferta_id===x.id&&k.estado!=='anulado')).length:0;
+  return `<h1>Cupones</h1>${cu.length?`${this.yo?`<p class="act">${a} de ${cu.length} activados</p>`:''}<div class="cus">${cu.map(x=>this.oferta(x)).join('')}</div>`:this.pronto()}${of.length?`<div class="sobre"><h2>Ofertas</h2></div><div class="rej">${of.map(x=>this.oferta(x)).join('')}</div>`:''}`};
+// ---- premios ----
+let nivel=0;
+Club.P.premios=function(){const y=this.yo,r=this.D.reglas,L=this.niveles(),n=Object.keys(L).map(Number).sort((a,b)=>a-b);if(nivel&&!L[nivel])nivel=0;
+  return `<div class="tengo"><h1>${y?`${moneda}${plural(y.puntos,'punto','puntos')}`:'Premios'}</h1><p>${r?this.regla():''}</p>${y?'':'<button class="cta" data-ve="entrar">Hazte socio gratis</button>'}</div>
+    <div class="hoja">${n.length>1?`<div class="filtros"><button data-nivel="0" aria-pressed="${!nivel}">Todos</button>${n.map(x=>`<button data-nivel="${x}" aria-pressed="${nivel===x}">${num(x)} puntos</button>`).join('')}</div>`:''}<div class="lista">${n.filter(x=>!nivel||x===nivel).flatMap(x=>L[x]).map(x=>this.ficha(x)).join('')}</div>${r?'':'<p class="nada">Cargando…</p>'}</div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');if(!b)return;nivel=+b.dataset.nivel;const x=$('.filtros').scrollLeft;Club.pinta();$('.filtros').scrollLeft=x;const f=$(`[data-nivel="${nivel}"]`);f&&f.focus({preventScroll:true})});
 
 CLUB.bienvenida=C=>{const r=C.D.reglas,d=C.descuento();return `<section class="caja hola"><div class="f"><img src="img/puerta-super.webp" alt=""></div><div class="b"><h2 role="heading" aria-level="1">Tu compra tiene premio</h2><p class="mt">${r?C.regla():'Suma puntos en cada compra y cámbialos por descuentos y regalos.'}</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`};
 

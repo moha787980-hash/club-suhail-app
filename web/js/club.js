@@ -141,10 +141,20 @@ const Club = {
   precio: (o) => (o.precio_ahora ? `<p class="pvp"><b>${esc(o.precio_ahora)}</b>${o.precio_antes ? `<s>${esc(o.precio_antes)}</s>` : ''}</p>` : ''),
   plazo(o) { if (!o.hasta) return ''; const d = Math.round((new Date(o.hasta) - new Date(new Date().toLocaleDateString('sv-SE'))) / 864e5); return d <= 0 ? 'Último día' : d === 1 ? 'Hasta mañana' : d <= 7 ? `Quedan ${d} días` : `Hasta el ${dia(o.hasta)}`; },
   // la foto manda: al tocarla se abre en grande con sus condiciones
-  oferta(o) { return `<article class="caja of"><button class="abre" data-oferta="${o.id}">${this.imagen(o.foto_url)}<span class="b"><b class="h">${uni(o.titulo)}</b>${this.precio(o).replace(/<(\/?)p/g, '<$1span')}${this.plazo(o) ? `<small>${this.plazo(o)}</small>` : ''}</span></button>${this.botonCupon(o)}</article>`; },
+  oferta(o) { return `<article class="caja of${o.cupon ? ' cu' : ''}"><button class="abre" data-oferta="${o.id}">${this.imagen(o.foto_url)}<span class="b"><b class="h">${uni(o.titulo)}</b>${this.precio(o).replace(/<(\/?)p/g, '<$1span')}${this.plazo(o) ? `<small>${this.plazo(o)}</small>` : ''}</span></button>${this.botonCupon(o)}</article>`; },
   verOferta(id) {
     const o = (this.D.ofertas || []).find((x) => x.id === id); if (!o) return;
     modal(`<div class="ver">${this.imagen(o.foto_url)}<h3>${esc(o.titulo)}</h3>${this.precio(o)}${o.descripcion ? `<p class="mt">${esc(o.descripcion)}</p>` : ''}${o.condiciones ? `<p class="info mt">${esc(o.condiciones)}</p>` : ''}${o.hasta ? `<p class="info mt">Hasta el ${dia(o.hasta)}.</p>` : ''}${this.botonCupon(o)}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
+  },
+  // Los premios por puntos, con el descuento del club el primero de su nivel
+  niveles() {
+    const d = this.descuento(), L = {}; for (const x of this.D.premios || []) (L[x.puntos] = L[x.puntos] || []).push(x);
+    if (d) (L[d.puntos] = L[d.puntos] || []).unshift({ dto: true, nombre: `${euros(d.cent(d.puntos))} de descuento`, puntos: d.puntos, stock: 1, corto: euros(d.cent(d.puntos)) });
+    return L;
+  },
+  ficha(x) {
+    const y = this.yo, p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === x.id && !x.dto), ok = y && p >= x.puntos && x.stock > 0;
+    return `<article class="caja pr${ok || k || !y ? '' : ' no'}">${x.dto ? `<span class="foto eu"><b>${x.corto}</b><i>menos en tu compra</i></span>` : this.imagen(x.foto_url)}<div class="b"><p class="nm">${uni(x.nombre)}</p>${x.hasta ? `<small>${this.plazo(x)}</small>` : ''}${CLUB.pts && y ? `<p class="pts">${num(x.puntos)} puntos</p>` : ''}${k ? `<button class="boton sec" data-codigo="${esc(k.codigo)}">Ver código</button>` : x.stock <= 0 ? '<p class="falta">Agotado</p>' : !y ? `<p class="falta">${plural(x.puntos, 'punto', 'puntos')}</p>` : ok ? (x.dto ? '<button class="boton" data-dto>Usar</button>' : `<button class="boton" data-pide="${x.id}">Pedir</button>`) : `<p class="falta">Te ${x.puntos - p === 1 ? 'falta' : 'faltan'} ${plural(x.puntos - p, 'punto', 'puntos')}</p>`}</div></article>`;
   },
   // Mientras no haya cupones puestos
   pronto() { return `<section class="caja pronto"><img src="${CLUB.pronto}" alt=""><div class="b"><h2>Próximamente</h2><p>Aquí saldrán los cupones de ${esc(CLUB.nombre)}.</p></div></section>`; },
@@ -169,11 +179,7 @@ const Club = {
         + tira('Ofertas de hoy', of.map((o) => this.oferta(o)), 'ofertas') + (CLUB.inicio ? CLUB.inicio(this) : '');
     },
     premios() {
-      const y = this.yo, p = y ? y.puntos : 0, d = this.descuento(), L = {};
-      for (const x of this.D.premios || []) (L[x.puntos] = L[x.puntos] || []).push(x);
-      if (d) (L[d.puntos] = L[d.puntos] || []).unshift({ dto: true, nombre: `${euros(d.cent(d.puntos))} de descuento`, puntos: d.puntos, stock: 1, corto: euros(d.cent(d.puntos)) });
-      const ficha = (x) => { const k = this.listos().find((z) => z.recompensa_id === x.id && !x.dto), ok = y && p >= x.puntos && x.stock > 0;
-        return `<article class="caja pr${ok || k || !y ? '' : ' no'}">${x.dto ? `<span class="foto eu"><b>${x.corto}</b><i>menos en tu compra</i></span>` : this.imagen(x.foto_url)}<div class="b"><p class="nm">${uni(x.nombre)}</p>${x.hasta ? `<small>${this.plazo(x)}</small>` : ''}${k ? `<button class="boton sec" data-codigo="${esc(k.codigo)}">Ver código</button>` : x.stock <= 0 ? '<p class="falta">Agotado</p>' : !y ? `<p class="falta">${plural(x.puntos, 'punto', 'puntos')}</p>` : ok ? (x.dto ? '<button class="boton" data-dto>Usar</button>' : `<button class="boton" data-pide="${x.id}">Pedir</button>`) : `<p class="falta">Te ${x.puntos - p === 1 ? 'falta' : 'faltan'} ${plural(x.puntos - p, 'punto', 'puntos')}</p>`}</div></article>`; };
+      const y = this.yo, p = y ? y.puntos : 0, d = this.descuento(), L = this.niveles(), ficha = (x) => this.ficha(x);
       return `<h1>Premios</h1>${y ? `<p class="sin tienes" style="text-align:left">Tienes ${plural(p, 'punto', 'puntos')}</p>` : '<button class="cta" data-ve="entrar">Hazte socio gratis</button>'}`
         + Object.keys(L).map(Number).sort((a, b) => a - b).map((n) => `<div class="nivel"><b>${num(n)}</b><span>puntos</span></div><div class="rej${L[n].length === 1 ? ' una' : ''}">${L[n].map(ficha).join('')}</div>`).join('') + (d ? '' : '<p class="caja nada">Cargando…</p>');
     },
