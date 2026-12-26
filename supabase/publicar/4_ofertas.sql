@@ -1,10 +1,10 @@
 -- Las ofertas de la app desde el primer día. Se ejecuta una vez, después de la 008.
--- Salen las cinco que eligió el encargado el 26-12-2026: Dátiles Goul-Ih, dátil a granel de medio kilo, Playadito, Caja Roja de 21 y Asad Bourbon.
+-- Salen las cinco que eligió el encargado el 26-12-2026: Dátiles Goul-Ih, dátil a granel de medio kilo, Playadito, Caja Roja de 21 y Asad negro.
 -- Las demás que están puestas en la caja (Caja Suhail 14.5) quedan guardadas sin salir: se ponen con un toque en Gestión, Ofertas.
 -- Cuando la caja tenga el enlace (14.6), las manda ella sola y esto se va poniendo al día sin hacer nada: se reconocen por «caja_ref».
 begin;
 -- las que se pusieron a mano se ocultan, porque en la caja están con su precio de ahora. Siguen guardadas en Gestión, Ofertas, «Las de antes»
-update ofertas set activa = false where negocio = 'supermercado' and caja_ref is null and not cupon and activa and titulo <> 'Asad Bourbon';
+update ofertas set activa = false where negocio = 'supermercado' and caja_ref is null and not cupon and activa and titulo <> 'Asad negro';
 insert into ofertas(negocio, orden, caja_ref, titulo, cantidad, descripcion, precio_ahora, precio_antes, etiqueta, foto_url, foto_hash, desde, activa, oculta)
 select 'supermercado', x.*, hoy(), true, x.ref not in ('visor:o03', 'visor:o05', 'visor:or04', 'visor:o08') from (values
   (1, 'visor:or01', 'Dátil Medjoul', '1 kg', 'Natural Medjoul Dates', '14 €', null, null, 'img/ofertas/fr01-ll.webp', 'fabricafr01'),
@@ -39,9 +39,9 @@ select 'supermercado', x.*, hoy(), true, x.ref not in ('visor:o03', 'visor:o05',
   (30, 'pf:club-de-nuit-absolu+club-de-nuit-elite', 'Club de Nuit Elite o Club de Nuit Absolu', '2 perfumes', null, '80 €', null, null, 'img/ofertas/p-elite.webp', null)
 ) x(orden, ref, titulo, cantidad, descripcion, precio_ahora, precio_antes, etiqueta, foto_url, foto_hash)
 on conflict (negocio, caja_ref) where caja_ref is not null do update set oculta = excluded.oculta;   -- si la caja ya las ha mandado, el nombre y el precio son los de la caja
--- el Asad Bourbon está en la caja como producto (19,99 €), no como oferta: se pone aquí, la última
+-- el Asad negro está en la caja como producto («Asad Black»), no como oferta: se pone aquí, la última. Allí tiene que costar lo mismo, 19,99 €
 insert into ofertas(negocio, orden, titulo, cantidad, precio_ahora, foto_url, desde, activa)
-select 'supermercado', 99, 'Asad Bourbon', '100 ml', '19,99 €', 'img/ofertas/p-asad-bourbon.webp', hoy(), true
-where not exists (select 1 from ofertas where negocio = 'supermercado' and caja_ref is null and titulo = 'Asad Bourbon');
+select 'supermercado', 99, 'Asad negro', '100 ml', '19,99 €', 'img/ofertas/p-asad.webp', hoy(), true
+where not exists (select 1 from ofertas where negocio = 'supermercado' and caja_ref is null and titulo = 'Asad negro');
 commit;
 select count(*) || ' ofertas en la app del Supermercado' que from app_ofertas() where negocio = 'supermercado';
