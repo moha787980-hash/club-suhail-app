@@ -172,31 +172,37 @@ alter table ofertas
   add column if not exists solo_socios boolean not null default false,   -- el precio es solo con la tarjeta
   add column if not exists orden int not null default 0,
   add column if not exists caja_ref text,                                -- la que viene de la caja: con qué nombre la conoce la caja
-  add column if not exists foto_hash text;                               -- qué foto de la caja es la que hay puesta
+  add column if not exists foto_hash text,                               -- qué foto de la caja es la que hay puesta
+  add column if not exists oculta boolean not null default false;        -- la caja la manda, pero el encargado no la quiere en la app
 create unique index if not exists ofertas_caja on ofertas(negocio, caja_ref) where caja_ref is not null;
+alter table negocios add column if not exists ofertas_caja timestamptz;    -- cuándo mandó la caja sus ofertas por primera vez
 
 -- La caja manda su lista entera. Las que ya no están se ocultan (no se borran). Devuelve a cuáles les falta la foto.
+-- La que el encargado no quiere en la app sigue sin salir aunque la caja la mande; si la quita en la caja y la vuelve a poner, sale.
+-- La primera vez que la caja manda, si el encargado ya había elegido, las que no se conocían tampoco salen. Desde ahí, las nuevas salen solas.
 create or replace function caja_ofertas(p_ofertas jsonb, p_negocio text default 'supermercado') returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare x jsonb; k bigint; ref text; refs text[] := '{}'; o ofertas; faltan jsonb := '[]'; sin jsonb := '[]'; n int := 0;
+declare x jsonb; k bigint; ref text; refs text[] := '{}'; o ofertas; faltan jsonb := '[]'; sin jsonb := '[]'; n int := 0; primera boolean;
 begin
   if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
   if jsonb_typeof(p_ofertas) is distinct from 'array' or jsonb_array_length(p_ofertas) > 300 then raise exception 'ofertas no válidas'; end if;
   perform pg_advisory_xact_lock(hashtextextended('ofertas:' || p_negocio, 0));
+  update negocios set ofertas_caja = now() where id = p_negocio and ofertas_caja is null; primera := found;
+  primera := primera and exists(select 1 from ofertas where negocio = p_negocio and caja_ref is not null and oculta);
   for x, k in select value, ordinality from jsonb_array_elements(p_ofertas) with ordinality loop
     ref := left(trim(x->>'ref'), 300);
     continue when coalesce(ref, '') = '' or coalesce(trim(x->>'titulo'), '') = '' or coalesce(trim(x->>'precio_ahora'), '') = '' or ref = any(refs);
     refs := refs || ref;
-    insert into ofertas(negocio, caja_ref, titulo, cantidad, descripcion, precio_ahora, precio_antes, etiqueta, solo_socios, desde, hasta, orden, activa)
+    insert into ofertas(negocio, caja_ref, titulo, cantidad, descripcion, precio_ahora, precio_antes, etiqueta, solo_socios, desde, hasta, orden, activa, oculta)
     values (p_negocio, ref, left(trim(x->>'titulo'), 120), nullif(left(trim(x->>'cantidad'), 40), ''), nullif(left(trim(x->>'descripcion'), 300), ''), left(trim(x->>'precio_ahora'), 30),
             nullif(left(trim(x->>'precio_antes'), 30), ''), nullif(left(trim(x->>'etiqueta'), 40), ''), coalesce(x->>'solo_socios' = 'true', false),
-            coalesce(nullif(x->>'desde', '')::date, hoy()), nullif(x->>'hasta', '')::date, k::int, true)
+            coalesce(nullif(x->>'desde', '')::date, hoy()), nullif(x->>'hasta', '')::date, k::int, true, primera)
     on conflict (negocio, caja_ref) where caja_ref is not null do update set titulo = excluded.titulo, cantidad = excluded.cantidad, descripcion = excluded.descripcion,
       precio_ahora = excluded.precio_ahora, precio_antes = excluded.precio_antes, etiqueta = excluded.etiqueta, solo_socios = excluded.solo_socios,
-      desde = coalesce(nullif(x->>'desde', '')::date, ofertas.desde), hasta = excluded.hasta, orden = excluded.orden, activa = true
+      desde = coalesce(nullif(x->>'desde', '')::date, ofertas.desde), hasta = excluded.hasta, orden = excluded.orden, activa = true, oculta = ofertas.oculta and ofertas.activa
     returning * into o;
     if coalesce(x->>'foto', '') <> '' and x->>'foto' is distinct from o.foto_hash then faltan := faltan || to_jsonb(ref); end if;
-    if o.foto_url is null then sin := sin || to_jsonb(ref); else n := n + 1; end if;
+    if o.oculta then null; elsif o.foto_url is null then sin := sin || to_jsonb(ref); else n := n + 1; end if;
   end loop;
   update ofertas set activa = false where negocio = p_negocio and caja_ref is not null and activa and caja_ref <> all(refs);
   return jsonb_build_object('en_la_app', n, 'manda_foto', faltan, 'sin_foto', sin);
@@ -216,7 +222,7 @@ create or replace function app_ofertas() returns setof ofertas
 language sql stable security definer set search_path = public as $$
   select o.* from ofertas o
   left join clientes c on c.id = mi_cliente()
-  where o.activa and o.desde <= hoy() and (o.hasta is null or o.hasta >= hoy()) and (o.caja_ref is null or o.foto_url is not null)
+  where o.activa and not o.oculta and o.desde <= hoy() and (o.hasta is null or o.hasta >= hoy()) and (o.caja_ref is null or o.foto_url is not null)
     and (c.id is null or o.negocio = c.club or (c.club <> 'kebab' and o.negocio <> 'kebab'))
     and (o.segmento = 'todos'
          or (o.segmento = 'con_ofertas' and c.acepta_ofertas)

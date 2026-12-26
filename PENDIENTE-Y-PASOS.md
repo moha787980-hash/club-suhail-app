@@ -28,7 +28,7 @@ Solo cuando la persona diga «publícala». La rama es `claude/super-familias-co
 1. **Copia:** ejecutar `supabase/publicar/1_copia.sql` y apuntar los totales. Si ya hay una copia, se para sola.
 2. **Base:** aplicar, en este orden, `005_carta_kebab.sql` (la carta impresa), `006_club_puntos.sql`, `008_caja_y_app.sql` (socios, tickets y ofertas de la caja) y `009_copias.sql`. Cada una va entera o no va: si falla algo, no cambia nada. La 006 deja el regalo de bienvenida en 0; quien ya lo tiene, lo conserva.
 3. **Comprobar:** `supabase/publicar/2_comprobar.sql`. Todas las líneas menos la última tienen que decir `true`. También hace la primera copia.
-4. **Ajustes:** `supabase/publicar/3_ajustes.sql`. Súper: 1 punto cada 5 €, y cada punto caduca a los 24 meses. Se ocultan los premios de ejemplo; los buenos se ponen en Gestión → Premios → Poner un premio. Después, `4_ofertas.sql`: las ofertas de la caja, para que estén desde el primer día.
+4. **Ajustes:** `supabase/publicar/3_ajustes.sql`. Súper: 1 punto cada 5 €, y cada punto caduca a los 24 meses. Se ocultan los premios de ejemplo; los buenos se ponen en Gestión → Premios → Poner un premio. Después, `4_ofertas.sql`: las cinco ofertas que eligió el encargado, para que estén desde el primer día. Las demás de la caja quedan guardadas sin salir.
 5. **Función `tpv`:** desplegar `supabase/functions/tpv` **sin «Verify JWT»**, como está ahora. Guardar antes la que hay. Después, identificar una tarjeta desde Caja Suhail y ver que responde.
 6. **Cada noche y cada hora:** `007_tarea_diaria.sql` (caducidad) y `010_cada_hora.sql` (copias).
 7. **Web:** pasar la rama a `main`. GitHub publica solo en un par de minutos. Mirar que las tareas de la pestaña Actions acaban bien. El APK solo se hace a mano, y con firma de prueba no se reparte.
@@ -62,7 +62,7 @@ Está ensayado: `tests/test_publicar.sh` (web de antes, nueva y otra vez la de a
 
 - **Colores y letras:** los de cada app, arriba del todo de `web/kebab.html` y `web/index.html`; los de la caja y la gestión, en `web/css/tema.css`.
 - **Fotos, ofertas, premios, negocios, horarios y textos:** todo se cambia desde Gestión (`/admin.html`), sin tocar el código.
-- **Ofertas del Supermercado:** salen solas de la caja. Se cambian y se quitan allí; aquí solo se les pone la foto. Las que se ponen a mano en Gestión salen antes.
+- **Ofertas del Supermercado:** llegan solas de la caja. El nombre, el precio y los días se cambian allí. En Gestión → Ofertas se elige cuáles salen en la app (Quitar / Poner en la app) y se les pone la foto. También se quitan en la caja; si se quitan allí y se vuelven a poner, salen.
 - **Logos e imágenes fijas:** están en `web/img`. Sustituye el archivo por otro con el mismo nombre.
 
 ## Pasos para empezar a trabajar con la tarjeta (el primer día)
