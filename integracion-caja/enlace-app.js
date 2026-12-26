@@ -1,4 +1,3 @@
-
 /* ================= 14.6: LA CAJA Y LA APP DE LOS CLIENTES, UNIDAS =================
    Solo en la caja del PC y con «Club Suhail online» puesto.
    1. Los socios que se apuntan en la app salen solos en «Tarjeta cliente» y en la lista de socios.
@@ -14,13 +13,14 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
   const lista=()=>!!(S&&cloOn()&&!(nbUnida()&&NB.cfg.primera)),manda=()=>!nbUnida()||!!NB.manda,nueva=()=>cloOn()&&!!E().ok;
   const con=(b,ms)=>Promise.race([cloPost(b),new Promise((_,ko)=>setTimeout(()=>ko(new Error("El servidor del Club no contesta")),ms||25000))]);
   const sinTil=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s/g,""),cen=x=>Math.round((+x||0)*100);
-  const huella=t=>clubFnv(t)+t.length.toString(36),dentro=e=>!!e&&document.body.contains(e);
+  const huella=t=>{const n=t.length,x=n>9000?t.slice(0,4000)+t.slice(n>>1,(n>>1)+2000)+t.slice(-2000):t;return clubFnv(x)+n.toString(36)},   // para saber si algo ha cambiado; de una foto basta con mirar tres trozos
+    dentro=e=>!!e&&document.body.contains(e);
   const falla=e=>{yo.err=e.message;if(/acci[oó]n desconocida/i.test(e.message)){E().ok=0;yo.no=Date.now()+10*6e4}else if(e.status===401||e.status===403)yo.no=Date.now()+30*6e4};
 
   /* ---------- 1. los socios ---------- */
   const cara=m=>JSON.stringify([m.num,m.nom,m.tel,m.estado,m.app,m.mk,m.srv,m.k]);
   const quieto=(m,cola)=>m.id===cartMember||cola.has(m.num);                      // está en la venta de ahora o tiene una compra sin mandar: sus puntos no se tocan
-  const enCola=()=>new Set((S.cloQ||[]).map(q=>q.codigo));
+  const enCola=()=>new Set((S.cloQ||[]).map(q=>q.codigo)),enColaT=()=>new Set((S.cloQ||[]).map(q=>q.ticket));
   function borra(m){                                                              // se ha dado de baja en la app: aquí también se borra su nombre y su teléfono
     if(!m.nom&&!m.tel&&!m.k&&m.estado==="bloqueada")return false;
     const b=clubBal(m.id);if(b)clubMov(m.id,"ajuste",-b,{why:"Se dio de baja",by:"app"});
@@ -66,7 +66,7 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
   clubDesk=function(){_desk();const q=$("#cdQ"),R=$("#cdR");if(!q||!R||!cloOn())return;
     const pinta=()=>{if(!dentro(q))return;const v=sinTil(q.value),n=v.replace(/\D/g,"").replace(/^(0034|34)(?=[6789]\d{8}$)/,"");let L,t="";
       if(!v){L=S.club.members.filter(m=>m.app&&m.estado==="activa").sort((a,b)=>(b.appAt||0)-(a.appAt||0)).slice(0,6);if(L.length)t='<p class="note" style="margin:0">Los últimos que se han apuntado en la app</p>'}
-      else if(v.length<3){R.innerHTML="";return}
+      else if(v.length<3){R.dataset.h=R.innerHTML="";return}
       else{L=S.club.members.filter(m=>m.num===v||(n.length>2&&String(m.tel||"").replace(/\D/g,"").includes(n))||sinTil(m.nom).includes(v));const a=L.filter(m=>m.estado==="activa");L=(a.length?a:L).slice(-8).reverse()}
       const h=t+(L.length?L.map(m=>`<button class="btn" data-cm="${m.id}" style="justify-content:space-between"><span><b>${esc(m.nom||"Sin nombre")}</b> · ${esc(m.tel?"…"+m.tel.slice(-3):m.num)}${m.app?sello:""}</span><span>${clubN(clubBal(m.id))} pts${m.estado!=="activa"?" · bloqueada":""}</span></button>`).join(""):v?'<p class="note">No hay ningún socio así.</p>':"");
       if(R.dataset.h!==h){R.dataset.h=h;R.innerHTML=h;$$("[data-cm]",R).forEach(b=>b.onclick=()=>elige(clubById(b.dataset.cm)))}};
@@ -87,7 +87,7 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
   clubFicha=function(id){_ficha(id);const m=clubById(id);if(!m||!m.srv||!nueva()||m.estado!=="activa")return;const fila=$("#cfE")&&$("#cfE").parentElement;if(!fila)return;
     ["#cfE","#cfB","#cfL","#cfD"].forEach(i=>{const b=$(i);if(b)b.remove()});const a=$("#cfA");if(a){const f=a.parentElement,h=f.previousElementSibling;if(h&&h.tagName==="H3")h.remove();f.remove()}
     fila.insertAdjacentHTML("afterbegin",`<button class="btn primary" id="cfApp">${ic("card")}Código para la app</button>`);
-    fila.insertAdjacentHTML("beforeend",`<a class="btn" target="_blank" rel="noopener" href="${GES}">Cambiar puntos o datos</a>`);
+    fila.insertAdjacentHTML("beforeend",`<a class="btn" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="${GES}">Cambiar puntos o datos</a>`);
     fila.insertAdjacentHTML("afterend",`<p class="note">${m.app?"Tiene la app.":"Todavía no tiene la app."} Sus puntos y sus datos se cambian en la Gestión del Club, y así cambian también en su app.</p>`);
     $("#cfApp").onclick=()=>codigo(m)};
 
@@ -130,13 +130,20 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
       l:s.lines.map(l=>Object.assign({n:String(l.name||"Producto").slice(0,80),q:l.type==="kg"?r3(l.qty):l.qty,p:cen(l.price),i:cen(r2(l.qty*l.price))},l.type==="kg"?{kg:true}:{},l.disc?{o:cen(l.disc)}:{})),
       total:cen(s.total),ahorro:cen(r2((s.dsum||0)-(s.pamt||0))),pago:s.method,iva:(s.iva||[]).map(v=>({t:v.rate,b:cen(v.base),c:cen(v.cuota)}))};
     if(s.camt)d.cupon=cen(s.camt);if(s.pamt)d.con_puntos=cen(s.pamt);if(s.method==="efectivo"&&s.given>0){d.entrega=cen(s.given);d.cambio=cen(s.change)}return d}
-  async function tickets(){const lim=Date.now()-60*864e5,cola=new Set((S.cloQ||[]).map(q=>q.ticket)),hechos=new Set(E().tk||[]),H1=[],P=[];
-    for(let i=S.sales.length-1;i>=0;i--){const s=S.sales[i];if(s.at<lim)break;if(!s.club||s.refund||!s.lines||!s.lines.length)continue;if(hechos.has(s.id)){H1.push(s.id);continue}
+  async function tickets(){const lim=Date.now()-60*864e5,cola=enColaT(),hechos=new Set(E().tk||[]),H1=[],P=[];
+    for(let i=S.sales.length-1;i>=0;i--){const s=S.sales[i];if(s.at<lim||!s.club||s.refund||!s.lines||!s.lines.length)continue;if(hechos.has(s.id)){H1.push(s.id);continue}
       if(cola.has(s.id)||(yo.falta.get(s.id)||0)>Date.now())continue;const m=clubById(s.club.id);if(m&&!m.srv)continue;P.push(s)}
     let n=0;for(const s of P.slice(0,40)){let r;
       try{r=await con({accion:"ticket",ticket:s.id,detalle:detalle(s)})}catch(e){if(!e.status||e.status>=500||e.status===401||e.status===403||e.status===429||/desconocida/i.test(e.message)){if(n)E().tk=H1;throw e}console.warn("ticket",s.n,e.message);r={ok:true}}   // no cuadra: se queda sin detalle, la compra y los puntos ya están
       if(r&&r.falta&&Date.now()-s.at<3*864e5){yo.falta.set(s.id,Date.now()+(Date.now()-s.at<3e5?3e4:6e5));continue}H1.push(s.id);n++}
     if(n||H1.length!==(E().tk||[]).length)E().tk=H1;if(n)save();if(P.length>40)setTimeout(toca,3000)}
+
+  /* una devolución hecha en el móvil del encargado también resta sus puntos: la manda esta caja. Las hechas aquí ya van en la cola (club.q) */
+  async function devueltas(){const ini=E().ini||(E().ini=Date.now()),D=new Set(E().dv||[]),cola=enColaT();let n=0;
+    for(const r of S.sales){if(!r.refund||!r.club||r.club.q||r.at<ini||D.has(r.id))continue;const m=clubById(r.club.id),o=m&&m.srv&&S.sales.find(x=>x.n===r.of&&!x.refund&&x.club);if(!o||cola.has(o.id))continue;
+      try{await con({accion:"devolucion",ticket:o.id,referencia:r.id,importe_cent:cen(-r.total)})}catch(e){if(!e.status||e.status>=500||e.status===401||e.status===403||e.status===429)throw e;console.warn("devolución",r.n,e.message)}
+      D.add(r.id);E().dv=[...D].slice(-300);n++}
+    if(n)save()}
 
   /* ---------- 3. las ofertas ---------- */
   const cfgO=()=>{const c=S.settings.appOfe||(S.settings.appOfe={});c.off=c.off||{};c.f=c.f||{};return c};
@@ -150,7 +157,7 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
     for(const o of I){if(o.on===false||o.t!=="precio"||!String(o.n||"").trim()||!pre(o.p))continue;const f=o.img?huella(o.img):o.foto&&F[o.foto]?"fabrica"+o.foto:null;
       L.push({ref:"visor:"+o.id,titulo:nom(o.n),cantidad:med(o.q)||null,descripcion:String(o.sub||"").trim()||null,precio_ahora:pre(o.p),precio_antes:pre(o.antes),etiqueta:may(o.tag)||(o.x2?"Doble puntos":null),solo_socios:false,foto:f,img:async()=>o.img||F[o.foto],de:"visor"})}
     for(const o of S.offers){if(!offerLive(o)||o.ejemplo)continue;const P=o.pids.map(prod).filter(Boolean);if(!P.length)continue;const N=P.map(p=>nom(pfm(p.name))),u=o.perfu?" perfumes":" unidades",uno=P.length===1?P[0]:null,suyo=nom(String(o.name||"").replace(/^De la mano: /,"").replace(/\s*\([^)]*\d[^)]*\)$/,""));
-      const x={ref:o.perfu?"pf:"+P.map(p=>slug(p.name)).sort().join("+"):"oferta:"+o.id,titulo:/^De la mano: /.test(o.name||"")?suyo:o.perfu||!suyo?(N.length<3?oO(N):suyo||oO(N.slice(0,3))):suyo,cantidad:null,descripcion:o.perfu&&N.length>2?oO(N):null,precio_ahora:null,precio_antes:null,etiqueta:null,solo_socios:!!o.socio,desde:o.from||null,hasta:o.to||null,de:"oferta"};
+      const x={ref:(o.perfu?"pf:"+P.map(p=>slug(p.name)).sort().join("+"):"oferta:"+o.id).slice(0,300),titulo:/^De la mano: /.test(o.name||"")?suyo:o.perfu||!suyo?(N.length<3?oO(N):suyo||oO(N.slice(0,3))):suyo,cantidad:null,descripcion:o.perfu&&N.length>2?oO(N):null,precio_ahora:null,precio_antes:null,etiqueta:null,solo_socios:!!o.socio,desde:o.from||null,hasta:o.to||null,de:"oferta"};
       if(o.type==="nx"){x.cantidad=o.n+u;x.precio_ahora=eu(o.price)}
       else if(o.type==="precio"){x.cantidad=uno&&uno.type==="kg"?"1 kg":null;x.precio_ahora=eu(o.price);if(uno&&uno.price>o.price)x.precio_antes=eu(uno.price)}
       else if(o.type==="pct"){if(uno&&uno.price>0){x.cantidad=uno.type==="kg"?"1 kg":null;x.precio_ahora=eu(uno.price*(1-o.pct/100));x.precio_antes=eu(uno.price);x.etiqueta="−"+num(o.pct)+" %"}else x.precio_ahora="−"+num(o.pct)+" %"}
@@ -161,10 +168,12 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
     return L}
   /* una foto con el fondo blanco se enseña entera; una de verdad llena el recuadro */
   const llena=d=>new Promise(r=>{const i=new Image();i.onload=()=>{try{const c=document.createElement("canvas"),w=c.width=40,h=c.height=40,g=c.getContext("2d");g.drawImage(i,0,0,w,h);const D=g.getImageData(0,0,w,h).data;let b=0,t=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x<2||y<2||x>w-3||y>h-3){const k=(y*w+x)*4;t++;if(Math.min(D[k],D[k+1],D[k+2])>232)b++}r(b/t<.6)}catch(e){r(true)}};i.onerror=()=>r(true);i.src=d});
+  /* el servidor admite fotos de hasta 2 MB: una más grande se achica antes de mandarla */
+  const achica=d=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1200/i.width,1200/i.height,1),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.85))};i.onerror=()=>r(d);i.src=d});
   async function ofertas(ya){if(!manda())return;const L=await laLista(),off=cfgO().off,M=L.filter(o=>!off[o.ref]).map(({img,de,...o})=>o),h=huella(JSON.stringify(M)),z=E();
     if((!L.length&&!z.ofH)||(!ya&&h===z.ofH&&z.ofD===today()&&Date.now()-(z.ofA||0)<6*36e5))return;
     const r=await con({accion:"ofertas",ofertas:M}),sin=new Set(r.sin_foto||[]);
-    for(const ref of r.manda_foto||[]){const o=L.find(x=>x.ref===ref),f=o&&await o.img();if(!f)continue;
+    for(const ref of r.manda_foto||[]){const o=L.find(x=>x.ref===ref),f0=o&&await o.img();if(!f0)continue;const f=f0.length>18e5||!/^data:image\/(jpeg|png|webp);base64,/.test(f0)?await achica(f0):f0;
       try{await con({accion:"oferta_foto",ref,hash:o.foto,foto:f,llena:await llena(f)},60000);sin.delete(ref)}catch(e){if(!e.status||e.status>=500||e.status===401)throw e;console.warn("foto",ref,e.message)}}
     Object.assign(E(),{ofH:h,ofD:today(),ofA:Date.now(),ofS:[...sin],ofN:M.length-sin.size});save()}
   /* Gestión → Marketing → Ofertas en la app */
@@ -173,8 +182,8 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
      <div class="${n?"okbox":"warnbox"}" style="font-size:16px">${!nueva()?"La app todavía no recibe las ofertas de la caja: falta poner al día su servidor.":n===1?"1 oferta en la app":n+" ofertas en la app"}${(k=>k?" · "+k+" sin foto: no "+(k===1?"sale":"salen")+" hasta que se la pongas":"")(L.filter(o=>!c.off[o.ref]&&falta(o)).length)}</div>
      <div class="tbl" style="max-height:56vh"><table><thead><tr><th></th><th>Oferta</th><th class="r">Precio</th><th>En la app</th><th></th></tr></thead><tbody>${L.map((o,i)=>`<tr><td style="width:64px">${F[i]?`<img alt="" src="${F[i]}" style="width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff">`:""}</td>
        <td><b>${esc(o.titulo)}</b><div class="note">${esc([o.cantidad,o.descripcion].filter(Boolean).join(" · "))}</div></td><td class="r num"><b>${esc(o.precio_ahora)}</b>${o.precio_antes?`<div class="note"><s>${esc(o.precio_antes)}</s></div>`:""}</td>
-       <td><label class="row" style="flex-wrap:nowrap"><input type="checkbox" data-aon="${i}"${c.off[o.ref]?"":" checked"} aria-label="Sale en la app"> <span class="note">${c.off[o.ref]?"No sale":falta(o)?"<b>Falta la foto</b>":"Sale"}</span></label></td>
-       <td class="r">${o.de==="visor"?"":`<label class="btn small${falta(o)?" primary":""}" for="aof${i}">${o.foto?"Cambiar foto":"Poner foto"}</label><input type="file" id="aof${i}" data-afo="${i}" accept="image/*" hidden>`}</td></tr>`).join("")||'<tr><td colspan="5" class="empty">No hay ofertas puestas en la caja.</td></tr>'}</tbody></table></div>`,true);
+       <td style="white-space:nowrap"><label class="row" style="flex-wrap:nowrap"><input type="checkbox" data-aon="${i}"${c.off[o.ref]?"":" checked"} aria-label="Sale en la app"> <span class="note">${c.off[o.ref]?"No sale":falta(o)?"<b>Falta la foto</b>":"Sale"}</span></label></td>
+       <td class="r" style="white-space:nowrap">${o.de==="visor"?"":`<label class="btn small${falta(o)?" primary":""}" for="aof${i}">${o.foto?"Cambiar foto":"Poner foto"}</label><input type="file" id="aof${i}" data-afo="${i}" accept="image/*" hidden>`}</td></tr>`).join("")||'<tr><td colspan="5" class="empty">No hay ofertas puestas en la caja.</td></tr>'}</tbody></table></div>`,true);
     const otra=()=>{save();if(lista()&&nueva())ofertas(true).then(()=>{if($("[data-aon]"))screenOfe()},falla);screenOfe()};
     $$("[data-aon]").forEach(b=>b.onchange=()=>{const o=L[+b.dataset.aon];if(b.checked)delete c.off[o.ref];else c.off[o.ref]=1;otra()});
     $$("[data-afo]").forEach(b=>b.onchange=async()=>{const f=b.files[0];if(!f)return;try{const d=await resizeImage(f,900,.85),k=huella(d);await idbPut("fotos","apo-"+k,d);c.f[L[+b.dataset.afo].ref]=k;otra();toast("Foto puesta")}catch(e){toast("Esa foto no se puede abrir")}})}
@@ -186,15 +195,15 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
   enlaceCopia=async o=>{try{const v=await visorImgs();if(v.items||v.photo||v.logo||(v.offers||[]).length)o.visor=v}catch(e){}
     if(nueva()&&manda()&&Date.now()>yo.no)try{if(!yo.cop||Date.now()-yo.cop.at>6e5)yo.cop={at:Date.now(),d:await con({accion:"copia"},60000)};o.club=yo.cop.d;E().cop=Date.now()}catch(e){console.warn("copia del Club",e.message)}return o};
   /* los carteles del visor solo estaban en este ordenador: se guardan con lo demás, para que vuelvan si se pone otro */
-  async function carteles(){const v=await visorImgs(),hay=!!(v.items||v.photo||v.logo||(v.offers||[]).length);
-    if(!hay){if(!S.visorCopia)return;const o=JSON.parse(JSON.stringify(S.visorCopia)),pon=async x=>{for(const k in x){const y=x[k];if(typeof y==="string"&&y.startsWith("@@vis-"))x[k]=await idbGet("fotos",y.slice(2))||"";else if(y&&typeof y==="object")await pon(y)}};await pon(o);if(Array.isArray(o.offers))o.offers=o.offers.filter(Boolean);await visorImgsSave(o);return}
-    if(!manda())return;const t=JSON.stringify(v),h=huella(t);if(h===E().visH&&S.visorCopia)return;const F=new Map(),o=JSON.parse(t,(k,x)=>{if(typeof x!=="string"||x.length<400||!x.startsWith("data:"))return x;const n="vis-"+huella(x);F.set(n,x);return "@@"+n});
-    for(const [k,x] of F)if(!(await _idbGet("fotos",k)))await idbPut("fotos",k,x);S.visorCopia=o;E().visH=h;save()}
+  async function carteles(){const v=await _idbGet("kv","visorimgs");
+    if(v==null){if(!S.visorCopia)return;const o=JSON.parse(JSON.stringify(S.visorCopia)),pon=async x=>{for(const k in x){const y=x[k];if(typeof y==="string"&&y.startsWith("@@vis-"))x[k]=await idbGet("fotos",y.slice(2))||"";else if(y&&typeof y==="object")await pon(y)}};await pon(o);if(Array.isArray(o.offers))o.offers=o.offers.filter(Boolean);await visorImgsSave(o);return}
+    if(!manda())return;const F=new Map(),t=JSON.stringify(v,(k,x)=>{if(typeof x!=="string"||x.length<400||!x.startsWith("data:"))return x;const n="vis-"+huella(x);F.set(n,x);return "@@"+n}),h=huella(t);if(h===E().visH&&S.visorCopia)return;
+    for(const [k,x] of F)if(!(await _idbGet("fotos",k)))await idbPut("fotos",k,x);S.visorCopia=JSON.parse(t);E().visH=h;save()}
 
   /* ---------- cada minuto, y al momento después de cobrar ---------- */
   async function toca(){if(yo.ocu||!lista()||Date.now()<yo.no)return;yo.ocu=true;
     try{if((S.cloQ||[]).length){await _cola();for(let i=0;i<40&&cloBusy;i++)await new Promise(k=>setTimeout(k,250))}   // primero suben las compras que esperaban; después, sus tickets
-      if(!yo.vis){await carteles();yo.vis=true}await trae();await tickets();await ofertas();await carteles()}catch(e){falla(e);if(!e.status)console.warn("enlace con la app",e.message)}finally{yo.ocu=false}}
+      if(!yo.vis){await carteles();yo.vis=true}await trae();await devueltas();await tickets();await ofertas();await carteles()}catch(e){falla(e);if(!e.status)console.warn("enlace con la app",e.message)}finally{yo.ocu=false}}
   const _cola=cloCola;cloCola=async function(){const n=(S.cloQ||[]).length;await _cola();if(n&&!(S.cloQ||[]).length&&nueva())setTimeout(toca,400)};
   setTimeout(toca,7000);setInterval(toca,60000);window.addEventListener("online",()=>setTimeout(toca,2500));
 
