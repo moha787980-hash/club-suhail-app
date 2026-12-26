@@ -30,7 +30,8 @@ const Club = {
   async empieza() {
     this.D = lee(this.K) || {};
     this.esqueleto();
-    this.ve(location.hash.slice(1), true);
+    const h = location.hash.slice(1);
+    this.ve(CLUB.portada && !this.yo && !Api.ses && /^(inicio)?$/.test(h) ? 'entrar' : h, true); // sin cuenta, lo primero es crearla
     addEventListener('hashchange', () => { cerrarModal(); this.ve(location.hash.slice(1), true); });
     addEventListener('online', () => this.trae()); addEventListener('offline', () => { this.sinRed = true; this.pinta(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.trae(); if (this.abierto) this.despierta(); } });
@@ -176,7 +177,7 @@ const Club = {
   verPremio(id) {
     const x = (this.D.premios || []).find((z) => z.id === id), y = this.yo; if (!x) return; const p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === id), falta = x.puntos - p;
     modal(`<div class="ver">${this.imagen(x.foto_url)}<h3>${esc(x.nombre)}</h3><p class="cu2">${CLUB.pts ? '<i class="mon" aria-hidden="true"></i> ' : ''}<b>${num(x.puntos)}</b> puntos</p>${x.hasta ? `<p class="info mt">Hasta el ${dia(x.hasta)}.</p>` : ''}
-      ${k ? `<button class="cta sec" onclick="cerrarModal()" data-codigo="${esc(k.codigo)}">Ver código</button>` : !y ? '<button class="cta" data-ve="entrar">Hazte socio gratis</button>' : x.stock <= 0 ? '<button class="cta" disabled>Agotado</button>' : falta > 0 ? `<button class="cta" disabled>Te ${falta === 1 ? 'falta' : 'faltan'} ${plural(falta, 'punto', 'puntos')}</button>` : `<button class="cta" data-pide="${x.id}">Pedir</button>`}
+      ${k ? `<button class="cta sec" onclick="cerrarModal()" data-codigo="${esc(k.codigo)}">Ver código</button>` : !y ? `<button class="cta" data-ve="entrar">${CLUB.unete || 'Hazte socio gratis'}</button>` : x.stock <= 0 ? '<button class="cta" disabled>Agotado</button>' : falta > 0 ? `<button class="cta" disabled>Te ${falta === 1 ? 'falta' : 'faltan'} ${plural(falta, 'punto', 'puntos')}</button>` : `<button class="cta" data-pide="${x.id}">Pedir</button>`}
       ${this.requisitos([['Ser socio', y], [`Tener ${plural(x.puntos, 'punto', 'puntos')}`, y && falta <= 0]])}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
   },
   // Los premios por puntos, con el descuento del club el primero de su nivel
@@ -255,7 +256,8 @@ const Club = {
       if (this.yo && Api.ses) return this.P.inicio.call(this);
       const nueva = this.alta === 'nueva', iphone = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone, meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
       const r = this.D.reglas || {};
-      return `<h1>${nueva ? 'Hazte socio' : 'Entra con tu tarjeta'}</h1><section class="caja"><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div><form class="b" id="fEntrar" style="padding-top:2px" novalidate>
+      const [antes, luego] = CLUB.portada ? CLUB.portada(this, nueva) : [`<h1>${nueva ? 'Hazte socio' : 'Entra con tu tarjeta'}</h1><section class="caja"><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`, '</section>'];
+      return `${antes}<form class="b" id="fEntrar" style="padding-top:2px" novalidate>
         ${iphone ? '<p class="aviso">En iPhone, primero pon la app en la pantalla de inicio: botón Compartir y «Añadir a pantalla de inicio». Ábrela desde ahí y sigue.</p>' : ''}
         ${nueva ? `<label class="fld"><span>Nombre</span><input id="aN" autocomplete="given-name" maxlength="60"></label>` : ''}
         <label class="fld"><span>Teléfono móvil</span><input id="aT" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></label>
@@ -265,7 +267,7 @@ const Club = {
         <label class="chk"><input type="checkbox" id="aO"><span>Quiero recibir ofertas de ${esc(CLUB.nombre)} en la app, con avisos en el móvil y por WhatsApp. Puedo quitarlo cuando quiera en Mi cuenta.</span></label>
         <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre, teléfono y compras para llevar tus puntos. Puedes verlos, corregirlos o borrarlos cuando quieras. ${enlaza('privacidad', 'Política de privacidad')}</p>`
         : `<label class="fld"><span>Código para entrar</span><input id="aU" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><p class="info mt">${CLUB.club === 'kebab' ? 'Las 4 últimas cifras de tu tarjeta, o las 6 del código que te dan en caja.' : 'Pídelo en caja con tu tarjeta: son 6 cifras. Si te hiciste socio en la app, valen las 4 últimas de tu tarjeta.'}</p>`}
-        <p class="err" id="aE" role="alert"></p><button class="cta">${nueva ? 'Crear mi cuenta' : 'Entrar'}</button></form></section>`;
+        <p class="err" id="aE" role="alert"></p><button class="cta">${nueva ? 'Crear mi cuenta' : 'Entrar'}</button></form>${luego}`;
     }
   },
 
@@ -359,7 +361,7 @@ const Club = {
   },
   async dentro(tarjeta) {
     const nueva = this.alta === 'nueva'; document.activeElement.blur(); await this.trae(true); this.ve('inicio');
-    if (nueva && tarjeta) modal(`<h3>Ya eres socio</h3><p>Enseña tu código al pagar y suma puntos.</p><p>Para entrar desde otro móvil: tu teléfono y estas 4 cifras, <b>${esc(tarjeta.slice(-4))}</b>.</p><button class="cta" onclick="cerrarModal();Club.abreCodigo()">Ver mi código</button>`);
+    if (nueva && tarjeta) modal(`<h3>Ya eres socio</h3>${CLUB.tarjeta ? `${CLUB.tarjeta(this.yo.nombre, tarjeta)}<p>Esta es tu tarjeta. Nuestra caja ya la conoce: enséñala al pagar y suma puntos.</p>` : '<p>Enseña tu código al pagar y suma puntos.</p>'}<p>Para entrar desde otro móvil: tu teléfono y estas 4 cifras, <b>${esc(tarjeta.slice(-4))}</b>.</p><button class="cta" onclick="cerrarModal();Club.abreCodigo()">Ver mi código</button>`);
   },
 
   // ---- avisos en el móvil ----

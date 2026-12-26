@@ -32,7 +32,7 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 /* fotos sobre azul claro */
 .foto{background:var(--hueco)}.foto img{mix-blend-mode:multiply;padding:12px}.foto.llena img,.foto.logo img{mix-blend-mode:normal}.foto.eu{background:var(--gold)}.foto.eu i{font-size:13.5px}
 .pvp b{border-radius:5px;font-size:20px;padding:6px 10px}.of .h{font:700 16px/1.25 Montserrat,sans-serif;color:var(--ink)}.pr small,.of small{font-size:14px}.of .cta{min-height:46px;font-size:15px}
-.of .abre{position:relative}.ver{position:relative}.et{position:absolute;left:0;top:10px;background:var(--red);color:#fff;font-size:13px;font-weight:700;line-height:1.2;padding:6px 10px;border-radius:0 6px 6px 0}.of .ca{margin-top:auto}.of .ca+.pvp{margin-top:-1px}.of .b>.pvp:nth-child(2){margin-top:auto}.ver .ca{font-size:17px;color:var(--mut);margin-top:4px}.of .pvp s{font-size:14.5px}
+.rej>.of:last-child:nth-child(odd){grid-column:1/-1}.rej>.of:last-child:nth-child(odd) .abre{flex-direction:row}.rej>.of:last-child:nth-child(odd) .foto{flex:0 0 calc(50% - 7px);width:auto}.rej>.of:last-child:nth-child(odd) .b{justify-content:center}.rej>.of:last-child:nth-child(odd) .b>*{margin-top:0;flex:none}.of .abre{position:relative}.ver{position:relative}.et{position:absolute;left:0;top:10px;background:var(--red);color:#fff;font-size:13px;font-weight:700;line-height:1.2;padding:6px 10px;border-radius:0 6px 6px 0}.of .ca{margin-top:auto}.of .ca+.pvp{margin-top:-1px}.of .b>.pvp:nth-child(2){margin-top:auto}.ver .ca{font-size:17px;color:var(--mut);margin-top:4px}.of .pvp s{font-size:14.5px}
 .cta.sec[data-codigo]{background:var(--verde)}
 /* tus puntos */
 .puntos{background:var(--blue);color:#fff;box-shadow:none}.puntos .n b,.puntos .vale{color:#fff}.puntos .barra{height:10px;background:rgba(255,255,255,.28)}.prox{font-size:16px}.prox img{background:#fff;border-radius:10px;padding:4px;width:58px;height:58px;margin:0 0 0 auto}.puntos .mon{width:38px;height:38px;align-self:center;box-shadow:inset 0 0 0 5px #E0A800,inset 0 0 0 7px #FFE680}
@@ -53,11 +53,19 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 .lista .boton{margin-top:0;background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue);border-radius:99px}.lista .boton.sec{background:var(--verde);color:#fff;box-shadow:none}
 /* lo que aún no alcanza se ve igual de apetecible: solo cambia el botón */.pr.no .foto{filter:none;opacity:1}.pr.no .nm{color:var(--ink)}.pr.no .falta{color:var(--mut)}
 .ver .foto{border-radius:12px}.ver .cta:disabled{opacity:1;background:var(--hueco);color:var(--mut)}
-[data-en=premios] .sin{margin:0 -16px;border-radius:0}[data-en=entrar] .nav .cod{display:none}
+[data-en=premios] .sin{margin:0 -16px;border-radius:0}
 /* mi código, como una tarjeta sobre azul */
 #codigo{background:linear-gradient(var(--blue) 250px,#fff 250px)}#codigo .arr h2{color:#fff}#codigo .x{color:#fff}#codigo .qr{margin:4px 0 auto;background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(15,35,80,.22);padding:6px 10px 12px;max-width:448px}#codigo .cuales{margin-bottom:6px}#codigo .cuales [aria-selected=true]{background:var(--gold);color:var(--ink)}
 /* entrada, cuando aún no es socio */
 .hola{box-shadow:none;background:var(--hueco)}.hola .f{padding:18px 18px 0}.hola img{width:100%;height:150px;object-fit:contain;mix-blend-mode:multiply}.hola h2{font-size:25px}
+/* crear la cuenta: arriba, la tarjeta que se llevan; debajo, los datos */
+[data-en=entrar] .cab{position:absolute;left:0;right:0;top:0;margin:0;background:none;justify-content:flex-end;pointer-events:none}[data-en=entrar] .cab img,[data-en=entrar] .nav{display:none}[data-en=entrar] .app{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.ahorano{min-height:44px;padding:0 4px;color:#fff;font-weight:700;font-size:16px;pointer-events:auto}.tengo.alta{padding:calc(14px + env(safe-area-inset-top)) 16px 44px;text-align:left}.tengo.alta h1{display:block;font-size:clamp(21px,6.9vw,29px);line-height:34px;margin:0 88px 8px 0}.tengo.alta p{font-size:16px;line-height:1.4}
+.tj{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 108px;column-gap:14px;max-width:358px;margin:16px auto 0;padding:14px;border-radius:14px;background:#fff;color:var(--ink);text-align:left;box-shadow:0 3px 16px rgba(15,35,80,.3)}
+.tj img{height:50px;width:auto}.tj .q{grid-area:1/2/4/3;width:108px;height:108px;display:grid;place-items:center}.tj .q svg{display:block;width:100%;height:auto}.tj b{align-self:end;font:800 19px/1.25 Montserrat,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tj i{white-space:nowrap;font-style:normal;font-size:14.5px;line-height:1.3;color:var(--mut);font-variant-numeric:tabular-nums}
+.tj.va0 .q{background:var(--hueco);border-radius:8px;color:#8FA6CB}.tj.va0 .q svg{width:58px}
+.sheet .tj{margin:6px auto 16px;box-shadow:0 0 0 1px var(--line),0 3px 14px rgba(15,35,80,.16)}
+.alta+.hoja .seg{margin:0}.alta+.hoja .b{padding:0}
 /* tickets: la lista por meses y, dentro, cada uno como el papel de la caja */
 .mes{margin:22px 0 10px}.mes::first-letter,.va b::first-letter{text-transform:uppercase}.mes:first-of-type{margin-top:0}.va .v{text-align:right}.va .v small{margin-top:3px;font:600 14px/1.2 Montserrat,sans-serif;color:var(--verde)}.va::after{content:"";flex:none;width:8px;height:8px;border:solid #9AA3B5;border-width:2px 2px 0 0;transform:rotate(45deg)}.va>div{flex:1}
 .volver{display:inline-flex;align-items:center;gap:9px;min-height:48px;margin:2px 0 6px;color:var(--blue);font-weight:700;font-size:16px}.volver::before{content:"";width:9px;height:9px;border:solid;border-width:2.5px 0 0 2.5px;transform:rotate(-45deg)}
@@ -79,13 +87,13 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 </style></head>
 <body>
 <section id="elige" hidden>
-  <a class="puerta psup" href="index.html#inicio"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt=""></span><span class="ro"><b>Supermercado</b>Puntos, tickets, premios y ofertas</span></a>
+  <a class="puerta psup" href="index.html#entrar"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt=""></span><span class="ro"><b>Supermercado</b>Puntos, tickets, premios y ofertas</span></a>
   <a class="puerta pkeb" href="kebab.html"><span class="esc"><img class="lg" data-src="img/logo-kebab.webp" alt=""><img class="fo" data-src="img/kebab-corte.webp" alt=""></span><span class="ro"><b>Kebab</b>Puntos, premios, ofertas y carta</span></a>
 </section>
 <div class="app"><header class="cab"><img src="img/logo-super.webp" alt="Supermercado Suhail" width="460" height="282"></header></div>
 <script>
 window.CLUB_CONFIG_APP='cliente';
-window.CLUB={tickets:true,rotulo:'Ofertas',logo:'img/logo-super.webp',nif:'B93031128',pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',whatsapp:'34624701719',
+window.CLUB={tickets:true,rotulo:'Ofertas',unete:'Crear mi cuenta',logo:'img/logo-super.webp',nif:'B93031128',pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',whatsapp:'34624701719',
   guarda:['./','img/mont.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp','img/tienda-super.webp']};
 </script>
 <script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script>
@@ -100,7 +108,9 @@ $('.psup').onclick=()=>{elige.hidden=true;lado='super';pon('clubSuhail.lado','su
 
 CLUB.pts=true;
 const moneda='<i class="mon" aria-hidden="true"></i>';
-CLUB.arriba=C=>{$('meta[name=theme-color]').content=C.en==='premios'?'#1E4FA8':'#FFFFFF';document.body.dataset.en=C.en;let b=$('.pill');if(!C.yo){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.setAttribute('aria-label',plural(C.yo.puntos,'punto','puntos'));b.innerHTML=moneda+num(C.yo.puntos)};
+CLUB.arriba=C=>{const alta=C.en==='entrar'&&!(C.yo&&Api.ses);$('meta[name=theme-color]').content=alta||C.en==='premios'?'#1E4FA8':'#FFFFFF';document.body.dataset.en=C.en==='entrar'&&!alta?'inicio':C.en;
+  const l=$('.ahorano');if(alta&&!l)$('.cab').insertAdjacentHTML('beforeend','<button class="ahorano" data-ve="inicio">Ahora no</button>');if(!alta&&l)l.remove();
+  let b=$('.pill');if(!C.yo||alta){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='pill';b.dataset.ve='premios';$('.cab').append(b)}b.setAttribute('aria-label',plural(C.yo.puntos,'punto','puntos'));b.innerHTML=moneda+num(C.yo.puntos)};
 // ---- inicio ----
 const cajaPuntos=Club.cajaPuntos;Club.cajaPuntos=function(){return cajaPuntos.call(this).replace('<p class="n">',`<p class="n">${moneda}`)};
 const trato=C=>{const r=C.D.reglas,d=C.descuento();return r&&d?`Con ${euros(Math.ceil(d.puntos/r.puntos_por_tramo)*r.centimos_por_tramo)} de compras tienes ${euros(d.cent(d.puntos))}`:'Tu compra tiene premio'};
@@ -120,11 +130,17 @@ Club.P.ofertas=function(){const o=this.D.ofertas;if(!o)return `<h1>Ofertas</h1><
 // ---- premios ----
 let nivel=0;
 Club.P.premios=function(){const y=this.yo,r=this.D.reglas,L=this.niveles(),n=Object.keys(L).map(Number).sort((a,b)=>a-b);if(nivel&&!L[nivel])nivel=0;
-  return `<div class="tengo"><h1>${y?`${moneda}${plural(y.puntos,'punto','puntos')}`:'Premios'}</h1><p>${r?this.regla():''}</p>${y?'':'<button class="cta" data-ve="entrar">Hazte socio gratis</button>'}</div>
+  return `<div class="tengo"><h1>${y?`${moneda}${plural(y.puntos,'punto','puntos')}`:'Premios'}</h1><p>${r?this.regla():''}</p>${y?'':'<button class="cta" data-ve="entrar">Crear mi cuenta</button>'}</div>
     <div class="hoja">${n.length>1?`<div class="filtros"><button data-nivel="0" aria-pressed="${!nivel}">Todos</button>${n.map(x=>`<button data-nivel="${x}" aria-pressed="${nivel===x}">${num(x)} puntos</button>`).join('')}</div>`:''}<div class="lista">${n.filter(x=>!nivel||x===nivel).flatMap(x=>L[x]).map(x=>this.ficha(x)).join('')}</div>${r?'':'<p class="nada">Cargando…</p>'}</div>`};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');if(!b)return;nivel=+b.dataset.nivel;const x=$('.filtros').scrollLeft;Club.pinta();$('.filtros').scrollLeft=x;const f=$(`[data-nivel="${nivel}"]`);f&&f.focus({preventScroll:true})});
 
-CLUB.bienvenida=C=>{const r=C.D.reglas,d=C.descuento();return `<section class="caja hola"><div class="f"><img src="img/puerta-super.webp" alt=""></div><div class="b"><h2 role="heading" aria-level="1">Tu compra tiene premio</h2><p class="mt">${r?C.regla():'Suma puntos en cada compra y cámbialos por descuentos y regalos.'}</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`};
+CLUB.bienvenida=C=>{const r=C.D.reglas,d=C.descuento();return `<section class="caja hola"><div class="f"><img src="img/puerta-super.webp" alt=""></div><div class="b"><h2 role="heading" aria-level="1">Tu compra tiene premio</h2><p class="mt">${r?C.regla():'Suma puntos en cada compra y cámbialos por descuentos y regalos.'}</p><button class="cta" data-ve="entrar">Crear mi cuenta</button></div></section>`};
+
+// ---- crear la cuenta: es lo primero que se ve. La tarjeta se llena con su nombre mientras escribe, y con su código al terminar ----
+CLUB.tarjeta=(nombre,cod)=>`<div class="tj${cod?'':' va0'}"><img src="img/logo-super.webp" alt="" width="340" height="208"><span class="q">${cod?codigoQRSVG(cod):ico('codigo')}</span><b>${esc(nombre||'Tu nombre')}</b><i>${cod?`${cod[0]} ${cod.slice(1,7)} ${cod.slice(7)}`:'Tarjeta de socio'}</i></div>`;
+CLUB.portada=(C,nueva)=>[`<div class="tengo alta"><h1>${nueva?'Crea tu cuenta':'Entra en tu cuenta'}</h1><p>${nueva?'Tu tarjeta sale al momento. Enséñala en la caja y suma puntos.':'Con tu teléfono y tu código.'}</p>${nueva?CLUB.tarjeta():''}</div><div class="hoja"><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`,'</div>'];
+const enTarjeta=()=>{const b=$('#pantalla .tj b'),i=$('#aN');if(b&&i)b.textContent=i.value.trim()||'Tu nombre'};CLUB.alPintar={entrar:enTarjeta};
+document.addEventListener('input',e=>{if(e.target.id==='aN')enTarjeta()});
 
 // ---- la tienda ----
 CLUB.donde=C=>{const b=C.D.negocio||{direccion:'Avenida Conde San Isidro, 47 · 29640 Fuengirola',telefono:'952 58 72 92'},t=(b.telefono||'').replace(/\D/g,'');
