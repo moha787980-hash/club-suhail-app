@@ -34,7 +34,8 @@ Solo cuando la persona diga «publícala». La rama es `claude/super-familias-co
 6. **Cada noche y cada hora:** `007_tarea_diaria.sql` (caducidad) y `010_cada_hora.sql` (copias).
 7. **Web:** pasar la rama a `main`. GitHub publica solo en un par de minutos. Mirar que las tareas de la pestaña Actions acaban bien. El APK solo se hace a mano, y con firma de prueba no se reparte.
    Los pasos 2 a 7 van seguidos, sin dejar uno para otro día: entre la base y la web, quien no esté dentro no puede entrar.
-8. **Mirar en clubsuhail.com:** entrada, Kebab, Supermercado, `/caja.html` y `/admin.html` (sobre todo Ofertas y Copias).
+8. **Mirar en clubsuhail.com:** entrada, Kebab, Supermercado, `/caja.html` y `/admin.html` (sobre todo Hoy, Clientes, Ofertas y Copias).
+   En el iPhone del encargado: abrir `clubsuhail.com/admin.html` en Safari, Compartir → Añadir a pantalla de inicio, y entrar una vez con su correo y su contraseña. Queda como una app más, «Gestión Suhail». No va a las tiendas de apps: es solo suya.
 9. **A los 30 días:** borrar la copia con `8_borrar_copia.sql`, con permiso de la persona.
 
 **Si algo falla**

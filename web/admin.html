@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gestión Suhail"><meta name="robots" content="noindex">
+<link rel="manifest" href="gestion.webmanifest"><link rel="apple-touch-icon" href="img/icon-gestion-192.png"><link rel="icon" href="img/icon-gestion-192.png">
 <title>Gestión · Club Suhail</title>
 <link rel="stylesheet" href="css/club.css">
 <link rel="stylesheet" href="css/tema.css">
@@ -34,10 +36,32 @@ details.mas{margin-top:14px}details.mas summary{font-weight:800;padding:12px 0;c
 .sm{min-height:40px;font-size:13px}
 #sNeg{display:flex;gap:6px;background:#fff;border-radius:14px;padding:5px}#sNeg button{min-height:42px;padding:0 16px;border-radius:10px;font-weight:800;color:var(--mut)}#sNeg .on{background:var(--navy);color:#fff}
 .fechas{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fechas button{background:#EEF2FA;color:var(--blue);font-weight:800;border-radius:10px;padding:0 12px;min-height:44px}
-.dobla{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.dobla{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 16px}
 @media(max-width:560px){.desk{padding:12px}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px 14px;padding:0 12px}.tabs button{flex:none}.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:12px}.stat b{font-size:25px}.dobla{grid-template-columns:1fr}
  table.cards tr:first-child{display:none}table.cards tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}table.cards td{display:inline-block;border:0;padding:3px 8px 3px 0;white-space:normal!important}table.cards td:last-child{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px}}
 .ahora{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.ahora>div:nth-child(2){flex:1}.ahora>div:nth-child(2){min-width:0}.ahora .bts{display:flex;gap:8px;flex:none}@media(max-width:560px){.ahora .bts{flex-direction:column}.ahora .bts .sm{width:100%}}.ahora b{display:block}.ahora small{color:var(--mut);font-weight:600}
+/* listas que se tocan: clientes, compras y apartados */
+[hidden]{display:none!important}
+.it{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:11px 0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit;text-decoration:none}h3+.it,.hint+.it,.it:first-child{border-top:0}.it>span{flex:1}.it span b{display:block;font-weight:700;font-size:16px;overflow-wrap:anywhere}.it small{display:block;color:var(--mut);font-weight:600;font-size:13.5px;line-height:1.35}
+.it>i{flex:none;font-style:normal;text-align:right;font-size:12.5px;font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums}.it>i b{display:block;font-weight:800;font-size:17px;line-height:1.2;color:var(--navy);white-space:nowrap}.it>i .mas{color:var(--ok)}
+button.it::after,a.it::after{content:"";flex:none;width:8px;height:8px;margin:0 3px 0 0;border:solid #9AA5B8;border-width:2px 2px 0 0;transform:rotate(45deg)}button.it:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.atras{display:flex;align-items:center;gap:9px;min-height:44px;margin:-4px 0 6px;padding:0 10px 0 4px;background:none;color:var(--blue);font-weight:800;font-size:16px}.atras::before{content:"";width:9px;height:9px;border:solid;border-width:0 0 2.5px 2.5px;transform:rotate(45deg)}
+.ficha h2{font-weight:800;font-size:24px;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}.ficha .hint{margin:2px 0 14px}
+.saldo{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:16px;background:var(--navy);color:#fff}.saldo b{font-weight:800;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.saldo span{flex:1;font-weight:700;font-size:17px;line-height:1.25}.saldo small{display:block;font-weight:600;font-size:14px;white-space:nowrap}
+.dato{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-height:52px;padding:9px 0;border-top:1px solid var(--line)}.saldo+.dato,h3+.dato{border-top:0}.saldo+.dato{margin-top:8px}.dato>span{flex:1 1 98px}.dato small{display:block;color:var(--mut);font-weight:600;font-size:13px}.dato b{font-weight:700;font-size:16px;overflow-wrap:anywhere}.dato a{display:grid;place-items:center;min-height:44px;padding:0 13px;font-size:14px;text-decoration:none}
+.tk td{vertical-align:top!important}.tk .g td{font-weight:800;font-size:17px;border:0}.tk small{color:var(--mut)}
+#bajo{display:none}
+@media(min-width:761px){.tres{grid-template-rows:auto 1fr}.tres>:nth-child(2){grid-column:2;grid-row:1/span 2}}
+/* en el móvil es una app: arriba la tienda y abajo los apartados */
+@media(max-width:760px){
+ body{background:#EEF1F6;padding-bottom:calc(84px + env(safe-area-inset-bottom))}.desk{padding:0 12px}
+ .dh{position:sticky;top:0;z-index:15;flex-wrap:nowrap;justify-content:space-between;margin:0 -12px 14px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#fff;border-bottom:1px solid var(--line)}.dh img{height:42px}.dh h1,.dh .sp,.dh>a,.dh .who,#bSalir,#tabs{display:none}
+ #sNeg{background:#EEF1F6}#sNeg button{min-height:40px;padding:0 12px;font-size:14px;background:none}#sNeg .on{background:var(--navy)}
+ #bajo{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+ #bajo button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;background:none;color:var(--mut);font-weight:700;font-size:12.5px}#bajo svg{width:25px;height:25px}#bajo .on{color:var(--blue);font-weight:800}#bajo .on::before{content:"";position:absolute;top:-7px;left:22%;right:22%;height:3px;background:var(--blue)}
+ #toast{bottom:calc(92px + env(safe-area-inset-bottom))}.sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+}
+@media(min-width:761px){.solomovil{display:none}}
 </style></head>
 <body>
 <div class="login" id="vLogin" hidden>
@@ -49,15 +73,21 @@ details.mas{margin-top:14px}details.mas summary{font-weight:800;padding:12px 0;c
 <div class="desk" id="vAdmin" hidden>
   <div class="dh"><img id="logo" src="img/logo-super.webp" alt=""><h1>Gestión</h1><div id="sNeg" role="group" aria-label="Tienda"><button data-neg="supermercado">Supermercado</button><button data-neg="kebab">Kebab</button></div><span class="sp"></span><a class="sm" href="caja.html">Ir a la caja</a><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
   <div class="tabs" id="tabs"></div>
+  <button class="atras" id="volver" hidden></button>
   <div id="body"></div>
+  <nav id="bajo" aria-label="Apartados"></nav>
 </div>
 <script>window.CLUB_CONFIG_APP='admin'</script>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script>
 {
-const TABS=[['resumen','Resumen'],['clientes','Clientes'],['tarjetas','Tarjetas'],['reglas','Reglas de puntos'],['premios','Premios'],['ofertas','Ofertas'],['negocios','Negocios'],['mensajes','Mensajes'],['personal','Personal'],['copias','Copias'],['historial','Historial']];
-let tab=(location.hash||'#resumen').slice(1),yo=null,neg='supermercado';try{if(localStorage.getItem('clubSuhail.gestion')==='kebab')neg='kebab'}catch(e){}
+const TABS=[['hoy','Hoy'],['clientes','Clientes'],['resumen','Este mes'],['tarjetas','Tarjetas'],['reglas','Reglas de puntos'],['premios','Premios'],['ofertas','Ofertas'],['negocios','Negocios'],['mensajes','Mensajes'],['personal','Personal'],['copias','Copias'],['historial','Historial']];
+// en el móvil, abajo van cinco; lo demás está dentro de «Más»
+const BAJO=[['hoy','Hoy','<path d="M3.5 11.5 12 4l8.5 7.5V20h-6v-5.5h-5V20h-6z"/>'],['clientes','Clientes','<circle cx="9" cy="8" r="3.6"/><path d="M2 20c.4-4 3-6.200 7-6.200s6.600 2.200 7 6.200M15.500 4.800a3.600 3.600 0 0 1 0 6.400M17.500 14.200c2.600.6 4.200 2.500 4.500 5.800"/>'],['ofertas','Ofertas','<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/>'],['premios','Premios','<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 5.5 8 4s3.5 0 4 3c.5-3 3-4.5 4-3s-1 3-4 3"/>'],['mas','Más','<path d="M4 6.500h16M4 12h16M4 17.500h16"/>']];
+const MAS=[['resumen','Este mes','Nuevos, los que vuelven, ventas y premios'],['mensajes','Avisos','Escribe a tus clientes en la app'],['reglas','Puntos','Cuántos se dan y cuánto valen'],['tarjetas','Tarjetas','Buscar, bloquear o cambiar una'],['personal','Personal','Quién entra en la caja'],['negocios','Tiendas','Horario, teléfono y enlaces'],['copias','Copias','Recuperar algo que se haya borrado'],['historial','Historial','Qué se ha cambiado y quién']];
+const leeHash=()=>decodeURIComponent(location.hash.slice(1))||'hoy';let busca='',donde=0,instala=null;
+let tab=leeHash(),yo=null,neg='supermercado';try{if(localStorage.getItem('clubSuhail.gestion')==='kebab')neg='kebab'}catch(e){}
 const LOGO={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp'},NOMBRE={supermercado:'Supermercado',kebab:'Kebab'};
 const mio=x=>(x==='kebab')===(neg==='kebab');
 const B=()=>$('#body');
@@ -66,19 +96,28 @@ async function init(){
   try{const st=await Api.sel('staff','select=*&user_id=eq.'+Api.ses.user.id);yo=st[0];if(!yo||!yo.activo||yo.rol!=='admin')throw new Error('Solo el administrador puede entrar aquí')}
   catch(e){if(!e.red)await Api.salir();$('#vLogin').hidden=false;$('#lErr').textContent=e.message;return}
   $('#vLogin').hidden=true;$('#vAdmin').hidden=false;$('#who').textContent=yo.nombre+' · encargado';
-  $('#tabs').innerHTML=TABS.map(([k,v])=>`<button data-t="${k}">${v}</button>`).join('');pinta();
+  $('#tabs').innerHTML=TABS.map(([k,v])=>`<button data-t="${k}">${v}</button>`).join('');$('#bajo').innerHTML=BAJO.map(([k,v,i])=>`<button data-b="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${i}</svg>${v}</button>`).join('');pinta();
 }
 $('#bLogin').onclick=e=>seguro(async()=>{await Api.entrarPassword($('#lEmail').value.trim(),$('#lPass').value);await init()},e.target);
 $('#bSalir').onclick=()=>Api.salir().then(()=>location.reload());
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;history.replaceState(null,'','#'+tab);pinta()}};
-$('#sNeg').onclick=e=>{const b=e.target.closest('[data-neg]');if(!b)return;neg=b.dataset.neg;try{localStorage.setItem('clubSuhail.gestion',neg)}catch(x){}pinta()};
+// las pantallas de dentro (un cliente, o algo de «Más») se apilan: el botón de volver del móvil lleva a la de antes
+const dentro=t=>t.startsWith('cliente-')?['clientes','Clientes']:MAS.some(([k])=>k===t)?['mas','Más']:null;
+function ir(t){if(t===tab)return pinta();if(t.startsWith('cliente-'))donde=scrollY;history[dentro(t)?'pushState':'replaceState'](null,'','#'+t);tab=t;pinta().then(()=>{if(t!=='clientes')scrollTo(0,0)})}
+addEventListener('popstate',()=>{const t=leeHash();if(!yo||t===tab)return;const era=tab;tab=t;cerrarModal();pinta().then(()=>scrollTo(0,t==='clientes'&&era.startsWith('cliente-')?donde:0))});
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)ir(b.dataset.t)};$('#bajo').onclick=e=>{const b=e.target.closest('[data-b]');if(b)ir(b.dataset.b)};
+$('#volver').onclick=()=>{const t=dentro(tab);if(t){tab=t[0];history.replaceState(null,'','#'+tab);pinta().then(()=>scrollTo(0,tab==='clientes'?donde:0))}};
+// al volver a la app, y cada medio minuto en «Hoy», se pone al día sola
+const alDia=()=>{if(yo&&!document.hidden&&['hoy','clientes'].includes(tab)&&!$('#mod.on')&&document.activeElement.id!=='q')pinta()};document.addEventListener('visibilitychange',alDia);setInterval(()=>{if(tab==='hoy')alDia()},30000);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instala=e});
+$('#sNeg').onclick=e=>{const b=e.target.closest('[data-neg]');if(!b)return;neg=b.dataset.neg;if(tab.startsWith('cliente-')){tab='clientes';history.replaceState(null,'','#clientes')}busca='';try{localStorage.setItem('clubSuhail.gestion',neg)}catch(x){}pinta()};
 // Una pantalla cada vez: si se toca otra pestaña mientras carga, se espera y se pinta solo la última
 let pintando=false,otra=false;
 window.pinta=pinta;
-async function pinta(){$('#logo').src=LOGO[neg];$$('#sNeg button').forEach(b=>b.classList.toggle('on',b.dataset.neg===neg));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+async function pinta(){$('#logo').src=LOGO[neg];$$('#sNeg button').forEach(b=>b.classList.toggle('on',b.dataset.neg===neg));const den=dentro(tab);$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===(tab.startsWith('cliente-')?'clientes':tab)));$$('#bajo button').forEach(b=>{const on=b.dataset.b===(den?den[0]:tab);b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+  $('#volver').hidden=!den;if(den){$('#volver').textContent=den[1];$('#volver').classList.toggle('solomovil',den[0]==='mas')}
   if(B().dataset.k!==neg+tab)B().innerHTML='<div class="panel empty">Cargando…</div>';
   if(pintando){otra=true;return}pintando=true;
-  do{otra=false;B().onclick=null;const k=neg+tab;try{await (V[tab]||V.resumen)();B().dataset.k=k}catch(e){if(!otra)B().innerHTML=`<div class="panel err">${esc(e.message)} <button class="sm" onclick="pinta()">Probar otra vez</button></div>`}
+  do{otra=false;B().onclick=null;const k=neg+tab;try{await (tab.startsWith('cliente-')?V.cliente:V[tab]||V.hoy)();B().dataset.k=k}catch(e){if(!otra)B().innerHTML=`<div class="panel err">${esc(e.message)} <button class="sm" onclick="pinta()">Probar otra vez</button></div>`}
     if(otra)B().innerHTML='<div class="panel empty">Cargando…</div>'}while(otra);pintando=false}
 const fotoInput=(id,url)=>`<label class="foto"><span class="thumb" id="${id}T" style="${url?`background-image:url('${esc(url)}')`:''}"></span><b>${url?'Cambiar la foto':'Elegir una foto'}</b><input type="file" id="${id}" accept="image/*"><input type="hidden" id="${id}U" value="${esc(url||'')}"></label>`;
 // La foto del móvil pesa varios megas: se deja en 800 puntos y unos 80 KB antes de subirla, para que la app abra rápido
@@ -101,7 +140,7 @@ const V={};
 
 const lista=(t,filas,vacio)=>`<div class="panel"><h3>${t}</h3>${filas.length?`<table class="t">${filas.join('')}</table>`:`<p class="sub">${vacio}</p>`}</div>`;
 V.resumen=async()=>{const r=await Api.rpc('admin_resumen',{p_negocio:neg});const st=(n,v)=>`<div class="stat"><small>${n}</small><b>${v}</b></div>`;
-  B().innerHTML=`<div class="stats">${st('Clientes',num(r.socios))}${st('Nuevos este mes',num(r.nuevos_30d))}${st('Vuelven este mes',num(r.vuelven_30d))}${st('Compras este mes',num(r.compras_30d))}${st('Ventas con tarjeta',eur(r.ventas_30d_cent))}${st('Puntos sin gastar',num(r.puntos_vivos))}${st('Aceptan ofertas',num(r.socios_ofertas))}${st('Premios por recoger',num(r.canjes_pendientes))}</div>
+  B().innerHTML=`<div class="stats">${st('Clientes',num(r.socios))}${st('Nuevos este mes',num(r.nuevos_30d))}${st('Vuelven este mes',num(r.vuelven_30d))}${st('Compras este mes',num(r.compras_30d))}${st('Vendido a socios',eur(r.ventas_30d_cent))}${st('Puntos sin gastar',num(r.puntos_vivos))}${st('Aceptan ofertas',num(r.socios_ofertas))}${st('Premios por recoger',num(r.canjes_pendientes))}</div>
    <p class="sub" style="margin:-4px 0 14px">«Este mes» son los últimos 30 días. «Vuelven» son los que han comprado dos días distintos o más.</p>
    <div class="dobla">${lista('Premios más pedidos',r.top_premios.map(x=>`<tr><td>${esc(x.nombre)}</td><td class="n">${num(x.n)}</td></tr>`),'Aún no se ha entregado ninguno.')}
    ${lista('Cupones',r.cupones.map(x=>`<tr><td>${esc(x.titulo)}</td><td class="n">${num(x.activados)} activados</td><td class="n">${num(x.usados)} usados</td></tr>`),'Aún no se ha activado ninguno.')}
@@ -110,25 +149,55 @@ V.resumen=async()=>{const r=await Api.rpc('admin_resumen',{p_negocio:neg});const
   $('#bCad').onclick=e=>seguro(async()=>{const x=await Api.rpc('tarea_diaria');toast(`Hecho: ${x.avisados} avisos, ${x.cumples} regalos, ${x.caducados} caducados`)},e.target)};
 
 const TIPO={compra:'Compra',descuento:'Descuento',canje:'Premio',bono:'Regalo',ajuste:'Corrección',caducidad:'Caducados',devolucion:'Devolución'};
+// ---- lo que se mira cada día: hoy, los clientes y la ficha de cada uno ----
+const nombre=c=>esc([c.nombre,c.apellidos].filter(Boolean).join(' ')),pts=n=>num(n)+(Math.abs(n)===1?' punto':' puntos'),cosas=n=>num(n)+(n===1?' producto':' productos'),tlf=t=>/^\d{9}$/.test(t||'')?t.replace(/(\d{3})(?=\d)/g,'$1 '):t||'';
+const dia=d=>new Date(d).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}),cuando=f=>{const h=new Date(f).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'});return dia(f)===dia(Date.now())?'hoy a las '+h:dia(f)===dia(Date.now()-864e5)?'ayer a las '+h:'el '+fecha(f)};
+const abreCliente=e=>{const b=e.target.closest('[data-cli]');if(b)ir('cliente-'+b.dataset.cli)};
+V.hoy=async()=>{const r=await Api.rpc('admin_hoy',{p_negocio:neg}),st=(n,v)=>`<div class="stat"><small>${n}</small><b>${v}</b></div>`;
+  B().innerHTML=`<h2 class="t">Hoy, ${new Date().toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',weekday:'long',day:'numeric',month:'long'})}</h2>
+   <div class="stats">${st('Se han apuntado',num(r.nuevos))}${st('Compras de socios',num(r.compras))}${st('Vendido a socios',eur(r.vendido_cent))}${st('Socios en total',num(r.socios))}</div>
+   <div class="dobla"><div class="panel"><h3>Últimas compras</h3>${r.ultimas.map(m=>`<button class="it" data-cli="${m.cliente_id}"><span><b>${nombre(m)}</b><small>${[cuando(m.fecha),m.articulos?cosas(m.articulos):''].filter(Boolean).join(' · ')}</small></span><i><b>${eur(m.importe_cent)}</b>${m.puntos>0?'+'+pts(m.puntos):''}</i></button>`).join('')||'<p class="empty">Todavía no ha comprado ningún socio.</p>'}</div>
+   <div class="panel"><h3>Últimos que se han apuntado</h3>${r.altas.map(c=>`<button class="it" data-cli="${c.id}"><span><b>${nombre(c)}</b><small>${[cuando(c.alta),tlf(c.telefono)].filter(Boolean).join(' · ')}</small></span></button>`).join('')||'<p class="empty">Todavía no se ha apuntado nadie.</p>'}</div></div>`;
+  B().onclick=abreCliente};
+
 V.clientes=async()=>{
-  B().innerHTML=`<div class="panel"><h3>Clientes del ${NOMBRE[neg]}</h3><div class="bar"><input id="q" placeholder="Nombre, teléfono o tarjeta" aria-label="Buscar cliente" autocomplete="off"><button class="cta inline ghost" id="bCsv">Lista de los que aceptan ofertas</button></div><div class="scroll" style="margin-top:12px"><table class="t cards" id="tab"></table></div></div>`;
+  B().innerHTML=`<div class="panel"><h3>Clientes del ${NOMBRE[neg]}</h3><div class="bar" style="padding:0"><input id="q" type="search" placeholder="Nombre, teléfono o tarjeta" aria-label="Buscar cliente" autocomplete="off" value="${esc(busca)}"></div><div id="tab" style="margin-top:8px"></div><button class="cta ghost" id="bCsv">Lista de los que aceptan ofertas</button></div>`;
   let ped=0;
-  const draw=async()=>{const n=++ped,cs=await Api.rpc('admin_buscar',{p_texto:$('#q').value.trim(),p_negocio:neg});if(n!==ped)return;
-    $('#tab').innerHTML=`<tr><th>Nombre</th><th>Teléfono</th><th>Tarjeta</th><th>Puntos</th><th>Compras</th><th>Última</th><th></th></tr>`+(cs.map(c=>`<tr><td><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b>${c.tipo!=='normal'?` <span class="pill p-av">${esc(c.tipo)}</span>`:''}</td><td>${esc(c.telefono||'')}</td><td>${esc(c.tarjeta||'Sin tarjeta')}</td><td class="n">${num(c.puntos)} puntos</td><td class="n">${num(c.compras)} ${c.compras==1?'compra':'compras'}</td><td>${c.ultima_compra?fecha(c.ultima_compra):''}</td>
-     <td style="white-space:nowrap"><button class="sm" data-mv="${c.id}" data-n="${esc(c.nombre)}">Historial</button> <button class="sm" data-aj="${c.id}" data-n="${esc(c.nombre)}" data-p="${c.puntos}">Corregir puntos</button> <button class="sm r" data-baja="${c.id}" data-n="${esc(c.nombre)}">Baja</button></td></tr>`).join('')||'<tr><td class="empty" colspan="7">No hay nadie con esos datos.</td></tr>');
-  };
-  let tmo;$('#q').oninput=()=>{clearTimeout(tmo);tmo=setTimeout(()=>seguro(draw),300)};await draw();
+  const draw=async()=>{const n=++ped,cs=await Api.rpc('admin_buscar',{p_texto:busca.trim().replace(/^\+?34 ?(?=[6789]\d{2} ?\d{3} ?\d{3}$)/,'').replace(/(?<=\d) (?=\d)/g,''),p_negocio:neg});if(n!==ped)return;
+    $('#tab').innerHTML=cs.map(c=>`<button class="it" data-cli="${c.id}"><span><b>${nombre(c)}${c.tipo!=='normal'?` <span class="pill p-av">${esc(c.tipo)}</span>`:''}</b><small>${[tlf(c.telefono),c.compras?`${num(c.compras)} ${c.compras==1?'compra':'compras'}, la última ${cuando(c.ultima_compra)}`:'se apuntó '+cuando(c.alta)].filter(Boolean).join(' · ')}</small></span><i><b>${num(c.puntos)}</b>${Math.abs(c.puntos)===1?'punto':'puntos'}</i></button>`).join('')||`<p class="empty">${busca?'No hay nadie con esos datos.':'Todavía no se ha apuntado nadie.'}</p>`};
+  let tmo;$('#q').oninput=()=>{busca=$('#q').value;clearTimeout(tmo);tmo=setTimeout(()=>seguro(draw),300)};await draw();
   $('#bCsv').onclick=e=>seguro(async()=>{const l=await Api.rpc('admin_lista_ofertas',{p_negocio:neg});const csv='nombre;telefono;email;tipo\n'+l.map(x=>[x.nombre,x.telefono,x.email,x.tipo].map(v=>(v||'').replace(/[;\n]/g,' ')).join(';')).join('\n');
     const s=modal(`<h3>Aceptan ofertas (${l.length})</h3><p class="sub">Solo salen los que han dado permiso.</p><textarea style="width:100%;height:220px;margin-top:10px;font-family:monospace;font-size:12px">${esc(csv)}</textarea><button class="cta" id="cp">Copiar</button>`);
     $('#cp',s).onclick=()=>navigator.clipboard.writeText(csv).then(()=>toast('Copiado'))},e.target);
-  $('#tab').onclick=e=>{const a=e.target.closest('[data-aj]'),m=e.target.closest('[data-mv]'),bj=e.target.closest('[data-baja]');
-    if(a){const s=modal(`<h3>Corregir puntos</h3><p class="sub">${esc(a.dataset.n)} tiene ${num(a.dataset.p)} puntos. Queda apuntado quién lo cambia.</p><div class="f2"><label class="fld"><span>Qué hacer</span><select id="sg"><option value="1">Sumar</option><option value="-1">Quitar</option></select></label><label class="fld"><span>Puntos</span><input id="p" type="number" min="1" inputmode="numeric"></label></div><label class="fld"><span>Motivo</span><input id="m" autocomplete="off"></label><button class="cta" id="ok">Guardar</button>`);
-      $('#ok',s).onclick=ev=>seguro(async()=>{const n=parseInt($('#p',s).value);if(!(n>0))throw new Error('Pon los puntos');await Api.rpc('admin_ajuste',{p_cliente:a.dataset.aj,p_puntos:n*$('#sg',s).value,p_motivo:$('#m',s).value});cerrarModal();toast('Guardado');draw()},ev.target)}
-    if(m)seguro(async()=>{const ms=await Api.rpc('admin_historial',{p_cliente:m.dataset.mv});
-      modal(`<h3>${esc(m.dataset.n)}</h3>${ms.length?`<table class="t">${ms.map(x=>`<tr><td><b>${TIPO[x.tipo]||esc(x.tipo)}${x.importe_cent?' · '+eur(Math.abs(x.importe_cent)):''}</b><br><small>${fechaHora(x.fecha)}${x.quien?' · '+esc(x.quien):''}</small>${x.detalle?`<br><small>${esc(x.detalle)}</small>`:''}</td><td class="n v ${x.puntos<0?'neg':'pos'}">${x.puntos>0?'+':''}${num(x.puntos)}</td></tr>`).join('')}</table>`:'<p class="sub">Sin movimientos.</p>'}<button class="cta ghost" onclick="cerrarModal()">Cerrar</button>`)},m);
-    if(bj){const s=modal(`<h3>Dar de baja</h3><p class="sub">Se borran los datos personales de ${esc(bj.dataset.n)} y se bloquea su tarjeta. Las compras quedan sin nombre. No se puede deshacer.</p><button class="cta red" id="ok">Dar de baja</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
-      $('#ok',s).onclick=ev=>seguro(async()=>{await Api.rpc('admin_baja_cliente',{p_cliente:bj.dataset.baja});cerrarModal();toast('Cliente dado de baja');draw()},ev.target)}};
+  $('#tab').onclick=abreCliente;
 };
+
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+V.cliente=async()=>{const c=await Api.rpc('admin_ficha',{p_cliente:tab.slice(8)});if(!c){B().innerHTML='<div class="panel empty">Ese cliente ya no está.</div>';return}
+  const t9=/^\d{9}$/.test(c.telefono||''),dato=(n,v,x='')=>v?`<div class="dato"><span><small>${n}</small><b>${v}</b></span>${x}</div>`:'';
+  B().innerHTML=`<div class="dobla tres"><div class="panel ficha"><h2>${nombre(c)}</h2><p class="hint">Se apuntó ${cuando(c.alta)} · ${c.app?'Usa la app':'Sin la app, con su tarjeta'}</p>
+    <div class="saldo"><b>${num(c.puntos)}</b><span>${Math.abs(c.puntos)===1?'punto':'puntos'}<small>${c.puntos>0?'Valen '+eur(c.valor_cent):''}</small></span><button class="sm" data-aj aria-label="Corregir puntos">Corregir</button></div>
+    ${dato('Teléfono',esc(tlf(c.telefono)),t9?`<a class="sm" href="tel:+34${c.telefono}">Llamar</a><a class="sm" href="https://wa.me/34${c.telefono}" target="_blank" rel="noopener">WhatsApp</a>`:'')}
+    ${dato('Compras',c.compras?`${num(c.compras)} · ${eur(c.gastado_cent)} en total`:'Todavía ninguna')}</div>
+   <div class="panel"><h3>Sus compras y sus puntos</h3>${c.movimientos.map(x=>{const pr=x.importe_cent?eur(Math.abs(x.importe_cent)):'',tx=`<span><b>${TIPO[x.tipo]||esc(x.tipo)}${pr?' · '+pr:''}</b><small>${[cuando(x.fecha),x.articulos?cosas(x.articulos):'',x.quien&&x.quien!=='Caja'?esc(x.quien):'',esc(x.detalle||'')].filter(Boolean).join(' · ')}</small></span><i><b class="${x.puntos>0?'mas':''}">${x.puntos>0?'+':''}${num(x.puntos)}</b></i>`;return x.articulos?`<button class="it" data-tk="${x.id}">${tx}</button>`:`<div class="it">${tx}</div>`}).join('')||'<p class="empty">Todavía no ha comprado.</p>'}</div>
+   <div class="panel"><h3>Sus datos</h3>${dato('Tarjeta',esc(c.tarjeta||'Sin tarjeta'))}${dato('Cumpleaños',c.cumple?+c.cumple.slice(3)+' de '+MES[c.cumple.slice(0,2)-1]:'')}${dato('Publicidad',c.acepta_ofertas?'Quiere recibir ofertas':'No quiere: no le mandes ofertas')}
+    <button class="cta ghost" data-baja>Dar de baja</button></div></div>`;
+  B().onclick=e=>{const k=e.target.closest('[data-tk]');if(k)seguro(()=>verTicket(c.movimientos.find(x=>x.id==k.dataset.tk)),k);
+    if(e.target.closest('[data-aj]')){const s=modal(`<h3>Corregir puntos</h3><p class="sub">${esc(c.nombre)} tiene ${pts(c.puntos)}. Queda apuntado quién lo cambia.</p><div class="f2"><label class="fld"><span>Qué hacer</span><select id="sg"><option value="1">Sumar</option><option value="-1">Quitar</option></select></label><label class="fld"><span>Puntos</span><input id="p" type="number" min="1" inputmode="numeric"></label></div><label class="fld"><span>Motivo</span><input id="m" autocomplete="off"></label><button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+      $('#ok',s).onclick=ev=>seguro(async()=>{const n=parseInt($('#p',s).value);if(!(n>0))throw new Error('Pon los puntos');await Api.rpc('admin_ajuste',{p_cliente:c.id,p_puntos:n*$('#sg',s).value,p_motivo:$('#m',s).value});cerrarModal();toast('Guardado');pinta()},ev.target)}
+    if(e.target.closest('[data-baja]')){const s=modal(`<h3>Dar de baja</h3><p class="sub">Se borran los datos personales de ${esc(c.nombre)} y se bloquea su tarjeta. Las compras quedan sin nombre. No se puede deshacer.</p><button class="cta red" id="ok">Dar de baja</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+      $('#ok',s).onclick=ev=>seguro(async()=>{await Api.rpc('admin_baja_cliente',{p_cliente:c.id});cerrarModal();toast('Cliente dado de baja');$('#volver').click()},ev.target)}};
+};
+// el ticket, con todo lo que se llevó
+async function verTicket(x){const r=await Api.rpc('app_ticket',{p_id:x.id}),d=r&&r.detalle;if(!d)throw new Error('De esta compra solo tenemos el total');const e=c=>((c||0)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}),l=(a,b,k)=>`<tr${k?` class="${k}"`:''}><td>${a}</td><td class="n">${b}</td></tr>`,PAGO={tarjeta:'Pagó con tarjeta',efectivo:'Pagó en efectivo',pendiente:'Pendiente de pago',restaurante:'Restaurante'};
+  modal(`<h3>Ticket${d.n?' '+esc(d.n):''}</h3><p class="sub">${new Date(x.fecha).toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</p><table class="t tk" style="margin-top:8px">${d.l.map(y=>l(`${esc(y.n)}<br><small>${y.kg?`${y.q.toLocaleString('es-ES',{minimumFractionDigits:3})} kg x ${e(y.p)} €/kg`:`${num(y.q)} x ${e(y.p)} €`}</small>`,e(y.i))+(y.o?l('<small>Oferta</small>','-'+e(y.o)):'')).join('')}${d.cupon?l('Cupón','-'+e(d.cupon)):''}${d.con_puntos?l('Con sus puntos','-'+e(d.con_puntos)):''}${l('Total',eur(d.total),'g')}</table>
+   <p class="sub">${[PAGO[d.pago],x.puntos>0?'Ganó '+pts(x.puntos):''].filter(Boolean).join(' · ')}</p><button class="cta ghost" onclick="cerrarModal()">Cerrar</button>`)}
+
+const enIphone=/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone;
+V.mas=async()=>{B().innerHTML=`<div class="panel"><h3>Más</h3>${MAS.map(([k,t,x])=>`<button class="it" data-ir="${k}"><span><b>${t}</b><small>${x}</small></span></button>`).join('')}<a class="it" href="caja.html"><span><b>La caja</b><small>Pasar una tarjeta desde el móvil</small></span></a></div>
+   ${enIphone?'<div class="panel"><h3>Ponla con tus apps</h3><p class="hint" style="margin:0">En Safari toca Compartir y luego «Añadir a pantalla de inicio».</p></div>':instala?'<div class="panel"><h3>Ponla con tus apps</h3><button class="cta" id="inst">Instalar en este móvil</button></div>':''}
+   <div class="panel"><p class="hint" style="margin:0 0 4px">Has entrado como ${esc(yo.nombre)}.</p><button class="cta ghost" id="sal">Salir</button></div>`;
+  B().onclick=e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir)};$('#sal').onclick=()=>$('#bSalir').click();if($('#inst'))$('#inst').onclick=()=>{instala.prompt();instala=null;pinta()}};
 
 V.tarjetas=async()=>{const r=await Api.rpc('admin_resumen',{p_negocio:neg});const t=r.tarjetas||{};
   B().innerHTML=`<div class="stats"><div class="stat"><small>Disponibles</small><b>${num(t.disponible)}</b></div><div class="stat"><small>Activas</small><b>${num(t.activa)}</b></div><div class="stat"><small>Bloqueadas</small><b>${num(t.bloqueada)}</b></div></div>

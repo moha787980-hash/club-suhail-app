@@ -2369,10 +2369,10 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- El ticket entero, solo para su dueño
+-- El ticket entero: para su dueño, y para el encargado en Gestión (devoluciones y dudas)
 create or replace function app_ticket(p_id bigint) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select coalesce((select jsonb_build_object('detalle', t.detalle) from tickets t where t.movimiento_id = p_id and t.cliente_id = mi_cliente()), '{}'::jsonb);
+  select coalesce((select jsonb_build_object('detalle', t.detalle) from tickets t where t.movimiento_id = p_id and (t.cliente_id = mi_cliente() or es_staff('admin'))), '{}'::jsonb);
 $$;
 
 create or replace function app_yo() returns jsonb
@@ -2393,6 +2393,32 @@ begin
         from (select * from canjes where cliente_id = c.id order by (oferta_id is not null) desc, creado desc limit 80) k), '[]'::jsonb),
     'telefono_fin', right(c.telefono,3), 'alta', c.alta, 'ha_comprado', c.ultima_compra is not null);
 end $$;
+
+-- Lo que ve el encargado en su móvil: el día de hoy, y la ficha de un cliente con sus compras
+create or replace function admin_hoy(p_negocio text default 'supermercado') returns jsonb
+language sql stable security definer set search_path = public as $$
+  with d as (select hoy()::timestamp at time zone 'Europe/Madrid' as desde)
+  select case when es_staff('admin') then jsonb_build_object(
+    'socios', (select count(*) from clientes where baja is null and club = p_negocio),
+    'nuevos', (select count(*) from clientes, d where baja is null and club = p_negocio and alta >= d.desde),
+    'compras', (select count(*) from movimientos m, d where m.negocio = p_negocio and m.tipo = 'compra' and m.fecha >= d.desde),
+    'vendido_cent', (select coalesce(sum(m.importe_cent), 0) from movimientos m, d where m.negocio = p_negocio and m.tipo in ('compra', 'devolucion') and m.fecha >= d.desde),
+    'ultimas', coalesce((select jsonb_agg(x order by x.fecha desc, x.id desc) from (select m.id, m.cliente_id, m.fecha, m.importe_cent, m.puntos, c.nombre, c.apellidos, t.articulos
+        from movimientos m join clientes c on c.id = m.cliente_id left join tickets t on t.movimiento_id = m.id where m.negocio = p_negocio and m.tipo = 'compra' and c.baja is null order by m.fecha desc, m.id desc limit 8) x), '[]'::jsonb),
+    'altas', coalesce((select jsonb_agg(x order by x.alta desc) from (select c.id, c.nombre, c.apellidos, c.telefono, c.alta from clientes c where c.baja is null and c.club = p_negocio order by c.alta desc limit 8) x), '[]'::jsonb)) end;
+$$;
+create or replace function admin_ficha(p_cliente uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when es_staff('admin') then (select jsonb_build_object('id', c.id, 'nombre', c.nombre, 'apellidos', c.apellidos, 'telefono', c.telefono, 'tipo', c.tipo, 'club', c.club, 'puntos', c.puntos,
+      'valor_cent', floor(c.puntos * r.valor_punto_centimos), 'alta', c.alta, 'cumple', c.cumple, 'acepta_ofertas', c.acepta_ofertas, 'app', c.user_id is not null or exists(select 1 from accesos a where a.cliente_id = c.id),
+      'tarjeta', (select codigo from tarjetas t where t.cliente_id = c.id and t.estado = 'activa' order by asignada desc limit 1),
+      'compras', (select count(*) from movimientos m where m.cliente_id = c.id and m.tipo = 'compra'),
+      'gastado_cent', (select coalesce(sum(m.importe_cent), 0) from movimientos m where m.cliente_id = c.id and m.tipo in ('compra', 'devolucion')),
+      'movimientos', coalesce((select jsonb_agg(x order by x.id desc) from (select m.id, m.fecha, m.tipo, m.puntos, m.importe_cent, m.descuento_cent, m.detalle, t.articulos,
+          coalesce((select s.nombre from staff s where s.user_id = m.usuario), case when m.ticket is not null then 'Caja' end) quien
+        from movimientos m left join tickets t on t.movimiento_id = m.id where m.cliente_id = c.id order by m.id desc limit 200) x), '[]'::jsonb))
+    from clientes c join reglas r on r.negocio = c.club where c.id = p_cliente and c.baja is null) end;
+$$;
 
 -- Al darse de baja se borran también sus tickets
 create or replace function trg_baja_tickets() returns trigger language plpgsql security definer set search_path = public as $$
@@ -2477,12 +2503,12 @@ $$;
 -- Permisos
 -- =====================================================================
 revoke execute on function trg_cambio_cliente(), trg_cambio_de(), trg_baja_tickets(), caja_socios(text,text,int), caja_ticket(text,jsonb,text), app_ticket(bigint), limpia_tickets(),
-  caja_ofertas(jsonb,text), caja_oferta_foto(text,text,text,text) from public;
+  caja_ofertas(jsonb,text), caja_oferta_foto(text,text,text,text), admin_hoy(text), admin_ficha(uuid) from public;
 revoke execute on function trg_cambio_cliente(), trg_cambio_de(), trg_baja_tickets() from anon, authenticated;
-revoke execute on function caja_socios(text,text,int), caja_ticket(text,jsonb,text), app_ticket(bigint), limpia_tickets(), caja_ofertas(jsonb,text), caja_oferta_foto(text,text,text,text) from anon;
+revoke execute on function caja_socios(text,text,int), caja_ticket(text,jsonb,text), app_ticket(bigint), limpia_tickets(), caja_ofertas(jsonb,text), caja_oferta_foto(text,text,text,text), admin_hoy(text), admin_ficha(uuid) from anon;
 -- los socios de golpe, los tickets y las ofertas solo los toca la caja (con su clave, por la función tpv): un cajero con su usuario no
 revoke execute on function caja_socios(text,text,int), caja_ticket(text,jsonb,text), caja_ofertas(jsonb,text), caja_oferta_foto(text,text,text,text) from authenticated;
-grant execute on function app_ticket(bigint), limpia_tickets() to authenticated;
+grant execute on function app_ticket(bigint), limpia_tickets(), admin_hoy(text), admin_ficha(uuid) to authenticated;   -- las dos últimas miran ellas mismas que sea el encargado
 grant execute on function caja_socios(text,text,int), caja_ticket(text,jsonb,text), app_ticket(bigint), limpia_tickets(), caja_ofertas(jsonb,text), caja_oferta_foto(text,text,text,text) to service_role;
 
 commit;

@@ -14,7 +14,7 @@ fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive:
 fs.cpSync(path.join(aqui, '../web'), www, { recursive: true });
 if (a.pagina !== 'index.html') fs.renameSync(path.join(www, a.pagina), path.join(www, 'index.html'));
 // la caja y la gestión no van en la app de los clientes; el service worker tampoco, porque la app ya lo lleva todo dentro. Las páginas legales se abren en clubsuhail.com
-for (const f of [...fs.readdirSync(www).filter((x) => /^(ayuda|privacidad|condiciones|borrar-cuenta)-/.test(x)), 'admin.html', 'caja.html', 'sw.js', 'manifest.webmanifest', 'kebab.webmanifest', 'css/club.css', 'css/tema.css', ...a.sobra]) fs.rmSync(path.join(www, f), { recursive: true, force: true });
+for (const f of [...fs.readdirSync(www).filter((x) => /^(ayuda|privacidad|condiciones|borrar-cuenta)-/.test(x)), 'admin.html', 'caja.html', 'sw.js', 'manifest.webmanifest', 'kebab.webmanifest', 'gestion.webmanifest', 'img/icon-gestion-192.png', 'img/icon-gestion-512.png', 'css/club.css', 'css/tema.css', ...a.sobra]) fs.rmSync(path.join(www, f), { recursive: true, force: true });
 const h = path.join(www, 'index.html'); fs.writeFileSync(h, fs.readFileSync(h, 'utf8').replace(/<link rel="manifest"[^>]*>/, ''));
 fs.copyFileSync(path.join(aqui, 'package.json'), path.join(dir, 'package.json'));
 fs.symlinkSync(path.join(aqui, 'node_modules'), path.join(dir, 'node_modules'));

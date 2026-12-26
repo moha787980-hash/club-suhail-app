@@ -13,7 +13,7 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 | `web/js/club.js` | Lo que hacen las dos apps. Los puntos los calcula siempre el servidor |
 | `web/img/ofertas/` | Las fotos de las ofertas que estaban puestas en la caja el 26-12-2026. Las siguientes las manda la caja y se guardan en Supabase |
 | `web/caja.html` | Caja web para las dos tiendas: pasar tarjeta, móvil o premio (lector o cámara), alta, cobrar, cupones y devoluciones |
-| `web/admin.html` | Gestión (solo encargado), con Supermercado y Kebab por separado: clientes, corregir puntos, tarjetas, reglas, premios, ofertas y cupones, avisos, personal, copias e historial |
+| `web/admin.html` | Gestión, la app del encargado (`gestion.webmanifest`), con Supermercado y Kebab por separado: lo de hoy, clientes con su ficha, sus compras y cada ticket, corregir puntos, tarjetas, reglas, premios, ofertas y cupones, avisos, personal, copias e historial |
 | `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |
 | `supabase/seed.sql` | Datos iniciales: 3 negocios, reglas, las 601 tarjetas impresas, premios y ofertas de ejemplo |
 | `supabase/functions/tpv` | API para que tu TPV (Caja Suhail) sume puntos |
