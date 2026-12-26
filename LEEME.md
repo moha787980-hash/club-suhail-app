@@ -13,12 +13,13 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 | `web/js/club.js` | Lo que hacen las dos apps. Los puntos los calcula siempre el servidor |
 | `web/img/ofertas/` | Las fotos de las ofertas que estaban puestas en la caja el 26-12-2026. Las siguientes las manda la caja y se guardan en Supabase |
 | `web/caja.html` | Caja web para las dos tiendas: pasar tarjeta, móvil o premio (lector o cámara), alta, cobrar, cupones y devoluciones |
-| `web/admin.html` | Gestión (solo encargado), con Supermercado y Kebab por separado: clientes, corregir puntos, tarjetas, reglas, premios, ofertas y cupones, avisos, personal e historial |
+| `web/admin.html` | Gestión (solo encargado), con Supermercado y Kebab por separado: clientes, corregir puntos, tarjetas, reglas, premios, ofertas y cupones, avisos, personal, copias e historial |
 | `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |
 | `supabase/seed.sql` | Datos iniciales: 3 negocios, reglas, las 601 tarjetas impresas, premios y ofertas de ejemplo |
 | `supabase/functions/tpv` | API para que tu TPV (Caja Suhail) sume puntos |
 | `supabase/functions/personal` | Alta de trabajadores desde la gestión |
-| `integracion-caja/` | Módulo del Club para Caja Suhail y el trozo que falta para las devoluciones |
+| `integracion-caja/` | Lo que une Caja Suhail con la app: `enlace-app.js` (socios, tickets, ofertas y copias) y `actualizar-caja.mjs`, que lo mete en el archivo de la caja |
+| `RECUPERAR.md` | Qué hacer si se borra algo o se rompe algo |
 | `tests/` | Pruebas automáticas (base de datos y navegador) |
 
 ## Qué está terminado y probado
@@ -41,8 +42,8 @@ Probado con pruebas automáticas en una base PostgreSQL con las mismas reglas de
 |---|---|
 | Crear el proyecto en Supabase y publicar la web | Necesita tu cuenta (gratis). Pasos abajo. |
 | Correo con el código de acceso | Supabase lo envía. En el plan gratis hay pocos correos por hora. Para muchos clientes, conecta un servicio de correo (por ejemplo Resend) en *Authentication → SMTP*. |
-| API del TPV y alta de trabajadores (`functions/`) | Están escritas, pero no probadas en vivo: se prueban al subirlas a Supabase. |
-| Conexión con Caja Suhail | No tengo el código actual de tu caja aquí. El módulo `club-suhail-tpv.js` está listo para añadirlo a la próxima versión. Mientras tanto, usa `caja.html` como caja del club. |
+| Alta de trabajadores y avisos (`functions/`) | Están escritas, pero no probadas en vivo: se prueban al subirlas a Supabase. |
+| Conexión con Caja Suhail | Hecha en la caja 14.6. Falta instalarla en el ordenador de la tienda y publicar la base nueva (`PENDIENTE-Y-PASOS.md`). |
 | Glovo / Uber Eats | El botón solo sale cuando pegas el enlace real en Gestión → Negocios. No hay pedidos dentro de la app. |
 | App de Android | El proyecto y la creación automática del APK están hechos, pero **no he podido crear el APK aquí** (no tengo las herramientas de Android). Se crea en GitHub al subirlo (paso 7). |
 | Avisos en el móvil | Hechos (en la web y en el iPhone con la app añadida a inicio; en la app de Android necesitan Firebase, pendiente): el cliente los activa en Mi perfil y tú los mandas desde Gestión → Mensajes, solo a quien ha dado permiso. Se prueban en vivo cuando las funciones estén subidas. En iPhone solo funcionan con la app añadida a la pantalla de inicio (iOS 16.4 o más nuevo). |
@@ -68,7 +69,7 @@ Probado con pruebas automáticas en una base PostgreSQL con las mismas reglas de
 8. **Instalar en el móvil**:
    - **Android**: abre `ClubSuhail.apk` en el móvil y acepta «instalar apps de origen desconocido». Para que salga en Google Play hace falta una cuenta de desarrollador de Google (25 €, un solo pago).
    - **iPhone**: abre la dirección web en Safari → Compartir → *Añadir a pantalla de inicio*. Queda con su icono, como una app. Para tenerla en la App Store hace falta la cuenta de desarrollador de Apple (99 €/año), lo mismo que para Wallet.
-9. **Trabajadores**: en Gestión → Personal, crea a Hakim, Bilal y Said como *Cajero*.
+9. **Trabajadores**: en Gestión → Personal, crea uno por trabajador como *Cajero*.
 10. **Caducidad automática** (opcional): en *Database → Extensions* activa `pg_cron` y ejecuta:
     `select cron.schedule('club-diario', '0 4 * * *', 'select tarea_diaria()');` (o ejecuta `supabase/migrations/007_tarea_diaria.sql`)
 
