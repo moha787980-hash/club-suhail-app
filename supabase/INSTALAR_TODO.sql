@@ -2551,8 +2551,9 @@ end $$;
 --   p_todo = true:  lo deja todo como estaba en esa copia. Lo de después desaparece.
 create or replace function copias.recuperar(p_id bigint default null, p_todo boolean default false) returns jsonb
 language plpgsql security definer set search_path = public, copias as $$
-declare k copias.copia; d jsonb; t text; cols text; q text; n int; r jsonb := '{}'; fila jsonb; orden text[]; a record; b record; ini timestamptz := clock_timestamp();
+declare k copias.copia; d jsonb; t text; cols text; q text; n int; r jsonb := '{}'; fila jsonb; orden text[]; a record; b record; yo jsonb; ini timestamptz := clock_timestamp();
 begin
+  select to_jsonb(z) into yo from staff z where z.user_id = auth.uid() and z.activo;
   select * into k from copias.copia where p_id is null or id = p_id order by id desc limit 1;
   if not found then raise exception 'no hay ninguna copia'; end if;
   perform copias.hacer('antes de recuperar');
@@ -2575,6 +2576,13 @@ begin
   insert into public.tickets(movimiento_id, cliente_id, articulos, detalle, creado) select c.movimiento_id, c.cliente_id, c.articulos, c.detalle, c.creado from copias.ticket c
     join public.movimientos m on m.id = c.movimiento_id and m.cliente_id = c.cliente_id on conflict do nothing;
   get diagnostics n = row_count; r := r || jsonb_build_object('tickets', n);
+  -- quien está recuperando sigue siendo encargado: en un servidor nuevo su usuario no está en la copia, y se quedaría fuera
+  if yo is not null then insert into staff select * from jsonb_populate_record(null::staff, yo) on conflict (user_id) do update set rol = excluded.rol, activo = true; end if;
+  -- las fotos subidas no van en la copia. Si una no está en este servidor se quita, y la caja la vuelve a mandar
+  begin
+    update ofertas o set foto_url = null, foto_hash = null where o.foto_url like '%/object/public/fotos/%' and not exists (select 1 from storage.objects s where s.bucket_id = 'fotos' and s.name = split_part(o.foto_url, '/object/public/fotos/', 2));
+    update recompensas o set foto_url = null where o.foto_url like '%/object/public/fotos/%' and not exists (select 1 from storage.objects s where s.bucket_id = 'fotos' and s.name = split_part(o.foto_url, '/object/public/fotos/', 2));
+  exception when others then raise warning 'fotos: %', sqlerrm; end;
   -- los números de compra, oferta… siguen después del último
   for a in select c.relname t, x.attname c, pg_get_serial_sequence(format('public.%I', c.relname), x.attname) s from pg_class c join pg_attribute x on x.attrelid = c.oid
            where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and x.attnum > 0 and not x.attisdropped and (x.attidentity <> '' or x.atthasdef) loop
@@ -2590,13 +2598,13 @@ end $$;
 
 -- Meter una copia guardada fuera (la que deja la caja en Descargas y en su servidor) para recuperarla, por ejemplo, en un servidor nuevo
 create or replace function copias.meter(p_copia jsonb) returns bigint language plpgsql security definer set search_path = public, copias as $$
-declare d jsonb := coalesce(p_copia->'club'->'datos', p_copia->'datos', p_copia); tk jsonb := coalesce(d->'tickets', '[]'); f jsonb; n bigint;
+declare d jsonb := coalesce(p_copia->'club'->'datos', p_copia->'datos', p_copia); dia text := coalesce(p_copia->'club'->>'hecha', p_copia->>'hecha'); tk jsonb := coalesce(d->'tickets', '[]'); f jsonb; n bigint;
 begin
   if jsonb_typeof(d->'clientes') is distinct from 'array' or jsonb_typeof(d->'movimientos') is distinct from 'array' or jsonb_typeof(d->'tarjetas') is distinct from 'array' then raise exception 'eso no es una copia del Club'; end if;
   select jsonb_object_agg(key, jsonb_array_length(value)) into f from jsonb_each(d) where jsonb_typeof(value) = 'array';
   insert into copias.ticket select x.* from jsonb_populate_recordset(null::copias.ticket, tk) x where not exists (select 1 from copias.baja b where b.cliente_id = x.cliente_id) on conflict do nothing;
   d := d - 'tickets';
-  insert into copias.copia(motivo, huella, filas, datos) values ('traída de fuera', md5(d::text), f, d::text) returning id into n; return n;
+  insert into copias.copia(motivo, huella, filas, datos) values ('traída de fuera' || coalesce(', es del ' || to_char(dia::timestamptz at time zone 'Europe/Madrid', 'DD/MM HH24:MI'), ''), md5(d::text), f, d::text) returning id into n; return n;
 end $$;
 
 -- ---------- Para Gestión (solo el encargado) y para la caja (con su clave) ----------

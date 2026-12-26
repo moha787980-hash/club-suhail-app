@@ -31,6 +31,8 @@ class H(BaseHTTPRequestHandler):
         self.send_header('Access-Control-Allow-Origin', '*'); self.end_headers(); self.wfile.write(b)
     def body(self):
         n = int(self.headers.get('Content-Length') or 0); return self.rfile.read(n) if n else b''
+    def apunta(self, nombre):   # Supabase apunta cada archivo subido en storage.objects
+        c = psycopg2.connect(DSN); c.cursor().execute("insert into storage.objects(bucket_id,name) values('fotos',%s)", (nombre,)); c.commit(); c.close()
     def user(self):
         t = (self.headers.get('Authorization') or '').replace('Bearer ', '')
         return 'servicio' if t == 'servicio' else t[4:] if t.startswith('tok-') else None
@@ -59,7 +61,7 @@ class H(BaseHTTPRequestHandler):
             if p.startswith('/storage/v1/object/public/fotos/'):
                 f = os.path.join(UP, os.path.basename(p)); return self.send(200, open(f, 'rb').read(), mimetypes.guess_type(f)[0] or 'image/jpeg')
             if p.startswith('/storage/v1/object/fotos/'):
-                open(os.path.join(UP, os.path.basename(p)), 'wb').write(self.body()); return self.send(200, {'Key': p})
+                open(os.path.join(UP, os.path.basename(p)), 'wb').write(self.body()); self.apunta(p.split('/object/fotos/')[1]); return self.send(200, {'Key': p})
             if p == '/functions/v1/personal': return self.personal()
             if p == '/functions/v1/tpv': return self.tpv_de_verdad() if os.environ.get('TPV') else self.tpv()
             if p == '/js/config.js':
@@ -158,7 +160,7 @@ class H(BaseHTTPRequestHandler):
             elif a=='oferta_foto':
                 import base64
                 ext=re.match(r'data:image/(\w+);',b['foto']).group(1).replace('jpeg','jpg'); f=f"{b['hash']}{'-ll' if b.get('llena') else ''}.{ext}"
-                open(os.path.join(UP,f),'wb').write(base64.b64decode(b['foto'].split(',',1)[1]))
+                open(os.path.join(UP,f),'wb').write(base64.b64decode(b['foto'].split(',',1)[1])); self.apunta('caja/'+f)
                 c.execute("select caja_oferta_foto(%s,%s,%s,%s)",(str(b.get('ref')),b['hash'],f"http://{self.headers.get('Host')}/storage/v1/object/public/fotos/caja/{f}",neg))
             elif a=='entregar': c.execute("select caja_entregar_canje(%s,%s)",(str(b.get('codigo','')),neg))
             elif a=='devolucion': c.execute("select caja_devolucion(%s,%s,%s,%s)",(cid+':'+str(b.get('ticket')),b.get('importe_cent'),cid+':'+str(b.get('referencia')),neg))
