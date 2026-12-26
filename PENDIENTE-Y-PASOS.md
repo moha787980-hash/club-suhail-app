@@ -10,7 +10,7 @@
 | 4 | Poner la **Caja Suhail 14.6** en el ordenador de la tienda | Tú (5 min) | Extraer el zip y doble clic en `INSTALAR.bat`. El zip lo manda Claude por el chat: no está aquí porque lleva la clave de la caja |
 | 5 | Fotos de los premios que no tienen: suavizante, lavavajillas, detergente, gel, pasta de dientes y bombones | Tú | Gestión → Premios → Editar → foto |
 | 5b | Fotos de las ofertas de la caja que no tienen: sin foto no salen en la app | Tú | Gestión → Ofertas → Poner la foto |
-| 5c | Poner el **Asad Black a 19,99 €** en la caja, como en la app: ahora está a 23,99 € | Tú (1 min) | En la caja: Gestión → Perfumería → buscar «asad», escribir 19,99 y Guardar |
+| 5c | Poner el **Asad Black a 19,99 €** en la caja, como en la app: ahora está a 23,99 € | Tú (1 min) | En la caja: botón Perfumes, escribir «asad», poner 19,99 en Asad Black y Guardar |
 | 6 | Enlace real de Glovo del kebab | Tú | Gestión → Negocios → Kebab → glovo |
 | 7 | Avisos en la app de Android | Pendiente | Necesita Firebase, que es gratis. En la web y en el iPhone ya funcionan |
 | 8 | Tarjeta en el Wallet | Tú decides | Ver el apartado de Wallet, más abajo |
