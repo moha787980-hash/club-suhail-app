@@ -1,6 +1,7 @@
 // CLUB SUHAIL - función "tpv": la usan las cajas (Caja Suhail en el súper; en el Kebab, la que se dé de alta en la tabla cajas).
 // La caja manda x-caja-id y x-caja-clave. La clave se compara con cajas.clave_hash (sha256 hex).
-// Acciones: identificar, alta, compra, devolucion (nueva), entregar, premios, reglas, reglas_guardar.
+// Acciones: identificar, alta, compra, devolucion, entregar, premios, reglas, reglas_guardar.
+// Desde la 008 y la 009: socios, codigo_app, ticket, ofertas, oferta_foto, copia. Una caja antigua sigue funcionando igual: no las usa.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -66,8 +67,39 @@ Deno.serve(async (req) => {
       case "compra": {
         const ticket = String(b.ticket ?? "").trim();
         if (!ticket) throw new HttpError(400, "Falta el número de ticket");
-        return json(await rpc("caja_compra", { p_codigo: codigo, p_importe_cent: Math.max(0, entero(b.importe_cent)), p_ticket: cajaId + ":" + ticket, p_usar_puntos: Math.max(0, entero(b.usar_puntos)), p_negocio: neg, p_extra_cent: Math.max(0, entero(b.extra_cent)) }));
+        const r = await rpc("caja_compra", { p_codigo: codigo, p_importe_cent: Math.max(0, entero(b.importe_cent)), p_ticket: cajaId + ":" + ticket, p_usar_puntos: Math.max(0, entero(b.usar_puntos)), p_negocio: neg, p_extra_cent: Math.max(0, entero(b.extra_cent)) });
+        // el detalle va después y nunca estorba: si viene mal, la compra y los puntos ya están apuntados
+        if (b.detalle) try { await rpc("caja_ticket", { p_ticket: cajaId + ":" + ticket, p_detalle: b.detalle, p_negocio: neg }); } catch (e) { console.error("detalle del ticket", (e as Error).message); }
+        return json(r);
       }
+      // El detalle de una compra ya apuntada (la que se cobró con un móvil, o la que se quedó sin él)
+      case "ticket":
+        return json(await rpc("caja_ticket", { p_ticket: cajaId + ":" + String(b.ticket ?? "").trim(), p_detalle: b.detalle ?? {}, p_negocio: neg }));
+      // Los socios que han cambiado desde la última vez: los que se han dado de alta en la app, sus puntos y sus datos
+      case "socios":
+        return json(await rpc("caja_socios", { p_desde: b.desde ? String(b.desde).slice(0, 80) : null, p_negocio: neg }));
+      // Código de 6 cifras para que un socio que ya tiene tarjeta entre en la app. Vale una vez y dura 15 minutos
+      case "codigo_app":
+        return json(await rpc("caja_codigo_app", { p_codigo: codigo, p_negocio: neg }));
+      // La lista entera de ofertas de la caja. Contesta a cuáles les falta la foto
+      case "ofertas":
+        return json(await rpc("caja_ofertas", { p_ofertas: b.ofertas ?? null, p_negocio: neg }));
+      // { ref, hash, foto: "data:image/jpeg;base64,…", llena: true si la foto llena el recuadro }
+      case "oferta_foto": {
+        const hash = String(b.hash ?? ""), m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.foto ?? ""));
+        if (!/^[a-z0-9]{6,64}$/.test(hash) || !m || m[2].length > 2_000_000) throw new HttpError(400, "Esa foto no vale");
+        const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+        const es = bytes[0] === 0xff && bytes[1] === 0xd8 ? "jpeg" : bytes[0] === 0x89 && bytes[1] === 0x50 ? "png" : bytes[0] === 0x52 && bytes[8] === 0x57 ? "webp" : "";
+        if (es !== m[1]) throw new HttpError(400, "Esa foto no vale");
+        const ruta = `caja/${hash}${b.llena ? "-ll" : ""}.${es === "jpeg" ? "jpg" : es}`;
+        const { error } = await sb.storage.from("fotos").upload(ruta, bytes, { contentType: "image/" + es, cacheControl: "31536000", upsert: true });
+        if (error) throw error;
+        return json(await rpc("caja_oferta_foto", { p_ref: String(b.ref ?? ""), p_hash: hash, p_url: sb.storage.from("fotos").getPublicUrl(ruta).data.publicUrl, p_negocio: neg }));
+      }
+      // La copia de seguridad del día: la caja la guarda en su propio servidor. Solo la caja principal
+      case "copia":
+        if (!caja.puede_reglas) throw new HttpError(403, "Esta caja no puede llevarse la copia");
+        return json(await rpc("caja_copia", { p_negocio: neg }));
       // { accion:"devolucion", ticket: el de la compra, referencia: el de la devolución, importe_cent: lo devuelto (sin él, todo) }
       case "devolucion": {
         const ticket = String(b.ticket ?? "").trim(), referencia = String(b.referencia ?? "").trim();

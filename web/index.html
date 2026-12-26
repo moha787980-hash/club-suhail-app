@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Súper Suhail">
-<meta name="description" content="La app del Supermercado Suhail de Fuengirola: tu código, tus puntos, premios, ofertas y productos.">
+<meta name="description" content="La app del Supermercado Suhail de Fuengirola: tu código, tus puntos, tus tickets, premios y ofertas.">
 <script>/* cada app tiene su propia dirección, para que el móvil no confunda una con otra */if(!window.Capacitor&&!/\.html$/.test(location.pathname))history.replaceState(null,'','index.html'+location.hash)</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="icon" href="img/icon-192.png">
 <script>try{if(!location.hash&&/kebab/.test(localStorage.getItem('clubSuhail.lado')||''))location.replace('kebab.html')}catch(e){}</script>
@@ -32,6 +32,7 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 /* fotos sobre azul claro */
 .foto{background:var(--hueco)}.foto img{mix-blend-mode:multiply;padding:12px}.foto.llena img,.foto.logo img{mix-blend-mode:normal}.foto.eu{background:var(--gold)}.foto.eu i{font-size:13.5px}
 .pvp b{border-radius:5px;font-size:20px;padding:6px 10px}.of .h{font:700 16px/1.25 Montserrat,sans-serif;color:var(--ink)}.pr small,.of small{font-size:14px}.of .cta{min-height:46px;font-size:15px}
+.of .abre{position:relative}.ver{position:relative}.et{position:absolute;left:0;top:10px;background:var(--red);color:#fff;font-size:13px;font-weight:700;line-height:1.2;padding:6px 10px;border-radius:0 6px 6px 0}.of .ca{margin-top:auto}.of .ca+.pvp{margin-top:-1px}.of .b>.pvp:nth-child(2){margin-top:auto}.ver .ca{font-size:17px;color:var(--mut);margin-top:4px}.of .pvp s{font-size:14.5px}
 .cta.sec[data-codigo]{background:var(--verde)}
 /* tus puntos */
 .puntos{background:var(--blue);color:#fff;box-shadow:none}.puntos .n b,.puntos .vale{color:#fff}.puntos .barra{height:10px;background:rgba(255,255,255,.28)}.prox{font-size:16px}.prox img{background:#fff;border-radius:10px;padding:4px;width:58px;height:58px;margin:0 0 0 auto}.puntos .mon{width:38px;height:38px;align-self:center;box-shadow:inset 0 0 0 5px #E0A800,inset 0 0 0 7px #FFE680}
@@ -57,11 +58,17 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 #codigo{background:linear-gradient(var(--blue) 250px,#fff 250px)}#codigo .arr h2{color:#fff}#codigo .x{color:#fff}#codigo .qr{margin:4px 0 auto;background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(15,35,80,.22);padding:6px 10px 12px;max-width:448px}#codigo .cuales{margin-bottom:6px}#codigo .cuales [aria-selected=true]{background:var(--gold);color:var(--ink)}
 /* entrada, cuando aún no es socio */
 .hola{box-shadow:none;background:var(--hueco)}.hola .f{padding:18px 18px 0}.hola img{width:100%;height:150px;object-fit:contain;mix-blend-mode:multiply}.hola h2{font-size:25px}
-/* productos: las familias y, dentro, cada producto con su foto */
-.fam{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fa{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sombra);text-align:left;display:flex;flex-direction:column}.fa img{display:block;width:100%;height:auto;aspect-ratio:25/16;background:var(--hueco)}.fa b{padding:11px 12px 13px;font-weight:700;font-size:15.5px;line-height:1.2}.tira .fa{flex:0 0 172px;scroll-snap-align:start}
-.busca{-webkit-appearance:none;appearance:none;width:100%;min-height:54px;border:0;border-radius:var(--r);padding:0 16px;font-size:17px;background:#fff;box-shadow:inset 0 0 0 1px #9AA3B5;margin-bottom:16px}.busca:focus{outline:3px solid var(--foco)}.busca::placeholder{color:var(--mut)}
-.lista .pd{text-align:left}.lista .pd .foto{height:150px}.pd .foto img{padding:4px;mix-blend-mode:normal}.ver .foto.pd{height:min(250px,36vh);background:none}.ver .pd img{padding:4px}
-.sigue{margin-top:18px}
+/* tickets: la lista por meses y, dentro, cada uno como el papel de la caja */
+.mes{margin:22px 0 10px}.mes::first-letter,.va b::first-letter{text-transform:uppercase}.mes:first-of-type{margin-top:0}.va .v{text-align:right}.va .v small{margin-top:3px;font:600 14px/1.2 Montserrat,sans-serif;color:var(--verde)}.va::after{content:"";flex:none;width:8px;height:8px;border:solid #9AA3B5;border-width:2px 2px 0 0;transform:rotate(45deg)}.va>div{flex:1}
+.volver{display:inline-flex;align-items:center;gap:9px;min-height:48px;margin:2px 0 6px;color:var(--blue);font-weight:700;font-size:16px}.volver::before{content:"";width:9px;height:9px;border:solid;border-width:2.5px 0 0 2.5px;transform:rotate(-45deg)}
+.tk{padding:22px 18px 20px;font-variant-numeric:tabular-nums}.tk header{text-align:center;padding-bottom:16px}.tk header img{height:62px}.tk header p{font-size:14.5px;line-height:1.45;margin-top:8px;color:var(--mut)}.tk header p+p{color:var(--ink);font-weight:700}
+.tk ul{list-style:none;margin:0;padding:10px 0;border:dashed #9AA3B5;border-width:1px 0}.tk li{display:grid;grid-template-columns:minmax(20px,auto) 1fr auto;column-gap:8px;padding:7px 0;line-height:1.3}.tk li i{font-style:normal}.tk li b{font-weight:600;overflow-wrap:anywhere}.tk li span{font-weight:600}.tk li small{grid-column:2;color:var(--mut);font-size:14.5px;margin-top:2px}.tk li .o,.tk li .m{color:var(--red);font-weight:600}.tk li .m{grid-column:3;text-align:right}
+.tk .solo{padding:16px 0;border:dashed #9AA3B5;border-width:1px 0;color:var(--mut);text-align:center}
+.tk .t{padding:12px 0 4px}.tk .t p{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.tk .t .g{font:800 23px/1.2 Montserrat,sans-serif;padding:6px 0 8px}
+.tk .ah{margin-top:12px;padding:12px;border-radius:10px;background:var(--gold);text-align:center;font-weight:700}
+.tk table{width:100%;margin-top:16px;border-collapse:collapse;font-size:14px;color:var(--mut)}.tk th,.tk td{padding:3px 0;text-align:right;font-weight:500}.tk th:first-child,.tk td:first-child{text-align:left}
+.tk .gana{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:18px;font-weight:800;font-size:18px}
+.tk footer{margin-top:18px;text-align:center}.tk footer svg{display:block;width:min(340px,100%);height:92px;margin:0 auto -14px}.tk footer text{display:none}.tk footer b{display:block;font-size:14px;font-weight:600;letter-spacing:.18em}.tk footer p{font-size:14px;color:var(--mut);margin-top:6px}
 .dosb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 /* la entrada de clubsuhail.com: cada app va por su lado */
 #elige{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:90;display:grid;grid-template-rows:1fr 1fr;background:#fff}#elige[hidden]{display:none}
@@ -72,16 +79,16 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 </style></head>
 <body>
 <section id="elige" hidden>
-  <a class="puerta psup" href="index.html#inicio"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt=""></span><span class="ro"><b>Supermercado</b>Puntos, premios, ofertas y productos</span></a>
+  <a class="puerta psup" href="index.html#inicio"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt=""></span><span class="ro"><b>Supermercado</b>Puntos, tickets, premios y ofertas</span></a>
   <a class="puerta pkeb" href="kebab.html"><span class="esc"><img class="lg" data-src="img/logo-kebab.webp" alt=""><img class="fo" data-src="img/kebab-corte.webp" alt=""></span><span class="ro"><b>Kebab</b>Puntos, premios, ofertas y carta</span></a>
 </section>
 <div class="app"><header class="cab"><img src="img/logo-super.webp" alt="Supermercado Suhail" width="460" height="282"></header></div>
 <script>
 window.CLUB_CONFIG_APP='cliente';
-window.CLUB={productos:true,pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',whatsapp:'34624701719',
+window.CLUB={tickets:true,rotulo:'Ofertas',logo:'img/logo-super.webp',nif:'B93031128',pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',whatsapp:'34624701719',
   guarda:['./','img/mont.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp','img/tienda-super.webp']};
 </script>
-<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/productos.js"></script><script src="js/club.js"></script>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script>
 <script>
 {
 // La primera vez se elige app; el móvil lo recuerda. Quien ya usaba la del súper entra directo.
@@ -102,14 +109,14 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o
   return (y?`<h1>Hola, ${esc(y.nombre.split(' ')[0])}</h1>${this.cajaPuntos()}`:CLUB.bienvenida(this))
     +(y?(D.mensajes||[]).slice(0,2).map(m=>`<section class="caja"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'')
     +`<div class="vitr">${puede.length?`<button data-ve="premios"><span class="fo"><img class="ent" src="${esc(puede[puede.length-1].foto_url||'img/puerta-super.webp')}" alt=""></span><b>${puede.length===1?'Ya puedes pedir un premio':`Ya puedes pedir ${puede.length} premios`}</b></button>`:''}${y?`<button data-ve="premios"><span class="fo"><img class="ent" src="img/puerta-super.webp" alt=""></span><b>${trato(this)}</b></button>`:''}<button data-ve="cuenta"><img src="img/tienda-super.webp" alt=""><b>Dónde estamos y horario</b></button></div>`
-    +(cu.length?sobre('Cupones','ofertas')+tira(cu.map(o=>this.oferta(o))):sobre('Cupones')+this.pronto())
+    +(cu.length?sobre('Cupones','ofertas')+tira(cu.map(o=>this.oferta(o))):'')
+    +(of.length?sobre('Ofertas','ofertas')+tira(of.map(o=>this.oferta(o))):'')
     +(pr.length?sobre('Cambia tus puntos','premios')+tira(pr.map(x=>`<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b">${moneda} <b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)):'')
-    +(of.length?sobre('Ofertas de hoy','ofertas')+tira(of.map(o=>this.oferta(o))):'')
-    +sobre('Productos','productos')+tira(FAMILIAS.map(fa))};
+    +(cu.length?'':sobre('Cupones')+this.pronto())};
 // ---- cupones ----
-Club.P.ofertas=function(){const o=this.D.ofertas;if(!o)return `<h1>Cupones</h1><p class="caja nada">${this.sinRed?'Necesitas internet para verlos.':'Cargando…'}</p>`;
+Club.P.ofertas=function(){const o=this.D.ofertas;if(!o)return `<h1>Ofertas</h1><p class="caja nada">${this.sinRed?'Necesitas internet para verlos.':'Cargando…'}</p>`;
   const cu=o.filter(x=>x.cupon),of=o.filter(x=>!x.cupon),a=this.yo?cu.filter(x=>this.yo.canjes.some(k=>k.oferta_id===x.id&&k.estado!=='anulado')).length:0;
-  return `<h1>Cupones</h1>${cu.length?`${this.yo?`<p class="act">${a} de ${cu.length} activados</p>`:''}<div class="cus">${cu.map(x=>this.oferta(x)).join('')}</div>`:this.pronto()}${of.length?`<div class="sobre"><h2>Ofertas</h2></div><div class="rej">${of.map(x=>this.oferta(x)).join('')}</div>`:''}`};
+  return `<h1>${cu.length?'Cupones':'Ofertas'}</h1>${cu.length?`${this.yo?`<p class="act">${a} de ${cu.length} activados</p>`:''}<div class="cus">${cu.map(x=>this.oferta(x)).join('')}</div>${of.length?'<div class="sobre"><h2>Ofertas</h2></div>':''}`:''}${of.length?`<div class="rej">${of.map(x=>this.oferta(x)).join('')}</div>`:''}${cu.length?'':`<div class="sobre"><h2>Cupones</h2></div>${this.pronto()}`}`};
 // ---- premios ----
 let nivel=0;
 Club.P.premios=function(){const y=this.yo,r=this.D.reglas,L=this.niveles(),n=Object.keys(L).map(Number).sort((a,b)=>a-b);if(nivel&&!L[nivel])nivel=0;
@@ -119,33 +126,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');i
 
 CLUB.bienvenida=C=>{const r=C.D.reglas,d=C.descuento();return `<section class="caja hola"><div class="f"><img src="img/puerta-super.webp" alt=""></div><div class="b"><h2 role="heading" aria-level="1">Tu compra tiene premio</h2><p class="mt">${r?C.regla():'Suma puntos en cada compra y cámbialos por descuentos y regalos.'}</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`};
 
-// ---- productos: cada familia es una pantalla (#productos-te), así que el botón de volver del móvil funciona y se puede enlazar ----
-const fa=f=>`<button class="fa" data-ve="productos-${f.id}"><img src="img/productos/f-${f.id}.webp" width="600" height="384" alt="" loading="lazy" decoding="async"><b>${esc(f.nombre)}</b></button>`;
-const pd=([c,n,t])=>`<button class="pr pd" data-producto="${c}"><span class="foto"><img src="img/productos/${c}.webp" alt="" loading="lazy" decoding="async"></span><span class="b"><b class="nm">${uni(n)}</b>${t?`<small>${uni(t)}</small>`:''}</span></button>`;
-const pregunta=(q,clase='cta')=>`<a class="${clase}" href="https://wa.me/${CLUB.whatsapp}?text=${encodeURIComponent('Hola, ¿tenéis esto hoy en el supermercado?\n'+q)}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>`;
-const llano=s=>' '+s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/cous ?cous|cus cus/g,'cuscus').replace(/\bhumus/g,'hummus').replace(/hierba mate/g,'yerba mate').replace(/[^a-z0-9]+/g,' ').trim();
-let texto='';
-const busca=()=>{const q=llano(texto).split(' ').filter(Boolean),r=new Map(),mira=(ok,de)=>{for(const f of FAMILIAS)for(const p of f.productos)if(!r.has(p[0])&&q.every(x=>llano(de(p,f)).includes(ok+x)))r.set(p[0],p)};
-  if(q.length){mira(' ',p=>p[1]);mira(' ',(p,f)=>p[1]+' '+f.nombre);if(!r.size)mira('',p=>p[1])}return [...r.values()].slice(0,40)};
-const hallados=()=>{const r=busca();return r.length?`<div class="lista">${r.map(pd).join('')}</div>`:`<div class="nada"><p>No sale en la app, pero puede que lo tengamos.</p>${pregunta(texto.trim())}</div>`};
-const dentro=()=>texto.trim()?hallados():`<div class="fam">${FAMILIAS.map(fa).join('')}</div>`;
-const familia=(f,i)=>{const s=FAMILIAS[(i+1)%FAMILIAS.length];return `<h1>${esc(f.nombre)}</h1>
-  <div class="filtros"><button data-ve="productos" aria-pressed="false">Todas</button>${FAMILIAS.map(x=>`<button data-ve="productos-${x.id}" aria-pressed="${x===f}">${esc(x.corto)}</button>`).join('')}</div>
-  <div class="lista">${f.productos.map(pd).join('')}</div><button class="cta dos sigue" data-ve="productos-${s.id}">Siguiente: ${esc(s.nombre)}</button>`};
-CLUB.pantallas={productos:()=>`<h1>Productos</h1><input class="busca" id="busca" type="search" placeholder="Buscar un producto" aria-label="Buscar un producto" autocomplete="off" enterkeyhint="search"><div id="res"></div>`};
-const llena=()=>{$('#busca').value=texto;$('#res').innerHTML=dentro()};
-CLUB.alPintar={productos:llena};
-FAMILIAS.forEach((f,i)=>{CLUB.pantallas['productos-'+f.id]=()=>familia(f,i);
-  CLUB.alPintar['productos-'+f.id]=()=>{const b=$('.filtros [aria-pressed=true]'),c=b.parentNode;c.scrollLeft+=b.getBoundingClientRect().left-(innerWidth-b.offsetWidth)/2}});
-document.addEventListener('input',e=>{if(e.target.id==='busca'){texto=e.target.value;$('#res').innerHTML=dentro()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='busca')e.target.blur()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-producto]');if(!b)return;if(document.activeElement.id==='busca')document.activeElement.blur(); // que al cerrar no vuelva a salir el teclado
-  const [c,n,t]=FAMILIAS.flatMap(f=>f.productos).find(p=>p[0]===b.dataset.producto);
-  modal(`<div class="ver"><span class="foto pd"><img src="img/productos/${c}.webp" alt=""></span><h3>${uni(n)}</h3>${t?`<p class="info">${uni(t)}</p>`:''}${pregunta(t?n+', '+t:n)}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`)});
-// De una familia a otra no se apila: «atrás» vuelve a la lista, y la lista sigue por donde iba. Al salir de Productos, o al tocarlo otra vez, se borra lo buscado
-const ve=Club.ve,esFam=p=>p.startsWith('productos-');let alto=0;
-Club.ve=function(p,h){const de=this.en;if(!esFam(de))alto=de==='productos'?scrollY:0;if(p===de||!p.startsWith('productos'))texto='';ve.call(this,p,h||esFam(de)&&esFam(p));
-  if(this.en==='productos'){if(esFam(de))scrollTo(0,alto);else if(de===p)llena()}};
 // ---- la tienda ----
 CLUB.donde=C=>{const b=C.D.negocio||{direccion:'Avenida Conde San Isidro, 47 · 29640 Fuengirola',telefono:'952 58 72 92'},t=(b.telefono||'').replace(/\D/g,'');
   return `<section class="caja"><div class="b"><h2>${esc(b.direccion||'').split(' · ').join('<br>')}</h2><p class="info mt">${esc(b.horario||'De 10:00 a 20:00')}</p><a class="cta" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Supermercado Suhail, Av. Conde San Isidro 47, 29640 Fuengirola')}" target="_blank" rel="noopener">Cómo llegar</a><div class="dosb">${t?`<a class="cta dos" href="tel:+34${t}">Llamar</a>`:''}<a class="cta dos" href="https://wa.me/${CLUB.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></div></div></section>`};

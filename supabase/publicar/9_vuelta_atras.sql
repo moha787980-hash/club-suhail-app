@@ -2,6 +2,12 @@
 -- Si lo que falla es solo la web, no hace falta: la web de antes funciona con la base nueva. Basta con deshacer el cambio en main.
 begin;
 drop trigger if exists a_cumple on clientes;
+-- lo de la 008 (los socios en la caja y los tickets). Los tickets guardados se quedan; las copias de la 009 siguen funcionando
+do $$ declare t text; begin
+  foreach t in array array['clientes', 'tarjetas', 'accesos'] loop execute format('drop trigger if exists z_cambio on %I', t); end loop;
+  drop trigger if exists z_baja_tickets on clientes;
+  begin execute $c$select cron.unschedule('club-suhail-tickets')$c$; exception when others then null; end;   -- la 010, si está puesta
+end $$;
 -- los premios pedidos y aún sin entregar no habían quitado puntos: se anulan para que nadie se los lleve gratis
 update canjes set estado = 'anulado' where estado = 'pendiente' and not cobrado;
 do $$ declare f record; r text; quien text; begin

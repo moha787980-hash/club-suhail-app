@@ -1,8 +1,9 @@
 #!/bin/sh
 # Copia, migración, comprobación y marcha atrás. Después, las pruebas de la versión publicada (main) tienen que pasar enteras.
 P="psql -h /tmp -p 5499 -U postgres -v ON_ERROR_STOP=1 -q -d club"; Q=supabase/publicar; T=$(mktemp -d)
-sed 's/ && \$P -d club -f \$M\/006_club_puntos.sql//' tests/reset_db.sh > "$T/r.sh"; sh "$T/r.sh" 2>/dev/null || exit 1
-$P -f $Q/1_copia.sql && $P -c "update reglas set centimos_por_tramo=1000 where negocio='supermercado'" && $P -f supabase/migrations/006_club_puntos.sql 2>/dev/null && $P -f $Q/2_comprobar.sql && $P -f $Q/3_ajustes.sql || exit 1
+sed 's/ && \$P -d club -f \$M\/006_club_puntos.sql.*//' tests/reset_db.sh > "$T/r.sh"; sh "$T/r.sh" 2>/dev/null || exit 1
+$P -f $Q/1_copia.sql && $P -c "update reglas set centimos_por_tramo=1000 where negocio='supermercado'" && for f in 006_club_puntos 008_caja_y_app 009_copias; do $P -f supabase/migrations/$f.sql 2>/dev/null || exit 1; done && $P -f $Q/2_comprobar.sql && $P -f $Q/3_ajustes.sql && $P -f $Q/4_ofertas.sql || exit 1
+$P -At -c "select count(*) from app_ofertas() where negocio='supermercado'" | grep -q '^30$' && echo "  OK   las 30 ofertas de la caja salen en la app" || { echo "  FALLO ofertas"; exit 1; }
 $P -At -c "select (select centimos_por_tramo from reglas where negocio='supermercado')=500 and (select centimos_por_tramo from reglas where negocio='kebab')=100" | grep -q '^t$' && echo "  OK   súper 1 punto cada 5 € y Kebab por euro" || { echo "  FALLO reglas"; exit 1; }
 $P -f $Q/1_copia.sql >/dev/null 2>&1 && { echo "  FALLO la copia se puede pisar"; exit 1; } || echo "  OK   la copia no se puede pisar"
 $P -f $Q/9_vuelta_atras.sql || exit 1

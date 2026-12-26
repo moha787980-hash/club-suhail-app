@@ -33,9 +33,11 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0); return self.rfile.read(n) if n else b''
     def user(self):
         t = (self.headers.get('Authorization') or '').replace('Bearer ', '')
-        return t[4:] if t.startswith('tok-') else None
+        return 'servicio' if t == 'servicio' else t[4:] if t.startswith('tok-') else None
     def db(self, uid):
         c = psycopg2.connect(DSN); cur = c.cursor()
+        if uid == 'servicio':
+            cur.execute("set role service_role"); cur.execute("select set_config('request.jwt.claim.role','service_role',true)"); return c, cur
         cur.execute('set role ' + ('authenticated' if uid else 'anon'))
         cur.execute("select set_config('request.jwt.claim.sub', %s, true), set_config('request.jwt.claim.role', %s, true)", (uid or '', 'authenticated' if uid else 'anon'))
         return c, cur
@@ -59,7 +61,7 @@ class H(BaseHTTPRequestHandler):
             if p.startswith('/storage/v1/object/fotos/'):
                 open(os.path.join(UP, os.path.basename(p)), 'wb').write(self.body()); return self.send(200, {'Key': p})
             if p == '/functions/v1/personal': return self.personal()
-            if p == '/functions/v1/tpv': return self.tpv()
+            if p == '/functions/v1/tpv': return self.tpv_de_verdad() if os.environ.get('TPV') else self.tpv()
             if p == '/js/config.js':
                 return self.send(200, b"window.CLUB_CONFIG={url:location.origin,anonKey:'anon',app:window.CLUB_CONFIG_APP||'cliente'};", 'application/javascript')
             f = os.path.normpath(os.path.join(WEB, p.lstrip('/') or 'index.html'))
@@ -89,8 +91,8 @@ class H(BaseHTTPRequestHandler):
 
     def rpc(self, fn):
         args = json.loads(self.body() or b'{}'); uid = self.user(); c, cur = self.db(uid)
-        cur.execute("select proretset, prorettype::regtype::text from pg_proc where proname=%s", (ident(fn),)); retset, rtype = cur.fetchone()
-        named = ', '.join(f"{ident(k)} => %s" for k in args); vals = list(args.values())
+        cur.execute("select proretset, prorettype::regtype::text, coalesce(proargnames,'{}'), array(select format_type(t,null) from unnest(proargtypes) with ordinality z(t,o) order by o) from pg_proc where proname=%s", (ident(fn),)); retset, rtype, nom, tip = cur.fetchone(); tip = dict(zip(nom, tip))
+        named = ', '.join(f"{ident(k)} => %s" for k in args); vals = [json.dumps(v) if tip.get(k) in ('json', 'jsonb') else v for k, v in args.items()]
         if retset: cur.execute(f"select coalesce(jsonb_agg(x),'[]') from {fn}({named}) x", vals)
         else: cur.execute(f"select to_jsonb({fn}({named}))", vals)
         r = cur.fetchone()[0]; c.commit(); c.close()
@@ -127,6 +129,14 @@ class H(BaseHTTPRequestHandler):
             cur.execute(f"delete from {table} m{w}", params); c.commit(); return self.send(204)
         r = cur.fetchone()[0]; c.commit(); c.close(); return self.send(200, r)
 
+    def tpv_de_verdad(self):
+        # la función real, supabase/functions/tpv, corriendo aparte con Deno
+        import urllib.request, urllib.error
+        r = urllib.request.Request(os.environ['TPV'], self.body(), {k: self.headers[k] for k in ('Content-Type', 'x-caja-id', 'x-caja-clave') if self.headers.get(k)})
+        try:
+            with urllib.request.urlopen(r, timeout=30) as x: return self.send(x.status, x.read())
+        except urllib.error.HTTPError as e: return self.send(e.code, e.read())
+
     def tpv(self):
         # igual que supabase/functions/tpv: comprueba la caja y llama a las funciones como service_role
         import hashlib
@@ -140,6 +150,16 @@ class H(BaseHTTPRequestHandler):
             if a=='identificar': c.execute("select caja_identificar(%s,%s)",(str(b.get('codigo','')),neg))
             elif a=='compra': c.execute("select caja_compra(%s,%s,%s,%s,%s,%s)",(str(b.get('codigo','')),round(float(b.get('importe_cent'))),cid+':'+str(b.get('ticket')),int(b.get('usar_puntos') or 0),neg,int(round(float(b.get('extra_cent') or 0)))))
             elif a=='alta': c.execute("select caja_alta(%s,%s,%s,%s,%s,%s,%s)",(b.get('codigo',''),b.get('nombre',''),b.get('apellidos',''),b.get('telefono',''),b.get('acepta_datos') is True,b.get('acepta_ofertas') is True,neg))
+            elif a=='socios': c.execute("select caja_socios(%s,%s)",(b.get('desde') or None,neg))
+            elif a=='codigo_app': c.execute("select caja_codigo_app(%s,%s)",(str(b.get('codigo','')),neg))
+            elif a=='ticket': c.execute("select caja_ticket(%s,%s,%s)",(cid+':'+str(b.get('ticket')),json.dumps(b.get('detalle') or {}),neg))
+            elif a=='ofertas': c.execute("select caja_ofertas(%s,%s)",(json.dumps(b.get('ofertas')),neg))
+            elif a=='copia': c.execute("select caja_copia(%s)",(neg,))
+            elif a=='oferta_foto':
+                import base64
+                ext=re.match(r'data:image/(\w+);',b['foto']).group(1).replace('jpeg','jpg'); f=f"{b['hash']}{'-ll' if b.get('llena') else ''}.{ext}"
+                open(os.path.join(UP,f),'wb').write(base64.b64decode(b['foto'].split(',',1)[1]))
+                c.execute("select caja_oferta_foto(%s,%s,%s,%s)",(str(b.get('ref')),b['hash'],f"http://{self.headers.get('Host')}/storage/v1/object/public/fotos/caja/{f}",neg))
             elif a=='entregar': c.execute("select caja_entregar_canje(%s,%s)",(str(b.get('codigo','')),neg))
             elif a=='devolucion': c.execute("select caja_devolucion(%s,%s,%s,%s)",(cid+':'+str(b.get('ticket')),b.get('importe_cent'),cid+':'+str(b.get('referencia')),neg))
             elif a=='premios': c.execute("select jsonb_build_object('premios',coalesce(jsonb_agg(jsonb_build_object('nombre',nombre,'categoria',categoria,'puntos',puntos,'stock',stock) order by orden),'[]')) from recompensas where negocio=%s and activa and stock>0 and (desde is null or desde<=current_date) and (hasta is null or hasta>=current_date)",(neg,))
@@ -150,6 +170,10 @@ class H(BaseHTTPRequestHandler):
                   (int(g['centimos_por_tramo']),int(g['puntos_por_tramo']),float(g['valor_punto_centimos']),int(g['minimo_compra_cent']),int(g['minimo_canje_puntos']),int(g['paso_canje_puntos']),int(g['puntos_bienvenida']),int(g['caducidad_meses']),neg))
             else: return self.send(400,{'error':'acción desconocida'})
             r=c.fetchone()[0]; su.commit()
+            if a=='compra' and b.get('detalle'):
+                c.execute("set role service_role"); c.execute("select set_config('request.jwt.claim.role','service_role',true)")
+                try: c.execute("select caja_ticket(%s,%s,%s)",(cid+':'+str(b.get('ticket')),json.dumps(b['detalle']),neg)); su.commit()
+                except psycopg2.Error as e: su.rollback(); print('detalle del ticket', str(e).split('\n')[0], flush=True)
             mot={'caducado':'el código ha caducado, que lo pida otra vez en la app','anulado':'el cliente lo canceló','sin_puntos':'al cliente no le quedan puntos para este premio','agotado':'este premio está agotado'}.get(r.get('estado')) if isinstance(r,dict) and r.get('tipo')=='canje' else None
             if mot: r['motivo']=mot; r['recompensa']=f"{r['recompensa']}. OJO: {mot}"
             return self.send(200,r)

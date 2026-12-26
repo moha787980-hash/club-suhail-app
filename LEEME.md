@@ -6,12 +6,12 @@ App para clientes (se instala en el móvil desde el navegador), caja web y panel
 
 | Carpeta / archivo | Qué es |
 |---|---|
-| `web/index.html` | App del **Supermercado**: puntos y premios, y los productos por familias, cada uno con su foto y sin precio. Inicio, productos, premios, mi código, cupones y mi cuenta. El cliente se da de alta con nombre y teléfono; en otro móvil entra con su **teléfono y un código de 6 cifras que da la caja** (o las 4 últimas de su tarjeta, si se la hizo en la app) |
+| `web/index.html` | App del **Supermercado**: puntos y premios, sus tickets con todo lo que se llevó y las ofertas de la tienda. Inicio, tickets, premios, mi código, ofertas y mi cuenta. El cliente se da de alta con nombre y teléfono; en otro móvil entra con su **teléfono y un código de 6 cifras que da la caja** (o las 4 últimas de su tarjeta, si se la hizo en la app) |
 | `app-movil/` | Las **dos apps de Android**. `node preparar.mjs kebab android` o `supermercado android`. Los APK de prueba se crean a mano en GitHub (Actions → Apps Android) y no se reparten a clientes: falta la firma fija |
 | `.github/workflows/` | Automático: publica la web y crea el APK de Android |
 | `web/kebab.html` | App del **Kebab**, igual pero con sus clientes, sus puntos y su carta. No comparte nada con la del súper. Colores y letras: arriba del todo de cada archivo |
 | `web/js/club.js` | Lo que hacen las dos apps. Los puntos los calcula siempre el servidor |
-| `web/js/productos.js` y `web/img/productos/` | Las 19 familias y los 190 productos del Supermercado, con sus fotos. Los escribe `herramientas/productos.py` con la lista de la web (`suhail-web`): no se cambian a mano |
+| `web/img/ofertas/` | Las fotos de las ofertas que estaban puestas en la caja el 26-12-2026. Las siguientes las manda la caja y se guardan en Supabase |
 | `web/caja.html` | Caja web para las dos tiendas: pasar tarjeta, móvil o premio (lector o cámara), alta, cobrar, cupones y devoluciones |
 | `web/admin.html` | Gestión (solo encargado), con Supermercado y Kebab por separado: clientes, corregir puntos, tarjetas, reglas, premios, ofertas y cupones, avisos, personal e historial |
 | `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |
@@ -86,6 +86,16 @@ Para dar de alta una caja, ejecuta en el SQL Editor (cambia la clave por una tuy
 | `alta` | `codigo`, `nombre`, `apellidos`, `telefono`, `acepta_datos`, `acepta_ofertas` | el cliente nuevo |
 | `entregar` | `codigo` del premio o cupón | `ok` |
 | `devolucion` | `ticket` de la compra, `referencia` de la devolución, `importe_cent` (sin él, todo) | `puntos` restados y el cliente |
+| `socios` | `desde` (lo que devolvió la vez anterior; vacío, todos) | los `socios` que han cambiado, `hasta` y si hay `mas`. Quien se dio de baja llega solo con sus códigos, para borrarlo |
+| `ticket` | `ticket` de la compra y `detalle` (también se puede mandar dentro de `compra`) | `ok`, o `falta` si esa compra aún no ha llegado |
+| `ofertas` | la lista entera de `ofertas` de la caja | cuántas salen, `manda_foto` (a cuáles les falta) y `sin_foto` |
+| `oferta_foto` | `ref`, `hash`, `foto` (data:image/…;base64) y `llena` | la dirección de la foto |
+| `codigo_app` | `codigo` de la tarjeta | 6 cifras para entrar en la app: una vez, 15 minutos |
+| `copia` | nada. Solo la caja con `puede_reglas` | todo lo del Club, para guardarlo fuera |
+
+Con `alta` sin `codigo` se crea un socio sin tarjeta de plástico: hace falta el teléfono, y entra en la app con él y las 4 últimas cifras del código.
+
+`detalle` va en céntimos: `{ n, codigo, l: [{ n, q, kg, p, i, o }], cupon, con_puntos, total, ahorro, pago, entrega, cambio, iva: [{ t, b, c }] }`. Si no cuadra con lo que pagó, no se guarda; la compra y los puntos ya están.
 
 Si el TPV repite un `ticket` (por ejemplo, al reintentar tras un corte de internet), la API devuelve `repetido: true` y no suma otra vez.
 
@@ -105,23 +115,16 @@ Para tarjetas nuevas, usa Gestión → Tarjetas → Añadir tarjetas.
 
 ## Seguridad y datos (RGPD)
 
-- Solo se guardan el nombre, el teléfono, el correo (si usa la app) y las compras con tarjeta. No se guardan DNI, dirección ni datos bancarios.
+- Solo se guardan el nombre, el teléfono, el correo (si usa la app) y las compras con tarjeta, con sus productos (el detalle, 24 meses). No se guardan DNI, dirección ni datos bancarios.
 - El permiso para guardar datos y el permiso para recibir ofertas son dos casillas distintas, y queda guardada la fecha.
 - Baja de un cliente: se borran sus datos personales y su historial queda sin nombre (Gestión → Clientes → Baja).
 - Todo cambio en la gestión queda en el Historial y no se puede borrar desde la app.
-- Copias de seguridad: Supabase guarda copia diaria en los planes de pago. En el plan gratis, haz copia una vez por semana con `supabase db dump -f copia.sql`, o desde *Database → Backups*.
+- Copias de seguridad: una cada hora dentro de la base (30 días), y la caja se lleva otra al día a su servidor y a Descargas. Se recupera en Gestión → Copias. Ver `RECUPERAR.md`.
 - Pon un cartel en la caja que diga que los datos son solo para el Club Suhail y cómo pedir que se borren. Enséñaselo a tu gestor.
 
 ## Cambiar las reglas de puntos
 
 En Gestión → Reglas: cada cuántos € se gana, cuántos puntos, el valor de cada punto, la compra mínima, de cuánto en cuánto se canjea, los puntos de bienvenida, la caducidad y los días con puntos dobles. Los cambios valen desde la siguiente compra.
-
-## Fotos de los productos del Supermercado
-
-- **De dónde salen:** son las mismas de la web (`suhail-web`, su `CREDITOS.md`). Los paquetes, de Open Food Facts, Open Beauty Facts (Heno de Pravia, Agrado y Giorgi) y Open Products Facts (Fairy y Volvone), cada uno por su código de barras. Las aceitunas y las semillas sueltas, de Pexels.
-- **Licencia:** las de los paquetes son CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/deed.es), de los colaboradores de esas webs. Se pueden usar si se citan, y las portadas de las familias (`f-*.webp`), que están hechas con ellas, llevan la misma licencia. Lo dice la página de ayuda del Supermercado.
-- **Cambios:** recortadas, enderezadas, sin fondo y con la luz igualada.
-- Las marcas y el diseño de los envases son de sus dueños: salen para reconocer lo que se vende.
 
 ## Volver a pasar las pruebas (para quien programe)
 
@@ -130,6 +133,8 @@ Hace falta PostgreSQL 16, Python, psycopg2 y Playwright:
 ```
 sh tests/reset_db.sh && python3 tests/test_db.py
 sh tests/reset_db.sh && python3 tests/test_club.py
+sh tests/reset_db.sh && python3 tests/test_caja.py     # socios, tickets y ofertas de la caja, y las copias
+sh tests/test_servidor_nuevo.sh                        # desaparece el servidor: uno nuevo con la copia, y cuánto tarda
 sh tests/test_migracion.sh
 sh tests/test_vuelta_atras.sh
 sh tests/test_publicar.sh
