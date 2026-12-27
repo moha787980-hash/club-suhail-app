@@ -194,13 +194,16 @@ const Pedir = {
   // Lo ya tocado se marca sin volver a dibujar la pantalla: ni parpadean las fotos ni se mueve la lista
   marcas() {
     const e = $('#kN'); if (!e) return; const L = $$('.kl[data-i]'), ya = L.filter((b) => { const si = Cesta.hecha(Cesta.L[+b.dataset.i] || {}); b.setAttribute('aria-checked', si); return si; }).length;
-    e.textContent = `${ya} de ${L.length}`; $('#kB').classList.toggle('dos', ya < L.length);
+    e.textContent = L.length ? `${ya} de ${L.length}` : ''; $('#kB').hidden = !L.length; $('#kB').classList.toggle('dos', ya < L.length); // si no queda nada de lo que eligió, no hay nada que dar por pedido
   },
-  // Y la pantalla no se apaga, como cuando se enseña el código. El móvil la suelta al cambiar de app: al volver se pide otra vez
+  // Y la pantalla no se apaga, como cuando se enseña el código. El móvil la suelta al cambiar de app: al volver se pide otra vez.
+  // Se guarda la suya aparte: si desde aquí se abre el código, Club pide otra encima, y esta se quedaría puesta para siempre
   async luz() {
-    const si = Club.en === 'kiosco' && !document.hidden, viva = Club.luz && !Club.luz.released; if (this.pidiendo || Club.abierto) return;
-    if (si && !viva) { this.vela = this.pidiendo = true; await Club.despierta(); this.pidiendo = false; if (Club.en !== 'kiosco') this.luz(); }
-    else if (Club.en !== 'kiosco' && this.vela) { this.vela = false; Club.brillo(false); if (viva) Club.luz.release().catch(() => {}); Club.luz = null; }
+    if (this.pidiendo || Club.abierto || document.hidden) return;
+    if (Club.en === 'kiosco') {
+      this.sube = true; if (this.vela && !this.vela.released) return Club.brillo(true);
+      this.pidiendo = true; await Club.despierta(); this.vela = Club.luz; this.pidiendo = false; if (Club.en !== 'kiosco') this.luz();
+    } else if (this.sube) { this.sube = false; Club.brillo(false); if (this.vela && !this.vela.released) this.vela.release().catch(() => {}); if (Club.luz === this.vela) Club.luz = null; this.vela = null; }
   },
 
   async pide(visto) {
@@ -357,10 +360,10 @@ const Pedir = {
     if (q === 'hecha') { Cesta.marca(+a); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} return this.marcas(); }
     if (q === 'hecho') { Cesta.hecho(); const B = document.body.style; B.pointerEvents = 'none'; setTimeout(() => { B.pointerEvents = ''; }, 400); Club.ve('pedidos', true); return toast('Que aproveche. Lo tienes aquí para repetirlo.'); } // el segundo toque de quien toca dos veces no cae en «Repetir»
     if (q === 'repite') {
-      const k = (this.suyos(Club) || []).find((x) => x.id === +a), cuantas = (o) => Object.values(o || {}).flat().length; if (!k) return; let fuera = 0, mira = 0, antes = 0, ahora = 0;
-      for (const l of k.lineas) { const p = Carta.plato(l.ref), op = p && this.hoy(p, l.sel), x = p && Carta.linea({ ref: l.ref, n: l.n, op }); if (!p || x.mal) { fuera++; continue; } if (cuantas(op) < cuantas(l.sel)) mira++; antes += l.i; ahora += x.i; this.mete({ ref: l.ref, n: l.n, op }); }
-      if (fuera || mira) toast(fuera === k.lineas.length ? 'Hoy no hay nada de eso' : fuera ? 'Hay algo que hoy no está. Lo demás ya lo tienes puesto.' : 'Hay algo que hoy no queda. Míralo antes de pedir.', true);
-      else if (Carta.kiosco && antes !== ahora) toast(`El precio ha cambiado: antes ${eur(antes)}, ahora ${eur(ahora)}`); if (Cesta.n) Club.ve('pedido'); return;
+      const k = (this.suyos(Club) || []).find((x) => x.id === +a), cuantas = (o) => Object.values(o || {}).flat().length; if (!k) return; const fuera = []; let mira = 0, antes = 0, ahora = 0;
+      for (const l of k.lineas) { const p = Carta.plato(l.ref), op = p && this.hoy(p, l.sel), x = p && Carta.linea({ ref: l.ref, n: l.n, op }); if (!p || x.mal) { fuera.push(l.t); continue; } if (cuantas(op) < cuantas(l.sel)) mira++; else { antes += l.i; ahora += x.i; } this.mete({ ref: l.ref, n: l.n, op }); }
+      const falta = fuera.length === k.lineas.length ? 'Hoy no hay nada de eso.' : fuera.length ? `${Carta.kiosco ? `Hoy no hay: ${fuera.join(', ')}` : 'Hay algo que hoy no está'}. Lo demás ya lo tienes puesto.` : mira ? 'Hay algo que hoy no queda. Míralo antes de pedir.' : '';
+      const otro = Carta.kiosco && antes !== ahora ? `El precio ha cambiado: antes ${eur(antes)}, ahora ${eur(ahora)}.` : ''; if (falta || otro) toast(`${falta} ${otro}`.trim(), !!falta); if (Cesta.n) Club.ve('pedido'); return;
     }
     if (q === 'avisame') return seguro(async () => { await Club.push.activa(); toast('Te avisaremos cuando esté listo'); Club.pinta(); }, b);
   },
