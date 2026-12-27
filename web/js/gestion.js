@@ -354,9 +354,9 @@ G.cambiaTarjeta = (n) => {
       if (!q) return avisa('Faltan los números', 'La app da a cada cliente un número de tu lista, y no hay ninguno cargado. Cárgalos antes: los mismos que tenga el kiosco.', 'Cargar los números', () => { cerrarModal(); aNumeros(); }, false);
       return avisa('Que la dé la app', `Hay ${cuantos(q, 'número', 'números')} para dar. <b>Mosaico tiene que haber cargado los mismos en el kiosco:</b> si no, el kiosco no conoce la tarjeta del cliente. Pregúntaselo antes.`, 'Ya están en el kiosco', guarda, false);
     }
-    // quien ya la recibió de la app deja de verla en ella: se dice antes
+    // quien ya la recibió de la app la sigue viendo en su móvil, pero sin altas en la app tampoco se puede entrar desde otro: se dice antes
     const k = d === 'app' ? (await Api.sel('tarjetas', 'select=codigo&serie=eq.kebab&movil=is.true&estado=eq.activa&limit=1000')).length : 0;
-    if (k) return avisa(`Cambiar a «${TM[m][0]}»`, `${k === 1 ? 'Un cliente ya tiene' : `${k > 999 ? 'Más de mil' : num(k)} clientes ya tienen`} una tarjeta dada por la app. En el kiosco ${k === 1 ? 'le' : 'les'} sigue valiendo, pero la app deja de enseñársela.`, 'Cambiar', guarda);
+    if (k) return avisa(`Cambiar a «${TM[m][0]}»`, `${k === 1 ? 'Un cliente ya tiene' : `${k > 999 ? 'Más de mil' : num(k)} clientes ya tienen`} una tarjeta dada por la app. ${k === 1 ? 'La sigue viendo en su móvil y le vale' : 'La siguen viendo en su móvil y les vale'} en el kiosco, pero desde otro móvil ya no ${k === 1 ? 'podrá' : 'podrán'} entrar.`, 'Cambiar', guarda, false);
     const t = await guarda(); cerrarModal(); toast(t); await G.pinta(); }, e.target);
 };
 // lleva a donde se cargan, con «Para el móvil» ya elegido
