@@ -79,8 +79,8 @@ P = [
     ('box', 'box-kebda', 'Box kebab kebda', ['bebida', SIN('ensalada'), 'extras', 'salsas'], {'usa': ['kebda', 'patatas'], 'etiquetas': ['novedad']}),
     # En la carta de la app desde el principio; en la carta impresa no están. M lleva bebida y L lleva patatas; en menú, las dos cosas
     ('tacos', 'taco-frances', None, [carne(pollo=0, ternera=100),
-        {'ref': 'tamano', 'nombre': '¿Qué tamaño?', 'opciones': [{'id': 'm', 'nombre': 'M', 'nota': 'Con bebida'}, {'id': 'l', 'nombre': 'L', 'suma': 100, 'nota': 'Con patatas'}, {'id': 'xl', 'nombre': 'XL', 'suma': 300, 'segun': {'carne:ternera': 400}}]},
-        {'ref': 'en-menu', 'nombre': '¿Lo hacemos menú?', 'opciones': [{'id': 'solo', 'nombre': 'Así está bien'}, {'id': 'menu', 'nombre': 'En menú', 'suma': 100, 'segun': {'tamano:xl': 200}, 'nota': 'Con patatas y bebida'}]}],
+        {'ref': 'tamano', 'nombre': '¿Qué tamaño?', 'opciones': [{'id': 'm', 'nombre': 'M', 'nota': 'Con bebida'}, {'id': 'l-patatas', 'nombre': 'L', 'suma': 100, 'nota': 'Con patatas'}, {'id': 'xl', 'nombre': 'XL', 'suma': 300, 'segun': {'carne:ternera': 400}}]},
+        {'ref': 'en-menu', 'nombre': '¿Lo hacemos menú?', 'opciones': [{'id': 'solo', 'nombre': 'Así está bien'}, {'id': 'menu-patatas', 'nombre': 'En menú', 'suma': 100, 'segun': {'tamano:xl': 200}, 'nota': 'Con patatas y bebida'}]}],
         {'nombre': 'Taco francés', 'precio': 5, 'foto': 'tacos-ll', 'texto': 'De pollo o de ternera, en tres tamaños. De M a L, por solo 1 € más. Si lleva bebida, la eliges en el mostrador.'}),
     ('hamburguesas', 'hamburguesa-pollo', 'Hamburguesa pollo', [QUESO, 'salsas'], {'usa': ['pollo'], 'menu': MENU('menu-hamburguesa', 'pollo')}),
     ('hamburguesas', 'hamburguesa-pollo-doble', 'Hamburguesa pollo doble', [QUESO, 'salsas'], {'usa': ['pollo'], 'menu': MENU('menu-hamburguesa-doble', 'pollo')}),
