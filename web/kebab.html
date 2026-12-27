@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="format-detection" content="telephone=no"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kebab Suhail">
 <meta name="description" content="La app del Kebab Suhail de Fuengirola: la carta con fotos y precios, tus pedidos, tus puntos y tus premios.">
@@ -35,13 +35,13 @@ body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not
 /* portada: el plato en grande sobre color. La foto ocupa lo que dejan el nombre y el precio: nunca se pisan */
 .hero{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding:0 16px}.hero::-webkit-scrollbar{display:none}
 .hs{position:relative;flex:0 0 calc(100% - 22px);height:min(346px,44vh);min-height:312px;border-radius:28px;overflow:hidden;scroll-snap-align:start;background:var(--rojo);color:#fff;text-align:left;display:flex;flex-direction:column;align-items:flex-start;padding:22px 20px 18px}.hs:only-child{flex-basis:100%}
-.hs b{font:800 34px/1 var(--letra);letter-spacing:-.035em;text-wrap:balance}.hs small{font-size:16px;line-height:1.28;margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hs b{font:800 34px/1 var(--letra);letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}.hs small{font-size:16px;line-height:1.28;margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hs .ft{position:relative;flex:1;align-self:stretch;min-height:0;margin:8px -12px 12px}.hs img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}.hs em{position:absolute;z-index:1;left:12px;top:0;font:600 14px/1 var(--letra);background:#fff;color:var(--azul);border-radius:99px;padding:7px 12px}
 .hs .ab{display:flex;align-items:center;justify-content:space-between;width:100%}.hs .ab u{text-decoration:none;font:800 32px/1 var(--letra);letter-spacing:-.035em}.hs .ab u i{font:400 17px/1 var(--letra);letter-spacing:0}.hs .ab u s{font:400 18px/1 var(--letra);opacity:.8;margin-left:6px}.hs .cta{width:auto;margin:0;padding:0 30px;background:#fff;color:var(--tinta)}
 .hs.h1{background:var(--azul)}.hs.h2{background:var(--dorado);color:var(--tinta)}.hs.h2 .cta{background:var(--rojo);color:#fff}.hs.h2 em{background:var(--azul);color:#fff}.hs.h3{background:var(--grana)}
 .dots{display:flex;justify-content:center;gap:7px;margin:12px 0 2px}.dots i{width:7px;height:7px;border-radius:9px;background:#c9cdd6;transition:width .25s var(--sale),background .2s}.dots .on{width:22px;background:var(--rojo)}
 /* apartados con su foto */
-.cats{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:0 16px 4px}.cats::-webkit-scrollbar{display:none}.cats button{flex:none;width:88px;font-weight:500;font-size:14.5px;line-height:1.15}.cats span{display:block;height:80px;border-radius:20px;background:var(--claro);margin-bottom:7px;overflow:hidden}.cats img{width:100%;height:100%;object-fit:contain;padding:9px 7px}.cats img[src*="-ll"]{object-fit:cover;padding:0}
+.cats{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:0 16px 4px}.cats::-webkit-scrollbar{display:none}.cats button{flex:none;min-width:88px;font-weight:500;font-size:14.5px;line-height:1.15}.cats span{display:block;width:88px;height:80px;border-radius:20px;background:var(--claro);margin:0 auto 7px;overflow:hidden}.cats img{width:100%;height:100%;object-fit:contain;padding:9px 7px}.cats img[src*="-ll"]{object-fit:cover;padding:0}
 /* tus puntos */
 .club{border-radius:24px;background:var(--dorado);padding:20px;margin:26px 0 16px}.club h2{font-size:24px}.club p{margin-top:6px}.club .cta.blanca,.donde .cta{background:#fff;color:var(--tinta)}
 .saldo{display:block;width:100%;text-align:left;padding:16px 20px 14px}.saldo span{display:block}.saldo .n{display:flex;align-items:baseline;gap:8px;font-weight:600;font-size:18px}.saldo .n b{font:800 44px/1 var(--letra);letter-spacing:-.04em}.saldo .n small{margin-left:auto;font-weight:500;font-size:17px}
@@ -58,7 +58,7 @@ body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not
 /* tu código: tarjeta blanca sobre dorado; el QR siempre en negro sobre blanco para que lo lea el kiosco */
 #codigo{background:var(--oro)}#codigo .qr{background:#fff;border-radius:24px;overflow:hidden;max-width:448px;padding:4px 4px 16px}#codigo .qr>svg{max-width:100%;width:min(100%,380px,calc(100dvh - 350px))}#codigo .cuales{margin-bottom:10px}#codigo .cuales button{background:#fff;border-radius:99px;font-weight:600}#codigo .cuales [aria-selected=true]{background:var(--ink);color:#fff}#codigo .abj,#codigo .abj .info,#codigo .abj b{color:var(--ink)}
 @media(max-width:380px){.hs b{font-size:30px}}
-@media(max-width:359px){.hs .cta{padding:0 20px}.hs .ab u{font-size:26px}.cats button{width:80px}.club .f img{width:92px}}
+@media(max-width:359px){.hs .cta{padding:0 20px}.hs .ab u{font-size:26px}.cats button{min-width:80px}.cats span{width:80px}.club .f img{width:92px}}
 </style></head>
 <body>
 <div class="app"><header class="cab"><img src="img/logo-kebab.webp" alt="Kebab Suhail" width="480" height="283"></header></div>
@@ -116,7 +116,7 @@ const portada=l=>l.length?`<div class="hero" role="group" aria-label="Destacados
 const cats=()=>`<div class="cats" role="group" aria-label="La carta">${Carta.familias().map(s=>`<button data-p="fam:${s.ref}"><span>${Pedir.img(s.foto)}</span>${esc(s.corto||s.nombre)}</button>`).join('')}</div>`;
 const saldo=C=>{const y=C.yo,x=C.proximo(),ya=x?Math.min(100,Math.max(3,(y.puntos-(x.desde||0))/(x.n-(x.desde||0))*100)):0;
   return `<button class="club saldo" data-ve="premios">${y.caduca_pronto?`<span class="cad">${plural(y.caduca_puntos,'punto caduca','puntos caducan')} el ${dia(y.caduca)}. Úsalos antes.</span>`:''}<span class="n"><b>${num(y.puntos)}</b>${y.puntos===1?'punto':'puntos'}${y.puntos?`<small>Valen ${eur(y.valor_cent)}</small>`:''}</span>
-    ${x?`<span class="barra" aria-hidden="true"><i style="width:${ya}%"></i></span><span class="prox">Te ${x.n-y.puntos===1?'falta':'faltan'} ${plural(x.n-y.puntos,'punto','puntos')} para ${esc(x.t)}</span>`:''}<span class="ir">Ver los premios ${ico('va')}</span></button>`};
+    ${x?`<span class="barra" aria-hidden="true"><i style="width:${ya}%"></i></span><span class="prox">Te ${x.n-y.puntos===1?'falta':'faltan'} ${plural(x.n-y.puntos,'punto','puntos')} para ${uni(x.t)}</span>`:''}<span class="ir">Ver los premios ${ico('va')}</span></button>`};
 const plastico=C=>`<section class="club"><div class="f"><div><h2>Cada 10&nbsp;€, 1&nbsp;€ para&nbsp;ti</h2><p>${C.numero?'Pasa tu tarjeta por el lector del kiosco.':'Lleva la tarjeta del Kebab en el móvil.'}${sinCard()}</p></div><img src="img/k/kebab-pollo-t.webp" alt=""></div><button class="cta blanca" data-codigo>${C.numero?'Ver mi tarjeta':'Guardar mi tarjeta'}</button></section>`;
 const espera='<div class="hero"><div class="hs esq" style="background-color:var(--claro)"></div></div><div class="cats">'+'<button disabled><span class="esq"></span></button>'.repeat(5)+'</div>';
 // Sin puntos, un cupón solo vale si descuenta él solo en el pedido de la app

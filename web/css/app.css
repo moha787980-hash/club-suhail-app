@@ -31,8 +31,8 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 /* premios y ofertas: fichas con foto, de dos en dos */
 .nivel{display:flex;align-items:center;gap:10px;margin:22px 0 10px}.nivel b{font:var(--num);background:var(--acento);color:var(--acento-ink);border-radius:10px;padding:7px 12px 8px}.nivel span{color:var(--h1c);font-weight:700;font-size:16px}.nivel span{color:var(--sobre,var(--h1c))}
 .rej{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}.rej .caja{margin:0}
-.foto{display:block;height:142px;background:#fff;overflow:hidden}.foto img{display:block;width:100%;height:100%;object-fit:contain;padding:10px 10px 0}.foto.llena img{object-fit:cover;padding:0}.foto.logo img{padding:26px}
-.foto.eu{display:grid;place-content:center;text-align:center;background:var(--acento);color:var(--acento-ink)}.foto.eu b{font:var(--cifra);font-size:58px;line-height:1.1}.foto.eu i{font-style:normal;font-weight:700;font-size:15px}
+.foto{display:block;height:142px;background:#fff;overflow:hidden}.foto img{display:block;width:100%;height:100%;object-fit:contain;padding:10px 10px 0}.foto.llena img{object-fit:cover;padding:0}.foto.logo img{padding:26px}.foto.apoya img{padding-bottom:0!important;object-position:50% 100%}
+.foto.eu{display:grid;place-content:center;padding:0 10px;text-align:center;text-wrap:balance;background:var(--acento);color:var(--acento-ink)}.foto.eu b{font:var(--cifra);font-size:58px;line-height:1.1}.foto.eu i{font-style:normal;font-weight:700;font-size:15px}
 .pr{display:flex;flex-direction:column}.pr .b{padding:10px 12px 14px;flex:1;display:flex;flex-direction:column;gap:4px}.pr .nm{font-weight:700;font-size:17px;line-height:1.2;overflow-wrap:anywhere}.pr small,.of small{color:var(--mut);font-size:15px}
 .boton{min-height:46px;padding:0 16px;border-radius:12px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:17px;margin-top:auto}.pr .falta{margin-top:auto;padding-top:6px}
 .boton.sec{background:var(--sec);color:#fff}

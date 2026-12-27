@@ -145,7 +145,7 @@ def main():
         if p['menu'] and p['menu']['ref'] not in refs: raise SystemExit(p)
     for s in secs:
         if not set(s['combina']) <= refs: raise SystemExit(s)
-    todo = json.dumps([platos, secs, grupos], ensure_ascii=False); fotos_kebab(set(re.findall(r'img/k/([\w-]+)\.webp', todo)) | {'kebab-pollo-dos', 'i-plato', 'i-box'})
+    todo = json.dumps([platos, secs, grupos], ensure_ascii=False); fotos_kebab(set(re.findall(r'img/k/([\w-]+)\.webp', todo)))
     # el súper: las familias que ya se hicieron (herramientas/productos.py) y las ideas con su foto
     js = subprocess.run(['git', '-C', str(RAIZ), 'show', 'd1cdb64:web/js/productos.js'], capture_output=True, text=True, check=True).stdout
     fam = json.loads(re.sub(r',\s*\]\s*$', ']', js[js.index('const FAMILIAS = ') + 17:js.rindex(']') + 1])); hay = {p[0] for f in fam for p in f['productos']}
