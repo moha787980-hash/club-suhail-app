@@ -21,7 +21,7 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 | `integracion-caja/` | Lo que une Caja Suhail con la app: socios, tickets, ofertas y copias |
 | `herramientas/catalogo.py` | Hace la carta del Kebab, con sus precios y sus fotos, con la que empieza la base. Después se cambia en Gestión. El súper no tiene productos: se quitaron el 27-12-2026, y están en el commit `b9e97c7` |
 | `herramientas/numeros.py` | Hace números de tarjeta del Kebab para dar en el móvil. Lo que saca no se sube nunca aquí |
-| `herramientas/carteles/` | Los carteles con el QR de cada tienda. `node herramientas/carteles/hacer.cjs <carpeta>` los saca en PDF |
+| `herramientas/carteles/` | Los carteles con el QR de cada tienda. `node herramientas/carteles/hacer.cjs <carpeta>` los saca en PDF, en una carpeta de fuera del repositorio |
 | `herramientas/muestra/` | Las apps metidas en una sola página, con datos inventados, para tocarlas antes de publicar |
 | `tests/` | Pruebas automáticas |
 
