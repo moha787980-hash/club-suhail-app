@@ -21,9 +21,10 @@ const enKiosco = (b) => b.pide === 'kiosco' && !b.puntos;
 const toca = (que, k, s) => () => { que.ve(k); que.manda(k, 'toca', { s }); };
 const sube = (t) => { const n = Math.round(parseFloat(String(t).replace(',', '.')) * 100) + 50; return n > 0 ? (n / 100).toFixed(2).replace('.', ',') : ''; };      // 50 céntimos más, para que se note
 
-/* Los pasos, en orden. en: en qué pantalla. falta: ¿queda por hacer? aqui: ¿está metido en él ahora mismo? */
+/* Los pasos, en orden. en: en qué pantalla. falta: ¿queda por hacer? aqui: ¿está metido en él ahora mismo?
+   lejos: lo que se dice si se ha quedado a medias en el móvil y ahora se mira otra pantalla: «Toca «Añadir»» no se entendería sin tenerlo delante */
 const PASOS = [
-  { en: 'movil', falta: (E) => (!E.hecho.pedido && (E.movil.lleva || E.movil.prueba !== null)) || !enKiosco(E.base), aqui: (E) => /^(plato-|pedido$|kiosco$|carta$)/.test(E.movil.en),
+  { en: 'movil', falta: (E) => (!E.hecho.pedido && (E.movil.lleva || E.movil.prueba !== null)) || !enKiosco(E.base), aqui: (E) => /^(plato-|pedido$|kiosco$|carta$)/.test(E.movil.en), lejos: (E) => enKiosco(E.base) && (E.movil.plato || E.movil.lleva) && 'El cliente está eligiendo en su móvil.',
     dice(E, que) {
       const { ve, manda } = que, m = E.movil, x = m.prueba || { ref: 'menu-kebab', menu: true }, al = (p) => () => { ve('movil'); manda('movil', 've', { p }); };
       if (!enKiosco(E.base)) return ['Lo normal es el kiosco: allí se pide y se paga.', 'Volver al kiosco', () => que.cambia("update negocios set pedidos = 'kiosco', suma_puntos = false, pedidos_pausa = false where id = 'kebab'")];   // lo ha cambiado él en Gestión
@@ -36,15 +37,15 @@ const PASOS = [
       if (m.lleva) return ['Lo que ha elegido se queda en «Mi pedido».', 'Ver mi pedido', al('pedido')];
       return x.menu ? ['Elige un menú, como un cliente desde su casa.', 'Elegir un menú', al('plato-' + x.ref)] : ['Elige algo, como un cliente desde su casa.', 'Elegir algo', al('plato-' + x.ref)];
     } },
-  { en: 'movil', falta: (E) => E.hecho.pedido && !E.hecho.repite && E.movil.en === 'pedidos' && enKiosco(E.base), aqui: () => true,
+  { en: 'movil', falta: (E, que) => E.hecho.pedido && !E.hecho.repite && E.movil.en === 'pedidos' && enKiosco(E.base) && que.mira('movil'), aqui: () => true,
     dice: (E, que) => ['Se queda guardado para repetirlo otro día.', 'Repetirlo', toca(que, 'movil', '.hi [data-p^="repite:"]')] },
-  { en: 'movil', falta: (E) => !E.movil.numero && E.base.da === 'app' && E.base.quedan > 0, aqui: (E) => /^(tarjeta$|entrar$)/.test(E.movil.en),
+  { en: 'movil', falta: (E) => !E.movil.numero && E.base.da === 'app' && E.base.quedan > 0, aqui: (E) => /^(tarjeta$|entrar$)/.test(E.movil.en), lejos: (E) => E.movil.alta && 'Al cliente le falta hacerse la tarjeta.',
     dice(E, que) {
       const { ve, manda } = que, m = E.movil; if (!m.alta) return ['Ahora, su tarjeta: es lo que sale al leer el QR del cartel.', 'Verlo', () => { ve('movil'); manda('movil', 've', { p: 'tarjeta' }); }];
       return m.alta === 'lista' ? ['Ahora toca «Crear mi tarjeta».', 'Crear mi tarjeta', toca(que, 'movil', '#fEntrar button.cta')]
         : ['Escribe un nombre y un teléfono. Valen inventados.', 'Rellenarlo', () => { ve('movil'); manda('movil', 'rellena', { nombre: 'Marina', telefono: E.base.telefono }); }];
     } },
-  { en: 'movil', falta: (E) => !E.movil.numero && E.base.da !== 'app' && E.movil.en === 'tarjeta' && E.hecho.sitio !== E.base.da, aqui: () => true,       // si en Gestión ha elegido que no la dé la app
+  { en: 'movil', falta: (E, que) => !E.movil.numero && E.base.da !== 'app' && E.movil.en === 'tarjeta' && E.hecho.sitio !== E.base.da && que.mira('movil'), aqui: () => true,       // si en Gestión ha elegido que no la dé la app
     dice: (E, que) => (E.base.da === 'kiosco' ? ['Ese botón lleva al cliente al enlace que has puesto.', 'Seguir', () => { E.hecho.sitio = 'kiosco'; }] : ['El cliente escanea la de plástico y ya la lleva en el móvil.', 'Escanearla', toca(que, 'movil', '[data-kb=camara]')]) },
   { en: 'movil', falta: (E) => E.movil.foto || (E.movil.numero && !E.hecho.foto), aqui: (E) => E.movil.guarda || E.movil.foto,
     dice: (E, que) => (E.movil.foto ? enFotos(E, que) : [`${E.cliente ? E.cliente.nombre : 'El cliente'} ya tiene su tarjeta. Falta guardarla en el móvil.`, 'Guardarla', guarda(que)]) },
@@ -87,8 +88,9 @@ const kebab = {
   paso(E, que) {
     if (!E.base) return ['Un momento…']; if (E.cambio) return verlo(E, que);
     // primero, lo que se está haciendo en la pantalla que se usa; si ahí ya no falta nada, lo de la de al lado, y si no, lo siguiente
-    const L = PASOS.filter((x) => x.falta(E)), aqui = (x) => x.aqui && x.aqui(E), suya = (x) => x.en === que.usa(), sale = (x) => que.mira(x.en);
+    const L = PASOS.filter((x) => x.falta(E, que)), aqui = (x) => x.aqui && x.aqui(E), suya = (x) => x.en === que.usa(), sale = (x) => que.mira(x.en);
     const x = L.find((y) => suya(y) && aqui(y)) || L.find(suya) || L.find((y) => sale(y) && aqui(y)) || L.find(sale) || L[0];
+    const t = x && x.lejos && !sale(x) && x.lejos(E); if (t) return [t, 'Ir al móvil', () => que.ve('movil')];
     return x ? x.dice(E, que) : ['Ya lo has visto todo. Prueba lo que quieras.', 'Empezar de cero', que.deCero];
   },
 };
