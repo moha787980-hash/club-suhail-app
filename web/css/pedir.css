@@ -55,7 +55,7 @@
 .precios{list-style:none;margin-bottom:18px}.precios li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--linea)}.precios small{display:block;color:var(--mut);font-size:15px}
 /* la barra de abajo de la ficha y del carrito */
 .pie{position:fixed;z-index:25;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:100%;max-width:480px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -1px 0 var(--linea),0 -8px 20px rgba(22,24,29,.05)}
-.pie .cta{flex:1;flex-wrap:wrap;gap:0 6px;justify-content:space-between;align-content:center;line-height:1.2;margin:0;padding:0 24px}.pie .cta:disabled{justify-content:center}.pie .cta:disabled b{display:none}.pie .cta b{font-weight:700}.pie .cta>*{white-space:nowrap}.cuenta.g button{height:52px}
+.pie .cta{flex:1;flex-wrap:wrap;gap:0 6px;justify-content:space-between;align-content:center;line-height:1.2;margin:0;padding:0 20px;border-radius:30px}.pie .cta:disabled{justify-content:center}.pie .cta:disabled b{display:none}.pie .cta b{font-weight:700}.pie .cta>b{white-space:nowrap}.pie .cta:enabled>span{text-align:left}.cuenta.g button{height:52px}
 body[data-en=plato] .nav,body[data-en=pedido] .nav,body[data-en=kiosco] .nav,body[data-en=plato] .cab,body[data-en=pedido] .cab,body[data-en=kiosco] .cab,body[data-en=comanda] .cab,body[data-en=pedidos] .cab,body[data-en=precios] .cab{display:none}
 
 /* carrito */
@@ -99,6 +99,6 @@ body[data-en=plato] .nav,body[data-en=pedido] .nav,body[data-en=kiosco] .nav,bod
 .con-barra .app{padding-bottom:calc(186px + env(safe-area-inset-bottom))}.con-barra #toast{bottom:calc(164px + env(safe-area-inset-bottom))}
 /* mientras llega la carta la primera vez */
 .esq{border-radius:var(--r);background:linear-gradient(90deg,#f1f2f5 30%,#f8f9fb 50%,#f1f2f5 70%) 0/300% 100%;animation:esq 1.3s linear infinite}@keyframes esq{from{background-position:120% 0}to{background-position:-20% 0}}
-@media(max-width:380px){.pie{gap:8px;padding-inline:12px}.pie .cta{padding:0 16px}}
-@media(max-width:359px){.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.pls .pl{flex-basis:142px}.li{grid-template-columns:58px minmax(0,1fr)}.li>img{width:58px;height:52px}.com-n{font-size:84px}.pie .cta{padding:0 13px;font-size:16px}}
+@media(max-width:380px){.pie{gap:8px;padding-inline:12px}.pie .cta{padding:0 13px}}
+@media(max-width:359px){.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.pls .pl{flex-basis:142px}.li{grid-template-columns:58px minmax(0,1fr)}.li>img{width:58px;height:52px}.com-n{font-size:84px}.pie .cta{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.pasos .va i,.esq,.mira{animation:none!important}}
