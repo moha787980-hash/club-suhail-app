@@ -17,7 +17,9 @@ async function socios() {
     const p = await movil(), c = await movil({ viewport: { width: 1000, height: 900 } }), t = tel(), e = []; await p.goto(W + pag + '#entrar'); await p.waitForSelector('#fEntrar'); await trae(p);
     e.push(await guarda(p)); await p.fill('#aN', 'Zoraida Núñez'); e.push(await guarda(p)); await p.fill('#aT', '123456789'); e.push(await guarda(p)); await p.fill('#aT', `+34 ${t.slice(0, 3)} ${t.slice(3)}`); e.push(await guarda(p));
     check(`${app}: lo que falta para crear la cuenta se dice de una en una, con el cursor en su casilla`, /tu nombre.*\[aN\]/.test(e[0]) && /tu teléfono.*\[aT\]/.test(e[1]) && /empieza por.*\[aT\]/.test(e[2]) && /condiciones.*\[aC\]/.test(e[3]) && !cliente(t, club), e);
+    await p.evaluate(() => { const x = new Event('beforeinstallprompt', { cancelable: true }); x.prompt = () => { window.pide = (window.pide || 0) + 1; }; dispatchEvent(x); }); // como en Android, cuando el navegador deja instalarla
     await p.check('#aC'); await p.click('#fEntrar .cta'); await ve(p, 'text=Ya eres socio'); const cod = tarjetaDe(t, club), id = cliente(t, club);
+    await p.click('#mod [data-instala]', { timeout: 2000 }).catch(() => {}); check(`${app}: al hacerse socio puede poner la app en la pantalla de inicio, y su tarjeta sigue ahí`, await p.evaluate(() => window.pide) === 1 && !await p.locator('#mod [data-instala]').count() && /Ver mi código/.test(await texto(p, '#mod.on .sheet')), await texto(p, '#mod'));
     // la tienda lo encuentra
     const s = JSON.parse(caja(`caja_socios(null,'${club}',500)`)).socios.find((x) => x.tarjeta === cod) || {}; check(`${app}: la caja recibe al nuevo socio con su nombre, su teléfono y su tarjeta`, s.nombre === 'Zoraida Núñez' && s.telefono === t, s);
     await entra(c, 'caja.html', club === 'kebab' ? 'oscar@x.es' : 'sara@x.es'); await c.waitForSelector('#vCaja:not([hidden])');
@@ -47,7 +49,7 @@ async function socios() {
     await p.fill('#aU', JSON.parse(caja(`caja_codigo_app('${n}')`)).codigo); await p.click('#fEntrar .cta'); check('Súper: con la de plástico se entra con el código de la caja, no con las cifras que lleva impresas', fuera && await ve(p, 'text=Hola, Omar') && await p.evaluate(() => Club.yo.tarjeta) === n, r); }
   { const d = '963' + tel(), n = d + (10 - [...d].reduce((s, x, i) => s + x * (i % 2 ? 3 : 1), 0) % 10) % 10, t = tel(), p = await movil(); await p.goto(W + 'kebab.html#entrar'); await p.click('[data-plastico=mano]'); await p.fill('#pN', n.slice(0, 12)); await p.click('#si'); const corto = await ve(p, '#toast.mal'); await p.fill('#pN', n); await p.click('#si'); await p.waitForSelector('#plast [data-plastico=no]');
     await p.fill('#aN', 'Karim'); await p.fill('#aT', t); await p.check('#aC'); const r = await guarda(p); check('Kebab: si la tienda no conoce su tarjeta de plástico, lo dice y deja seguir sin ella', corto && /toca «No usarla»/.test(r) && !cliente(t, 'kebab'), r);
-    jefe(`admin_importar_tarjetas(array['${n}'],'kebab')`); await p.click('#fEntrar .cta'); check('Kebab: con su tarjeta de plástico, la cuenta se queda ese número', await ve(p, 'text=Ya eres socio') && tarjetaDe(t, 'kebab') === n, tarjetaDe(t, 'kebab')); }
+    jefe(`admin_importar_tarjetas(array['${n}'],'kebab')`); await p.click('#fEntrar .cta'); check('Kebab: con su tarjeta de plástico, la cuenta se queda ese número', await ve(p, 'text=Ya eres socio') && tarjetaDe(t, 'kebab') === n, tarjetaDe(t, 'kebab')); check('Si el móvil no deja instalar la app, no se ofrece', await p.locator('#mod .cta').count() === 1); }
 }
 
 async function premios() {
