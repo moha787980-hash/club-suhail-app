@@ -230,7 +230,7 @@ function ponerCliente(codigo,c,inventada){
   const o=['<option value="0">No usar puntos</option>'];
   for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${pts(k)} = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
   $('#usar').innerHTML=o.join('');if(iba&&$(`#usar [value="${iba}"]`))$('#usar').value=iba;$('#bCobrar').disabled=!conPuntos;pendiente();if(conPuntos)visor('¡Hola, '+c.nombre+'!',pts(c.puntos));ultimas();
-  $('#bCobrar').scrollIntoView({block:'nearest'});$('#cli .cli').scrollIntoView({block:'nearest'}); // que se vea el botón; y si no cabe todo, quién es
+  $(conPuntos?'#bCobrar':'#bApp').scrollIntoView({block:'nearest'});$('#cli .cli').scrollIntoView({block:'nearest'}); // que se vea el botón; y si no cabe todo, quién es
   for(const {k,tarjeta} of Object.values(Ent))if(tarjeta===codigo&&dudoso(k.codigo)&&!(c.listos||[]).some(l=>l.codigo===k.codigo))Api.rpc('caja_identificar',{p_codigo:k.codigo,p_negocio:neg}).then(r=>{if(r.estado==='entregado'&&dudoso(k.codigo))dado(k)}).catch(()=>{}); // el que se quedó en duda ya no está pendiente: se mira si es que entró
 }
 $('#bBuscar').onclick=pasa;$('#code').onkeydown=e=>{if(e.key==='Enter'&&!e.defaultPrevented&&!e.repeat)pasa()};
