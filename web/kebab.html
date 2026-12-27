@@ -121,12 +121,14 @@ const plastico=C=>`<section class="club"><div class="f"><div><h2>Cada 10 €, 1 
 const espera='<div class="hero"><div class="hs esq" style="background-color:var(--claro)"></div></div><div class="cats">'+'<button disabled><span class="esq"></span></button>'.repeat(5)+'</div>';
 // Sin puntos, un cupón solo vale si descuenta él solo en el pedido de la app
 const cupones=C=>(C.D.ofertas||[]).filter(o=>o.cupon&&(!C.cerrado||(o.dto_tipo&&Carta.enciende))),promos=C=>(C.D.ofertas||[]).filter(o=>!o.cupon);
+// Si la carta no se ha podido traer, o no tiene nada, ni el inicio ni la carta se quedan en «Cargando»: se dice y se puede probar otra vez
+const sinCarta=C=>C.sinRed?'<p class="caja nada">Necesitas internet para ver la carta la primera vez.</p>':'<div class="caja nada"><p>Ahora no se puede ver la carta.</p><button class="enlace" data-otra>Probar otra vez</button></div>',toda=CLUB.pantallas.carta;
+CLUB.pantallas.carta=function(){return Carta.familias().length||!(Carta.D||Carta.fallo)?toda.call(this):`<h1>¿Qué te apetece?</h1>${sinCarta(this)}`};
 Club.P.inicio=function(){const y=this.yo,D=this.D,hola=`<h1>${y?`Hola, ${esc(y.nombre.split(' ')[0])}`:'¿Qué te apetece?'}</h1>${Pedir.activa(this)}`;
   if(!Carta.D&&!Carta.fallo&&!this.sinRed)return hola+espera;
   const hay=Carta.familias().length,l=enPortada(),vistos=new Set(l.map(p=>p.ref)),como=Pedir.como(),top=(Carta.D&&Carta.D.vendidos||[]).map(r=>Carta.plato(r)).filter(Boolean),cu=cupones(this),of=[...cu,...promos(this)].slice(0,8);
   const fila=(t,l)=>{l=l.filter(p=>!vistos.has(p.ref)&&!Carta.agotado(p)).slice(0,8);if(l.length<2)return '';l.forEach(p=>vistos.add(p.ref));return Pedir.fila(t,l.map(p=>p.seccion==='menus'&&!p.detalle?{...p,detalle:(Carta.seccion('menus')||{}).nota}:p))}; // fuera de su apartado, un menú tiene que decir qué lleva
-  const mal=this.sinRed?'<p class="caja nada">Necesitas internet para ver la carta la primera vez.</p>':'<div class="caja nada"><p>Ahora no se puede ver la carta.</p><button class="enlace" data-otra>Probar otra vez</button></div>';
-  return hola+(/ para"/.test(como)||!(D.comandas||[]).length?como:'')+(hay?portada(l)+cats():mal)+(Carta.enciende?'':CLUB.donde(this))
+  return hola+(/ para"/.test(como)||!(D.comandas||[]).length?como:'')+(hay?portada(l)+cats():sinCarta(this))+(Carta.enciende?'':CLUB.donde(this))
     +(y?(D.mensajes||[]).filter(m=>Date.now()-new Date(m.creado)<13e8).slice(0,2).map(m=>`<section class="caja" style="margin-top:20px"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'') // los avisos de la tienda, dos semanas
     +Pedir.repite(this)+(!D.negocio?'':this.cerrado?plastico(this):y?saldo(this):CLUB.bienvenida(this)) // la primera vez sin internet no se sabe si hay puntos: no se dice nada
     +(of.length?`<div class="sobre"><h2>${cu.length?'Cupones y ofertas':'Ofertas'}</h2><button class="enlace" data-ve="ofertas">Ver todo</button></div><div class="tira">${of.map(o=>this.oferta(o)).join('')}</div>`:'')
