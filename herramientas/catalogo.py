@@ -37,7 +37,7 @@ MENU = lambda ref, c=None: {'ref': ref, **({'op': {'carne': [c]}} if c else {})}
 
 # ---------- Secciones: ref, nombre, corto, nota, foto, lo que se ofrece al añadir algo ----------
 SECCIONES = [
-    ('packs', 'Packs Suhail', 'Packs', 'Para comer bien por menos', 'pack-mix', 'dulces batido-zaza patatas-fritas'),
+    ('packs', 'Packs Suhail', 'Packs', 'Kebab, hamburguesa, alitas y bebida, todo junto', 'pack-mix', 'dulces batido-zaza patatas-fritas'),
     ('menus', 'Menús', None, 'Con patatas y bebida', 'menu-kebab-ternera', 'alitas-5 dulces batido-zaza'),
     ('kebabs', 'Kebabs', None, 'En pita o en rollo', 'kebabs', 'patatas-fritas lata alitas-5 dulces'),
     ('box', 'Kebab Box', 'Box', 'La carne sobre patatas, con su bebida', 'box-pollo', 'alitas-5 dulces batido-zaza'),
@@ -55,7 +55,7 @@ P = [
     ('packs', 'pack-pollo', 'Pack Suhail Pollo', [{'de': 'pan', 'nombre': 'El kebab, ¿cómo lo quieres?'}, TODO, 'bebida'], {'usa': ['pollo'], 'etiquetas': ['recomendado']}),
     ('packs', 'pack-ternera', 'Pack Suhail Ternera', [{'de': 'pan', 'nombre': 'El kebab, ¿cómo lo quieres?'}, TODO, {'de': 'bebida', 'nombre': 'Las 2 latas', 'min': 2, 'max': 2, 'repite': True}], {'usa': ['ternera', 'pollo']}),
     ('packs', 'pack-mix', 'Pack Suhail Mix', [{'de': 'pan', 'nombre': 'Los 2 kebabs, ¿cómo los quieres?', 'min': 2, 'max': 2, 'repite': True}, TODO, {'de': 'bebida', 'nombre': 'Las 3 latas', 'min': 3, 'max': 3, 'repite': True}], {'usa': ['pollo', 'patatas'], 'etiquetas': ['destacado']}),
-    ('menus', 'menu-kebab', 'Menú kebab', [carne(pollo=0, ternera=100, kebda=0, mixto=100), 'pan', 'bebida', TODO, 'extras', 'salsas'], {'usa': ['patatas'], 'etiquetas': ['destacado'], 'foto': 'menu-kebab-ternera',
+    ('menus', 'menu-kebab', 'Menú kebab', [carne(pollo=0, ternera=100, kebda=0, mixto=100), 'pan', 'bebida', TODO, 'extras', 'salsas'], {'usa': ['patatas'], 'etiquetas': ['destacado'], 'foto': 'menu-kebab-pollo-rollo',
         'fotos': {'carne:pollo': 'menu-kebab-pollo', 'carne:pollo+pan:rollo': 'menu-kebab-pollo-rollo', 'carne:ternera': 'menu-kebab-ternera', 'carne:ternera+pan:pita': 'menu-kebab-ternera-pita', 'carne:kebda': 'menu-kebab-kebda', 'carne:mixto': 'menu-kebab-mixto'}}),
     ('menus', 'menu-plato', 'Menú plato kebab', [carne(pollo=0, ternera=100, kebda=0, mixto=100), 'bebida', SIN('ensalada'), 'extras', 'salsas'], {'usa': ['patatas']}),
     ('menus', 'menu-box', 'Menú kebab box', [carne(pollo=0, ternera=100), 'bebida', SIN('ensalada', 'salsa-blanca', 'ketchup', 'salsa-picante'), 'extras', 'salsas'], {'usa': ['patatas'], 'foto': 'menu-box'}),
@@ -81,7 +81,7 @@ P = [
     ('tacos', 'taco-frances', None, [carne(pollo=0, ternera=100),
         {'ref': 'tamano', 'nombre': '¿Qué tamaño?', 'opciones': [{'id': 'm', 'nombre': 'M', 'nota': 'Con bebida'}, {'id': 'l', 'nombre': 'L', 'suma': 100, 'nota': 'Con patatas'}, {'id': 'xl', 'nombre': 'XL', 'suma': 300, 'segun': {'carne:ternera': 400}}]},
         {'ref': 'en-menu', 'nombre': '¿Lo hacemos menú?', 'opciones': [{'id': 'solo', 'nombre': 'Así está bien'}, {'id': 'menu', 'nombre': 'En menú', 'suma': 100, 'segun': {'tamano:xl': 200}, 'nota': 'Con patatas y bebida'}]}],
-        {'nombre': 'Taco francés', 'precio': 5, 'foto': 'tacos-ll', 'texto': 'De pollo o de ternera, en tres tamaños. De M a L, por solo 1 € más.'}),
+        {'nombre': 'Taco francés', 'precio': 5, 'foto': 'tacos-ll', 'texto': 'De pollo o de ternera, en tres tamaños. De M a L, por solo 1 € más. Si lleva bebida, la eliges en el mostrador.'}),
     ('hamburguesas', 'hamburguesa-pollo', 'Hamburguesa pollo', [QUESO, 'salsas'], {'usa': ['pollo'], 'menu': MENU('menu-hamburguesa', 'pollo')}),
     ('hamburguesas', 'hamburguesa-pollo-doble', 'Hamburguesa pollo doble', [QUESO, 'salsas'], {'usa': ['pollo'], 'menu': MENU('menu-hamburguesa-doble', 'pollo')}),
     ('hamburguesas', 'hamburguesa-ternera', 'Hamburguesa ternera', [QUESO, 'salsas'], {'usa': ['ternera'], 'menu': MENU('menu-hamburguesa', 'ternera')}),
@@ -167,7 +167,7 @@ def main():
     j = lambda filas: '[\n' + ',\n'.join('  ' + json.dumps({k: v for k, v in f.items() if v not in (None, [], {}, False) or k in ('min', 'max', 'repite')}, ensure_ascii=False) for f in filas) + '\n]'
     SEC = "insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, tipo, refs, combina, orden)\nselect '{0}', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url', coalesce(x->>'tipo', 'familia'),\n  array(select jsonb_array_elements_text(coalesce(x->'refs', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10\nfrom jsonb_array_elements($cat${1}$cat$::jsonb) with ordinality z(x, k) on conflict (negocio, ref) do nothing;\n"
     PRO = "insert into cat_productos(negocio, seccion, ref, nombre, detalle, descripcion, foto_url, fotos, precio_cent, opciones, lleva, usa, saber, etiquetas, menu, orden)\nselect '{0}', x->>'seccion', x->>'ref', x->>'nombre', x->>'detalle', x->>'descripcion', x->>'foto_url', coalesce(x->'fotos', '{{}}'), (x->>'precio_cent')::int, coalesce(x->'opciones', '[]'),\n  array(select jsonb_array_elements_text(coalesce(x->'lleva', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'usa', '[]'))), x->'saber', array(select jsonb_array_elements_text(coalesce(x->'etiquetas', '[]'))), x->'menu', k * 10\nfrom jsonb_array_elements($cat${1}$cat$::jsonb) with ordinality z(x, k) on conflict (negocio, ref) do nothing;\n"
-    sql = f"""-- CLUB SUHAIL - 012: el catálogo. La carta del Kebab ({len(platos)} platos, con sus opciones) y las familias del Supermercado ({len(sprods)} productos, sin precio: el encargado no los ha dado).
+    sql = f"""-- CLUB SUHAIL - 012: el catálogo. La carta del Kebab ({len(platos)} platos, con sus opciones) y las familias del Supermercado ({len({p['ref'] for p in sprods})} productos, sin precio: el encargado no los ha dado).
 -- La escribe herramientas/catalogo.py. Solo pone lo que falta: si se vuelve a aplicar, lo que el encargado haya cambiado en Gestión se queda como está.
 -- Los precios son los del local (carta impresa). El kebab de pollo va sin bebida (encargado, 24-12-2026). Alérgenos: sin poner hasta que él los dé.
 begin;

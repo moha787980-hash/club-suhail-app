@@ -1,25 +1,24 @@
--- SOLO SI ALGO FALLA EN LA BASE. Vuelven las funciones de antes, tal como estaban en la copia. No se borra ningún cliente, compra ni punto nuevo.
+-- SOLO SI ALGO FALLA EN LA BASE. Vuelven las funciones de antes, tal como estaban en la copia. No se borra ningún cliente, compra, punto, ticket ni pedido.
 -- Si lo que falla es solo la web, no hace falta: la web de antes funciona con la base nueva. Basta con deshacer el cambio en main.
+-- Las copias de cada hora (009 y 010) se siguen haciendo. Para volver a publicar otro día: 8_borrar_copia.sql y otra vez desde el paso 1.
 begin;
-drop trigger if exists a_cumple on clientes;
--- lo de la 008 (los socios en la caja y los tickets). Los tickets guardados se quedan; las copias de la 009 siguen funcionando
-do $$ declare t text; begin
-  foreach t in array array['clientes', 'tarjetas', 'accesos'] loop execute format('drop trigger if exists z_cambio on %I', t); end loop;
-  drop trigger if exists z_baja_tickets on clientes;
-  begin execute $c$select cron.unschedule('club-suhail-tickets')$c$; exception when others then null; end;   -- la 010, si está puesta
-end $$;
--- lo de la 011: la carta y los pedidos guardados se quedan en sus tablas, sin usarse. Se quitan los avisos entre tablas que dependen de funciones nuevas
-do $$ declare f record; begin
-  for f in select t.tgname, t.tgrelid::regclass tabla from pg_trigger t join pg_proc p on p.oid = t.tgfoid join pg_class c on c.oid = t.tgrelid
-      where not t.tgisinternal and p.pronamespace = 'public'::regnamespace and c.relnamespace = 'public'::regnamespace and p.proname !~ '^(web_|admin_pedido)' and p.oid::regprocedure::text not in (select firma from copia_club.funciones) loop
-    execute format('drop trigger if exists %I on %s', f.tgname, f.tabla); end loop;
-end $$;
+set local check_function_bodies = off;
+do $$ declare t text; begin                                             -- las tareas de cada noche, que usan funciones nuevas
+  foreach t in array array['club-suhail-diaria', 'club-suhail-tickets'] loop begin execute format('select cron.unschedule(%L)', t); exception when others then null; end; end loop; end $$;
+-- lo que la app de antes no entiende: los pedidos se apagan, las ofertas quitadas de la app no salen, y los avisos a una sola persona no los ven los demás
+update negocios set pedidos = 'no' where pedidos <> 'no';
+update ofertas set activa = false where activa and (oculta or cliente_id is not null);
+delete from mensajes where cliente_id is not null;
 -- los premios pedidos y aún sin entregar no habían quitado puntos: se anulan para que nadie se los lleve gratis
 update canjes set estado = 'anulado' where estado = 'pendiente' and not cobrado;
-do $$ declare f record; r text; quien text; begin
-  for f in select p.oid::regprocedure::text firma from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname !~ '^(web_|admin_pedido)'
-      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') and p.oid::regprocedure::text not in (select firma from copia_club.funciones) loop
-    execute 'drop function ' || f.firma; end loop;
+do $$ declare f record; r text; quien text; nuevas text[]; begin
+  -- se quitan las que se pusieron al publicar, con sus avisos entre tablas. Se quedan las tres que borran los datos de quien se da de baja
+  if to_regclass('copia_club.nuevas') is not null then execute 'select array_agg(firma) from copia_club.nuevas' into nuevas; end if;
+  nuevas := array(select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname !~ '^(web_|admin_pedido)' and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+    and (nuevas is null or p.oid::regprocedure::text = any(nuevas)) and p.oid::regprocedure::text not in (select firma from copia_club.funciones union select firma from copia_club.vecina)
+    and p.oid::regprocedure::text not in ('dar_de_baja(uuid)', 'trg_baja_tickets()', 'trg_baja_comandas()'));
+  for f in select t.tgname, t.tgrelid::regclass tabla from pg_trigger t where not t.tgisinternal and t.tgfoid::regprocedure::text = any(nuevas) loop execute format('drop trigger %I on %s', f.tgname, f.tabla); end loop;
+  foreach r in array nuevas loop execute 'drop function ' || r; end loop;
   for f in select * from copia_club.funciones loop
     begin execute f.def; exception when others then execute 'drop function ' || f.firma; execute f.def; end;
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f.firma);

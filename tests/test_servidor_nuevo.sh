@@ -2,7 +2,7 @@
 # ¿Y si desaparece el servidor entero? Se monta uno vacío con INSTALAR_TODO.sql y se le mete la copia que se llevó la caja.
 # Mide cuánto tarda y comprueba que todo queda igual. Uso: sh tests/test_servidor_nuevo.sh [socios] [compras]
 SOC=${1:-500}; COM=${2:-5000}; T=$(mktemp -d); export BD=${BD:-club}; BN=${BD}_nuevo; P="psql -h /tmp -p 5499 -U postgres -v ON_ERROR_STOP=1 -q"
-sh supabase/instalar_todo.sh mira || exit 1
+sh supabase/instalar_todo.sh mira || { echo '  FALLO INSTALAR_TODO.sql está atrasado'; exit 1; }
 sh tests/reset_db.sh 2>/dev/null || exit 1
 $P -d $BD >/dev/null <<S || exit 1
 select set_config('request.jwt.claim.role','service_role',false);
@@ -13,24 +13,35 @@ update tarjetas t set cliente_id=c.id, estado='activa', asignada=now() from clie
 insert into accesos(user_id,cliente_id) select u.id,c.id from (select id,row_number() over () n from auth.users) u join (select id,row_number() over () n from clientes) c using(n);
 insert into movimientos(cliente_id,negocio,tipo,puntos,importe_cent,ticket,fecha) select c.id,'supermercado','compra',5,2500,'P'||g,now()-make_interval(mins=>g) from generate_series(1,$COM) g join (select id,row_number() over () n from clientes) c on c.n=1+g%$SOC;
 insert into tickets(movimiento_id,cliente_id,articulos,detalle) select m.id,m.cliente_id,12,jsonb_build_object('n','001-'||m.id,'total',2500,'pago','tarjeta','l',(select jsonb_agg(jsonb_build_object('n','Producto del súper número '||(m.id*k%997),'q',1,'p',200+k,'i',200+k)) from generate_series(1,12) k)) from movimientos m;
-insert into staff(user_id,nombre,rol) values (gen_random_uuid(),'Encargado de antes','admin');
+insert into staff(user_id,nombre,rol) values (gen_random_uuid(),'Encargado de antes','admin'); insert into cajas(id,negocio,clave_hash) values ('caja-1','supermercado','x');
 insert into ofertas(negocio,caja_ref,titulo,precio_ahora,foto_url,foto_hash) values ('supermercado','prueba:foto','Arroz','5 €','https://viejo.supabase.co/storage/v1/object/public/fotos/caja/abc.jpg','abc');
+-- y el Kebab trabajando: la carta cambiada por el encargado, pedidos, un cupón para una persona y avisos
+update negocios set pedidos='llegar', suma_puntos=true, horas='{"1":["12:00-23:00"]}' where id='kebab'; update cat_productos set precio_cent=555, rebaja_cent=500, rebaja_hasta=hoy()+9 where ref='kebab-pollo'; update cat_productos set activo=false where ref='harira'; select caja_agotado('kebab','kebda','siempre');
+insert into clientes(nombre,telefono,club,puntos) select 'Cliente '||g,'7'||lpad(g::text,8,'0'),'kebab',50 from generate_series(1,40) g;
+insert into push_subs(endpoint,cliente_id,p256dh,auth) select 'https://fcm.googleapis.com/'||id,id,'a','b' from clientes where club='kebab'; insert into mensajes(titulo,texto,negocio,cliente_id) select 'Hola','x','kebab',id from clientes where club='kebab';
+insert into ofertas(negocio,titulo,cupon,dto_tipo,dto_valor,segmento,cliente_id) select 'kebab','Solo para ti',true,'importe',100,'cliente',id from clientes where telefono='700000001'; insert into canjes(codigo,cliente_id,oferta_id,puntos,cobrado) select 'CUPON2',cliente_id,id,0,false from ofertas where cliente_id is not null;
+insert into comandas(negocio,dia,numero,codigo,cliente_id,nombre,estado,lineas,articulos,suma_cent,total_cent,canje,nota,clave,creado) select 'kebab',hoy()-g/40,1+g%40,'P'||lpad(g::text,6,'0'),c.id,c.nombre,'entregado',
+  '[{"ref":"kebab-pollo","n":1,"t":"Kebab pollo","p":500,"i":500,"sel":{"pan":["pita"]}}]',1,500,500,case when g=1 then 'CUPON2' end,'sin prisa',gen_random_uuid(),now()-make_interval(hours=>g) from generate_series(1,300) g join (select *,row_number() over (order by telefono) n from clientes where club='kebab') c on c.n=1+g%40;
 S
-HUELLA="select md5(concat((select string_agg(t::text,'|' order by codigo) from tarjetas t),(select string_agg((to_jsonb(c)-'cambio')::text,'|' order by id) from clientes c),(select string_agg(m::text,'|' order by id) from movimientos m),(select string_agg(o::text,'|' order by id) from ofertas o),(select string_agg(x::text,'|' order by movimiento_id) from (select * from tickets order by movimiento_id desc limit 6000) x),(select string_agg(a::text,'|' order by user_id) from accesos a),(select string_agg(r::text,'|' order by negocio) from reglas r),(select string_agg(r::text,'|' order by id) from recompensas r),(select string_agg(r::text,'|' order by id) from negocios r)))"
+# Una línea por tabla. No se comparan quién trabaja (el servidor nuevo tiene ya su encargado), el historial ni las marcas para que la caja y los móviles lo bajen todo otra vez
+cat > "$T/huella.sql" <<'S'
+select format('select %L||'' ''||count(*)||'' ''||md5(coalesce(string_agg(x,''|'' order by x),'''')) from (select (to_jsonb(z)-''cambio'')::text x from %I z%s) y', t, t,
+  case t when 'tickets' then ' order by movimiento_id desc limit 6000' when 'comandas' then ' order by id desc limit 6000' else '' end) from unnest(copias.tablas()) t where t not in ('staff','auditoria','cat_versiones') \gexec
+S
 s() { date +%s.%N; }; dif() { echo "$2 $1" | awk '{printf "%.1f",$1-$2}'; }
 A=$(s); $P -d $BD -At -c "select set_config('request.jwt.claim.role','service_role',false)" -c "select caja_copia()" | tail -n +2 > "$T/copia.json"; B=$(s)
 echo "  La caja se lleva la copia: $(du -h "$T/copia.json" | cut -f1) en $(dif $A $B) s"
 $P -d $BD -c "update ofertas set foto_url=null,foto_hash=null where caja_ref='prueba:foto'"   # las fotos subidas no van en la copia: las vuelve a mandar la caja
-UNA=$($P -d $BD -At -c "$HUELLA")
+$P -d $BD -At -f "$T/huella.sql" > "$T/una"
 $P -c "drop database if exists $BN" -c "create database $BN" && $P -d $BN -f tests/shim.sql || exit 1
 A=$(s); $P -d $BN -f supabase/INSTALAR_TODO.sql >/dev/null 2>&1 || { echo '  FALLO no se monta el servidor vacío'; exit 1; }; B=$(s)
 # como se hace de verdad: el encargado, con su usuario nuevo, la trae y la recupera desde Gestión
 YO="select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-0000000000aa',false), set_config('request.jwt.claim.role','authenticated',false);"
 $P -d $BN -c "insert into staff(user_id,nombre,rol) values ('00000000-0000-4000-8000-0000000000aa','Encargado','admin')"
-printf "$YO set role authenticated; select admin_recuperar(admin_meter_copia(\$copia\$" > "$T/m.sql"; tr -d '\n' < "$T/copia.json" >> "$T/m.sql"; printf "\$copia\$::jsonb), true);" >> "$T/m.sql"
-R=$($P -d $BN -At -f "$T/m.sql"); C=$(s); DOS=$($P -d $BN -At -c "$HUELLA")
+printf "$YO set role authenticated; select admin_recuperar(admin_meter_copia(\$copia\$" > "$T/m.sql"; tr -d '\n' < "$T/copia.json" >> "$T/m.sql"; printf "\$copia\$::json), true);" >> "$T/m.sql"
+R=$($P -d $BN -At -f "$T/m.sql"); C=$(s); $P -d $BN -At -f "$T/huella.sql" > "$T/dos"
 echo "  Servidor vacío montado en $(dif $A $B) s; copia recuperada en $(dif $B $C) s"
-[ "$UNA" = "$DOS" ] && echo "  OK   el servidor nuevo queda igual que el de antes: $SOC socios, $COM compras y sus tickets" || { echo "  FALLO no queda igual"; echo "$R"; rm -rf "$T"; exit 1; }
+[ "$(grep -c . "$T/una")" = 19 ] && cmp -s "$T/una" "$T/dos" && echo "  OK   el servidor nuevo queda igual que el de antes, en sus 19 tablas: $SOC socios, $COM compras con sus tickets, la carta, los pedidos y los cupones" || { echo "  FALLO no queda igual:"; diff "$T/una" "$T/dos"; echo "$R"; rm -rf "$T"; exit 1; }
 $P -d $BN -At -c "$YO" -c "set role authenticated" -c "select 'dentro '||jsonb_array_length(admin_copias())" 2>&1 | grep -q '^dentro' && echo "  OK   el encargado sigue dentro de Gestión" || { echo "  FALLO el encargado se queda fuera"; exit 1; }
 F=$($P -d $BN -At -c "select set_config('request.jwt.claim.role','service_role',false)" -c "select caja_ofertas('[{\"ref\":\"prueba:foto\",\"titulo\":\"Arroz\",\"precio_ahora\":\"5 €\",\"foto\":\"abc\"}]')->'manda_foto'" | tail -1)
 [ "$F" = '["prueba:foto"]' ] && echo "  OK   la caja vuelve a mandar las fotos que faltan" || { echo "  FALLO con las fotos: $F"; exit 1; }
