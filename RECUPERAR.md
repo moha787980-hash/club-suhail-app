@@ -17,7 +17,7 @@ Una página. Busca tu caso y sigue los pasos.
 
 «Dejarlo todo como estaba» es para cuando se ha estropeado todo: quita también lo que se hizo después de esa hora, en las dos tiendas. Los trabajadores se quedan como están ahora: quien ya no trabaja no vuelve a entrar. En el Kebab, quien se hizo la tarjeta en la app después de esa hora tiene que hacerse otra; con la foto de la de antes sigue sumando en el kiosco.
 
-En los dos casos se guarda antes otra copia, así que se puede deshacer. Quien borró su cuenta no vuelve.
+En los dos casos se guarda antes otra copia, que en la lista pone «antes de recuperar». Para deshacerlo, recupera esa con «Dejarlo todo como estaba». Quien borró su cuenta no vuelve.
 
 Si solo has puesto mal un precio o has quitado un plato de la carta del Kebab, no hace falta recuperar nada: se cambia en **Productos**.
 

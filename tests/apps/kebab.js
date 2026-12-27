@@ -196,9 +196,10 @@ async function kioscoTarjeta() {
   // en cada pantalla, los botones que hablan de la tarjeta y adónde llevan
   const habla = async (en) => { await va(p, en); return (await p.evaluate(() => [...document.querySelectorAll('.cab button, #pantalla button, #pantalla a')].filter((e) => e.offsetParent && /tarjeta|plástico/i.test(e.innerText)).map((e) => `${e.innerText.trim().split('\n')[0]} > ${e.getAttribute('href') || e.dataset.ve || e.dataset.kb || 'alta'}`))).join(' | '); };
   const HAZ = 'Hacerme la tarjeta > ', APP = HAZ + 'tarjeta', KIO = HAZ + ALTA, LEE = 'Escanear el QR de la tarjeta > camara | Guardar tarjeta > guardar', PL = 'Tarjeta de plástico del Kebab > tarjeta-plastico', YA = 'Ya tengo una de plástico > tarjeta-plastico';
+  // en «Mi cuenta» y al guardar la de plástico ya hay un botón de hacérsela: arriba no se repite
   const ES = { 1: { inicio: 'Guardar mi tarjeta > tarjeta', tarjeta: LEE, 'tarjeta-plastico': LEE, cuenta: PL, kiosco: '' },
-    2: { inicio: `${APP} | ${KIO}`, tarjeta: `${KIO} | ${YA}`, 'tarjeta-plastico': `${APP} | ${LEE} | ${KIO}`, cuenta: `${APP} | ${KIO} | ${PL}`, kiosco: KIO },
-    3: { inicio: `${APP} | ${APP}`, tarjeta: `Crear mi tarjeta > alta | ${YA}`, 'tarjeta-plastico': `${APP} | ${LEE} | ${APP}`, cuenta: `${APP} | ${APP} | ${PL}`, kiosco: APP } };
+    2: { inicio: `${APP} | ${KIO}`, tarjeta: `${KIO} | ${YA}`, 'tarjeta-plastico': `${LEE} | ${KIO}`, cuenta: `${KIO} | ${PL}`, kiosco: KIO },
+    3: { inicio: `${APP} | ${APP}`, tarjeta: `Crear mi tarjeta > alta | ${YA}`, 'tarjeta-plastico': `${LEE} | ${APP}`, cuenta: `${APP} | ${PL}`, kiosco: APP } };
   const QUE = { 1: 'solo la de plástico: se guarda en el móvil, y nada promete hacerse otra', 2: 'la da el kiosco: todo lleva a su enlace, aunque la app también pueda', 3: 'la da la app: el cartel lleva al formulario' };
   try {
     caso(1); await va(p, 'inicio'); await p.evaluate(() => Cesta.pon({ ref: 'harira', n: 1 }));

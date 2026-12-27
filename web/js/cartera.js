@@ -3,6 +3,7 @@
    Las pantallas solo llaman a Cartera.boton(número, nombre). Lo que sale depende del móvil: compartir la foto (iPhone), poner la app (Android, si el navegador lo ofrece) o descargarla. */
 const Cartera = {
   F: new Map(), // las fotos ya hechas, para no repetirlas
+  ya: new Map(), puso: false, // las que ya se ha llevado, y dónde están, y si acaba de poner la app. Se queda escrito donde estaba el botón: con un aviso que se va solo no se sabe si ya está
 
   // ---- en qué móvil está ----
   get apple() { const u = navigator.userAgent; return /iP(hone|ad|od)/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }, // el iPad dice que es un Mac
@@ -15,24 +16,25 @@ const Cartera = {
   // Vacío si no hay número o si la app ya está puesta en el móvil. La foto se empieza a hacer aquí: Safari solo deja compartir justo al tocar, sin esperar a nada
   boton(numero, nombre) { if (!numero || this.puesta) return ''; this.hace(numero, nombre || ''); return `<div class="guarda" data-n="${esc(numero)}" data-de="${esc(nombre || '')}">${this.botones(numero, nombre || '')}</div>`; },
   botones(n, de) {
-    const W = CFG.wallet || {}, cual = W.apple && /iP(hone|od)/.test(navigator.userAgent) ? 'apple' : W.google && this.android ? 'google' : ''; // el botón oficial, el día que haya cuenta en Apple o en Google (config.js)
+    const W = (/^96[23]/.test(n) && CFG.wallet) || {}, cual = W.apple && /iP(hone|od)/.test(navigator.userAgent) ? 'apple' : W.google && this.android ? 'google' : ''; // el botón oficial, el día que haya cuenta en Apple o en Google (config.js)
     const quien = de.normalize('NFC').replace(/[^\p{L}\p{M} .'’-]/gu, '').replace(/\.(?=\p{L}{2})/gu, '. ').replace(/^[^\p{L}]+/u, '').trim().slice(0, 60); // en la cartera el nombre solo puede llevar letras (supabase/functions/cartera): con un número o un dibujo no la daría
     const antes = cual ? `<a class="oficial" href="${esc(`${CFG.url}/functions/v1/cartera?en=${cual}&n=${n}&de=${encodeURIComponent(quien)}`)}"><img src="img/wallet-${cual}.svg" alt="${cual === 'apple' ? 'Añadir a Cartera de Apple' : 'Añadir a la Cartera de Google'}"></a>`
       : this.android && Club.instalar ? '<button class="cta" data-instala>Poner la app en mi móvil</button>' : '';
-    const menu = !antes && this.apple && this.comparte(new File([''], 'a.png', { type: 'image/png' }));
-    return `${antes}<button class="cta${antes ? ' dos' : ''}" data-cartera>${antes ? 'Guardar una foto de la tarjeta' : this.apple || this.android ? 'Guardar en mi móvil' : 'Descargar mi tarjeta'}</button>${menu ? '<p class="info">Después toca «Guardar imagen».</p>' : ''}`;
+    const foto = this.ya.get(n), ya = foto || (this.puso && `Hecho. «${CLUB.club === 'kebab' ? 'Kebab' : 'Súper'} Suhail» está con las demás aplicaciones de tu móvil.`), menu = !antes && !ya && this.apple && this.comparte(new File([''], 'a.png', { type: 'image/png' })); // el nombre es el que lleva debajo del icono (manifest)
+    return `${antes}${ya ? `<p class="hecho" role="status">${ya}</p>` : ''}<button class="cta${antes || ya ? ' dos' : ''}" data-cartera>${foto ? 'Guardarla otra vez' : antes || ya ? 'Guardar una foto de la tarjeta' : this.apple || this.android ? 'Guardar en mi móvil' : 'Descargar mi tarjeta'}</button>${menu ? '<p class="info">Después toca «Guardar imagen».</p>' : ''}`;
   },
-  // El aviso de instalar llega cuando quiere: los botones que ya están en una ventana cambian solos
+  // El aviso de instalar llega cuando quiere, y al guardarla se dice ahí mismo: los botones que ya están en una ventana cambian solos
   cambia() { for (const g of $$('#mod .guarda')) redibuja(g, this.botones(g.dataset.n, g.dataset.de)); },
 
   // ---- al tocar ----
   async guarda(b) {
-    const { n, de } = b.closest('.guarda').dataset, f = this.hace(n, de); let a = f.archivo; // si ya está hecha no se espera nada
+    const { n, de } = b.closest('.guarda').dataset, f = this.hace(n, de), hoja = b.closest('#codigo'); let a = f.archivo; // si ya está hecha no se espera nada
+    const hecho = (t) => { this.ya.set(n, t); Club.pinta(); this.cambia(); if (hoja) toast(t); }; // en «Mi código» no cabe escrito
     if (!a) try { a = await f.lista; } catch (e) { throw new Error('No se ha podido hacer la foto. Haz una captura de pantalla de tu código.'); }
-    if (this.apple && this.comparte(a)) try { await navigator.share({ files: [a] }); return toast('Hecho. Si has tocado «Guardar imagen», está en tus fotos.'); } catch (e) { if (/Abort|InvalidState/.test(e.name)) return; } // también la puede haber mandado por WhatsApp, y eso no lo dice el móvil. Si falla con uno de esos dos, ha cerrado el menú o ya estaba abierto
+    if (this.apple && this.comparte(a)) try { await navigator.share({ files: [a] }); return hecho('Hecho. Si has tocado «Guardar imagen», está en tus fotos.'); } catch (e) { if (/Abort|InvalidState/.test(e.name)) return; } // también la puede haber mandado por WhatsApp, y eso no lo dice el móvil. Si falla con uno de esos dos, ha cerrado el menú o ya estaba abierto
     if (this.marco || this.apple || /; wv\)/.test(navigator.userAgent)) return this.enGrande(a); // dentro de otra app (Facebook, Instagram) tampoco se descarga nada
     const l = document.createElement('a'), u = URL.createObjectURL(a); l.href = u; l.download = a.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
-    toast('Foto guardada. Está en Descargas.');
+    hecho('Foto guardada. Está en Descargas.');
   },
   // Lo que funciona en cualquier sitio: la foto a la vista y el dedo encima
   async enGrande(a) {
@@ -58,7 +60,7 @@ const Cartera = {
     const m = kebab ? 32 : 26, qx = (W - 29 * m) / 2, qy = 326; for (const [, a, b] of codigoQRSVG(n).matchAll(/M(\d+) (\d+)h1/g)) x.fillRect(qx + a * m, qy + b * m, m, m);
     pone(separa(n), qy + 29 * m + 44, 60, 600);
     if (CLUB.barras) { const s = codigoBarrasSVG(n), bx = Math.round((W - 7 * /viewBox="0 0 (\d+)/.exec(s)[1]) / 2); for (const [, a] of s.matchAll(/<rect x="(\d+)"/g)) x.fillRect(bx + a * 7, 1158, 7, 164); }
-    pone(kebab ? 'Pásala por el lector del kiosco' : 'Enséñala al pagar', 1418, 62, 800);
+    pone(kebab ? 'Pásala por el lector del kiosco' : 'Enséñala al pagar y suma puntos', 1418, 62, 800);
     const sitio = `clubsuhail.com${kebab ? '/kebab.html' : ''}`; x.fillStyle = '#444';
     if (llave) { pone(`Para volver a entrar en ${sitio}:`, 1498, 40, 600); pone(`tu teléfono y estas 4 cifras, ${llave}`, 1556, 40, 600); } else if (!kebab) { pone(`Para volver a entrar en ${sitio},`, 1498, 40, 600); pone('pide un código en caja', 1556, 40, 600); }
     try { return await new Promise((si, no) => c.toBlob((b) => (b ? si(b) : no(new Error('sin foto'))), 'image/png')); } catch (e) { if (logo) return this.dibuja(n, de, llave, true); throw e; } // en la muestra el logo cuenta como de otra página y el navegador no deja sacar la foto con él
