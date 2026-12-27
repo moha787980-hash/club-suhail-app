@@ -22,8 +22,12 @@ const uni = (t) => esc(t).replace(/(\d) (L|l|kg|g|ml|und\.|unidades)(?![\wáéí
 // Las páginas legales son de cada tienda. En la app de Android o iPhone se abren en la web, que siempre tiene la última versión.
 const legal = (p) => `${window.Capacitor ? 'https://clubsuhail.com/' : ''}${p}-${CLUB.club === 'kebab' ? 'kebab' : 'supermercado'}.html`;
 const enlaza = (p, t) => `<a href="${legal(p)}" target="_blank" rel="noopener">${t}</a>`;
+// Al volver a dibujar, el botón que tenía el foco es otro: se busca el nuevo por su id o por sus datos. Sin esto, quien usa el teclado o un lector de pantalla se queda sin sitio
+const senas = (a) => { const s = !a || a === document.body ? '' : a.id ? '#' + a.id : a.tagName === 'H1' ? 'h1' : [...a.attributes].filter((x) => /^(data-|href)/.test(x.name)).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join(''); return s && (a.closest('.nav') ? '.nav ' : a.closest('#pantalla') ? '#pantalla ' : '') + s; };
+const enfoca = (s, e) => { const b = s && $(s, e); if (!b) return; if (b.tagName === 'H1') { b.tabIndex = -1; b.style.outline = 'none'; } b.focus({ preventScroll: true }); };
+const redibuja = (e, html) => { const a = document.activeElement, s = a !== e && e.contains(a) ? senas(a) : ''; e.innerHTML = html; enfoca(s, e); };
 const Club = {
-  D: {}, T: new Map(), en: 'inicio', seg: 'puntos', visto: null, alta: 'nueva', instalar: null, sinRed: false, vistas: new Set(),
+  D: {}, T: new Map(), en: 'inicio', seg: 'puntos', visto: null, alta: 'nueva', plastico: '', instalar: null, sinRed: false, vistas: new Set(),
   get K() { return 'clubSuhail.datos.' + CLUB.club; },
   get yo() { return this.D.yo || null; },
   /* Kebab con el club aún apagado (los puntos los lleva solo HioPOS): la app guarda el número de la tarjeta en el móvil y enseña su QR. */
@@ -37,7 +41,7 @@ const Club = {
     this.esqueleto();
     const h = location.hash.slice(1);
     this.ve(CLUB.portada && !this.yo && !Api.ses && /^(inicio)?$/.test(h) ? 'entrar' : h, true); // sin cuenta, lo primero es crearla
-    addEventListener('hashchange', () => { cerrarModal(); this.ve(location.hash.slice(1), true); });
+    addEventListener('hashchange', () => { if (this.abierto) this.cierraCodigo(); this.ve(location.hash.slice(1), true); });
     addEventListener('online', () => this.trae()); addEventListener('offline', () => { this.sinRed = true; this.pinta(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.trae(); if (this.abierto) this.despierta(); } });
     addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.instalar = e; if (this.en === 'cuenta') this.pinta(); });
@@ -45,6 +49,7 @@ const Club = {
     const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; // el botón de volver de Android
     if (A) A.addListener('backButton', () => { const m = $('#mod'), c = $('#cam'); if (m && m.classList.contains('on')) cerrarModal(); else if (c && !c.hidden) Camara.cierra(); else if (this.abierto) this.cierraCodigo(); else if (this.en !== 'inicio') this.vuelve(); else A.exitApp(); });
     this.trae();
+    setInterval(() => { if (this.en === 'inicio' && !this.abierto && !this.cerrado) this.pulso(); }, 6000); // en la portada del súper está la tarjeta: si se pasa por la caja desde ahí, los puntos también llegan solos
     setTimeout(() => this.guardaApp(), 1500);
   },
 
@@ -67,28 +72,28 @@ const Club = {
         const [yo, reglas, premios, ofertas, negocio, mensajes] = await Promise.all([
           hay ? Api.rpc('app_yo') : null, Api.sel('reglas', `negocio=eq.${neg}&select=*`), Api.sel('recompensas', `negocio=eq.${neg}&activa=eq.true&select=*&order=puntos.asc,orden.asc`),
           Api.rpc('app_ofertas'), Api.sel('negocios', neg === 'kebab' ? 'id=eq.kebab&select=*' : 'id=neq.kebab&estado=eq.activo&select=*&order=orden.asc'), hay ? Api.rpc('app_mensajes').catch(() => []) : []]);
-        const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
-        this.D = { yo: yo || null, reglas: reglas[0], negocio: negocio.find((x) => x.id === neg), otros: negocio.filter((x) => x.id !== neg), mensajes: mensajes || [], cuando: Date.now(),
-          premios: premios.filter((x) => (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy)), ofertas: ofertas.filter((x) => (neg === 'kebab') === (x.negocio === 'kebab')), ...Object.fromEntries((CLUB.suyo || []).map((k) => [k, this.D[k]])), ...await suyo };
+        const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }), n = negocio.find((x) => x.id === neg), sinPuntos = neg === 'kebab' && !(n && n.suma_puntos), pide = n && n.pedidos && n.pedidos !== 'no'; // sin puntos, de los cupones solo quedan los que se descuentan solos al pedir por la app
+        this.D = { yo: yo || null, reglas: reglas[0], negocio: n, otros: negocio.filter((x) => x.id !== neg), mensajes: mensajes || [], cuando: Date.now(),
+          premios: premios.filter((x) => (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy)), ofertas: ofertas.filter((x) => (neg === 'kebab') === (x.negocio === 'kebab') && !(x.cupon && sinPuntos && !(x.dto_tipo && pide))), ...Object.fromEntries((CLUB.suyo || []).map((k) => [k, this.D[k]])), ...await suyo };
         this.sinRed = false; this.fallos = 0; this.guarda();
         if (this.yo && antes && antes.id === this.yo.id) this.compara(antes, this.yo);
       } catch (e) {
         this.sinRed = !!e.red;
         if (e.red) { clearTimeout(this.otra); this.otra = setTimeout(() => { if (!document.hidden) this.trae(true); }, Math.min(60000, 3000 * 2 ** Math.min(this.fallos = (this.fallos || 0) + 1, 6) / 2)); } // vuelve a probar sola: 3 s, 6 s, 12 s… hasta un minuto
         // la sesión se ha perdido: el código guardado se sigue viendo, pero hay que volver a entrar para ver los puntos
-        if (!e.red && !callado && !Api.ses && antes) toast('Vuelve a entrar para ver tus puntos', true);
+        if (!e.red && !callado && !Api.ses && antes) toast(`Vuelve a entrar ${this.cerrado ? 'en tu cuenta' : 'para ver tus puntos'}`, true);
       }
       this.trayendo = null; this.pinta();
     })();
   },
   guarda() { pon(this.K, this.D); },
-  async pulso() { // mientras se enseña el código: ¿ha cambiado algo?
+  async pulso() { // mientras se enseña la tarjeta o el código: ¿ha cambiado algo?
     if (!this.yo || !Api.ses || document.hidden) return;
     try { const p = await Api.rpc('app_pulso'); if (!p) return;
       const v = this.visto; this.visto = p;
       if ((v && (v.mov !== p.mov || v.listos !== p.listos)) || p.puntos !== this.yo.puntos) await this.trae(true);
       if (this.sinRed) { this.sinRed = false; this.pinta(); }
-    } catch (e) { if (e.red && !this.sinRed) { this.sinRed = true; this.pintaCodigo(); } }
+    } catch (e) { if (e.red && !this.sinRed) { this.sinRed = true; this.pinta(); } }
   },
   compara(a, b) {
     const ult = Math.max(0, ...a.movimientos.map((m) => m.id)), gana = b.movimientos.filter((m) => m.id > ult && ['compra', 'bono'].includes(m.tipo)).reduce((s, m) => s + m.puntos, 0);
@@ -111,7 +116,7 @@ const Club = {
   },
   esqueleto() {
     $('.app').insertAdjacentHTML('beforeend', '<main id="pantalla"></main><nav class="nav" aria-label="Menú"></nav>');
-    document.body.insertAdjacentHTML('beforeend', '<section id="codigo" role="dialog" aria-label="Mi código" hidden></section>');
+    document.body.insertAdjacentHTML('beforeend', '<section id="codigo" role="dialog" aria-modal="true" aria-label="Mi código" hidden></section>');
   },
   // Una pantalla con varios casos lleva el suyo detrás: #tickets-12, #plato-kebab-pollo. Así funciona el botón de volver del móvil
   pantalla(p) {
@@ -120,13 +125,13 @@ const Club = {
     return a === 'tickets' && CLUB.tickets && /^\d+$/.test(con) ? { f: this.ticket, con } : P['_' + a] ? { f: P['_' + a], con } : null;
   },
   ve(p, desdeHash) {
-    const act = document.activeElement; if (act && $('#pantalla').contains(act)) act.blur(); // al cambiar de pantalla se cierra el teclado
+    cerrarModal(); const antes = this.puesto, act = document.activeElement; if (act && $('#pantalla').contains(act)) act.blur(); // al cambiar de pantalla se cierra el teclado
     if (p === 'codigo') { this.en = 'inicio'; this.pinta(); return this.abreCodigo(); }
     if (p === 'tarjeta' && !(this.cerrado && this.pantalla(p))) p = 'inicio'; if (p === 'puntos' || p === 'perfil') p = 'cuenta'; // nombres de antes
     if (!this.pantalla(p)) p = 'inicio';
     const de = this.en, A = this.altos; if (de !== p) A[de] = scrollY; const t = /^tickets-(\d+)$/.exec(p); if (t && de !== p) this.pideTicket(+t[1]);
     const i = p.indexOf('-'), abre = CLUB.abre && CLUB.abre[i < 0 ? p : p.slice(0, i)]; if (abre && de !== p) abre(i < 0 ? '' : p.slice(i + 1), !!desdeHash);
-    this.en = p; this.pinta(); if (de !== p && !quieto()) { const m = $('#pantalla'); m.classList.remove('entra'); void m.offsetWidth; m.classList.add('entra'); } scrollTo(0, desdeHash || de.startsWith(p + '-') ? A[p] || 0 : 0); // al volver, donde estaba
+    this.en = p; this.pinta(); if (de !== p && !quieto()) { const m = $('#pantalla'); m.classList.remove('entra'); void m.offsetWidth; m.classList.add('entra'); } if (de !== p && antes) enfoca('h1', $('#pantalla')); /* quien usa un lector de pantalla oye dónde está */ scrollTo(0, desdeHash || de.startsWith(p + '-') ? A[p] || 0 : 0); // al volver, donde estaba
     if (Date.now() - (this.D.cuando || 0) > 10000) this.trae(true);
     const n = (history.state || {}).n || 0; if (location.hash !== '#' + this.en) history[desdeHash ? 'replaceState' : 'pushState']({ n: desdeHash ? n : n + 1 }, '', '#' + this.en);
   },
@@ -134,18 +139,20 @@ const Club = {
   // Atrás: si se llegó desde otra pantalla de la app, a esa. Si se abrió con un enlace, a la que le toca
   vuelve() { const a = this.en.split('-')[0]; if ((history.state || {}).n > 0) history.back(); else this.ve(a === this.en ? 'inicio' : (CLUB.padres || {})[a] || (this.pantalla(a) ? a : 'inicio')); },
   pinta() {
+    if (this.en === 'entrar' && this.yo && Api.ses) { this.en = 'inicio'; history.replaceState(history.state, '', '#inicio'); } // ya ha entrado
     if (this.D.negocio && this.cerrado && (this.en === 'premios' || (this.en === 'entrar' && !this.cuentas))) { this.en = this.en === 'premios' ? 'carta' : 'inicio'; history.replaceState(history.state, '', '#' + this.en); } // sin puntos no hay premios ni alta: un enlace viejo no debe llegar ahí
     const { f, con } = this.pantalla(this.en), act = document.activeElement;
     if (act && $('#pantalla').contains(act) && /INPUT|SELECT|TEXTAREA/.test(act.tagName) && act.type !== 'checkbox') return; // está escribiendo: no se le toca
-    const html = (this.sinRed && this.en !== 'entrar' ? `<p class="sin">Sin internet.${this.numero ? ' Tu código funciona igual.' : ''}</p>` : '') + f.call(this, con);
+    let html = (this.sinRed && this.en !== 'entrar' ? `<p class="sin">Sin internet.${this.numero ? ' Tu código funciona igual.' : ''}</p>` : '') + f.call(this, con);
+    if (this.sinRed) html = html.replace(/Cargando[^<]*…/g, 'Necesitas internet para verlo la primera vez.'); // en ninguna pantalla se queda «Cargando…» para siempre
     if (html !== this.puesto) { // si no ha cambiado nada no se toca: las fotos no parpadean y las tiras se quedan donde estaban
       const escrito = $$('#fEntrar [id],.datos [id]').filter((i) => /INPUT|SELECT/.test(i.tagName)).map((i) => [i.id, i.type === 'checkbox', i.type === 'checkbox' ? i.checked : i.value]), pega = ($('#aE,#pE') || {}).textContent; // si se repinta el alta, no se pierde lo que ya ha puesto
-      $('#pantalla').innerHTML = this.puesto = html;
+      redibuja($('#pantalla'), this.puesto = html);
       for (const [id, marca, v] of escrito) { const i = $('#pantalla #' + id); if (i) i[marca ? 'checked' : 'value'] = v; }
       if (pega && $('#aE,#pE')) $('#aE,#pE').textContent = pega;
       const m = CLUB.alPintar && CLUB.alPintar[this.en.split('-')[0]]; if (m) m(con);
     }
-    const nav = this.nav(), raiz = this.en.split('-')[0]; if (nav !== this.navPuesta) $('.nav').innerHTML = this.navPuesta = nav;
+    const nav = this.nav(), raiz = this.en.split('-')[0]; if (nav !== this.navPuesta) redibuja($('.nav'), this.navPuesta = nav);
     let on = raiz; while (on && !$(`.nav [data-ve="${on}"]`)) on = (CLUB.padres || {})[on]; document.body.dataset.en = raiz;
     $$('.nav [data-ve]').forEach((b) => b.setAttribute('aria-current', b.dataset.ve === on ? 'page' : 'false'));
     if (CLUB.arriba) CLUB.arriba(this);
@@ -165,12 +172,16 @@ const Club = {
     const d = t.detalle, e = (c) => ((c || 0) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), n = this.D.negocio || {}, kg = (q) => q.toLocaleString('es-ES', { minimumFractionDigits: 3 });
     const l = (a, b, c) => `<p${c ? ` class="${c}"` : ''}><span>${a}</span><span>${b}</span></p>`, dev = y.movimientos.filter((x) => x.tipo === 'devolucion' && x.origen === id);
     return `${vuelve}<article class="caja tk"><header><img src="${CLUB.logo}" alt="${esc(CLUB.nombre)}" width="101" height="62"><p>${esc(CLUB.titular)}${CLUB.nif ? '<br>NIF ' + esc(CLUB.nif) : ''}${n.direccion ? '<br>' + esc(n.direccion).replace(' · ', '<br>') : ''}</p><p><time>${new Date(m.fecha).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '')}</time>${d && d.n ? `<br>Ticket ${esc(d.n)}` : ''}</p></header>
-      ${d ? `<ul>${d.l.map((x) => `<li><i>${x.kg ? '' : num(x.q)}</i><b>${esc(x.n)}</b><span>${e(x.i)}</span>${x.kg ? `<small>${kg(x.q)} kg x ${e(x.p)} €/kg</small>` : x.q > 1 ? `<small>${num(x.q)} x ${e(x.p)}</small>` : ''}${x.o ? `<small class="o">Oferta</small><small class="m">-${e(x.o)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="solo">De esta compra solo tenemos el total.</p>'}
+      ${d ? `<ul>${d.l.map((x) => `<li><i>${x.kg ? '' : num(x.q)}</i><b>${uni(x.n)}</b><span>${e(x.i)}</span>${x.kg ? `<small>${kg(x.q)} kg x ${e(x.p)} €/kg</small>` : x.q > 1 ? `<small>${num(x.q)} x ${e(x.p)}</small>` : ''}${x.o ? `<small class="o">Oferta</small><small class="m">-${e(x.o)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="solo">De esta compra solo tenemos el total.</p>'}
       <div class="t">${d && d.cupon ? l('Cupón', '-' + e(d.cupon)) : ''}${d && d.con_puntos ? l('Con tus puntos', '-' + e(d.con_puntos)) : ''}${l('Total', eur(d ? d.total : m.importe_cent), 'g')}${d ? (d.pago === 'tarjeta' ? l('Tarjeta', e(d.total)) : d.pago === 'efectivo' ? l('Efectivo', e(d.entrega || d.total)) + (d.cambio ? l('Cambio', e(d.cambio)) : '') : d.pago === 'pendiente' ? l('Pendiente de pago', e(d.total)) : '') : ''}${dev.map((x) => l(`Devuelto el ${dia(x.fecha)}`, '-' + e(-x.importe_cent))).join('')}</div>
       ${d && d.ahorro ? `<p class="ah">Has ahorrado ${eur(d.ahorro)}</p>` : ''}${d && d.iva ? `<table><tr><th>IVA</th><th>Base</th><th>Cuota</th></tr>${d.iva.map((v) => `<tr><td>${num(v.t)} %</td><td>${e(v.b)}</td><td>${e(v.c)}</td></tr>`).join('')}</table>` : ''}
       ${m.puntos ? `<p class="gana">${CLUB.pts ? '<i class="mon" aria-hidden="true"></i>' : ''}+${plural(m.puntos, 'punto', 'puntos')}</p>` : ''}${d && d.codigo ? `<footer>${codigoBarrasSVG(d.codigo)}<b>${esc(d.codigo)}</b><p>Para cambios y devoluciones, enséñalo en caja.</p></footer>` : ''}</article>`;
   },
-  listos() { const t = this.D.cuando || 0; return this.yo && !this.cerrado ? this.yo.canjes.filter((k) => k.estado === 'pendiente' && (k.segundos == null || t + k.segundos * 1000 > Date.now())) : []; },
+  // Los premios y cupones que se pueden enseñar en caja. No salen los que ya van en un pedido ni el premio para el que ya no quedan puntos: allí tampoco valdrían
+  listos() { const t = this.D.cuando || 0, y = this.yo; return y && !this.cerrado ? y.canjes.filter((k) => k.estado === 'pendiente' && (k.segundos == null || t + k.segundos * 1000 > Date.now()) && !this.enPedido(k) && (!k.recompensa_id || k.cobrado || k.puntos <= y.puntos)) : []; },
+  enPedido(k) { return (this.D.comandas || []).find((c) => c.vale === k.recompensa && ['recibido', 'preparando', 'listo'].includes(c.estado)); },
+  pedida(id) { const k = this.yo && this.yo.canjes.find((z) => z.recompensa_id === id && z.estado === 'pendiente' && this.enPedido(z)); return k && this.enPedido(k); },
+  verPedido: (c, clase) => `<button class="${clase}" data-ve="comanda-${c.id}">Va en tu pedido</button>`,
   descuento() { const r = this.D.reglas; return r ? { puntos: Math.max(r.minimo_canje_puntos, r.paso_canje_puntos), paso: r.paso_canje_puntos, cent: (p) => Math.floor(p * Number(r.valor_punto_centimos)) } : null; },
   regla() { const r = this.D.reglas; if (!r) return ''; const e = r.centimos_por_tramo === 100 ? 'euro' : euros(r.centimos_por_tramo), d = this.descuento(); return `Ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')} por cada ${e}. Con ${num(d.puntos)} puntos tienes ${euros(d.cent(d.puntos))} de descuento.`; },
   proximo() { // el siguiente premio que aún no alcanza; si no hay premios, el siguiente descuento
@@ -178,24 +189,36 @@ const Club = {
     const d = this.descuento(); if (!d) return null; const n = p < d.puntos ? d.puntos : (Math.floor(p / d.paso) + 1) * d.paso; return { n, t: `${euros(d.cent(n))} de descuento`, desde: p < d.puntos ? 0 : n - d.paso };
   },
   botonCupon(o) {
-    if (!o.cupon || this.cerrado) return ''; const k = this.yo && this.yo.canjes.find((x) => x.oferta_id === o.id && x.estado !== 'anulado');
-    return k && k.estado === 'entregado' ? '<button class="cta dos" disabled>Usado</button>' : k ? `<button class="cta sec" data-codigo="${esc(k.codigo)}"><svg viewBox="0 0 24 24" role="img" aria-label="Activado" class="ok"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Ver código</button>` : this.yo && this.yo.ha_comprado === false ? '<button class="cta luego" disabled>Con tu primera compra</button>' : `<button class="cta" data-activa="${o.id}">Activar</button>`;
+    if (!o.cupon) return ''; const k = this.yo && this.yo.canjes.find((x) => x.oferta_id === o.id && !['anulado', 'caducado'].includes(x.estado)), c = k && k.estado === 'pendiente' && this.enPedido(k); // el que caducó se puede volver a activar si el cupón sigue puesto
+    return k && k.estado === 'entregado' ? '<button class="cta dos" disabled>Usado</button>' : c ? this.verPedido(c, 'cta sec') : k ? `<button class="cta sec" data-codigo="${esc(k.codigo)}"><svg viewBox="0 0 24 24" role="img" aria-label="Activado" class="ok"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Ver código</button>` : this.yo && this.primera(o) ? `<button class="cta luego" disabled>Se activa con tu ${this.estreno}</button>` : `<button class="cta" data-activa="${o.id}">Activar</button>`;
   },
-  precio: (o) => (o.precio_ahora ? `<p class="pvp"><b>${esc(o.precio_ahora)}</b>${o.precio_antes ? `<s>${esc(o.precio_antes)}</s>` : ''}</p>` : ''),
+  // ¿Le falta comprar una vez para usarlo? La base solo lo perdona en los de clientes nuevos y en el que es para una persona
+  get estreno() { return this.cerrado ? 'primer pedido' : 'primera compra'; }, // sin puntos, la app no se entera de lo que se compra en el mostrador: solo de sus pedidos
+  primera(o) { return !['nuevos', 'cliente'].includes(o.segmento) && !(this.yo && this.yo.ha_comprado !== false); },
+  // Lo que quita un cupón del pedido sale de su descuento, no del precio escrito a mano: si se cambia uno, el otro se queda viejo
+  precio(o) {
+    const v = o.dto_valor, t = o.dto_tipo === 'importe' ? '−' + euros(v) : o.dto_tipo === 'porcentaje' ? `−${v} %` : o.dto_tipo ? (v ? euros(v) : 'Gratis') : o.precio_ahora;
+    return t ? `<p class="pvp"><b>${esc(t)}</b>${o.precio_antes && !o.dto_tipo ? `<s>${esc(o.precio_antes)}</s>` : ''}</p>` : '';
+  },
+  // De qué lo quita y desde cuánto: «Patatas fritas, en pedidos de 8 € o más»
+  aQue(o) {
+    if (!o.dto_tipo) return ''; const p = o.dto_producto && Carta.plato(o.dto_producto), n = p && !o.titulo.toLowerCase().includes(p.nombre.toLowerCase()) ? p.nombre : '', m = o.dto_minimo ? `en pedidos de ${euros(o.dto_minimo).replace(' ', '\u00a0')} o\u00a0más` : { importe: 'en tu pedido', porcentaje: 'en todo tu pedido' }[o.dto_tipo], s = [n, m].filter(Boolean).join(', ');
+    return s && s[0].toUpperCase() + s.slice(1);
+  },
   plazo(o) { if (!o.hasta) return ''; const d = Math.round((new Date(o.hasta) - new Date(new Date().toLocaleDateString('sv-SE'))) / 864e5); return d <= 0 ? 'Último día' : d === 1 ? 'Hasta mañana' : d <= 7 ? `Quedan ${d} días` : `Hasta el ${dia(o.hasta)}`; },
   // la foto manda: al tocarla se abre en grande con sus condiciones
   etiqueta: (o) => (o.etiqueta || o.solo_socios ? `<span class="et">${esc(o.etiqueta || 'Con tu código')}</span>` : ''),
-  oferta(o) { return `<article class="caja of${o.cupon ? ' cu' : ''}"><button class="abre" data-oferta="${o.id}">${this.imagen(o.foto_url)}${this.etiqueta(o)}<span class="b"><b class="h">${uni(o.titulo)}</b>${o.cantidad ? `<small class="ca">${uni(o.cantidad)}</small>` : ''}${this.precio(o).replace(/<(\/?)p/g, '<$1span')}${this.plazo(o) ? `<small>${this.plazo(o)}</small>` : ''}</span></button>${this.botonCupon(o)}</article>`; },
+  oferta(o) { return `<article class="caja of${o.cupon ? ' cu' : ''}"><button class="abre" data-oferta="${o.id}">${this.imagen(o.foto_url)}${this.etiqueta(o)}<span class="b"><b class="h">${uni(o.titulo)}</b>${o.cantidad ? `<small class="ca">${uni(o.cantidad)}</small>` : ''}${this.precio(o).replace(/<(\/?)p/g, '<$1span')}${this.aQue(o) ? `<small>${uni(this.aQue(o))}</small>` : ''}${this.plazo(o) ? `<small>${this.plazo(o)}</small>` : ''}</span></button>${this.botonCupon(o)}</article>`; },
   verOferta(id) {
     const o = (this.D.ofertas || []).find((x) => x.id === id); if (!o) return;
-    modal(`<div class="ver">${this.imagen(o.foto_url)}${this.etiqueta(o)}<h3>${esc(o.titulo)}</h3>${o.cantidad ? `<p class="ca">${uni(o.cantidad)}</p>` : ''}${this.precio(o)}${o.solo_socios ? '<p class="info mt">Enseña tu código al pagar.</p>' : ''}${o.descripcion ? `<p class="mt">${esc(o.descripcion)}</p>` : ''}${o.condiciones ? `<p class="info mt">${esc(o.condiciones)}</p>` : ''}${o.hasta ? `<p class="info mt">Hasta el ${dia(o.hasta)}.</p>` : ''}${this.botonCupon(o)}${o.cupon && !this.cerrado ? this.requisitos([['Ser socio', this.yo], ['Tu primera compra', this.yo && this.yo.ha_comprado !== false], ['Una vez por persona', this.yo]]) : ''}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
+    modal(`<div class="ver">${this.imagen(o.foto_url)}${this.etiqueta(o)}<h3>${esc(o.titulo)}</h3>${o.cantidad ? `<p class="ca">${uni(o.cantidad)}</p>` : ''}${this.precio(o)}${this.aQue(o) ? `<p class="mt">${esc(this.aQue(o))}.</p>` : ''}${o.solo_socios ? '<p class="info mt">Enseña tu código al pagar.</p>' : ''}${o.descripcion ? `<p class="mt">${esc(o.descripcion)}</p>` : ''}${o.condiciones ? `<p class="info mt">${esc(o.condiciones)}</p>` : ''}${o.hasta ? `<p class="info mt">Hasta el ${dia(o.hasta)}.</p>` : ''}${this.botonCupon(o)}${o.cupon ? this.requisitos([[this.cerrado ? 'Tener cuenta' : 'Ser socio', this.yo], ...(['nuevos', 'cliente'].includes(o.segmento) ? [] : [[`Tu ${this.estreno}`, !this.primera(o)]]), ['Una vez por persona', this.yo]]) : ''}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
   },
   // Lo que hace falta, con su marca verde si ya se cumple
   requisitos(l) { return `<ul class="req">${l.map(([t, si]) => `<li class="${si ? 'si' : ''}">${t}<svg viewBox="0 0 24 24" role="img" aria-label="${si ? 'Cumplido' : 'Pendiente'}"><circle cx="12" cy="12" r="11"/>${si ? '<path d="M7 12.5l3.4 3.4L17 9"/>' : ''}</svg></li>`).join('')}</ul>`; },
   verPremio(id) {
-    const x = (this.D.premios || []).find((z) => z.id === id), y = this.yo; if (!x) return; const p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === id), falta = x.puntos - p;
+    const x = (this.D.premios || []).find((z) => z.id === id), y = this.yo; if (!x) return; const p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === id), c = this.pedida(id), falta = x.puntos - p;
     modal(`<div class="ver">${this.imagen(x.foto_url)}<h3>${esc(x.nombre)}</h3><p class="cu2">${CLUB.pts ? '<i class="mon" aria-hidden="true"></i> ' : ''}<b>${num(x.puntos)}</b> puntos</p>${x.hasta ? `<p class="info mt">Hasta el ${dia(x.hasta)}.</p>` : ''}
-      ${k ? `<button class="cta sec" onclick="cerrarModal()" data-codigo="${esc(k.codigo)}">Ver código</button>` : !y ? `<button class="cta" data-ve="entrar">${CLUB.unete || 'Hazte socio gratis'}</button>` : x.stock <= 0 ? '<button class="cta" disabled>Agotado</button>' : falta > 0 ? `<button class="cta" disabled>Te ${falta === 1 ? 'falta' : 'faltan'} ${plural(falta, 'punto', 'puntos')}</button>` : `<button class="cta" data-pide="${x.id}">Pedir</button>`}
+      ${c ? this.verPedido(c, 'cta sec') : k ? `<button class="cta sec" onclick="cerrarModal()" data-codigo="${esc(k.codigo)}">Ver código</button>` : !y ? `<button class="cta" data-ve="entrar">${CLUB.unete || 'Hazte socio gratis'}</button>` : x.stock <= 0 ? '<button class="cta" disabled>Agotado</button>' : falta > 0 ? `<button class="cta" disabled>Te ${falta === 1 ? 'falta' : 'faltan'} ${plural(falta, 'punto', 'puntos')}</button>` : `<button class="cta" data-pide="${x.id}">Pedir</button>`}
       ${this.requisitos([['Ser socio', y], [`Tener ${plural(x.puntos, 'punto', 'puntos')}`, y && falta <= 0]])}<button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
   },
   // Los premios por puntos, con el descuento del club el primero de su nivel
@@ -205,41 +228,19 @@ const Club = {
     return L;
   },
   ficha(x) {
-    const y = this.yo, p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === x.id && !x.dto), ok = y && p >= x.puntos && x.stock > 0;
-    const va = y && !ok && !k && x.stock > 0 ? `<span class="poco" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, (p / x.puntos) * 100))}%"></i></span>` : '';
-    return `<article class="caja pr${ok || k || !y ? '' : ' no'}">${x.dto ? `<span class="foto eu"><b>${x.corto}</b><i>menos en tu compra</i></span>` : `<button class="vf" data-premio="${x.id}" aria-label="Ver ${esc(x.nombre)}">${this.imagen(x.foto_url)}</button>`}<div class="b"><p class="nm">${uni(x.nombre)}</p>${x.hasta ? `<small>${this.plazo(x)}</small>` : ''}${CLUB.pts && y ? `<p class="pts"><i class="mon" aria-hidden="true"></i> ${num(x.puntos)} puntos</p>` : ''}${k ? `<button class="boton sec" data-codigo="${esc(k.codigo)}">Ver código</button>` : x.stock <= 0 ? '<p class="falta">Agotado</p>' : !y ? `<p class="falta">${plural(x.puntos, 'punto', 'puntos')}</p>` : ok ? (x.dto ? '<button class="boton" data-dto>Usar</button>' : `<button class="boton" data-pide="${x.id}">Pedir</button>`) : `<p class="falta">Te ${x.puntos - p === 1 ? 'falta' : 'faltan'} ${plural(x.puntos - p, 'punto', 'puntos')}</p>${va}`}</div></article>`;
+    const y = this.yo, p = y ? y.puntos : 0, k = this.listos().find((z) => z.recompensa_id === x.id && !x.dto), c = !x.dto && this.pedida(x.id), ok = y && p >= x.puntos && x.stock > 0;
+    const va = y && !ok && !k && !c && x.stock > 0 ? `<span class="poco" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, (p / x.puntos) * 100))}%"></i></span>` : '';
+    return `<article class="caja pr${ok || k || c || !y ? '' : ' no'}">${x.dto ? `<span class="foto eu"><b>${x.corto}</b><i>menos en tu compra</i></span>` : `<button class="vf" data-premio="${x.id}" aria-label="Ver ${esc(x.nombre)}">${this.imagen(x.foto_url)}</button>`}<div class="b"><p class="nm">${uni(x.nombre)}</p>${x.hasta ? `<small>${this.plazo(x)}</small>` : ''}${CLUB.pts && y ? `<p class="pts"><i class="mon" aria-hidden="true"></i> ${num(x.puntos)} puntos</p>` : ''}${c ? this.verPedido(c, 'boton sec') : k ? `<button class="boton sec" data-codigo="${esc(k.codigo)}">Ver código</button>` : x.stock <= 0 ? '<p class="falta">Agotado</p>' : !y ? `<p class="falta">${plural(x.puntos, 'punto', 'puntos')}</p>` : ok ? (x.dto ? '<button class="boton" data-dto>Usar</button>' : `<button class="boton" data-pide="${x.id}">Pedir</button>`) : `<p class="falta">Te ${x.puntos - p === 1 ? 'falta' : 'faltan'} ${plural(x.puntos - p, 'punto', 'puntos')}</p>${va}`}</div></article>`;
   },
-  // Mientras no haya cupones puestos
-  pronto() { return `<section class="caja pronto"><img src="${CLUB.pronto}" alt=""><div class="b"><h2>Próximamente</h2><p>Aquí saldrán tus cupones.</p></div></section>`; },
   // Foto de producto (se ve entera) o foto de ambiente (llena el hueco). Sin foto, el logo.
   imagen(u) { return u ? `<span class="foto${/tacos|\/fotos\/(?!caja\/)|-ll\.|k-(dulces|harira|pastela|chuletas|pinchitos|zaza)/.test(u) ? ' llena' : ''}"><img src="${esc(u)}" alt="" loading="lazy"></span>` : `<span class="foto logo"><img src="${CLUB.club === 'kebab' ? 'img/logo-kebab.webp' : 'img/logo-super.webp'}" alt="" loading="lazy"></span>`; },
-  cajaPuntos() {
-    const y = this.yo, x = this.proximo(), ya = x ? Math.min(100, Math.max(3, ((y.puntos - (x.desde || 0)) / (x.n - (x.desde || 0))) * 100)) : 0;
-    return `<section class="caja puntos">${y.caduca_pronto ? `<p class="cad">${this.D.reglas && this.D.reglas.caducidad_por_punto ? `${plural(y.caduca_puntos, 'punto caduca', 'puntos caducan')} el ${dia(y.caduca)}. Úsalos antes.` : `Tus puntos caducan el ${dia(y.caduca)}. Haz una compra o úsalos antes.`}</p>` : ''}<div class="b"><p class="n"><b>${num(y.puntos)}</b><span>${y.puntos === 1 ? 'punto' : 'puntos'}</span></p>${y.puntos ? `<p class="vale">Valen ${eur(y.valor_cent)}</p>` : ''}
-      ${x ? `<div class="barra" role="img" aria-label="${num(y.puntos)} de ${num(x.n)} puntos"><i style="width:${ya}%"></i></div><p class="prox"><span>Te ${x.n - y.puntos === 1 ? 'falta' : 'faltan'} ${plural(x.n - y.puntos, 'punto', 'puntos')} para ${esc(x.t)}</span>${x.f ? `<img src="${esc(x.f)}" alt="">` : ''}</p>` : ''}
-      ${y.bienvenida_pendiente ? `<p class="aviso">Con tu primera compra te regalamos ${plural(y.bienvenida_pendiente, 'punto', 'puntos')}.</p>` : ''}</div></section>`;
-  },
 
+  // «inicio» y «ofertas» las pone cada página
   P: {
-    inicio() {
-      const y = this.yo, D = this.D, cu = (D.ofertas || []).filter((o) => o.cupon && !this.cerrado), of = (D.ofertas || []).filter((o) => !o.cupon),
-        tira = (t, l, ve) => (l.length ? `<div class="sobre"><h2>${t}</h2><button class="enlace" data-ve="${ve}">Ver todo</button></div><div class="tira">${l.slice(0, 8).join('')}</div>` : ''), puede = y ? (D.premios || []).filter((x) => x.puntos <= y.puntos && x.stock > 0) : [];
-      const arriba = this.cerrado ? Tarjeta.inicio() : y
-        ? `<h1>Hola, ${esc(y.nombre.split(' ')[0])}</h1>${this.cajaPuntos()}${puede.length ? `<button class="cta" data-ve="premios">${puede.length === 1 ? `Ya puedes pedir ${esc(puede[0].nombre)}` : `Ya puedes pedir ${puede.length} premios`}</button>` : ''}`
-        : CLUB.bienvenida(this);
-      return arriba + (y && !this.cerrado ? (D.mensajes || []).slice(0, 2).map((m) => `<section class="caja mt"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join('') : '')
-        + (cu.length ? tira('Cupones', cu.map((o) => this.oferta(o)), 'ofertas') : `<div class="sobre"><h2>Cupones</h2></div>${this.pronto()}`) + tira('Premios', y || !this.cerrado ? (this.cerrado ? [] : (D.premios || []).filter((x) => x.stock > 0).slice(0, 8).map((x) => `<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b"><b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)) : [], 'premios')
-        + tira('Ofertas de hoy', of.map((o) => this.oferta(o)), 'ofertas') + (CLUB.inicio ? CLUB.inicio(this) : '');
-    },
     premios() {
-      const y = this.yo, p = y ? y.puntos : 0, d = this.descuento(), L = this.niveles(), ficha = (x) => this.ficha(x);
-      return `<h1>Premios</h1>${y ? `<p class="sin tienes" style="text-align:left">Tienes ${plural(p, 'punto', 'puntos')}</p>` : '<button class="cta" data-ve="entrar">Hazte socio gratis</button>'}`
+      const d = this.descuento(), L = this.niveles(), ficha = (x) => this.ficha(x);
+      return `<h1>Premios</h1>${this.yo ? '' : '<button class="cta" style="margin-bottom:16px" data-ve="entrar">Hazte socio gratis</button>'}`
         + Object.keys(L).map(Number).sort((a, b) => a - b).map((n) => `<div class="nivel"><b>${num(n)}</b><span>puntos</span></div><div class="rej${L[n].length === 1 ? ' una' : ''}">${L[n].map(ficha).join('')}</div>`).join('') + (d ? '' : '<p class="caja nada">Cargando…</p>');
-    },
-    ofertas() {
-      const o = this.D.ofertas, cu = (o || []).filter((x) => x.cupon && !this.cerrado), of = (o || []).filter((x) => !x.cupon), rej = (l) => `<div class="rej">${l.map((x) => this.oferta(x)).join('')}</div>`;
-      if (!o) return `<h1>Cupones</h1><p class="caja nada">${this.sinRed ? 'Necesitas internet para verlos.' : 'Cargando…'}</p>`;
-      return `<h1>Cupones</h1>${cu.length ? rej(cu) : this.pronto()}${of.length ? `<div class="sobre"><h2>Ofertas</h2></div>${rej(of)}` : ''}`;
     },
     tickets() {
       const y = this.yo; if (!y) return `<h1>Tickets</h1>${CLUB.bienvenida(this)}`;
@@ -255,12 +256,13 @@ const Club = {
       const inst = this.instalar ? '<button class="cta sec" data-instala>Poner la app en la pantalla de inicio</button>' : '';
       if (this.cerrado && !y) return `<h1>Mi cuenta</h1>${suyo}${Tarjeta.cuenta()}${inst}${donde}${legales}`;
       if (!y) return `<h1>Mi cuenta</h1>${CLUB.bienvenida(this)}${suyo}${inst}${donde}${legales}`;
-      const lab = { compra: 'Compra', descuento: 'Descuento en caja', canje: 'Premio', bono: 'Regalo', ajuste: 'Corrección', caducidad: 'Puntos caducados', devolucion: 'Devolución' };
+      // qué pasó en cada línea; debajo, cuánto fue o por qué, y la fecha
+      const que = (m) => ({ compra: ['Compra', eur(m.importe_cent)], devolucion: ['Devolución', eur(-m.importe_cent)], descuento: [`Descuento de ${euros(m.descuento_cent)}`], canje: [`Premio: ${m.detalle}`], bono: [m.detalle || 'Regalo'], ajuste: ['Corrección', m.detalle], caducidad: ['Puntos caducados'] })[m.tipo];
       const vacio = (t, ve, b) => `<div class="nada"><p>${t}</p><button class="enlace" ${ve === 'codigo' ? 'data-codigo' : `data-ve="${ve}"`}>${b}</button></div>`;
-      const mv = (m, v) => `<div class="fila"><div><b>${m.tipo === 'canje' || m.tipo === 'bono' || m.tipo === 'ajuste' ? esc(m.detalle || lab[m.tipo]) : lab[m.tipo]}</b><small>${fechaHora(m.fecha)}</small></div>${v}</div>`;
+      const mv = (m, v, solo) => { const [t, d] = que(m); return `<div class="fila"><div><b>${esc(t)}</b><small>${d && !solo ? esc(d) + ' · ' : ''}${fechaHora(m.fecha)}</small></div>${v}</div>`; };
       const compras = y.movimientos.filter((m) => m.tipo === 'compra' || m.tipo === 'devolucion'), usados = y.canjes.filter((k) => k.estado === 'entregado');
       const lista = { puntos: y.movimientos.map((m) => mv(m, `<span class="v ${m.puntos > 0 ? 'mas' : 'menos'}">${m.puntos > 0 ? '+' : ''}${num(m.puntos)}</span>`)).join('') || vacio('Aquí verás los puntos que ganas y los que gastas.', 'codigo', 'Ver mi código'),
-        compras: compras.map((m) => mv(m, `<span class="v">${eur(m.importe_cent)}${m.puntos ? `<small>${m.puntos > 0 ? '+' : ''}${plural(m.puntos, 'punto', 'puntos')}</small>` : ''}</span>`)).join('') || vacio('Enseña tu código al pagar y tus compras saldrán aquí.', 'codigo', 'Ver mi código'),
+        compras: compras.map((m) => mv(m, `<span class="v">${eur(m.importe_cent)}${m.puntos ? `<small>${m.puntos > 0 ? '+' : ''}${plural(m.puntos, 'punto', 'puntos')}</small>` : ''}</span>`, true)).join('') || vacio('Enseña tu código al pagar y tus compras saldrán aquí.', 'codigo', 'Ver mi código'),
         premios: usados.map((k) => `<div class="fila"><div><b>${esc(k.recompensa)}</b><small>${fechaHora(k.entregado)}</small></div>${k.puntos ? `<span class="v menos">${plural(k.puntos, 'punto', 'puntos')}</span>` : ''}</div>`).join('') || vacio('Aquí saldrán los premios que ya has usado.', 'premios', 'Ver los premios') }[this.seg];
       const cum = y.cumple && y.cumple.split('-').reverse().join('/');
       const cod4 = y.tarjeta ? y.tarjeta.slice(-4) : '', puntos = this.cerrado ? Tarjeta.cuenta() : `<section class="caja"><div class="seg" role="tablist">${[['puntos', 'Puntos'], ...(CLUB.tickets ? [] : [['compras', 'Compras']]), ['premios', 'Premios']].map(([k, t]) => `<button role="tab" data-seg="${k}" aria-selected="${this.seg === k}">${t}</button>`).join('')}</div>${lista}</section>`;
@@ -268,21 +270,19 @@ const Club = {
         <section class="caja">${this.cerrado ? '' : `<div class="fila"><div><b>Mi tarjeta</b><small>${esc(y.tarjeta || 'Sin tarjeta. Pídela en caja.')}</small></div></div>`}<div class="fila"><div><b>Teléfono</b><small>Acaba en ${esc(y.telefono_fin || '')}</small></div></div>${cod4 && this.cerrado ? `<div class="fila"><div><b>Para entrar desde otro móvil</b><small>Tu teléfono y el código ${esc(cod4)}</small></div></div>` : ''}
         ${cum ? `<div class="fila"><div><b>Cumpleaños</b><small>${esc(cum)}</small></div></div>` : !(this.D.reglas && this.D.reglas.puntos_cumple) ? '' : `<button class="fila" data-cumple><div><b>Añadir mi cumpleaños</b><small>${this.D.reglas && this.D.reglas.puntos_cumple ? `Te regalamos ${plural(this.D.reglas.puntos_cumple, 'punto', 'puntos')} ese día` : 'Día y mes'}</small></div></button>`}
         <label class="fila"><div><b>Quiero recibir ofertas</b><small>Lo puedes quitar cuando quieras</small></div><input type="checkbox" class="inter" id="optIn" ${y.acepta_ofertas ? 'checked' : ''}></label>
-        ${window.Capacitor ? '' : `<label class="fila"><div><b>Avisos en el móvil</b><small id="pushTxt">${CLUB.avisos || 'De tus puntos y premios. Las ofertas, solo si las quieres'}</small></div><input type="checkbox" class="inter" id="pushOn"></label>`}</section>
+        ${window.Capacitor ? '' : `<label class="fila"><div><b>Avisos en el móvil</b><small id="pushTxt">${this.cerrado ? 'De tus pedidos. Las ofertas, solo si las quieres' : CLUB.avisos || 'De tus puntos y premios. Las ofertas, solo si las quieres'}</small></div><input type="checkbox" class="inter" id="pushOn"></label>`}</section>
         ${this.cerrado ? '' : `<section class="caja"><div class="b"><h2>Cómo funciona</h2><p class="mt">Enseña tu código al pagar. ${this.regla()}</p>${this.D.reglas && this.D.reglas.caducidad_meses ? `<p class="mt info">${this.D.reglas.caducidad_por_punto ? `Cada punto caduca a los ${this.D.reglas.caducidad_meses} meses de ganarlo.` : `Los puntos caducan si pasas ${this.D.reglas.caducidad_meses} meses sin comprar.`}</p>` : ''}</div></section>`}${inst}${donde}
         <section class="caja"><button class="fila" data-salir><b>Cerrar sesión</b></button><button class="fila" data-borrar><b>Borrar mi cuenta</b></button></section>${legales}`;
     },
     entrar() {
-      if (this.yo && Api.ses) return this.P.inicio.call(this);
       const nueva = this.alta === 'nueva', iphone = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone, meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-      const r = this.D.reglas || {};
-      const [antes, luego] = CLUB.portada || CLUB.alta ? (CLUB.portada || CLUB.alta)(this, nueva) : [`<h1>${nueva ? 'Hazte socio' : 'Entra con tu tarjeta'}</h1><section class="caja"><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`, '</section>'];
+      const r = this.D.reglas || {}, [antes, luego] = (CLUB.portada || CLUB.alta)(this, nueva);
       return `${antes}<form class="b" id="fEntrar" style="padding-top:2px" novalidate>
         ${iphone ? '<p class="aviso">En iPhone, primero pon la app en la pantalla de inicio: botón Compartir y «Añadir a pantalla de inicio». Ábrela desde ahí y sigue.</p>' : ''}
         ${nueva ? `<label class="fld"><span>Nombre</span><input id="aN" autocomplete="given-name" maxlength="60"></label>` : ''}
         <label class="fld"><span>Teléfono móvil</span><input id="aT" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></label>
         ${nueva ? `${r.puntos_cumple ? `<div class="fld"><span>Cumpleaños${r.puntos_cumple ? `, y te regalamos ${plural(r.puntos_cumple, 'punto', 'puntos')}` : ''}</span><div class="dos2"><select id="aD" aria-label="Día"><option value="">Día</option>${Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select><select id="aM" aria-label="Mes"><option value="">Mes</option>${meses.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></div><p class="info">Es opcional. Solo lo usamos para tu regalo.</p></div>` : ''}
-        ${CLUB.club === 'kebab' && !this.cerrado ? `<p class="aviso" id="plast">${this.plastico || Tarjeta.numero ? `Usarás tu tarjeta ${esc(this.plastico || Tarjeta.numero)}.` : '¿Tienes la tarjeta de plástico? <button type="button" class="enlace" style="color:inherit" data-plastico>Escanéala</button>'}</p>` : ''}
+        ${CLUB.club === 'kebab' && !this.cerrado ? `<p class="aviso" id="plast">${this.plast ? `Usarás tu tarjeta ${esc(this.plast)}. <button type="button" class="enlace" style="color:inherit" data-plastico="no">No usarla</button>` : '¿Tienes la tarjeta de plástico? <button type="button" class="enlace" style="color:inherit" data-plastico="qr">Escanéala</button> o <button type="button" class="enlace" style="color:inherit" data-plastico="mano">escribe su número</button>'}</p>` : ''}
         <label class="chk"><input type="checkbox" id="aC"><span>Tengo ${CLUB.edad} años o más y acepto las ${enlaza('condiciones', this.cerrado ? 'condiciones' : 'condiciones del club')}.</span></label>
         <label class="chk"><input type="checkbox" id="aO"><span>Quiero recibir ofertas de ${esc(CLUB.nombre)} en la app, con avisos en el móvil y por WhatsApp. Puedo quitarlo cuando quiera en Mi cuenta.</span></label>
         <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre, teléfono y ${this.cerrado ? 'pedidos para prepararlos' : `compras para llevar tus puntos${CLUB.club === 'kebab' ? ' y preparar tus pedidos' : ''}`}. Puedes verlos, corregirlos o borrarlos cuando quieras. ${enlaza('privacidad', 'Política de privacidad')}</p>`
@@ -293,13 +293,14 @@ const Club = {
 
   // ---- Mi código ----
   abreCodigo(cual) {
-    if (!this.numero) return this.ve(this.cerrado ? 'tarjeta' : 'entrar');
+    if (!this.numero) return this.yo && !this.cerrado ? toast('No tienes ninguna tarjeta activa. Pídela en caja.', true) : this.ve(this.cerrado ? 'tarjeta' : 'entrar');
+    if (!this.abierto) this.vino = senas(document.activeElement) || (cual ? `#pantalla [data-codigo="${cual}"]` : ''); $('.app').inert = true; // lo de detrás no se toca con el teclado
     this.abierto = true; this.cual = cual || 'tarjeta'; this.visto = null; $('#codigo').hidden = false; document.body.style.overflow = 'hidden'; this.pintaCodigo(); this.despierta();
     clearInterval(this.reloj); this.reloj = setInterval(() => this.tic(), 1000);
     clearInterval(this.oye); if (!this.cerrado) { this.pulso(); this.oye = setInterval(() => this.pulso(), 2500); }
     $('#codigo .x').focus();
   },
-  cierraCodigo() { this.abierto = false; this.brillo(false); $('#codigo').hidden = true; document.body.style.overflow = ''; clearInterval(this.reloj); clearInterval(this.oye); if (this.luz) this.luz.release().catch(() => {}); this.luz = null; this.pinta(); },
+  cierraCodigo() { this.abierto = false; this.brillo(false); $('#codigo').hidden = true; document.body.style.overflow = ''; clearInterval(this.reloj); clearInterval(this.oye); if (this.luz) this.luz.release().catch(() => {}); this.luz = null; $('.app').inert = false; this.pinta(); enfoca(this.vino); },
   // En la app de Android sube el brillo al máximo mientras se enseña el código. Una web no puede: por eso el código va grande sobre blanco.
   async brillo(alto) {
     const B = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.ScreenBrightness; if (!B) return;
@@ -313,12 +314,12 @@ const Club = {
     const firma = [cod, L.map((x) => x.codigo), y && y.puntos, this.sinRed, this.nota].join(); if (firma === this.firma && c.firstChild) return; this.firma = firma;
     c.classList.toggle('barras', !!barras);
     const n = cod.length === 13 ? `${cod[0]} ${cod.slice(1, 7)} ${cod.slice(7)}` : cod;
-    c.innerHTML = `<div class="arr"><h2>${k ? 'Enseña este código' : 'Mi código'}</h2><button class="x" data-cierra aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    redibuja(c, `<div class="arr"><h2>${k ? 'Enseña este código' : 'Mi código'}</h2><button class="x" data-cierra aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
       ${L.length ? `<div class="cuales" role="tablist"><button role="tab" data-cual="tarjeta" aria-selected="${!k}">Sumar puntos</button>${L.map((x) => `<button role="tab" data-cual="${esc(x.codigo)}" aria-selected="${k === x}">${esc(x.recompensa.replace('Cupón: ', ''))}</button>`).join('')}</div>` : ''}
       <div class="qr">${codigoQRSVG(cod)}<p class="num${k ? ' letras' : ''}">${esc(n)}</p>${barras ? `<div class="bar">${codigoBarrasSVG(cod)}</div>` : ''}
       ${k ? `<p class="que">${esc(k.recompensa.replace('Cupón: ', ''))}</p><p class="reloj" id="reloj"></p>${k.oferta_id || k.cobrado ? '' : `<button class="enlace" style="color:#444" data-quita="${esc(k.codigo)}">No lo quiero</button>`}` : `${y && y.nombre && !this.cerrado ? `<p class="soc">${esc(y.nombre)}</p>` : ''}<p class="que">${esc(this.nota || CLUB.ensena)}</p>`}</div>
-      <div class="abj">${this.sinRed ? '<p class="info">Sin internet. El código funciona igual.</p>' : ''}${y && !this.cerrado ? `<b>${num(y.puntos)}</b> ${y.puntos === 1 ? 'punto' : 'puntos'}` : ''}</div>`;
-    this.tic();
+      <div class="abj">${this.sinRed ? '<p class="info">Sin internet. El código funciona igual.</p>' : ''}${y && !this.cerrado ? `<b>${num(y.puntos)}</b> ${y.puntos === 1 ? 'punto' : 'puntos'}${y.puntos ? ` · Valen ${eur(y.valor_cent)}` : ''}` : ''}</div>`);
+    if (!c.contains(document.activeElement) && !$('#mod.on')) $('.x', c).focus(); this.tic();
   },
   tic() {
     const r = $('#reloj'); if (!r) return; const k = this.yo.canjes.find((x) => x.codigo === this.cual); if (!k) return;
@@ -341,14 +342,16 @@ const Club = {
     if (d.seg) { this.seg = d.seg; return this.pinta(); }
     if (d.alta) { const er = $('#aE'); if (er) er.textContent = ''; this.alta = d.alta; return this.pinta(); }
     if (d.oferta || d.premio) { const t = b.closest('.caja'), c = t && getComputedStyle(t).backgroundColor; if (d.oferta) this.verOferta(+d.oferta); else this.verPremio(+d.premio); if (c) $('#mod .sheet').style.setProperty('--ficha', c); return; } // en grande, con el mismo color de su ficha
-    if (d.pide) return seguro(async () => { const k = await Api.rpc('app_canjear', { p_recompensa: +d.pide }); cerrarModal(); await this.trae(true); this.abreCodigo(k.codigo); }, b);
-    if (d.activa) { if (!this.yo) return this.ve('entrar'); return seguro(async () => { await Api.rpc('app_activar', { p_oferta: +d.activa }); cerrarModal(); await this.trae(true); toast('Cupón activado'); }, b); }
+    if (d.pide) return seguro(async () => { let k; try { k = await Api.rpc('app_canjear', { p_recompensa: +d.pide }); } finally { cerrarModal(); await this.trae(true); } this.abreCodigo(k.codigo); }, b); // si no se puede (agotado, sin puntos), la lista se pone al día
+    if (d.activa) { if (!this.yo) { this.ve('entrar'); return toast('Crea tu cuenta para usar los cupones'); } return seguro(async () => { const k = await Api.rpc('app_activar', { p_oferta: +d.activa }); cerrarModal(); await this.trae(true); toast('Cupón activado'); enfoca(`#pantalla [data-codigo="${k.codigo}"]`); }, b); }
     if (d.quita) return seguro(async () => { await Api.rpc('app_anular', { p_codigo: d.quita }); this.cual = 'tarjeta'; await this.trae(true); }, b);
-    if ('plastico' in d) return leerQR('Pon el QR de la tarjeta dentro del cuadro', (t) => Tarjeta.comprueba(t)).then((n) => { if (n) { this.plastico = n; $('#plast').textContent = `Usarás tu tarjeta ${n}.`; } });
+    if (d.plastico === 'qr') return leerQR('Pon el QR de la tarjeta dentro del cuadro', (t) => Tarjeta.comprueba(t), (por) => this.plasticoAMano(por)).then((n) => { if (n) this.conPlastico(n); });
+    if (d.plastico === 'mano') return this.plasticoAMano();
+    if (d.plastico === 'no') return this.conPlastico(null);
     if ('instala' in d) { const i = this.instalar; this.instalar = null; if (i) i.prompt(); return this.pinta(); }
     if ('cumple' in d) return this.cumple();
     if ('salir' in d) return this.pregunta('¿Cerrar sesión?', /^(962[5-9]|963)/.test(this.yo.tarjeta || '') ? `Para volver a entrar necesitas tu teléfono y las 4 últimas cifras de tu tarjeta: ${this.yo.tarjeta.slice(-4)}.` : 'Para volver a entrar, pide un código en caja con tu tarjeta.', 'Cerrar sesión', async () => { await Api.salir(); this.olvida(); });
-    if ('borrar' in d) return this.pregunta('¿Borrar tu cuenta?', `Se borran tus datos${this.cerrado ? '' : ` y pierdes tus ${num(this.yo.puntos)} puntos`}. Guardamos las compras sin tu nombre hasta 6 años. No se puede deshacer.`, 'Borrar mi cuenta', async () => { await Api.rpc('app_borrar_cuenta'); await Api.salir(); this.olvida(); toast('Cuenta borrada'); });
+    if ('borrar' in d) return this.pregunta('¿Borrar tu cuenta?', `Se borran tus datos${this.cerrado || !(this.yo.puntos > 0) ? '' : this.yo.puntos === 1 ? ' y pierdes tu punto' : ` y pierdes tus ${num(this.yo.puntos)} puntos`}. Guardamos las compras sin tu nombre hasta 6 años. No se puede deshacer.`, 'Borrar mi cuenta', async () => { await Api.rpc('app_borrar_cuenta'); await Api.salir(); this.olvida(); toast('Cuenta borrada'); });
   },
   olvida() { this.T.clear(); this.D.yo = null; this.D.mensajes = []; for (const k of CLUB.suyo || []) this.D[k] = null; this.guarda(); this.ve('inicio'); this.trae(true); },
   pregunta(t, p, si, hace) { const s = modal(`<h3>${esc(t)}</h3><p>${esc(p)}</p><button class="cta" id="si">${esc(si)}</button><button class="cta dos" onclick="cerrarModal()">Cancelar</button>`); $('#si', s).onclick = (e) => seguro(async () => { await hace(); cerrarModal(); }, e.target); },
@@ -356,19 +359,30 @@ const Club = {
     const s = modal('<h3>Tu cumpleaños</h3><p class="info">Míralo bien: luego solo se cambia en caja.</p><div class="fld dos2"><input id="cD" inputmode="numeric" maxlength="2" placeholder="Día" aria-label="Día"><input id="cM" inputmode="numeric" maxlength="2" placeholder="Mes" aria-label="Mes"></div><button class="cta" id="si">Guardar</button>');
     $('#si', s).onclick = (e) => seguro(async () => { await Api.rpc('app_datos', { p_cumple: this.mmdd($('#cD', s).value, $('#cM', s).value) }); cerrarModal(); await this.trae(true); }, e.target);
   },
+  // La tarjeta de plástico con la que se abre la cuenta: la que acaba de leer o la que ya tenía guardada en el móvil, si no ha dicho que no
+  get plast() { return this.plastico === null ? '' : this.plastico || Tarjeta.numero; },
+  conPlastico(n) { this.plastico = n; const er = $('#aE'); if (er) er.textContent = ''; this.pinta(); enfoca('#plast button'); },
+  plasticoAMano(por) {
+    const s = modal(`<h3>Tu tarjeta</h3>${por ? `<p>${esc(por)}</p>` : ''}<label class="fld"><span>El número está debajo del QR</span><input id="pN" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="9 630000 000000"></label><button class="cta" id="si">Usar esta tarjeta</button><button class="cta dos" onclick="cerrarModal()">Cancelar</button>`);
+    $('#si', s).onclick = (e) => seguro(async () => { const n = Tarjeta.comprueba($('#pN', s).value); cerrarModal(); this.conPlastico(n); }, e.target);
+  },
   mmdd(d, m) { if (!d && !m) return null; d = +d; m = +m; if (!(m >= 1 && m <= 12 && d >= 1 && d <= new Date(2024, m, 0).getDate())) throw new Error('Revisa el día y el mes de tu cumpleaños.'); return `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; },
   async entra(f) {
-    const v = (id) => ($('#' + id, f) || {}).value || '', er = $('#aE', f), b = $('.cta', f), tel = v('aT').replace(/\D/g, ''); er.textContent = ''; b.disabled = true;
+    const v = (id) => ($('#' + id, f) || {}).value || '', er = $('#aE', f), b = $('.cta', f), tel = v('aT').replace(/\D/g, '').replace(/^(00)?34(?=\d{9}$)/, ''), falta = (id, t) => Object.assign(new Error(t), { id });
+    er.textContent = ''; b.before(er); $$('[aria-invalid]', f).forEach((i) => i.removeAttribute('aria-invalid')); b.disabled = true;
     try {
-      let r;
-      if (tel.length < 9) throw new Error('Escribe tu teléfono, con sus 9 cifras.');
-      if (this.alta === 'nueva') {
-        if (v('aN').trim().length < 2) throw new Error('Escribe tu nombre.');
-        const cumple = this.mmdd(v('aD'), v('aM')); if (!$('#aC', f).checked) throw new Error('Acepta las condiciones del club para seguir.');
+      let r; const nueva = this.alta === 'nueva';
+      if (nueva && v('aN').trim().length < 2) throw falta('aN', 'Escribe tu nombre.');
+      if (tel.length < 9) throw falta('aT', 'Escribe tu teléfono, con sus 9 cifras.');
+      if (nueva) {
+        if (!/^[6-9]\d{8}$/.test(tel)) throw falta('aT', 'Revisa tu teléfono: son 9 cifras y empieza por 6, 7, 8 o 9.');
+        const cumple = this.mmdd(v('aD'), v('aM')); if (!$('#aC', f).checked) throw falta('aC', 'Acepta las condiciones para seguir.');
         if (!Api.ses) await Api.entrarAnonimo();
-        r = await Api.rpc('app_alta', { p_nombre: v('aN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#aO', f).checked, p_cumple: cumple, p_club: CLUB.club, p_codigo: CLUB.club === 'kebab' && !this.cerrado ? this.plastico || Tarjeta.numero || null : null });
+        r = await Api.rpc('app_alta', { p_nombre: v('aN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#aO', f).checked, p_cumple: cumple, p_club: CLUB.club, p_codigo: CLUB.club === 'kebab' && !this.cerrado ? this.plast || null : null });
+        if (r && /teléfono ya tiene/.test(r.error)) { this.alta = 'ya'; document.activeElement.blur(); this.pinta(); throw falta('aU', 'Ese teléfono ya tiene cuenta. Escribe tu código para entrar.'); } // el teléfono se queda puesto
+        if (r && this.plast && /tarjeta no se puede usar/.test(r.error)) throw new Error('Esa tarjeta no se puede usar. Pregunta en el mostrador, o toca «No usarla» y sigue sin ella.');
       } else {
-        const u = v('aU').replace(/\D/g, ''); if (u.length !== 4 && u.length !== 6) throw new Error('Escribe el código: 6 cifras si te lo dan en caja, 4 si son las de tu tarjeta.');
+        const u = v('aU').replace(/\D/g, ''); if (u.length !== 4 && u.length !== 6) throw falta('aU', 'Escribe el código: 6 cifras si te lo dan en caja, 4 si son las de tu tarjeta.');
         if (!Api.ses) await Api.entrarAnonimo();
         r = await Api.rpc('app_vincular', { p_telefono: tel, p_ultimos4: u, p_club: CLUB.club });
       }
@@ -377,7 +391,7 @@ const Club = {
     } catch (e) {
       // la cuenta pudo quedar hecha aunque la respuesta no llegara: se mira antes de decir que ha fallado
       if (Api.ses && !this.yo && (e.red || /ya tiene una cuenta/.test(e.message))) { document.activeElement.blur(); await this.trae(true); if (this.yo) return this.dentro(this.numero); }
-      const er = $('#aE'); if (er) er.textContent = e.message;
+      const er = $('#aE'), i = e.id && $('#' + e.id); if (i) { i.closest('label').after(er); i.setAttribute('aria-invalid', 'true'); i.focus(); } if (er) er.textContent = e.message;
     } finally { const b = $('#fEntrar .cta'); if (b) b.disabled = false; }
   },
   async dentro(tarjeta) {
