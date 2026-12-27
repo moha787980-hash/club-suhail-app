@@ -148,7 +148,8 @@ const Club = {
     if (this.sinRed) html = html.replace(/Cargando[^<]*…/g, 'Necesitas internet para verlo la primera vez.'); // en ninguna pantalla se queda «Cargando…» para siempre
     if (html !== this.puesto) { // si no ha cambiado nada no se toca: las fotos no parpadean y las tiras se quedan donde estaban
       const escrito = $$('#fEntrar [id],.datos [id]').filter((i) => /INPUT|SELECT/.test(i.tagName)).map((i) => [i.id, i.type === 'checkbox', i.type === 'checkbox' ? i.checked : i.value]), err = $('#aE,#pE'), pega = err && err.textContent; // si se repinta el alta, no se pierde lo que ya ha puesto
-      redibuja($('#pantalla'), this.puesto = html);
+      const tiras = () => $$('#pantalla :is(.vitr,.tira,.hero,.cats)'), van = document.body.dataset.en === this.en ? tiras().map((t) => t.scrollLeft) : []; // si se repinta la misma pantalla (se va o vuelve internet, llega una compra), las tiras se quedan donde las dejó el dedo
+      redibuja($('#pantalla'), this.puesto = html); tiras().forEach((t, i) => { if (van[i]) t.scrollLeft = van[i]; });
       for (const [id, marca, v] of escrito) { const i = $('#pantalla #' + id); if (i) i[marca ? 'checked' : 'value'] = v; }
       if (pega && $('#' + err.id)) $('#' + err.id).textContent = pega; // el error de una pantalla no se pasa a otra
       const m = CLUB.alPintar && CLUB.alPintar[this.en.split('-')[0]]; if (m) m(con);
