@@ -308,7 +308,7 @@ const Pedir = {
   // ---- la barra del carrito, siempre a mano ----
   barra() {
     let b = $('#barra'); if (!b) { b = document.createElement('button'); b.id = 'barra'; b.dataset.ve = 'pedido'; $('.app').append(b); }
-    const n = Cesta.n, ve = n && Carta.enciende && !/^(pedido|plato|comanda|entrar|kiosco)/.test(Club.en) && !$('#fEntrar'); document.body.classList.toggle('con-barra', !!ve); b.hidden = !ve;
+    const n = Cesta.n, ve = n && Carta.enciende && !/^(pedido|plato|comanda|entrar|kiosco)/.test(Club.en) && !(Carta.kiosco && /^tarjeta/.test(Club.en)) && !$('#fEntrar'); /* en su tarjeta tapaba «Guardar en mi móvil» */ document.body.classList.toggle('con-barra', !!ve); b.hidden = !ve;
     if (ve) { const t = `<u>${n}</u><span>${Carta.kiosco ? 'Mi' : 'Ver'} pedido</span><b>${euros(Cesta.cuentas().total)}</b>`; if (b.innerHTML !== t) { b.innerHTML = t; b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); } }
   },
 
