@@ -14,8 +14,8 @@ const suave = (t) => { t = String(t ?? '').replace(/[\s€]/g, '').replace(',', 
 const cent = (t, que = 'El precio') => { const c = suave(t); if (Number.isNaN(c)) throw new Error(`${que} no se entiende. Ponlo así: 6,50`); return c; };
 // el dinero, con su punto en los miles: «1.234,50 €»
 const din = G.din = (c) => eur(c).replace(/\B(?=(\d{3})+,)/g, '.');
-// el número va pegado a su € o a su unidad: en el móvil se quedaba solo al final de la línea. junto(): además, listo para la página
-const pega = (t) => t.replace(/(\d) (?=(?:[€%]|(?:L|l|cl|ml|kg|g|cm|und\.|unidades|puntos?)(?![\wáéíóúñ])))/g, '$1\u00a0'), junto = G.junto = (t) => pega(esc(t || ''));
+// el número va pegado a su € o a su unidad: en el móvil se quedaba solo al final de la línea. junto(): además, listo para la página y sin partir «Goul-Ih» por el guion
+const pega = (t) => t.replace(/(\d) (?=(?:[€%]|(?:L|l|cl|ml|kg|g|cm|und\.|unidades|puntos?)(?![\wáéíóúñ])))/g, '$1\u00a0'), junto = G.junto = (t) => pega(esc(t || '')).replace(/(^|\s)([^\s<>]{1,5}-[^\s<>]{1,5})(?=\s|$)/g, '$1<span class="nb">$2</span>');
 const llano = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const clave = (t, hay, largo = 40) => { const b = llano(t).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, largo - 4) || 'nuevo'; let k = b, n = 2; while (hay.has(k)) k = `${b}-${n++}`; return k; };
 const cuantos = (n, uno, varios) => `${num(n)}\u00a0${n === 1 ? uno : varios}`;
