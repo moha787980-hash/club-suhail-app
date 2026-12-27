@@ -126,6 +126,8 @@ const alDia=()=>{if(yo&&!document.hidden&&['hoy','clientes'].includes(tab)&&!$('
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#mod.on'))cerrarModal()});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instala=e});
 $('#sNeg').onclick=e=>{const b=e.target.closest('[data-neg]');if(!b)return;deja(()=>{neg=b.dataset.neg;const den=dentro(tab);if(/-|^(apartados|listas)$/.test(tab)&&den)tab=den[0];tab=sitio(tab);history.replaceState(null,'','#'+tab);busca='';try{localStorage.setItem('clubSuhail.gestion',neg)}catch(x){}menus();pinta()})};
+// un importe de muchas cifras no se sale de su casilla: se hace más pequeño, lo justo, sin subir ni bajar del renglón de al lado
+const cabe=()=>$$('.stat b',B()).forEach(b=>{const c=b.clientWidth/b.scrollWidth;if(c<1){b.style.lineHeight=b.clientHeight+'px';b.style.fontSize=Math.floor(parseFloat(getComputedStyle(b).fontSize)*c)+'px'}});
 // Una pantalla cada vez: si se toca otra pestaña mientras carga, se espera y se pinta solo la última
 let pintando=false,otra=false;
 window.pinta=pinta;
@@ -134,7 +136,7 @@ async function pinta(){$('#logo').src=LOGO[neg];$$('#sNeg button').forEach(b=>b.
   if(B().dataset.k!==neg+tab)B().innerHTML='<div class="panel empty">Cargando…</div>';
   if(pintando){otra=true;return}pintando=true;
   // al ponerse al día la misma pantalla, lo que se ve sigue respondiendo mientras llega lo nuevo: con poca cobertura tarda
-  do{otra=false;Gestion.sucio=false;const k=neg+tab;if(B().dataset.k!==k)B().onclick=null;B().oninput=B().onchange=null;try{await (tab.startsWith('cliente-')?V.cliente:tab.startsWith('producto-')?V.producto:V[tab]||V.hoy)();B().dataset.k=k}catch(e){if(!Api.ses)return location.reload();if(!otra)B().innerHTML=`<div class="panel err">${esc(e.message)} <button class="sm" onclick="pinta()">Probar otra vez</button></div>`}
+  do{otra=false;Gestion.sucio=false;const k=neg+tab;if(B().dataset.k!==k)B().onclick=null;B().oninput=B().onchange=null;try{await (tab.startsWith('cliente-')?V.cliente:tab.startsWith('producto-')?V.producto:V[tab]||V.hoy)();B().dataset.k=k;cabe()}catch(e){if(!Api.ses)return location.reload();if(!otra)B().innerHTML=`<div class="panel err">${esc(e.message)} <button class="sm" onclick="pinta()">Probar otra vez</button></div>`}
     if(otra&&B().dataset.k!==neg+tab)B().innerHTML='<div class="panel empty">Cargando…</div>'}while(otra);pintando=false}
 const fotoInput=(id,url)=>`<label class="foto"><span class="thumb" id="${id}T" style="${url?`background-image:url('${esc(url)}')`:''}"></span><b>${url?'Cambiar la foto':'Elegir una foto'}</b><input type="file" id="${id}" accept="image/*"><input type="hidden" id="${id}U" value="${esc(url||'')}"></label>`;
 // La foto del móvil pesa varios megas: se deja en 800 puntos y unos 80 KB antes de subirla, para que la app abra rápido
@@ -328,7 +330,7 @@ function formOferta(o,ng=[],para=null){const hoy=hoyD(),otra=o.id&&!puesta(o),fi
      <div class="f2" id="prW"><label class="fld"><span>Precio de antes</span><input id="pa" value="${esc(o.precio_antes||'')}" placeholder="9,58 €"></label><label class="fld"><span>Precio ahora</span><input id="pn" value="${esc(o.precio_ahora||'')}" placeholder="7,50 € o 2x9 €"></label></div>
      <label class="fld"><span>Hasta qué día</span><input id="d2" type="date" value="${fin}"></label><div class="bar plazo"><button class="sm" data-dd="6">1 semana</button><button class="sm" data-dd="29">1 mes</button></div>
      ${para?'':`<label class="fld"><span>Quién ${o.cupon?'lo':'la'} ve</span><select id="sg">${Gestion.segmentos(o.segmento)}</select></label><p class="info" id="cuX"${o.cupon?'':' hidden'}>Cada cliente lo puede usar después de su primera compra. Si eliges «Los nuevos», ya en la primera.</p>`}
-     <label class="fld"><span>Condiciones (si las hay)</span><input id="co" value="${esc(o.condiciones||'')}" placeholder="Un cupón por cliente"></label>
+     <label class="fld"><span>Condiciones (si las hay)</span><input id="co" value="${esc(o.condiciones||'')}" placeholder="${neg==='kebab'?'Un cupón por cliente':'Máximo 2 unidades'}"></label>
      <details class="mas"><summary>Más opciones</summary><div class="f2"><label class="fld"><span>Cantidad</span><input id="ca" value="${esc(o.cantidad||'')}" placeholder="Paquete de 500 g"></label><label class="fld"><span>Etiqueta en la foto</span><input id="et" value="${esc(o.etiqueta||'')}" placeholder="2 por 7 €"></label></div><label class="fld"><span>Descripción</span><input id="de" value="${esc(o.descripcion||'')}"></label>
      <div class="f2"><label class="fld"><span>Empieza el día</span><input id="d1" type="date" value="${o.desde||hoy}"></label></div>
      ${ng.length>1&&!para?`<label class="fld"><span>Tienda</span><select id="ne">${ng.map(n=>`<option value="${n.id}" ${n.id===o.negocio?'selected':''}>${esc(n.nombre)}</option>`).join('')}</select></label>`:''}<label class="chk"${para?' hidden':''}><input type="checkbox" id="ds" ${o.destacada?'checked':''}> Destacada (sale la primera)</label></details>

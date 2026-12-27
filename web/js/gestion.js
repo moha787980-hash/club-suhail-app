@@ -324,9 +324,10 @@ const N = { dias: 30 }, PLAZOS = [[7, '7 días'], [30, '30 días'], [90, '3 mese
 // un tope redondo para el eje, sin dejar media gráfica vacía: 150, 200, 300…
 const tope = (m) => { if (m <= 0) return 1; const e = 10 ** Math.floor(Math.log10(m)); return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map((x) => x * e).find((x) => x >= m); };
 // Barras de una sola serie. Al pasar el dedo o el ratón se lee cada una arriba; con el teclado, con las flechas. Los números, también en tabla
+// Con «40 mil €» a la derecha, o «25 sept» debajo, caben menos días: en un móvil estrecho se pisaban
 function barras(id, l, { valor, leer, eje, vacio, cab }) {
-  const m = Math.max(...l.map((x) => x.v), 0); if (!m) return `<p class="empty">${vacio}</p>`; const t = tope(m), mejor = l.findIndex((x) => x.v === m), cada = Math.max(1, Math.ceil(l.length / 6));
-  return `<div class="g-g" id="${id}" data-m="${mejor}"><p class="g-gl" aria-live="off"></p><div class="g-gz"><div class="g-gy"><span>${eje(t)}</span><span>${eje(t / 2)}</span><span>0</span></div><div class="g-gb" tabindex="0" role="img" aria-label="${esc(cab)}. Lo más alto: ${esc(leer(l[mejor])[1])}, ${esc(leer(l[mejor])[0])}">${l.map((x) => `<i><u style="height:${(x.v / t * 100).toFixed(2)}%"></u></i>`).join('')}</div></div>
+  const m = Math.max(...l.map((x) => x.v), 0); if (!m) return `<p class="empty">${vacio}</p>`; const t = tope(m), mejor = l.findIndex((x) => x.v === m), largo = [t, t / 2].some((x) => eje(x).length > 7), cada = Math.max(1, Math.ceil(l.length / (largo || l.some((x) => x.k.length > 6) ? 5 : 6)));
+  return `<div class="g-g${largo ? ' g-gm' : ''}" id="${id}" data-m="${mejor}"><p class="g-gl" aria-live="off"></p><div class="g-gz"><div class="g-gy"><span>${eje(t)}</span><span>${eje(t / 2)}</span><span>0</span></div><div class="g-gb" tabindex="0" role="img" aria-label="${esc(cab)}. Lo más alto: ${esc(leer(l[mejor])[1])}, ${esc(leer(l[mejor])[0])}">${l.map((x) => `<i><u style="height:${(x.v / t * 100).toFixed(2)}%"></u></i>`).join('')}</div></div>
    <div class="g-gx">${l.map((x, i) => `<span>${(l.length - 1 - i) % cada ? '' : esc(x.k)}</span>`).join('')}</div></div>
    <details class="mas"><summary>Ver los números</summary><table class="t">${l.filter((x) => x.v).map((x) => `<tr><td>${esc(leer(x)[1])}</td><td class="n">${valor(x)}</td></tr>`).join('')}</table></details>`;
 }
