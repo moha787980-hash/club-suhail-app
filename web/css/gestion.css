@@ -6,7 +6,7 @@ h2.t{letter-spacing:-.01em}.hint b{color:var(--ink)}
 .bar{padding:0;border-radius:0;background:none;text-align:left}.bar select{background:#fff}.f2{align-items:end}.tk td:first-child{padding-left:0}.tk td:last-child{padding-right:0}
 .panel>.ahora:first-child{border-top:0;padding-top:0}.ahora>div:first-child{flex:1;min-width:0}.ahora>div.bts{flex:none}.ahora .bts .sm{white-space:nowrap}.ahora small .g-ojo{color:var(--red2)}.g-sin{color:var(--mut);font-weight:600}
 /* un aviso escrito: el texto a lo ancho y los botones debajo */
-.g-av{flex-wrap:wrap}.ahora.g-av>div:first-child{flex-basis:320px}.g-av p{margin:2px 0 4px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.g-av{flex-wrap:wrap}.ahora.g-av>div:first-child{flex-basis:320px}.g-av p{white-space:pre-line;margin:2px 0 4px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
 /* casillas cortas: de dos en dos también en el móvil */
 .g-par{grid-template-columns:1fr 1fr}.g-par .g-todo{grid-column:1/-1}
 /* la foto de una oferta o de un premio, entera y sobre blanco: muchas traen el fondo blanco */
