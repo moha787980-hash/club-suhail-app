@@ -29,8 +29,9 @@ El cliente pide y paga él solo en el kiosco, y los puntos los lleva el kiosco. 
 
 En los tres casos, las de plástico tienen que estar cargadas en el kiosco.
 
-4. **Prueba una en el kiosco**, de plástico y del móvil: paga 10 € y mira que salgan 10 puntos.
-5. **Solo entonces**, reparte los carteles y las tarjetas.
+4. **Prueba una en el kiosco**, de plástico y del móvil: paga 10 €, mira que salgan 10 puntos, devuélvelo y mira que se quiten.
+5. **Que te enseñen a hacer dos cosas** que la app promete al cliente: pasar los puntos de una tarjeta perdida a otra, y borrar una tarjeta con sus compras.
+6. **Solo entonces**, reparte los carteles y las tarjetas.
 
 Los puntos del Kebab en Gestión → Puntos se quedan apagados: si no, se contarían dos veces.
 
