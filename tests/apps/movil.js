@@ -59,6 +59,9 @@ async function tamanos(pag, nombre) {
     await p.goto(W + pag + '#premios'); await p.click(".pr >> nth=1 >> .boton"); await p.waitForSelector('#reloj'); const k = await p.evaluate(() => { const o = document.querySelector('#codigo'); return { alto: o.scrollHeight, cabe: o.scrollHeight <= innerHeight + 1, qr: o.querySelector('.qr > svg').getBoundingClientRect().width >= 120 }; }); if (!k.cabe || !k.qr) malas.push([w, h, 'premio', k]); await p.click('[data-cierra]'); }
   if (pag) sql(`update negocios set pedidos='${era}' where id='kebab'`);
   check(`${nombre}: en cinco tamaños de móvil todo cabe, nada tapa a nada y el código entra entero`, !malas.length, JSON.stringify(malas));
+  // con la letra al doble, como la pone el menú «aA» del iPhone (se la cambia al body): lo de dentro crece y la barra de abajo se sigue leyendo
+  const g = await movil({ isMobile: true, hasTouch: true }), alto = () => g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('#pantalla h1,#pantalla h2')); return r.getClientRects()[0].height; }); await g.goto(W + pag + '#inicio'); if (!pag) await g.click('.ahorano'); await ve(g, '.nav button'); const antes = await alto(); await g.addStyleTag({ content: 'body{-webkit-text-size-adjust:200%}' });
+  const L = await g.evaluate(() => [...document.querySelectorAll('.nav button')].map((b) => [b.innerText.trim(), b.scrollWidth - b.clientWidth])); check(`${nombre}: con la letra del móvil al doble, la barra de abajo se sigue leyendo`, await alto() > antes * 1.5 && L.length === 5 && L.every(([, x]) => x <= 1), [antes, await alto(), L]);
 }
 
 const K = ['kebab.html', 'kebab', 'Kebab'], S = ['', 'supermercado', 'Súper'];

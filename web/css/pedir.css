@@ -86,7 +86,6 @@ body[data-en=plato] .nav,body[data-en=pedido] .nav,body[data-en=plato] .cab,body
 #barra{position:fixed;z-index:19;left:50%;bottom:calc(94px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:calc(100% - 32px);max-width:448px;height:56px;padding:0 22px 0 14px;border-radius:99px;background:var(--rojo);color:#fff;font-weight:600;font-size:17.5px;box-shadow:0 8px 22px rgba(179,0,14,.32)}#barra span{flex:1;text-align:left}#barra b{font-weight:700}#barra u{display:grid;place-items:center;min-width:32px;height:32px;padding:0 8px;border-radius:99px;background:#fff;color:var(--rojo);text-decoration:none;font-weight:700}
 #barra.salta u{animation:bota .36s var(--sale)}@keyframes bota{40%{transform:scale(1.35)}}
 .con-barra .app{padding-bottom:calc(186px + env(safe-area-inset-bottom))}.con-barra #toast{bottom:calc(164px + env(safe-area-inset-bottom))}
-#pantalla.entra{animation:entra2 .2s ease-out}@keyframes entra2{from{opacity:0}}
 /* mientras llega la carta la primera vez */
 .esq{border-radius:var(--r);background:linear-gradient(90deg,#f1f2f5 30%,#f8f9fb 50%,#f1f2f5 70%) 0/300% 100%;animation:esq 1.3s linear infinite}@keyframes esq{from{background-position:120% 0}to{background-position:-20% 0}}
 @media(max-width:380px){.pie{gap:8px;padding-inline:12px}.pie .cta{padding:0 16px}}
