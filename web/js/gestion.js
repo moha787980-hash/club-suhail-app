@@ -1,7 +1,7 @@
 /* Gestión · la tienda por dentro: lo de hoy y las ventas de las dos tiendas, y del Kebab los productos con su foto y su precio, los pedidos, y los descuentos y premios que salen de la carta.
    admin.html pinta lo demás y presta aquí sus ayudas (G). Quién puede tocar cada cosa lo decide la base, no esta página. */
 {
-const G = window.Gestion = { V: {}, tab: 'hoy', neg: 'supermercado', sucio: false, usa(h) { Object.defineProperties(G, Object.getOwnPropertyDescriptors(h)); return G; } };
+const G = window.Gestion = { V: {}, tab: 'hoy', neg: 'supermercado', sucio: false, kb: {}, usa(h) { Object.defineProperties(G, Object.getOwnPropertyDescriptors(h)); return G; } };
 const V = G.V, B = () => $('#body'), esKebab = () => G.neg === 'kebab', copia = (x) => JSON.parse(JSON.stringify(x));
 
 // ---- cuentas y palabras ----
@@ -106,9 +106,9 @@ function pintaLista() {
   $('#gMo').hidden = !L.modo; $('#gMo').textContent = L.modo === 'precios' ? 'Escribe el precio y toca fuera: se guarda solo.' : 'Súbelos o bájalos con las flechas: se guarda solo.';
 }
 V.productos = async () => {
-  await K.trae();
+  await Promise.all([K.trae(), G.apagado()]);
   const ver = Object.entries(VER).map(([k, [t, f]]) => [k, t, K.p.filter(f).length]).filter((x) => x[2] && x[2] < K.p.length); if (L.ver && !ver.some((x) => x[0] === L.ver)) L.ver = '';
-  B().innerHTML = `<div class="g-cab"><div><h2 class="t">Productos</h2><p class="hint">Lo que cambies aquí sale en la app al momento.</p></div><button class="cta inline" data-g="ir:producto-nuevo">Añadir</button></div>
+  B().innerHTML = `<div class="g-cab"><div><h2 class="t">Productos</h2><p class="hint">Lo que cambies aquí sale en la app al momento.${G.sinPedir ? ' En el kiosco se cambia aparte, en HioPOS.' : ''}</p></div><button class="cta inline" data-g="ir:producto-nuevo">Añadir</button></div>
    <div class="g-tira"><button class="sm" id="gPr" data-g="modo:precios">Cambiar precios</button><button class="sm" id="gOr" data-g="modo:orden">Ordenar</button><button class="sm" data-g="ir:apartados">Apartados</button>${K.g.length ? '<button class="sm" data-g="ir:listas">Bebidas, salsas y extras</button>' : ''}</div>
    <div class="panel g-lista"><label class="g-q"><input id="q" type="search" placeholder="Buscar un producto" aria-label="Buscar un producto" autocomplete="off" value="${esc(L.q)}"></label>
     <div class="g-tira" id="gC" role="group" aria-label="Apartado"><button class="g-ch" data-sec="">Todos</button>${K.s.map((s) => `<button class="g-ch" data-sec="${esc(s.ref)}">${esc(s.corto || s.nombre)}</button>`).join('')}</div>
@@ -158,7 +158,7 @@ const montaOpciones = () => W.op.map((o) => {
     let id = x.id; if (!id) { id = clave(n, hay, 30); hay.add(id); } const r = { ...x, id, nombre: n }; if (x.suma == null) delete r.suma; return r; }) };
 });
 V.producto = async () => {
-  await K.trae(); const ref = G.tab.slice(9), nuevo = ref === 'nuevo', p = nuevo ? { nombre: '', seccion: L.sec || (K.s[0] || {}).ref, opciones: [], etiquetas: [], activo: true, alergenos: null, usa: [], lleva: [] } : K.plato(ref);
+  await Promise.all([K.trae(), G.apagado()]); const ref = G.tab.slice(9), nuevo = ref === 'nuevo', p = nuevo ? { nombre: '', seccion: L.sec || (K.s[0] || {}).ref, opciones: [], etiquetas: [], activo: true, alergenos: null, usa: [], lleva: [] } : K.plato(ref);
   if (!p) { B().innerHTML = '<div class="panel empty">Ese producto ya no está.</div>'; return; }
   W = { p, op: copia(p.opciones || []), al: p.alergenos ? [...p.alergenos] : null, et: new Set(p.etiquetas || []), alAbre: false, fotos: { ...p.fotos } }; G.sucio = false;
   const reb = p.rebaja_cent != null && p.rebaja_hasta >= hoy(), ag = K.a.has(p.ref) ? (K.a.get(p.ref) ? 'hoy' : 'siempre') : 'no', ing = (p.usa || []).filter((x) => K.a.has(x));
@@ -169,12 +169,12 @@ V.producto = async () => {
     <label class="fld"><span>Tamaño o cantidad</span><input id="pD" value="${esc(p.detalle || '')}" maxlength="80" placeholder="5 unidades" autocomplete="off"></label>
     <label class="fld"><span>Descripción</span><textarea id="pX" rows="3" maxlength="400" placeholder="Qué lleva y cómo es">${esc(p.descripcion || '')}</textarea></label></div>
    <div class="panel" style="order:4"><h3>Lo que elige el cliente</h3><div id="gOp"></div></div></div><div>
-   <div class="panel" style="order:2"><h3>Precio</h3><label class="g-eu gr"><input id="pP" inputmode="decimal" value="${pon(p.precio_cent)}" placeholder="0,00" aria-label="Precio" autocomplete="off"><i>€</i></label>
+   <div class="panel" style="order:2"><h3>Precio</h3><label class="g-eu gr"><input id="pP" inputmode="decimal" value="${pon(p.precio_cent)}" placeholder="0,00" aria-label="Precio" autocomplete="off"><i>€</i></label>${G.sinPedir ? '<p class="info">Es el que enseña la app. El que se cobra es el del kiosco, y se cambia en HioPOS.</p>' : ''}
     ${interruptor('pR', 'Está rebajado', reb)}<div id="gR"${reb ? '' : ' hidden'}><div class="f2"><label class="fld"><span>Precio rebajado (€)</span><input id="pRc" inputmode="decimal" value="${reb ? pon(p.rebaja_cent) : ''}" autocomplete="off"></label><label class="fld"><span>Hasta qué día</span><input id="pRh" type="date" min="${hoy()}" value="${reb ? p.rebaja_hasta : ''}"></label></div>
      <p class="info">El precio tachado lo pone la app: es el más bajo de los últimos 30 días, como pide la ley.</p></div>
     ${his.length > 1 ? `<details class="mas"><summary>Precios de antes</summary>${his.map((h) => `<div class="g-hi"><span>${h.rebaja ? 'Rebajado' : 'Normal'}</span><small>desde el ${fecha(h.desde)}${h.hasta ? ' hasta el ' + fecha(h.hasta) : ''}</small><b>${din(h.cent)}</b></div>`).join('')}</details>` : ''}</div>
    <div class="panel" style="order:3"><h3>En la app</h3>${interruptor('pA', 'Se ve en la app', p.activo)}
-    ${nuevo ? '' : `<div class="g-et"><b>¿Queda?</b>${trozos('gAg', [['no', 'Sí, hay'], ['hoy', 'Hoy no'], ['siempre', 'No, hasta que avise']], ag)}${ing.length ? `<p class="info">Hoy no se puede pedir: en la tienda han marcado que no queda ${esc(ing.join(', '))}.</p>` : ''}</div>`}
+    ${nuevo ? '' : `<div class="g-et"><b>¿Queda?</b>${trozos('gAg', [['no', 'Sí, hay'], ['hoy', 'Hoy no'], ['siempre', 'No, hasta que avise']], ag)}${ing.length ? `<p class="info">Hoy sale agotado: en la tienda han marcado que no queda ${esc(ing.join(', '))}.</p>` : ''}${G.sinPedir ? '<p class="info">En el kiosco se marca aparte.</p>' : ''}</div>`}
     <label class="fld"><span>Apartado</span><select id="pS">${K.s.map((s) => `<option value="${esc(s.ref)}"${s.ref === p.seccion ? ' selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select></label>
     <div class="g-et"><b>Etiquetas</b><div class="g-tira" id="gEt">${Object.entries(ETI).map(([k, t]) => `<button class="g-ch lin" data-e="${k}" aria-pressed="${W.et.has(k)}">${t}</button>`).join('')}</div><p class="info">Destacado: en grande al abrir la app, los cuatro primeros. Novedad: con el letrero «Nuevo». Recomendado: solo mientras no haya pedidos para enseñar «Los más pedidos».</p></div></div>
    <div class="panel" style="order:5"><h3>Alérgenos</h3><p class="hint">Lo lee gente con alergia: ponlo solo si estás seguro.</p><div class="g-tr" id="gAl" role="group"><button data-v="">Sin confirmar</button><button data-v="no">No lleva ninguno</button><button data-v="si">Lleva estos</button></div><div class="g-tira junta" id="gAs">${Object.entries(ALER).map(([k, t]) => `<button class="g-ch lin" data-a="${k}">${t}</button>`).join('')}</div></div>
@@ -188,7 +188,7 @@ V.producto = async () => {
   $('#gAl').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; cambia(); W.al = b.dataset.v === '' ? null : b.dataset.v === 'no' ? [] : W.al || []; W.alAbre = b.dataset.v === 'si'; pintaAler(); if (W.alAbre) $$('#gAl button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
   $('#gAs').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; cambia(); const k = b.dataset.a; W.al = W.al.includes(k) ? W.al.filter((x) => x !== k) : [...W.al, k]; b.setAttribute('aria-pressed', W.al.includes(k)); $$('#gAl button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === 'si')); };
   // «¿Queda?» se cambia al momento, sin guardar
-  if ($('#gAg')) $('#gAg').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) seguro(async () => { await fijo(() => Api.rpc('caja_agotado', { p_negocio: G.neg, p_que: p.ref, p_hasta: b.dataset.v })); $$('#gAg button').forEach((x) => x.setAttribute('aria-pressed', x === b)); toast({ no: 'Ya se puede pedir', hoy: 'Hoy sale agotado. Mañana vuelve solo', siempre: 'Sale agotado hasta que lo cambies' }[b.dataset.v]); }, b); };
+  if ($('#gAg')) $('#gAg').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) seguro(async () => { await fijo(() => Api.rpc('caja_agotado', { p_negocio: G.neg, p_que: p.ref, p_hasta: b.dataset.v })); $$('#gAg button').forEach((x) => x.setAttribute('aria-pressed', x === b)); toast({ no: 'Ya no sale agotado', hoy: 'Hoy sale agotado. Mañana vuelve solo', siempre: 'Sale agotado hasta que lo cambies' }[b.dataset.v]); }, b); };
   toques({
     opQuita(i, j) { cambia(); W.op[i].opciones.splice(j, 1); pintaOpciones(); }, grQuita(i) { cambia(); W.op.splice(i, 1); pintaOpciones(); },
     opPon(i) { cambia(); W.op[i].opciones.push({ nombre: '' }); pintaOpciones(); const l = $$(`[data-w^="${i}."][data-w$=".nombre"]`); l[l.length - 1].focus(); },
@@ -199,7 +199,7 @@ V.producto = async () => {
       if (r) { d.rebaja_cent = cent($('#pRc').value, 'El precio rebajado'); d.rebaja_hasta = $('#pRh').value || null; if (!d.rebaja_cent) throw new Error('Pon a cuánto se queda'); if (d.rebaja_cent >= c) throw new Error('El rebajado tiene que ser más barato que el normal'); if (!d.rebaja_hasta || d.rebaja_hasta < hoy()) throw new Error('Pon hasta qué día está rebajado'); d.rebaja_desde = reb ? p.rebaja_desde : hoy(); }
       d.opciones = montaOpciones();
       const sec = K.s.find((s) => s.ref === d.seccion) || {}, listo = () => { G.sucio = false; toast(!d.activo ? 'Guardado. No se ve en la app' : !sec.activa ? `Guardado. No se ve: el apartado «${sec.nombre}» está escondido` : nuevo ? 'Ya está en la app' : 'Guardado. Ya sale así en la app'); G.vuelve(); };
-      if (!nuevo && p.activo && !d.activo) return avisa(`Esconder «${esc(p.nombre)}»`, `Deja de verse en la app y no se puede pedir. No se borra: lo encuentras aquí, en «No se ven».${await loUsan(p.ref)}`, 'Esconderlo', async () => { await G.cambia('cat_productos', 'id=eq.' + p.id, d, p); cerrarModal(); listo(); });
+      if (!nuevo && p.activo && !d.activo) return avisa(`Esconder «${esc(p.nombre)}»`, `Deja de verse en la app. No se borra: lo encuentras aquí, en «No se ven».${await loUsan(p.ref)}`, 'Esconderlo', async () => { await G.cambia('cat_productos', 'id=eq.' + p.id, d, p); cerrarModal(); listo(); });
       if (nuevo) { await G.mete('cat_productos', { ...d, negocio: G.neg, ref: clave(nom, new Set(K.p.map((x) => x.ref))), orden: Math.max(0, ...K.de(d.seccion).map((x) => x.orden)) + 10 }, `El producto «${nom}»`, ['negocio', 'ref']); L.q = ''; L.ver = ''; if (L.sec) L.sec = d.seccion; }
       else await G.cambia('cat_productos', 'id=eq.' + p.id, d, p);
       listo();
@@ -259,42 +259,53 @@ V.listas = async () => {
 const MODO = {
   kiosco: ['En el kiosco', 'El cliente elige en la app con calma, y lo pide y lo paga él solo en el kiosco del local. La app no manda nada a la tienda.'],
   no: ['Solo ver la carta', 'La app enseña la carta con sus fotos y precios, cómo llegar y Glovo. No se puede preparar el pedido.'],
-  llegar: ['Desde la app, y se prepara cuando paga', 'Hace falta una persona que cobre. El cliente lo manda desde el móvil y enseña su código al llegar. No se cocina nada que no esté pagado.'],
-  antes: ['Desde la app, y se prepara antes de que llegue', 'Hace falta una persona que mire los pedidos y cobre. El pedido suena en la tienda, lo aceptáis y el cliente paga al recogerlo.'],
-};
+  llegar: ['Desde la app, y se prepara cuando paga', 'El cliente lo manda desde el móvil y enseña su código al llegar. Le cobra una persona, y no se cocina nada que no esté pagado.'],
+  antes: ['Desde la app, y se prepara antes de que llegue', 'El pedido suena en la tienda y una persona lo acepta. El cliente paga al recogerlo.'],
+}, MANDA = (m) => ['llegar', 'antes'].includes(m);                                                      // en estos dos la app manda el pedido a la tienda, y tiene que haber quien cobre
 const ESTADO = { recibido: ['Por pagar', 'p-av'], preparando: ['En cocina', 'p-av'], listo: ['Listo', 'p-ok'], entregado: ['Entregado', 'p-gr'], cancelado: ['Cancelado', 'p-bl'], no_recogido: ['No vino', 'p-bl'] };
 const estado = G.estado = (k) => (k.estado === 'recibido' && k.antes ? ['Por aceptar', 'p-av'] : ESTADO[k.estado]), VIVOS = ['recibido', 'preparando', 'listo'];
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'], turnos = (l) => (l && l.length ? l.map((x) => x.replace('-', '\u00a0a\u00a0')).join(' y ') : 'Cerrado');
 // «Lunes a jueves», y no cuatro líneas iguales
 const resumeHoras = (h) => { const r = []; DIAS.forEach((d, i) => { const t = turnos(h[i + 1]), u = r[r.length - 1]; if (u && u.t === t) u.b = d; else r.push({ a: d, b: d, t }); }); return r.map((x) => `<div class="g-hi"><span>${x.a === x.b ? x.a : x.a + ' a ' + x.b.toLowerCase()}</span><b>${x.t}</b></div>`).join(''); };
 const P = { dia: '', abre: '' };                                                                        // el día que se mira, y lo que hay que abrir al llegar desde «Hoy»
-// Con los puntos del Kebab apagados, su app no enseña premios ni cupones que no descuenten al pedir (los avisos, sí). Se mira en cada pantalla que hable de eso
-G.apagado = async () => { const n = esKebab() ? (await Api.sel('negocios', 'select=suma_puntos,pedidos&id=eq.kebab'))[0] : null; G.off = !!n && !n.suma_puntos; G.sinPedir = !!n && !['llegar', 'antes'].includes(n.pedidos); return G.off; };
+// Cómo está el Kebab. off: aquí no se cuentan los puntos, y su app no enseña premios ni cupones que no descuenten al pedir (los avisos, sí) · sinPedir: la app no manda pedidos
+// kiosco: las dos cosas. Se pide y se paga en el kiosco, que también lleva los puntos: la app tampoco enseña cupones, y aquí no llega nada de lo que se vende
+// movil: la app da la tarjeta · cuentas: en la app se apunta gente
+G.miraKebab = async () => { const [n] = await Api.sel('negocios', 'select=suma_puntos,pedidos,tarjeta_movil,enlaces&id=eq.kebab'), off = !n.suma_puntos, sinPedir = !MANDA(n.pedidos); return (G.kb = { off, sinPedir, kiosco: off && sinPedir, movil: deDonde(n) === 'app', cuentas: !off || !sinPedir || n.tarjeta_movil }); };
+// Se mira en cada pantalla que hable de eso. En el súper no hay nada apagado
+G.apagado = async () => { const k = esKebab() ? await G.miraKebab() : {}; G.off = !!k.off; G.sinPedir = !!k.sinPedir; G.kiosco = !!k.kiosco; return G.off; };
+const enKiosco = (x) => `<div class="panel"><h3>Se pide y se paga en el kiosco</h3><p class="hint" style="margin:0">${x}</p></div>`;
 // la base los da de cincuenta en cincuenta: se piden todos, para que lo cobrado sea lo del día entero
 const delDia = async (dia) => { const l = []; for (;;) { const x = await Api.rpc('admin_comandas', { p_negocio: G.neg, p_dia: dia, p_antes: l.length ? l[l.length - 1].id : null }); l.push(...x); if (x.length < 50) return l; } };
 const enMarcha = () => Api.sel('comandas', `select=id,estado,creado&negocio=eq.${G.neg}&or=(${VIVOS.map((e) => 'estado.eq.' + e).join(',')})`);
 V.pedidos = async () => {
-  const dia = P.dia || hoy(), [[n], ks] = await Promise.all([Api.sel('negocios', 'select=pedidos,pedidos_pausa,pedidos_minutos,pedidos_max_cent,horas&id=eq.' + G.neg), delDia(dia)]);
-  const on = ['llegar', 'antes'].includes(n.pedidos), vale = ks.filter((k) => k.cobrado && !['cancelado', 'no_recogido'].includes(k.estado));
-  B().innerHTML = `<div class="g-cab"><div><h2 class="t">Pedidos</h2></div>${on ? '<a class="cta inline ghost" href="caja.html">Pantalla de la tienda</a>' : ''}</div><div class="dobla g-ped"><div>
+  // con el kiosco no hay lista, ni pausa, ni minutos, ni tope: a la app no llega ningún pedido. Solo le sirve el horario, para decir si está abierto
+  const dia = P.dia || hoy(), [n] = await Api.sel('negocios', 'select=pedidos,pedidos_pausa,pedidos_minutos,pedidos_max_cent,horas&id=eq.' + G.neg), ki = n.pedidos === 'kiosco', ks = ki ? [] : await delDia(dia);
+  const on = MANDA(n.pedidos), vale = ks.filter((k) => k.cobrado && !['cancelado', 'no_recogido'].includes(k.estado));
+  const horario = `<div class="panel" style="order:4"><h3>Horario</h3>${n.horas ? (ki ? '<p class="hint">La app lo usa para decir si está abierto.</p>' : '') + resumeHoras(n.horas) : `<p class="hint" style="margin:0">Sin horario puesto. La app no dice si está abierto${on ? ', y deja pedir a cualquier hora' : ''}.</p>`}<button class="cta ghost" data-g="horas">${n.horas ? 'Cambiar el horario' : 'Poner el horario'}</button></div>`;
+  B().innerHTML = ki ? `<h2 class="t">Pedidos</h2><div class="dobla"><div class="panel"><h3>Cómo se pide</h3><div class="g-luz on"><b>En el kiosco</b><span>Se pide y se paga allí</span></div><p class="hint" style="margin:10px 0 0">${MODO.kiosco[1]} Por eso aquí no hay pedidos que mirar.</p><button class="cta ghost" data-g="modo">Cambiar</button></div>${horario}</div>` : `<div class="g-cab"><div><h2 class="t">Pedidos</h2></div>${on ? '<a class="cta inline ghost" href="caja.html">Pantalla de la tienda</a>' : ''}</div><div class="dobla g-ped"><div>
    <div class="panel" style="order:2"><div class="g-dn"><button data-g="dia:-1" aria-label="El día de antes"></button><b>${dia === hoy() ? 'Hoy' : dia === hoy(-1) ? 'Ayer' : enDia(dia)}</b><button data-g="dia:1" aria-label="El día siguiente"${dia >= hoy() ? ' disabled' : ''}></button></div>
     ${ks.length ? `<div class="g-tot"><span><b>${num(ks.length)}</b>${ks.length === 1 ? 'pedido' : 'pedidos'}</span><span><b>${din(vale.reduce((s, k) => s + k.total - (k.devuelto || 0), 0))}</b>cobrado</span></div>` : ''}
     <div id="gPe"${ks.length > 10 ? ' class="g-corta"' : ''}>${ks.map((k) => { const [t, c] = estado(k); return `<button class="it" data-g="ver:${k.id}"><span><b>${k.numero} · ${esc(k.nombre || 'Cliente')}</b><small>${hora(k.creado)} · ${cuantos(k.articulos, 'producto', 'productos')}</small></span><i><b>${din(k.total)}</b><em class="pill ${c}">${t}</em></i></button>`; }).join('') || `<p class="empty">${dia === hoy() ? 'Hoy todavía no ha pedido nadie desde la app.' : 'Ese día no hubo pedidos desde la app.'}</p>`}</div>${ks.length > 10 ? `<button class="cta ghost" data-g="todos">Ver los ${num(ks.length)} pedidos</button>` : ''}</div></div><div>
    <div class="panel" style="order:1"><h3>Pedir desde la app</h3><div class="g-luz ${!on ? '' : n.pedidos_pausa ? 'pausa' : 'on'}"><b>${!on ? 'Apagado' : n.pedidos_pausa ? 'En pausa' : 'Encendido'}</b><span>${MODO[n.pedidos][0]}</span></div><p class="hint" style="margin:10px 0 0">${on && n.pedidos_pausa ? 'La app dice que ahora no se puede pedir. Sigue así hasta que toques «Volver a recibir».' : MODO[n.pedidos][1]}</p>
     <div class="bar par"><button class="cta inline ghost" data-g="modo">Cambiar</button>${on ? `<button class="cta inline ${n.pedidos_pausa ? '' : 'red'}" data-g="pausa">${n.pedidos_pausa ? 'Volver a recibir' : 'Pausar'}</button>` : ''}</div></div>
    ${on ? `<div class="panel" style="order:3"><h3>Tiempo y tope</h3><div class="g-hi"><span>Se tarda en preparar</span><b>${num(n.pedidos_minutos)} min</b></div><div class="g-hi"><span>Lo máximo por pedido</span><b>${din(n.pedidos_max_cent)}</b></div><button class="cta ghost" data-g="tope">Cambiar</button></div>` : ''}
-   <div class="panel" style="order:4"><h3>Horario</h3>${n.horas ? resumeHoras(n.horas) : `<p class="hint" style="margin:0">Sin horario puesto. La app no dice si está abierto${on ? ', y deja pedir a cualquier hora' : ''}.</p>`}<button class="cta ghost" data-g="horas">${n.horas ? 'Cambiar el horario' : 'Poner el horario'}</button></div></div></div>`;
+   ${horario}</div></div>`;
   const guarda = async (d, t) => { await Api.upd('negocios', 'id=eq.' + G.neg, d); cerrarModal(); toast(t); await G.pinta(); };
   const mapa = {
     dia(d) { const x = new Date((P.dia || hoy()) + 'T12:00:00'); x.setDate(x.getDate() + +d); const s = x.toLocaleDateString('sv-SE'); P.dia = s >= hoy() ? '' : s; G.pinta(); },
     ver(id) { verPedido(ks.find((k) => k.id === +id)); }, todos(b) { $('#gPe').classList.remove('g-corta'); b.remove(); },
-    modo() { const s = modal(`<h3>Pedir desde la app</h3>${Object.entries(MODO).map(([k, [t, x]]) => `<label class="g-ra"><input type="radio" name="mo" value="${k}"${k === n.pedidos ? ' checked' : ''}><span><b>${t}</b><small>${x}</small></span></label>`).join('')}<button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+    // los dos en los que la app manda el pedido van al final, y con su aviso: en el Kebab hay un kiosco y nadie cobra
+    modo() { const una = (k) => `<label class="g-ra"><input type="radio" name="mo" value="${k}"${k === n.pedidos ? ' checked' : ''}><span><b>${MODO[k][0]}</b><small>${MODO[k][1]}</small></span></label>`;
+      const s = modal(`<h3>${ki ? 'Cómo se pide' : 'Pedir desde la app'}</h3>${una('kiosco')}${una('no')}<p class="g-nota">Para los dos de abajo hace falta una persona que cobre. Antes de encenderlos, lee las <a href="condiciones-kebab.html" target="_blank" rel="noopener">condiciones de la app</a>: tienen que decir cómo se paga.</p>${una('llegar')}${una('antes')}<button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
       $('#ok', s).onclick = (e) => seguro(async () => { const m = $('[name=mo]:checked', s).value; if (m === n.pedidos) return cerrarModal(); if (m === 'antes' && !n.horas) throw new Error('Pon antes el horario: la app no puede aceptar pedidos con la tienda cerrada');
-        // al apagarlos, la pantalla de la tienda deja de enseñar los pedidos: los que estén a medias se perderían de vista
-        const k = m === 'no' ? (await enMarcha()).length : 0;
-        avisa(m === 'no' ? 'Apagar los pedidos de la app' : `Cambiar a «${MODO[m][0]}»`, { no: `Desde ahora mismo nadie puede pedir en la app. Solo verán la carta, cómo llegar y Glovo.${k ? ` <b>Ojo: hay ${cuantos(k, 'pedido', 'pedidos')} sin entregar, y al apagarlo ${k === 1 ? 'desaparece' : 'desaparecen'} de la pantalla de la tienda.</b> Mejor toca «Pausar», termínalos y apágalo después.` : ''}`,
-          llegar: 'Desde ahora mismo se puede pedir en la app. No se cocina nada hasta que el cliente llega y paga.', antes: 'Desde ahora mismo los pedidos suenan en la tienda y se cocinan antes de que el cliente llegue y pague. Alguien tiene que mirar la pantalla: el que nadie acepta se cancela solo a los 45 minutos.' }[m],
-        m === 'no' ? 'Apagar' : on ? 'Cambiar' : 'Encender', async () => { await Api.upd('negocios', 'id=eq.' + G.neg, { pedidos: m, pedidos_pausa: false }); return m === 'no' ? 'Pedidos apagados' : 'Guardado. Ya se puede pedir en la app'; }, m === 'no'); }, e.target); },
+        // al dejar de mandarlos, la pantalla de la tienda deja de enseñar los pedidos: los que estén a medias se perderían de vista
+        const deja = on && !MANDA(m), k = deja ? (await enMarcha()).length : 0, ojo = k ? ` <b>Ojo: hay ${cuantos(k, 'pedido', 'pedidos')} sin entregar, y al ${m === 'no' ? 'apagarlo' : 'cambiarlo'} ${k === 1 ? 'desaparece' : 'desaparecen'} de la pantalla de la tienda.</b> Mejor toca «Pausar», termínalos y ${m === 'no' ? 'apágalo' : 'cámbialo'} después.` : '';
+        const cond = MANDA(m) && !on ? ' Tiene que haber una persona que cobre, y las condiciones de la app tienen que decir cómo se paga: míralas antes.' : '';
+        avisa(m === 'no' && on ? 'Apagar los pedidos de la app' : `Cambiar a «${MODO[m][0]}»`, { kiosco: `Desde ahora mismo la app no manda pedidos a la tienda. El cliente elige en ella, y lo pide y lo paga en el kiosco.${ojo}`,
+          no: `Desde ahora mismo nadie puede ${on ? 'pedir' : 'preparar su pedido'} en la app. Solo verán la carta, cómo llegar y Glovo.${ojo}`,
+          llegar: `Desde ahora mismo se puede pedir en la app. No se cocina nada hasta que el cliente llega y paga.${cond}`, antes: `Desde ahora mismo los pedidos suenan en la tienda y se cocinan antes de que el cliente llegue y pague. Alguien tiene que mirar la pantalla: el que nadie acepta se cancela solo a los 45 minutos.${cond}` }[m],
+        m === 'no' && on ? 'Apagar' : MANDA(m) && !on ? 'Encender' : 'Cambiar', async () => { await Api.upd('negocios', 'id=eq.' + G.neg, { pedidos: m, pedidos_pausa: false }); return { kiosco: 'Guardado. Se pide en el kiosco', no: on ? 'Pedidos apagados' : 'Guardado. La app solo enseña la carta' }[m] || 'Guardado. Ya se puede pedir en la app'; }, deja); }, e.target); },
     async pausa() { await fijo(() => Api.rpc('caja_comandas_pausa', { p_negocio: G.neg, p_pausa: !n.pedidos_pausa })).catch((x) => { G.pinta(); throw x; }); toast(n.pedidos_pausa ? 'Ya se puede pedir en la app' : 'En pausa: en la app no se puede pedir'); G.pinta(); },
     tope() { const s = modal(`<h3>Tiempo y tope</h3><div class="f2"><label class="fld"><span>Minutos que se tarda</span><input id="tM" type="number" min="1" max="180" inputmode="numeric" value="${n.pedidos_minutos}"></label><label class="fld"><span>Lo máximo por pedido (€)</span><input id="tE" inputmode="decimal" value="${pon(n.pedidos_max_cent)}"></label></div><button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
       $('#ok', s).onclick = (e) => seguro(async () => { const m = +$('#tM', s).value, c = cent($('#tE', s).value, 'El tope'); if (!(m >= 1 && m <= 180)) throw new Error('Entre 1 y 180 minutos'); if (!(c >= 500)) throw new Error('El tope tiene que ser de 5 € o más'); await guarda({ pedidos_minutos: m, pedidos_max_cent: c }, 'Guardado'); }, e.target); },
@@ -316,6 +327,90 @@ const verPedido = G.verPedido = (k) => {
    ${k.nota ? `<p class="info" style="margin-top:8px"><b>Nota:</b> ${esc(k.nota)}</p>` : ''}${k.motivo ? `<p class="info" style="margin-top:8px"><b>Por qué:</b> ${esc(k.motivo)}</p>` : ''}
    <p class="sub" style="margin-top:8px">${Object.entries(k.pasos || {}).filter(([p]) => PASO[p]).sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([p, x]) => `${PASO[p]} a las ${hora(x)}`).join(' · ')}${k.cobrado ? '' : ' · sin cobrar'}</p>
    ${tel ? `<a class="cta" href="tel:+34${k.telefono}">Llamar al ${esc(k.telefono.replace(/(\d{3})(?=\d)/g, '$1 '))}</a>` : ''}<button class="cta ghost" onclick="cerrarModal()">Cerrar</button>`);
+};
+
+// =====================================================================
+// LA TARJETA DEL KEBAB EN EL MÓVIL: de dónde sale, y los números que reparte la app
+// =====================================================================
+// En la base son dos datos: enlaces.tarjeta (la página del kiosco para apuntarse) y tarjeta_movil (la da la app). Sin ninguno, solo vale la de plástico
+const TM = {
+  plastico: ['Solo la de plástico', 'El cliente escanea la suya con la app y la lleva en el móvil.'],
+  kiosco: ['La da el kiosco', 'Mosaico te da un enlace para apuntarse, y la app lleva allí al cliente.'],
+  app: ['La da la app', 'Cada cliente que se apunta recibe un número de tu lista. El kiosco tiene que tener cargados los mismos.'],
+}, deDonde = (n) => ((n.enlaces || {}).tarjeta ? 'kiosco' : n.tarjeta_movil ? 'app' : 'plastico'), POCOS = 50;
+G.tarjetaMovil = (n, quedan) => { const d = deDonde(n), en = (n.enlaces || {}).tarjeta, da = d === 'app', falta = da && quedan < POCOS; return `<div class="panel" id="tmP"><h3>La tarjeta en el móvil</h3><div class="g-luz ${d === 'plastico' ? '' : falta ? 'pausa' : 'on'}"><b>${TM[d][0]}</b></div><p class="hint" style="margin:10px 0">${TM[d][1]}</p>
+   ${da || quedan ? `<div class="g-hi"><span>${da ? 'Números que quedan por dar' : 'Números cargados para el móvil'}</span><b>${num(quedan)}</b></div>` : ''}${falta ? `<p class="g-nota">${quedan ? 'Quedan pocos.' : 'No quedan: nadie más puede hacerse la tarjeta.'} Carga más números, y que Mosaico cargue los mismos en el kiosco.</p>` : ''}
+   ${en ? `<div class="dato"><span><small>El enlace</small><b>${esc(en)}</b></span><a class="sm" href="${esc(en)}" target="_blank" rel="noopener">Probarlo</a></div>` : ''}<div class="bar par"><button class="cta inline ghost" id="tmC">Cambiar</button>${da ? '<button class="cta inline ghost" id="tmN">Cargar más</button>' : ''}</div></div>`; };
+G.cambiaTarjeta = (n) => {
+  const d = deDonde(n), era = (n.enlaces || {}).tarjeta || '', s = modal(`<h3>La tarjeta en el móvil</h3>${Object.entries(TM).map(([k, [t, x]]) => `<label class="g-ra"><input type="radio" name="tm" value="${k}"${k === d ? ' checked' : ''}><span><b>${t}</b><small>${x}</small></span></label>${k === 'kiosco' ? `<label class="fld g-ba" id="tmW"${d === k ? '' : ' hidden'}><span>Pega aquí el enlace de Mosaico</span><input id="tmE" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://" value="${esc(era)}"></label>` : ''}`).join('')}<button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+  s.onchange = (e) => { if (e.target.name === 'tm') { $('#tmW', s).hidden = e.target.value !== 'kiosco'; if (e.target.value === 'kiosco') $('#tmE', s).focus(); } };
+  $('#ok', s).onclick = (e) => seguro(async () => {
+    const m = $('[name=tm]:checked', s).value, url = $('#tmE', s).value.trim(); let u = null; if (m === d && (m !== 'kiosco' || url === era)) return cerrarModal();
+    if (m === 'kiosco') { if (!url) throw new Error('Pega el enlace que te ha dado Mosaico'); try { u = new URL(url); } catch (x) {} if (!u || u.protocol !== 'https:' || /\s/.test(url) || !u.hostname.includes('.')) throw new Error('Ese enlace no vale: tiene que empezar por https://'); }
+    // elegir una quita la otra. Los demás enlaces se vuelven a leer: se pueden haber cambiado en «Tiendas» con esto abierto
+    const guarda = async () => { const [y] = await Api.sel('negocios', 'select=enlaces&id=eq.kebab'), enlaces = { ...(y.enlaces || {}) }; delete enlaces.tarjeta; if (u) enlaces.tarjeta = url; await Api.upd('negocios', 'id=eq.kebab', { enlaces, tarjeta_movil: m === 'app' }); return { plastico: 'Guardado. Solo vale la de plástico', kiosco: 'Guardado. La app lleva a ese enlace', app: 'Guardado. La app ya da tarjetas' }[m]; };
+    if (m === 'app') {
+      const q = (await Api.rpc('admin_resumen', { p_negocio: 'kebab' })).moviles_libres;
+      if (!q) return avisa('Faltan los números', 'La app da a cada cliente un número de tu lista, y no hay ninguno cargado. Cárgalos antes: los mismos que tenga el kiosco.', 'Cargar los números', () => { cerrarModal(); aNumeros(); }, false);
+      return avisa('Que la dé la app', `Hay ${cuantos(q, 'número', 'números')} para dar. <b>Mosaico tiene que haber cargado los mismos en el kiosco:</b> si no, el kiosco no conoce la tarjeta del cliente. Pregúntaselo antes.`, 'Ya están en el kiosco', guarda, false);
+    }
+    // quien ya la recibió de la app deja de verla en ella: se dice antes
+    const k = d === 'app' ? (await Api.sel('tarjetas', 'select=codigo&serie=eq.kebab&movil=is.true&estado=eq.activa&limit=1000')).length : 0;
+    if (k) return avisa(`Cambiar a «${TM[m][0]}»`, `${k === 1 ? 'Un cliente ya tiene' : `${k > 999 ? 'Más de mil' : num(k)} clientes ya tienen`} una tarjeta dada por la app. En el kiosco ${k === 1 ? 'le' : 'les'} sigue valiendo, pero la app deja de enseñársela.`, 'Cambiar', guarda);
+    const t = await guarda(); cerrarModal(); toast(t); await G.pinta(); }, e.target);
+};
+// lleva a donde se cargan, con «Para el móvil» ya elegido
+const aNumeros = G.aNumeros = () => { const b = $('#ser [data-v="kebab-movil"]'); if (!b) return; b.click(); $('#carga').scrollIntoView({ block: 'start' }); };
+
+// Los números de una lista: uno en cada línea, o la primera columna de un archivo. Lo que no está claro no entra, y se dice por qué.
+// Excel enseña uno de 13 cifras como «9,63E+12»: ahí ya se han perdido las últimas, y quitando solo lo que no es una cifra pueden salir otras 13, que son de una tarjeta que no existe o de otra persona
+const EXCEL = 'Excel lo ha acortado y le faltan cifras. Elige el archivo de la lista tal cual, sin abrirlo en Excel.', cuadra = (c) => [...c].reduce((t, x, i) => t + x * (i % 2 ? 3 : 1), 0) % 10 === 0;
+G.leeNumeros = (texto, movil) => {
+  const bien = [], mal = [], mira = (t) => {
+    const c = t.replace(/[\s.-]/g, ''), n = c.replace(/\D/g, '').length;
+    if (!/^\d{13}$/.test(c)) return mal.push([t, `Tiene ${cuantos(n, 'cifra', 'cifras')} y hacen falta 13.${n < 13 ? ' Si empezaba por ceros, Excel se los ha quitado.' : ''}`]);
+    if (movil && !c.startsWith('963')) return mal.push([t, 'No empieza por 963: no es una tarjeta del Kebab.']);
+    if (!cuadra(c) && (movil || /0{6}$/.test(c))) return mal.push([t, /0{6}$/.test(c) ? EXCEL : 'La última cifra no cuadra con las demás: está mal copiado.']);
+    bien.push(c);
+  };
+  for (const l of texto.replace(/\ufeff/g, '').split(/\r\n|\r|\n/)) {
+    if (!/\d/.test(l)) continue;                                                                       // la cabecera, o una línea vacía
+    const cs = l.split(/[;\t]/).map((x) => x.replace(/^[\s"'=]+|[\s"']+$/g, '')), x = cs.find((c) => /^\d{13}$/.test(c)) || cs.find((c) => /\d/.test(c));
+    if (/^\d+([.,]\d+)?E\+?\d+/i.test(x)) mal.push([x, EXCEL]);
+    else if (/^\d([.,\s]\d{3}){4}$/.test(x)) mira(x.replace(/\D/g, ''));                              // con puntos en los miles
+    else if (/^\d{13}[.,]0+$/.test(x)) mira(x.slice(0, 13));                                          // con céntimos
+    else { const t = x.split(','), y = (t.find((c) => /\d{13}/.test(c)) || t.find((c) => /\d/.test(c))).trim(), z = y.split(/\s+/); z.length > 1 && z.some((c) => /^\d{13}$/.test(c)) ? z.filter((c) => /\d/.test(c)).forEach(mira) : mira(y); }
+  }
+  return { bien, mal };
+};
+// De los que ya estaban, cuántos son de la otra clase. La app no da los de plástico; y uno que da la app, impreso, sería la misma tarjeta para dos personas
+const deLaOtra = async (cods, movil) => { const hay = new Set(cods); let n = 0, u = ''; for (;;) { const x = await Api.sel('tarjetas', `select=codigo&serie=eq.kebab&movil=is.${!movil}&order=codigo.asc&limit=1000${u && '&codigo=gt.' + u}`); n += x.filter((t) => hay.has(t.codigo)).length; if (x.length < 1000) return n; u = x[x.length - 1].codigo; } };
+const CARGA = {
+  kebab: ['Las impresas que das en la tienda. Pasa cada una por el lector, escribe sus números, uno en cada línea, o elige el archivo de la imprenta. Cada número tiene 13 cifras.', 'Elegir el archivo de la imprenta'],
+  'kebab-movil': ['Los que da la app, sin imprimir. Tienen que ser los mismos que Mosaico cargue en el kiosco. Pega la lista, uno en cada línea, o elige el archivo. Cada número tiene 13 cifras y empieza por 963.', 'Elegir el archivo de los números'],
+};
+G.cargaNumeros = (n) => `<div class="panel" id="carga"><h3>${esKebab() ? 'Cargar números de tarjeta' : 'Añadir tarjetas de plástico'}</h3>${esKebab() ? trozos('ser', [['kebab', 'De plástico'], ['kebab-movil', 'Para el móvil']], deDonde(n) === 'app' ? 'kebab-movil' : 'kebab') : ''}<p class="hint" id="caT" style="margin:${esKebab() ? '12px' : '-4px'} 0 12px">Pasa cada tarjeta por el lector, escribe sus números, uno en cada línea, o elige el archivo de la imprenta. Cada número tiene 13 cifras.</p>
+   ${esKebab() ? '' : '<div class="bar"><select id="ser" aria-label="Qué tarjetas son"><option value="supermercado">Supermercado (roja)</option><option value="restaurante">Restaurantes (blanca)</option><option value="premium">Premium (dorada)</option><option value="personal">Personal (negra)</option></select></div>'}<label class="foto"><b id="csvT">Elegir el archivo de la imprenta</b><input type="file" id="csv" accept=".csv,.txt"></label>
+   <textarea id="imp" rows="5" aria-label="Los números de las tarjetas" placeholder="${esKebab() ? '963' : '000'}0000000550"></textarea><button class="cta inline" id="bi" style="margin-top:10px">${esKebab() ? 'Cargarlos' : 'Añadirlas'}</button><div id="ir" role="status"></div></div>`;
+// n: el Kebab como está ahora. alDia: vuelve a pintar las cifras y la lista
+G.ponCarga = (n, alDia) => {
+  const caja = $('#imp'), ser = $('#ser'), serie = () => (esKebab() ? $('[aria-pressed=true]', ser).dataset.v : ser.value), pinta = () => { const [t, f] = CARGA[serie()] || []; if (t) { $('#caT').textContent = t; $('#csvT').textContent = f; } };
+  if (esKebab()) { ser.onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; $$('button', ser).forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#ir').innerHTML = ''; pinta(); }; pinta(); }
+  caja.oninput = () => { G.sucio = !!caja.value.trim(); };
+  $('#csv').onchange = (e) => { const f = e.target.files[0]; if (f) seguro(async () => { const t = await f.text(); e.target.value = ''; if (/^PK\u0003|\u0000/.test(t)) throw new Error('Ese archivo es de Excel y aquí no se puede leer. Elige el que acaba en .csv, o copia la columna y pégala.');
+    const l = t.split(/\r\n|\r|\n/).filter((x) => /\d/.test(x)); if (!l.length) throw new Error('Ese archivo no tiene números'); caja.value = l.join('\n'); G.sucio = true; $('#ir').innerHTML = ''; $('#csvT').textContent = `${cuantos(l.length, 'línea leída', 'líneas leídas')}. Ahora toca «${$('#bi').textContent}»`; }); };
+  $('#bi').onclick = (e) => seguro(async () => {
+    const s = serie(), mov = s === 'kebab-movil', { bien, mal } = G.leeNumeros(caja.value, mov); if (!bien.length && !mal.length) throw new Error('Escribe o pasa antes algún número');
+    const r = bien.length ? await Api.rpc('admin_importar_tarjetas', { p_codigos: bien, p_serie: s }) : { nuevas: 0, repetidas: 0, revisar: [] }; r.revisar.forEach((x) => mal.push([x, 'No es un número de tarjeta.']));
+    const otra = r.repetidas && esKebab() ? await deLaOtra(bien, mov) : 0, por = new Map(); mal.forEach(([t, x]) => por.set(x, [...(por.get(x) || []), t]));
+    // los que hay que revisar se quedan en la casilla, para corregirlos ahí mismo
+    caja.value = mal.map(([t]) => t).join('\n'); G.sucio = false; pinta();
+    $('#ir').innerHTML = `<p class="g-si"><b>${!r.nuevas ? 'No ha entrado ninguno nuevo.' : r.nuevas === 1 ? 'Ha entrado 1 número.' : `Han entrado ${num(r.nuevas)} números.`}</b>${r.repetidas ? ` ${r.repetidas === 1 ? '1 ya estaba.' : `${num(r.repetidas)} ya estaban.`}` : ''}</p>
+     ${otra ? `<p class="g-nota">${mov ? `De los que ya estaban, ${num(otra)} ${otra === 1 ? 'es una tarjeta' : 'son tarjetas'} de plástico, y la app no ${otra === 1 ? 'la' : 'las'} da. Para el móvil hacen falta otros números.` : `De los que ya estaban, ${num(otra)} ${otra === 1 ? 'es' : 'son'} de los que da la app: no ${otra === 1 ? 'lo' : 'los'} des en plástico, o dos personas tendrán la misma tarjeta.`}</p>` : ''}
+     ${mal.length ? `<p class="g-si"><b>${mal.length === 1 ? 'Hay 1 que revisar:' : `Hay ${num(mal.length)} que revisar:`}</b> no ${mal.length === 1 ? 'ha' : 'han'} entrado. ${mal.length === 1 ? 'Se queda' : 'Se quedan'} arriba, en la casilla.</p>${[...por].map(([x, l]) => `<div class="g-mal"><b>${l.slice(0, 5).map((t) => esc(t.slice(0, 40))).join(', ')}${l.length > 5 ? ` y ${num(l.length - 5)} más` : ''}</b><small>${x}</small></div>`).join('')}` : ''}
+     ${mov && r.nuevas && deDonde(n) !== 'app' ? '<p class="info">Para que la app los dé, toca «Cambiar» arriba, en «La tarjeta en el móvil».</p>' : ''}`;
+    await alDia(); }, e.target);
+  if (P.abre === 'numeros') { P.abre = ''; setTimeout(aNumeros); }                                     // después de que la pantalla suba arriba del todo, como hace siempre al entrar
 };
 
 // =====================================================================
@@ -346,9 +441,12 @@ function reparte(r, dias) {
   return [...g.values()].map((x) => (dias > 200 ? { ...x, k: enDia(x.d, { month: 'short' }), t: enDia(x.d, { month: 'long', year: 'numeric' }) } : { ...x, k: enDia(x.d, c), t: `del ${enDia(x.d, c)} al ${enDia(x.f, c)}` }));
 }
 V.ventas = async () => {
-  const ke = esKebab(), r = await Api.rpc('admin_ventas', { p_negocio: G.neg, p_dias: N.dias }), que = ke ? ['pedido', 'pedidos'] : ['compra', 'compras'], st = (n, v, x = '') => `<div class="stat"><small>${n}</small><b>${v}</b>${x ? `<span>${x}</span>` : ''}</div>`;
+  const [r] = await Promise.all([Api.rpc('admin_ventas', { p_negocio: G.neg, p_dias: N.dias }), G.apagado()]);
+  // con el kiosco no llega ninguna: en vez de ceros, se dice dónde se miran. Si este año hubo pedidos de la app, se siguen viendo
+  if (G.kiosco && !r.pedidos && !(await Api.rpc('admin_ventas', { p_negocio: G.neg, p_dias: 365 })).pedidos) { B().innerHTML = `<h2 class="t">Ventas</h2>${enKiosco('Las ventas del Kebab se miran en HioPOS. A la app no le llega lo que se vende en el kiosco: aquí no hay ninguna que contar.')}`; return; }
+  const ke = esKebab(), que = ke ? ['pedido', 'pedidos'] : ['compra', 'compras'], st = (n, v, x = '') => `<div class="stat"><small>${n}</small><b>${v}</b>${x ? `<span>${x}</span>` : ''}</div>`;
   const l = reparte(r, N.dias), hs = r.horas.length ? Array.from({ length: r.horas[r.horas.length - 1].h - r.horas[0].h + 1 }, (_, i) => { const h = r.horas[0].h + i, x = r.horas.find((z) => z.h === h); return { h, v: x ? x.n : 0, k: String(h) }; }) : [], leeD = (x) => [din(x.v), `${x.t} · ${cuantos(x.n, ...que)}`], leeH = (x) => [cuantos(x.v, ...que), `de ${x.h}:00 a ${(x.h + 1) % 24}:00`];
-  B().innerHTML = `<div class="g-cab"><div><h2 class="t">Ventas</h2><p class="hint">${ke ? 'Los pedidos hechos con la app y cobrados.' : 'Las compras de tus socios, con su tarjeta o su móvil.'}</p></div></div>${trozos('gPl', PLAZOS.map(([k, t]) => [String(k), t]), String(N.dias))}
+  B().innerHTML = `<div class="g-cab"><div><h2 class="t">Ventas</h2><p class="hint">${ke ? `Los pedidos hechos con la app y cobrados.${G.kiosco ? ' Las ventas del kiosco se miran en HioPOS.' : ''}` : 'Las compras de tus socios, con su tarjeta o su móvil.'}</p></div></div>${trozos('gPl', PLAZOS.map(([k, t]) => [String(k), t]), String(N.dias))}
    <div class="stats" style="margin-top:14px">${st('Vendido', din(r.vendido))}${st(ke ? 'Pedidos' : 'Compras', num(r.cobrados))}${st('De media', din(r.medio))}${st('Clientes', num(r.clientes), r.repiten ? `${num(r.repiten)} ${r.repiten === 1 ? 'ha vuelto' : 'han vuelto'}` : '')}</div>
    <div class="dobla"><div class="panel"><h3>${N.dias > 200 ? 'Mes a mes' : N.dias > 60 ? 'Semana a semana' : 'Día a día'}</h3>${barras('gD', l, { valor: (x) => din(x.v), leer: leeD, eje: (x) => (x >= 100000 ? num(x / 100000) + ' mil' : (x / 100).toLocaleString('es-ES')) + ' €', vacio: `En estos días no hay ${que[1]}.`, cab: 'Lo vendido' })}</div>
    <div class="panel"><h3>A qué horas</h3>${barras('gH', hs, { valor: (x) => num(x.v), leer: leeH, eje: (x) => (Number.isInteger(x) ? num(x) : ''), vacio: 'Cuando haya ventas, aquí se ven las horas con más gente.', cab: 'Las horas' })}</div></div>
@@ -362,25 +460,28 @@ V.ventas = async () => {
 // =====================================================================
 async function revisar() {
   const n = '&negocio=eq.' + G.neg, h = hoy(), aun = `&or=(hasta.is.null,hasta.gte.${h})`, r = [], [os, ps, ag, [t], pr] = await Promise.all([Api.sel('ofertas', 'select=titulo,cupon,activa,oculta,desde,hasta,foto_url,caja_ref,dto_tipo&activa=is.true&cliente_id=is.null' + aun + n), Api.sel('recompensas', 'select=nombre,stock&activa=is.true' + aun + n), esKebab() ? Api.sel('cat_agotados', 'select=que,hasta&hasta=is.null' + n) : [],
-    Api.sel('negocios', 'select=pedidos,pedidos_pausa,horas,suma_puntos&id=eq.' + G.neg), esKebab() ? Api.sel('cat_productos', 'select=ref&activo=is.true&precio_cent=is.null' + n) : []]);
-  const sinP = esKebab() && !t.suma_puntos, vivas = os.filter((o) => !o.oculta && (!o.desde || o.desde <= h) && o.foto_url && !(sinP && o.cupon && !o.dto_tipo)), sinFoto = os.filter((o) => o.caja_ref && !o.oculta && !o.foto_url), fin = vivas.filter((o) => o.hasta && o.hasta <= hoy(1)), gasta = sinP ? [] : ps.filter((x) => x.stock <= 0);
-  const manda = esKebab() && ['llegar', 'antes'].includes(t.pedidos); if (manda && t.pedidos_pausa) r.push(['Los pedidos están en pausa', 'Siguen así hasta que toques «Volver a recibir»', 'pedidos']);
+    Api.sel('negocios', 'select=pedidos,pedidos_pausa,horas,suma_puntos,tarjeta_movil,enlaces&id=eq.' + G.neg), esKebab() ? Api.sel('cat_productos', 'select=ref&activo=is.true&precio_cent=is.null' + n) : []]);
+  const manda = esKebab() && MANDA(t.pedidos), sinP = esKebab() && !t.suma_puntos, vivas = os.filter((o) => !o.oculta && (!o.desde || o.desde <= h) && o.foto_url && !(sinP && o.cupon && !(manda && o.dto_tipo))), sinFoto = os.filter((o) => o.caja_ref && !o.oculta && !o.foto_url), fin = vivas.filter((o) => o.hasta && o.hasta <= hoy(1)), gasta = sinP ? [] : ps.filter((x) => x.stock <= 0);
+  if (manda && t.pedidos_pausa) r.push(['Los pedidos están en pausa', 'Siguen así hasta que toques «Volver a recibir»', 'pedidos']);
   if (manda && !t.horas) r.push(['Falta el horario', 'La app no sabe cuándo está abierto y deja pedir siempre', 'horario']);
+  if (esKebab() && deDonde(t) === 'app') { const q = (await Api.sel('tarjetas', `select=codigo&serie=eq.kebab&movil=is.true&estado=eq.disponible&limit=${POCOS}`)).length; if (q < POCOS) r.push([q ? `Quedan pocos números para la tarjeta del móvil: ${num(q)}` : 'No quedan números para la tarjeta del móvil', `${q ? '' : 'Nadie más puede hacérsela. '}Carga más, aquí y en el kiosco`, 'numeros']); }
   if (!vivas.length) r.push(['No hay ninguna oferta puesta', 'Pon una para que la vean al abrir la app', 'ofertas']);
   if (sinFoto.length) r.push([sinFoto.length === 1 ? 'Una oferta de la caja no tiene foto' : `${num(sinFoto.length)} ofertas de la caja no tienen foto`, 'Sin foto no salen en la app', 'ofertas']);
   fin.slice(0, 3).forEach((o) => r.push([`${o.titulo}`, `${o.cupon ? 'El cupón' : 'La oferta'} termina ${o.hasta === h ? 'hoy' : 'mañana'}`, 'ofertas'])); gasta.slice(0, 3).forEach((x) => r.push([x.nombre, 'Se ha acabado: quítalo o pon más', 'premios']));
-  if (ag.length) r.push([cuantos(ag.length, 'cosa agotada', 'cosas agotadas') + ' sin fecha', 'Míralo por si ya hay', 'productos']); if (pr.length) r.push([cuantos(pr.length, 'producto sin precio', 'productos sin precio'), 'No se pueden pedir', 'productos']);
+  if (ag.length) r.push([cuantos(ag.length, 'cosa agotada', 'cosas agotadas') + ' sin fecha', 'Míralo por si ya hay', 'productos']); if (pr.length) r.push([cuantos(pr.length, 'producto sin precio', 'productos sin precio'), manda ? 'No se pueden pedir' : 'En la app salen sin él', 'productos']);
   return r;
 }
 V.hoy = async () => {
-  const { nombre, cuando, cosas, pts, tlf } = G, ke = esKebab(), [r, falta, v, vivas] = await Promise.all([Api.rpc('admin_hoy', { p_negocio: G.neg }), revisar(), ke ? Api.rpc('admin_ventas', { p_negocio: G.neg, p_dias: 1 }) : null, ke ? enMarcha() : null]);
-  const st = (n, x) => `<div class="stat"><small>${n}</small><b>${x}</b></div>`, cocina = ke ? vivas.filter((k) => k.estado !== 'recibido').length : 0, compras = !ke || r.compras || r.ultimas.length;
+  // con el kiosco no llega nada de lo que se vende: ni se piden ni se enseñan ceros
+  await G.apagado(); const { nombre, cuando, cosas, pts, tlf } = G, ke = esKebab(), ki = G.kiosco, ped = ke && !ki, [r, falta, v, vivas] = await Promise.all([Api.rpc('admin_hoy', { p_negocio: G.neg }), revisar(), ped ? Api.rpc('admin_ventas', { p_negocio: G.neg, p_dias: 1 }) : null, ped ? enMarcha() : null]);
+  const st = (n, x) => `<div class="stat"><small>${n}</small><b>${x}</b></div>`, cocina = ped ? vivas.filter((k) => k.estado !== 'recibido').length : 0, compras = !ke || r.compras || r.ultimas.length, gente = !ki || G.kb.cuentas || r.socios > 0;
+  const cifras = ped ? st('Pedidos de la app', num(v.pedidos)) + st('Vendido por la app', din(v.vendido)) + st('En marcha ahora', num(cocina)) + st('Se han apuntado', num(r.nuevos)) : ki ? (gente ? st('Se han apuntado', num(r.nuevos)) + st('Clientes en total', num(r.socios)) : '') : st('Se han apuntado', num(r.nuevos)) + st('Compras de socios', num(r.compras)) + st('Vendido a socios', din(r.vendido_cent)) + st('Socios en total', num(r.socios));
   B().innerHTML = `<h2 class="t">Hoy, ${enDia(hoy())}</h2>
-   <div class="stats">${ke ? st('Pedidos de la app', num(v.pedidos)) + st('Vendido por la app', din(v.vendido)) + st('En marcha ahora', num(cocina)) + st('Se han apuntado', num(r.nuevos)) : st('Se han apuntado', num(r.nuevos)) + st('Compras de socios', num(r.compras)) + st('Vendido a socios', din(r.vendido_cent)) + st('Socios en total', num(r.socios))}</div>
-   ${falta.length ? `<div class="panel g-falta"><h3>Para mirar hoy</h3>${falta.map(([t, x, a]) => `<button class="it" data-g="${a === 'horario' ? a : 'ir:' + a}"><span><b>${junto(t)}</b><small>${esc(x)}</small></span></button>`).join('')}</div>` : ''}
+   ${cifras ? `<div class="stats">${cifras}</div>` : ''}
+   ${falta.length ? `<div class="panel g-falta"><h3>Para mirar hoy</h3>${falta.map(([t, x, a]) => `<button class="it" data-g="${['horario', 'numeros'].includes(a) ? a : 'ir:' + a}"><span><b>${junto(t)}</b><small>${esc(x)}</small></span></button>`).join('')}</div>` : ''}
    <div class="dobla">${compras ? `<div class="panel"><h3>Últimas compras</h3>${r.ultimas.map((m) => `<button class="it" data-g="ir:cliente-${m.cliente_id}"><span><b>${nombre(m)}</b><small>${[cuando(m.fecha), m.articulos ? cosas(m.articulos) : ''].filter(Boolean).join(' · ')}</small></span><i><b>${din(m.importe_cent)}</b>${m.puntos > 0 ? '+' + pts(m.puntos) : ''}</i></button>`).join('') || '<p class="empty">Todavía no ha comprado ningún socio.</p>'}</div>` : ''}
-   <div class="panel"><h3>Últimos que se han apuntado</h3>${r.altas.map((c) => `<button class="it" data-g="ir:cliente-${c.id}"><span><b>${nombre(c)}</b><small>${[cuando(c.alta), tlf(c.telefono)].filter(Boolean).join(' · ')}</small></span></button>`).join('') || '<p class="empty">Todavía no se ha apuntado nadie.</p>'}</div></div>`;
-  toques({ horario() { P.abre = 'horas'; G.ir('pedidos'); } });
+   ${gente ? `<div class="panel"><h3>Últimos que se han apuntado</h3>${r.altas.map((c) => `<button class="it" data-g="ir:cliente-${c.id}"><span><b>${nombre(c)}</b><small>${[cuando(c.alta), tlf(c.telefono)].filter(Boolean).join(' · ')}</small></span></button>`).join('') || '<p class="empty">Todavía no se ha apuntado nadie.</p>'}</div>` : ''}${ki ? enKiosco('Lo que se vende y los puntos se miran en HioPOS. Aquí se cuida lo que enseña la app: la carta, las ofertas y la tarjeta.') : ''}</div>`;
+  toques({ horario() { P.abre = 'horas'; G.ir('pedidos'); }, numeros() { P.abre = 'numeros'; G.ir('tarjetas'); } });
 };
 
 // =====================================================================
@@ -412,12 +513,15 @@ G.dtoLee = (s) => {
 
 // ---- los permisos de cada trabajador ----
 const PUEDE = { puntos: ['Puntos y tarjetas', 'Pasar tarjetas, apuntar compras y dar premios'], pedidos: ['Pedidos', 'Cobrarlos, pasarlos a cocina y entregarlos'], agotar: ['Lo que se acaba', 'Marcar que algo no queda'], pausa: ['Pausar los pedidos', 'Dejar de recibirlos un rato si no se da abasto'] };
-G.permisos = (x) => { const suyos = Object.keys(PUEDE).filter((k) => x.negocio === 'kebab' || k === 'puntos'), l = x.permisos || Object.keys(PUEDE); return x.rol === 'admin' ? 'Todo' : suyos.every((k) => l.includes(k)) ? 'Toda la caja' : suyos.filter((k) => l.includes(k)).map((k) => PUEDE[k][0]).join(', ') || 'Nada'; };
+// Los que hacen algo ahora. En el Kebab con el kiosco nadie cobra ni atiende pedidos, y las tarjetas solo se miran si las da la app
+const todosDe = (x) => Object.keys(PUEDE).filter((k) => x.negocio === 'kebab' || k === 'puntos'), sinCobrar = (x) => x.negocio === 'kebab' && G.kb.kiosco, valen = (x) => todosDe(x).filter((k) => !sinCobrar(x) || k === 'agotar' || k === 'puntos' && G.kb.movil), dicePuede = (x, k) => (k === 'puntos' && sinCobrar(x) ? ['Tarjetas', 'Buscar a un cliente y darle el código para entrar en la app'] : PUEDE[k]);
+G.permisos = (x) => { const v = valen(x), l = x.permisos || Object.keys(PUEDE), si = v.filter((k) => l.includes(k)); return x.rol === 'admin' ? 'Todo' : si.length === v.length && !sinCobrar(x) ? 'Toda la caja' : si.map((k) => dicePuede(x, k)[0]).join(', ') || 'Nada'; };
 G.cambiaPermisos = (x) => {
-  const suyos = Object.entries(PUEDE).filter(([k]) => x.negocio === 'kebab' || k === 'puntos'), l = x.permisos || Object.keys(PUEDE), s = modal(`<h3>Qué puede hacer ${esc(x.nombre)}</h3><p class="sub">Nunca puede cambiar precios, ofertas ni reglas de puntos, ni ver las ventas: eso es solo tuyo.</p>${suyos.map(([k, [t, d]]) => interruptor('pm-' + k, t, l.includes(k), d)).join('')}<button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
-  $('#ok', s).onclick = (e) => seguro(async () => { const v = suyos.map(([k]) => k).filter((k) => $('#pm-' + k, s).checked), fija = () => Api.upd('staff', 'user_id=eq.' + x.user_id, { permisos: v.length === suyos.length ? null : v });
-    if (v.includes('pausa') && !v.includes('pedidos')) throw new Error('Para pausar los pedidos tiene que verlos: marca también «Pedidos»');
-    if (!v.length) return avisa('Dejarle sin nada', `${esc(x.nombre)} podrá entrar, pero solo verá que todavía no tiene permisos.`, 'Dejarle sin nada', async () => { await fija(); return 'Guardado'; });
+  const v = valen(x), l = x.permisos || Object.keys(PUEDE), s = modal(`<h3>Qué puede hacer ${esc(x.nombre)}</h3><p class="sub">Nunca puede cambiar precios, ofertas ni reglas de puntos, ni ver las ventas: eso es solo tuyo.</p>${v.map((k) => interruptor('pm-' + k, dicePuede(x, k)[0], l.includes(k), dicePuede(x, k)[1])).join('')}${sinCobrar(x) ? '<p class="info">No hay más que elegir: los pedidos y el cobro los lleva el kiosco.</p>' : ''}<button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+  // los que ahora no salen se quedan como estaban
+  $('#ok', s).onclick = (e) => seguro(async () => { const si = v.filter((k) => $('#pm-' + k, s).checked), van = todosDe(x).filter((k) => (v.includes(k) ? si : l).includes(k)), fija = () => Api.upd('staff', 'user_id=eq.' + x.user_id, { permisos: van.length === todosDe(x).length ? null : van });
+    if (si.includes('pausa') && !si.includes('pedidos')) throw new Error('Para pausar los pedidos tiene que verlos: marca también «Pedidos»');
+    if (!si.length) return avisa('Dejarle sin nada', `${esc(x.nombre)} podrá entrar, pero solo verá que todavía no tiene permisos.`, 'Dejarle sin nada', async () => { await fija(); return 'Guardado'; });
     await fija(); cerrarModal(); toast('Guardado'); G.pinta(); }, e.target);
 };
 G.cent = cent; G.precio = pon;
