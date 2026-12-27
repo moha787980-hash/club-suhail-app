@@ -16,6 +16,7 @@ const LLANO = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u
 const QUIEN = (k) => esc(k.nombre || 'Sin nombre'); // quien borra su cuenta con el pedido en cocina
 // Solo se vuelve a dibujar lo que ha cambiado: si no, el botón que se está tocando desaparece debajo del dedo y no hace nada
 const escribe = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } };
+const delante = () => { const e = $('#mod.on .sheet>*'); return e && (e.dataset.k || e); }; // qué ventana hay abierta: la de qué pedido, o cuál
 const lee = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, pon = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
 const Comandas = window.Comandas = {
@@ -50,8 +51,12 @@ const Comandas = window.Comandas = {
     this.alDia(); this.al();
   },
   // Con dos pantallas, la ficha abierta en una puede quedarse vieja: se pone al día o se cierra, y así nadie cobra dos veces
-  mirando(k, como) { this.vista = { id: k.id, como, era: this.firma(k, como) }; return `data-k="${k.id}"`; },
-  firma: (k, como) => [k.estado, !!k.cobrado, k.total, ...(como === 'ficha' ? [k.lista_para, !!k.aqui] : [])].join(),
+  // «fija» es lo que se contesta si con ella delante se pasa la tarjeta de un cliente: la caja no lo pone por detrás
+  mirando(k, como) {
+    const era = this.firma(k, como), t = VIVOS.includes(k.estado) && !k.cobrado && this.puntos ? 'Los puntos de este pedido se suman solos: no hace falta la tarjeta' : como === 'ficha' ? '' : 'Cierra antes esta ventana'; this.vista = { id: k.id, como, era };
+    return `data-k="${k.id}" data-v="${era}"${t ? ` data-fija="${t}"` : ''}`;
+  },
+  firma: (k, como) => [k.estado, !!k.cobrado, k.total, ...(como === 'ficha' ? [k.lista_para, !!k.aqui] : como === 'no' ? [k.devuelto || 0] : [])].join(),
   alDia() {
     const v = this.vista; if (!v || this.haciendo) return; if (!$(`#mod.on [data-k="${v.id}"]`)) { this.vista = null; return; } const k = this.uno(v.id); if (k && this.firma(k, v.como) === v.era) return;
     if (k && v.como === 'ficha') return this.ficha(k); cerrarModal();
@@ -154,11 +159,15 @@ const Comandas = window.Comandas = {
       ${k.estado === 'listo' && k.antes && !k.cobrado ? `<button class="boton mal" data-c="novino:${k.id}">No ha venido</button>` : ''}${viva ? `<button class="boton mal" data-c="no:${k.id}">Cancelar el pedido</button>` : ''}</div>
       <p class="info">Código ${esc(k.codigo)} · ${fechaHora(k.creado)}${k.veces ? ` · ha pedido ${k.veces} ${k.veces === 1 ? 'vez' : 'veces'}` : ' · es su primer pedido'}</p><button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`); this.horas();
   },
-  async busca1(cod) { const k = await Api.rpc('caja_comanda_ver', { p_negocio: this.neg, p_codigo: cod }); if (!k) return toast('No encontramos ese pedido. Mira bien el código.', true); this.cambia(k); this.ficha(k); if (k.estado === 'recibido' && !k.antes) this.cobra(k); },
+  // Vale el último código que se lee. Y si mientras contesta se ha abierto la ventana de otro pedido, no se pone encima: el dedo iba a cobrar ese
+  async busca1(cod) {
+    const n = this.leo = (this.leo || 0) + 1, v = delante(), k = await Api.rpc('caja_comanda_ver', { p_negocio: this.neg, p_codigo: cod }); if (n !== this.leo) return; if (!k) return toast('No encontramos ese pedido. Mira bien el código.', true);
+    this.cambia(k); if (delante() && delante() !== v) return toast(`Cierra esta ventana y lee otra vez el código del pedido ${k.numero}`, true); this.ficha(k); if (k.estado === 'recibido' && !k.antes) this.cobra(k);
+  },
   cobra(k, aviso) {
     this.tocados.add(k.id); const de = this.mirando(k, 'cobra'), da = k.estado === 'listo'; this.quienes(); this.pinta();
     const s = modal(`<div class="fk co" ${de}><p class="info">Pedido ${k.numero}, ${QUIEN(k)}</p><p class="co-t">${eur(k.total)}</p>${aviso ? `<p class="cm-n">${esc(aviso)}</p>` : ''}${k.descuento ? `<p class="info">Ya lleva quitado ${esc(k.vale || 'su descuento')}: −${eur(k.descuento)}</p>` : ''}${this.lineas(k)}<p class="info">Cóbralo en tu caja, como siempre.</p><button class="cta" id="coS">${da ? 'Cobrado y entregado' : k.estado === 'preparando' ? 'Cobrado' : 'Cobrado, a cocina'}</button><button class="cta dos" onclick="cerrarModal()">Todavía no</button></div>`);
-    $('#coS', s).onclick = (e) => { this.haz(k.id, da ? 'entregar' : 'cobrar', null, e.currentTarget, (r) => { if (r.aviso) return this.cobra(r, r.aviso); this.quita(r.id); this.hecho(`Pedido ${k.numero} cobrado${da ? ' y entregado' : k.estado === 'recibido' ? '. A cocina' : ''}`); }); };
+    $('#coS', s).onclick = (e) => { this.haz(k.id, da ? 'entregar' : 'cobrar', null, e.currentTarget, (r) => { if (r.aviso) return delante() && delante() !== String(r.id) ? toast(`El pedido ${r.numero} está sin cobrar. ${r.aviso}`, true) : this.cobra(r, r.aviso); this.quita(r.id); this.hecho(`Pedido ${k.numero} cobrado${da ? ' y entregado' : k.estado === 'recibido' ? '. A cocina' : ''}`); }); };
   },
   acepta(k, cambia) {
     const de = this.mirando(k, 'acepta'), suyo = this.D.pedidos.minutos, M = [...new Set([5, 10, 15, 20, 30, 45, suyo])].sort((a, b) => a - b);
@@ -167,10 +176,13 @@ const Comandas = window.Comandas = {
   },
   noPuede(k) {
     const debe = k.total - (k.devuelto || 0); // lo que ya se le devolvió en Tarjetas no se le da otra vez
-    const s = modal(`<div class="fk" ${this.mirando(k, 'no')}><h3>Cancelar el pedido ${k.numero}</h3><p class="info">${k.cobrado ? `${debe ? `Devuélvele ${eur(debe)}.` : 'Ya se le ha devuelto todo.'}${this.puntos ? ' Los puntos se quitan solos.' : ''}` : 'El cliente lo verá en su app con el motivo que elijas.'}</p><div class="mot">${MOTIVOS.map(([m, t], i) => `<label><input type="radio" name="mot" value="${esc(m)}"${i ? '' : ' checked'}><span>${esc(t || m)}</span></label>`).join('')}</div><button class="cta" id="noS">Cancelar el pedido</button><button class="cta dos" onclick="cerrarModal()">Volver</button></div>`);
-    $('#noS', s).onclick = (e) => { const m = $('[name=mot]:checked', s).value; this.haz(k.id, 'cancelar', { p_motivo: m }, e.currentTarget, (r) => {
+    const s = modal(`<div class="fk" ${this.mirando(k, 'no')}><h3>Cancelar el pedido ${k.numero}</h3><p class="info">${k.cobrado ? !k.total ? 'No pagó nada: no hay que devolverle dinero. Su premio o su cupón le vuelve solo.' : `${debe ? `Devuélvele ${eur(debe)}.` : 'Ya se le ha devuelto todo.'}${this.puntos ? ' Los puntos se quitan solos.' : ''}` : 'El cliente lo verá en su app con el motivo que elijas.'}</p><div class="mot">${MOTIVOS.map(([m, t], i) => `<label><input type="radio" name="mot" value="${esc(m)}"${i ? '' : ' checked'}><span>${esc(t || m)}</span></label>`).join('')}</div><button class="cta" id="noS">Cancelar el pedido</button><button class="cta dos" onclick="cerrarModal()">Volver</button></div>`);
+    $('#noS', s).onclick = async (e) => {
+      const b = e.currentTarget, m = $('[name=mot]:checked', s).value; // antes de decirle cuánto devolver se mira otra vez: puede que en la otra pantalla ya se haya devuelto una parte
+      if (k.cobrado) { const x = await seguro(() => Api.rpc('caja_comanda_ver', { p_negocio: this.neg, p_codigo: k.codigo }), b); if (!x || !b.isConnected) return; if (this.firma(x, 'no') !== this.firma(k, 'no')) { this.cambia(x); return this.alDia(); } }
+      this.haz(k.id, 'cancelar', { p_motivo: m }, b, (r) => {
       if (r.motivo === m && m !== PEDIDO_SUYO) this.avisa(r); this.quita(r.id); // si lo había quitado él, no se le avisa
-      if (r.cobrado && !k.cobrado) modal(`<div class="fk"><h3>Devuélvele ${eur(r.total)}</h3><p class="info">El pedido ${k.numero} está cancelado, pero se acababa de cobrar en otra pantalla.${this.puntos ? ' Los puntos se quitan solos.' : ''}</p><button class="cta" onclick="cerrarModal()">Hecho</button></div>`);
+      if (r.cobrado && !k.cobrado && r.total) modal(`<div class="fk" data-fija="Cierra antes esta ventana"><h3>Devuélvele ${eur(r.total)}</h3><p class="info">El pedido ${k.numero} está cancelado, pero se acababa de cobrar en otra pantalla.${this.puntos ? ' Los puntos se quitan solos.' : ''}</p><button class="cta" onclick="cerrarModal()">Hecho</button></div>`);
       else toast(`Pedido ${k.numero} cancelado${r.cobrado && debe ? `. Devuélvele ${eur(debe)}` : ''}`); }); };
   },
   noVino(k) {
@@ -228,13 +240,32 @@ const Comandas = window.Comandas = {
   boton() { const e = $('#bSon'); if (e) { e.innerHTML = this.mudo ? ICO.mudo : ICO.son; e.setAttribute('aria-label', this.mudo ? 'Encender el sonido' : 'Apagar el sonido'); e.classList.toggle('no', this.mudo); } const i = $('#bImp'); if (i) { i.innerHTML = ICO.imp; i.setAttribute('aria-pressed', this.papelSolo); i.setAttribute('aria-label', 'Imprimir solo al ir a cocina'); } const c = $('#pdCam'); if (c) c.innerHTML = ICO.cam; },
 };
 // Dos toques seguidos en el mismo sitio son uno. En cuanto contesta la base la lista se recoloca, o sube una ficha, y debajo del dedo queda otro botón que nadie ha querido tocar: se daba por listo el pedido de al lado.
-// Donde se acaba de tocar no vale lo que ha aparecido hace un momento. En otro sitio sí, por deprisa que sea
+// Donde se acaba de tocar no vale lo que ha aparecido hace un momento. En otro sitio sí, por deprisa que sea, si lo ha abierto quien toca.
+// Y cuando la pantalla cambia sola (una respuesta que llega tarde, la otra pantalla), en cada sitio solo vale un momento lo que ya había: el dedo iba a «Está listo» de uno y daba por listo al siguiente, o iba al total y gastaba un cupón. Con el ratón, solo si ya estaba encima o iba de camino.
+// El toque que no cuenta tampoco se lleva el cursor: se quedaba en «Usar», el total que se escribía no salía en ningún sitio y el Intro gastaba el cupón. Si iba a una casilla, el cursor va a esa; y si cae en una, vale: ahí no se aprieta nada
 {
-  let x = 0, y = 0, era = '', hay = '', toque = 0, sale = 0; const cual = (e) => { const b = e && e.closest('button,a,#mod'); return b ? Object.values(b.dataset).join() || b.id || b.textContent : ''; };
-  new MutationObserver(() => { const q = era && cual(document.elementFromPoint(x, y)); if (q !== hay) { hay = q; sale = Date.now(); } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  let x = 0, y = 0, era = '', hay = '', toque = 0, sale = 0, suyo = false, raton = false, rx = 0, ry = 0, va = 0, mal = 0, mueve = 0, rueda = 0, fotos = []; // fotos: qué botón había en cada sitio y desde cuándo
+  // Dos ventanas seguidas tienen el botón con el mismo nombre: cuenta de qué pedido es y lo que dice. Y una casilla y su letrero son lo mismo: al tocar el letrero, el navegador toca él solo la casilla
+  const cual = (e) => { const l = e && e.closest('label'), b = l ? l.control : e && e.closest('button,a,input,select,#mod'), w = b && b.closest('[data-k]'); return b ? (w ? w.dataset.k + ' ' + w.dataset.v + ' ' : '') + (Object.values(b.dataset).join() || b.id + (/^(BUTTON|A)$/.test(b.tagName) ? b.textContent : '')) : ''; };
+  const tapa = () => $('#cam:not([hidden])') || $('#mod.on'), botones = () => { const m = tapa(); return [...$$('button,a,input,select,label', m), ...(m ? [m] : [])].map((e) => [cual(e), e.getBoundingClientRect()]).filter(([, r]) => r.width); };
+  const saca = () => { if (suyo) fotos = []; const t = Date.now(); fotos.push({ t: fotos.length ? t : 0, rx, ry, va: t - va < 150, l: botones() }); vieja(t); }, vieja = (t) => { while (fotos.length > 1 && fotos[1].t < t - 400) fotos.shift(); };
+  new MutationObserver(() => { const q = era && cual(document.elementFromPoint(x, y)); if (q !== hay) { hay = q; sale = Date.now(); } saca(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  // La página que mueve quien toca, con el dedo o con la rueda, no cuenta como cambio; la que se mueve sola, sí
+  for (const q of ['touchmove', 'wheel']) addEventListener(q, () => { mueve = Date.now(); }, { capture: true, passive: true });
+  for (const q of ['scroll', 'resize', 'transitionend', 'animationend']) addEventListener(q, () => { const t = Date.now(); if (q === 'scroll' && t - mueve < 150) { mueve = t; fotos = []; } clearTimeout(rueda); rueda = setTimeout(() => { if (fotos.length) fotos[fotos.length - 1].l = botones(); else saca(); }, 100); }, { capture: true, passive: true });
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { rx = e.clientX; ry = e.clientY; va = Date.now(); } }, { capture: true, passive: true }); addEventListener('pointerdown', (e) => { raton = e.pointerType === 'mouse'; }, { capture: true, passive: true });
+  const mano = () => { suyo = true; setTimeout(() => { suyo = false; }); }; addEventListener('keydown', mano, true); // lo que se abre o se cierra en el momento de tocar o de dar a una tecla lo ha hecho quien toca
+  const dentro = (r, cx, cy) => cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom, igual = (f, q, cx, cy) => f.l.some(([k, r]) => (!q || k === q) && dentro(r, cx, cy)) === !!q; // en ese sitio había lo mismo que ahora, o nada
+  const cambiado = (q, cx, cy, t) => { vieja(t); if (fotos.length < 2 || igual(fotos[0], q, cx, cy)) return false; const f = fotos.find((f) => igual(f, q, cx, cy)) || fotos[fotos.length - 1]; return !raton || f.va || Math.hypot(f.rx - cx, f.ry - cy) < 20; };
+  const otro = (e, q, t) => !!era && q !== era && Math.hypot(e.clientX - x, e.clientY - y) < 30 && (t - toque < 350 || t - sale < 600);
+  const casilla = (k) => { const e = k && document.getElementById(k), m = tapa(); return e && e.tagName === 'INPUT' && !/^(radio|checkbox)$/.test(e.type) && (!m || m.contains(e)) ? e : null; };
+  addEventListener('mousedown', (e) => {
+    const t = Date.now(), q = cual(e.target), dos = otro(e, q, t), si = !dos && cambiado(q, e.clientX, e.clientY, t), iba = si && fotos[0].l.map(([k, r]) => dentro(r, e.clientX, e.clientY) && casilla(k)).find(Boolean);
+    mal = si && (iba || !casilla(q)) ? t : 0; if (dos || mal) e.preventDefault(); if (iba) iba.focus({ preventScroll: true });
+  }, true);
   addEventListener('click', (e) => {
-    if (!e.detail) return; const t = Date.now(), q = cual(e.target), otro = era && q !== era && Math.hypot(e.clientX - x, e.clientY - y) < 30 && (t - toque < 350 || t - sale < 600); toque = t; // con el teclado no hay sitio
-    if (otro) { e.stopPropagation(); return e.preventDefault(); } x = e.clientX; y = e.clientY; era = hay = q;
+    if (!e.detail) return; const t = Date.now(), q = cual(e.target), no = otro(e, q, t) || (q && t - mal < 500); toque = t; va = 0; // con el teclado no hay sitio. Y quien aprieta y tarda en soltar lo hace a propósito
+    if (no) { e.stopPropagation(); return e.preventDefault(); } x = e.clientX; y = e.clientY; era = hay = q; fotos = fotos.slice(-1); mano();
   }, true);
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) Comandas.toca(b); });
