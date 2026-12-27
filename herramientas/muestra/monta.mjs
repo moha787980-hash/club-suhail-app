@@ -110,7 +110,7 @@ async function monta() {
     else if (enBase.includes(f)) { faltan++; avisos.push(`la base pide ${f} y no está en el proyecto`); } else if (!/-t\.webp$/.test(f)) avisos.push(`una página nombra ${f} y no está en el proyecto`);
   }
 
-  repasa(caja, legales); fs.rmSync(FIN, { recursive: true, force: true }); fs.renameSync(D, FIN); resumen(base, motor, caja, faltan);
+  repasa(caja, legales, base); fs.rmSync(FIN, { recursive: true, force: true }); fs.renameSync(D, FIN); resumen(base, motor, caja, faltan);
 }
 
 // Los dos primeros números de 12 y el de control, como los códigos de barras de la tienda
@@ -124,16 +124,25 @@ function medidas(f) {
 }
 
 // ---------- Antes de darla por buena ----------
-function repasa(caja, legales) {
+function repasa(caja, legales, base) {
   const L = todos(D), texto = L.filter((f) => /\.(html|css|js|txt)$/.test(f)).map((f) => [f, lee(`${D}/${f}`)]), app = (f) => (texto.find(([x]) => x === 'app/' + f) || [])[1] || '';
   // lo que marco.js usa por su nombre tiene que seguir existiendo en las apps. Sin lo primero no hay muestra; sin lo segundo la hay, pero algo no irá igual
-  const USA = [['js/api.js', 'const Api'], ['js/club.js', 'const Club', 'trae(', 've('], ['admin.html', 'pinta'], ['js/gestion.js', 'Gestion'], ...(caja ? [] : [['js/comandas.js', 'const Comandas', 'trae(']])];
+  const USA = [['js/api.js', 'const Api', 'sel(', 'salir('], ['js/club.js', 'const Club', 'trae(', 've(', 'olvida('], ['js/cartera.js', 'const Cartera', 'get apple'], ['admin.html', 'pinta', 'function ir('], ['js/gestion.js', 'Gestion'],
+    ...(caja ? [] : [['js/comandas.js', 'const Comandas', 'trae(', 'agotado(', 'echa'], ['js/catalogo.js', 'const Carta', 'const Cesta', 'plato(', 'grupos(', 'agotado(', 'this.fuera']])];
   for (const [f, ...nombres] of USA) for (const n of nombres) if (!app(f).includes(n)) para(`En web/${f} ya no está «${n}», que usa muestra/marco.js`);
-  const AYUDA = [['js/api.js', 'subirFoto(', 'subir una foto en Gestión'], ['js/api.js', 'headers(', 'subir una foto en Gestión'], ['js/lector.js', 'leerQR', 'el botón de la cámara'], ['js/club.js', 'abreCodigo(', 'enseñar el código del móvil'], ['js/club.js', 'cierraCodigo(', 'quitar el código del móvil'],
-    ['js/club.js', 'pushTxt', 'decir que aquí no llegan avisos'], ['js/gestion.js', 'sucio', 'no recargar Gestión mientras se edita'], ...(caja ? [] : [['js/pedir.js', 'vivas(', 'el «¡Está listo!» del móvil'], ['js/pedir.js', 'cambia(', 'el «¡Está listo!» del móvil']])];
-  for (const [f, n, que] of AYUDA) if (!app(f).includes(n)) avisos.push(`en web/${f} ya no está «${n}»: puede no ir ${que}. Se arregla en muestra/marco.js`);
-  const DICE = caja ? [] : [['js/comandas.js', 'Está listo', 'Entregado', "'Cobrar'", "'Cocina'", "'Entregar'"], ['caja.html', "'Entregar'"]]; for (const [f, ...frases] of DICE) for (const x of frases) if (!app(f).includes(x)) avisos.push(`la guía dice «${x}» y en web/${f} ya no pone eso`);
-  const servidor = lee(F + '/muestra/servidor.js'); for (const [f, t] of texto) if (/^app\//.test(f)) for (const x of new Set([...t.matchAll(/\/functions\/v1\/([\w-]+)/g)].map((m) => m[1]))) if (!servidor.includes(`/functions/v1/${x}'`)) avisos.push(`${f} llama a «${x}» y la muestra no sabe contestarle: hay que ponerlo en muestra/servidor.js`);
+  const GUIA = 'que la guía sepa por dónde va o que sus botones toquen algo', FOTO = 'el logo en la foto de la tarjeta';
+  const AYUDA = [['js/api.js', 'subir una foto en Gestión', 'subirFoto(', 'headers('], ['js/lector.js', 'el botón de la cámara', 'leerQR'], ['js/club.js', 'enseñar el código del móvil', 'abreCodigo(', 'cierraCodigo('], ['js/club.js', 'decir que aquí no llegan avisos', 'pushTxt'], ['js/gestion.js', 'no recargar Gestión mientras se edita', 'sucio'],
+    ['js/cartera.js', FOTO, 'new Image()', "'img/logo-"], ['js/cartera.js', GUIA, 'data-cartera', 'class="lafoto"'], ...(caja ? [] : [['js/club.js', GUIA, 'id="fEntrar"', 'id="aN"', 'id="aT"', 'id="aC"', 'data-kb="quitar"'], ['kebab.html', GUIA, 'data-alta="nueva"', 'data-kb="camara"', "abre.tarjeta"],
+      ['js/pedir.js', GUIA, 'class="gr', 'class="ped', 'op-c', 'id="fiC"', "' mal'", 'data-p="ln:', 'data-ve="kiosco"', 'class="kl', 'aria-checked', 'id="kB"', 'data-p="repite:'], ['js/comandas.js', GUIA, 'data-c="ago:', 'id="aHoy"'], ['caja.html', GUIA, 'data-tab="', "ago:['Agotado'"], ['js/gestion.js', GUIA, 'id="tmP"', 'id="tmC"', 'name="tm"', 'id="pP"']])];
+  for (const [f, que, ...L] of AYUDA) for (const n of L) if (!app(f).includes(n)) avisos.push(`en web/${f} ya no está «${n}»: puede no ir ${que}. Se arregla en muestra/marco.js y muestra/guia.js`);
+  // y las palabras que la guía dice que hay que tocar, tal como se leen en la app
+  const DICE = [['js/cartera.js', 'Guardar imagen'], ...(caja ? [] : [['js/pedir.js', 'Mi pedido', 'Ya estoy en el kiosco', 'Ya he pedido', '>Añadir'], ['js/club.js', 'Crear mi tarjeta'], ['js/comandas.js', 'Se ha acabado por hoy'], ['caja.html', 'Agotado'], ['js/gestion.js', '>Cambiar<', 'La da el kiosco', 'Mosaico', 'La tarjeta en el móvil']])];
+  for (const [f, ...frases] of DICE) for (const x of frases) if (!app(f).includes(x)) avisos.push(`la guía dice «${x.replace(/[<>]/g, '')}» y en web/${f} ya no pone eso`);
+  if (!caja && !base.texto.includes('"alitas"')) avisos.push('la guía manda marcar las alitas y en la carta ya no están: cámbialo en muestra/guia.js (EJEMPLO)');
+  // «cartera» es el botón de Apple y de Google. En la muestra no sale nunca (su config.js no lo enciende): solo importa si en la app de verdad ya está encendido
+  const servidor = lee(F + '/muestra/servidor.js'), cartera = /wallet:\s*\{[^}]*:\s*true/.test(lee(WEB + '/js/config.js'));
+  if (cartera) avisos.push('en la app ya está encendido el botón de la Cartera de Apple o de Google (web/js/config.js), y en la muestra no sale: solo la foto');
+  for (const [f, t] of texto) if (/^app\//.test(f)) for (const x of new Set([...t.matchAll(/\/functions\/v1\/([\w-]+)/g)].map((m) => m[1]))) if (x !== 'cartera' && !servidor.includes(`/functions/v1/${x}'`)) avisos.push(`${f} llama a «${x}» y la muestra no sabe contestarle: hay que ponerlo en muestra/servidor.js`);
   const acciones = caja && [...lee(P + '/supabase/functions/tpv/index.ts').matchAll(/case "(\w+)"/g)].map((m) => m[1]).filter((x) => !new RegExp(`\\b${x}(\\(|:)`).test(servidor)); if (acciones && acciones.length) avisos.push(`la función «tpv» de la caja hace ahora «${acciones.join('», «')}» y la de la muestra no: hay que ponerlo en muestra/servidor.js`);
   // nada que no pueda ir: claves, la dirección de la base de verdad, nombres, teléfonos o correos de personas
   const config = lee(WEB + '/js/config.js'), prohibido = [...config.matchAll(/['"]([^'"\s]{20,})['"]/g)].map((m) => m[1]), deVerdad = /https:\/\/([a-z0-9]{15,})\.supabase/.exec(config); if (deVerdad) prohibido.push(deVerdad[1]);
@@ -164,7 +173,7 @@ function resumen(base, motor, caja, faltan) {
   for (let i = 0; i < orden.length; i += TOPE) { envios.push(`${FIN}.envio-${envios.length + 1}.json`); fs.writeFileSync(envios.at(-1), JSON.stringify(orden.slice(i, i + TOPE).map((f) => ({ as: f, path: `${FIN}/${f}` })), null, 1)); }
   console.log(`${FIN}\n  ${L.length} archivos, ${MB(suma(/./))}: motor de la base ${MB(suma(/^base\/pglite/))}, datos ${MB(suma(/datos\.txt/))}, fotos y letras ${MB(suma(/\/img\/|\/letras\//))}, lo demás ${MB(suma(/\.(html|css|js)$/) - suma(/^base\/pglite\/.*\.js$/))}`);
   console.log(`  El más grande, ${may[0]}: ${MB(may[1])}. ${envios.length > 1 ? `Van más de ${TOPE}: hay que mandarlo en ${envios.length} envíos, el primero con index.html` : 'Cabe en un solo envío'}: ${envios.map((f) => path.basename(f)).join(' y ')}`);
-  console.log(`  Base: ${base.orden.length} archivos SQL del proyecto, ${d.clientes} clientes inventados, ${d.pedidos ? d.pedidos + ' pedidos' : d.compras + ' compras'}, ${d.ofertas.length} ${d.ofertas.length === 1 ? 'oferta' : 'ofertas'}. De PGlite, ${motor.archivos[0]} de ${motor.archivos[1]} archivos`);
+  console.log(`  Base: ${base.orden.length} archivos SQL del proyecto, ${d.clientes} clientes inventados, ${caja ? `${d.compras} compras, ${d.ofertas.length} ofertas` : `${d.movil} números para dar en el móvil y ${d.plastico} tarjetas de plástico sin dar, ${d.ofertas.length} promociones`}. De PGlite, ${motor.archivos[0]} de ${motor.archivos[1]} archivos`);
   if (caja && caja.puesto) console.log('  La caja no llevaba el enlace del proyecto: se le ha puesto el de integracion-caja/enlace-app.js');
   for (const a of avisos) console.log('  AVISO: ' + a);
   if (faltan) process.exitCode = 1;

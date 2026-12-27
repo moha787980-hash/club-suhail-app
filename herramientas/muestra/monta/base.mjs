@@ -65,8 +65,12 @@ export async function haceBase({ pglite, proyecto, negocio, propios }) {
     await pasa('los ajustes', `set muestra.negocio = '${negocio}'`); await pasa('muestra.sql', lee(propios + '/muestra.sql'));
     // se prueba aquí mismo lo que hará el navegador al abrirla; se deshace para que cada uno lo haga con su hora
     await pasa('hoy.sql', 'begin; ' + lee(propios + '/hoy.sql') + '; rollback;');
-    const datos = (await db.query(`select (select count(*)::int from comandas) pedidos, (select count(*)::int from movimientos where tipo = 'compra') compras, (select count(*)::int from clientes) clientes,
+    const datos = (await db.query(`select (select count(*)::int from movimientos where tipo = 'compra') compras, (select count(*)::int from clientes) clientes,
+      (select count(*)::int from tarjetas where serie = 'kebab' and estado = 'disponible' and movil) movil, (select count(*)::int from tarjetas where serie = 'kebab' and estado = 'disponible' and not movil) plastico,
+      (select pedidos = 'kiosco' and not suma_puntos and tarjeta_movil and enlaces->>'tarjeta' is null and not exists (select 1 from comandas) and not exists (select 1 from movimientos) and not exists (select 1 from clientes where puntos <> 0) from negocios where id = 'kebab') kiosco,
       (select coalesce(jsonb_agg(jsonb_build_object('titulo', titulo, 'cantidad', cantidad, 'precio', precio_ahora) order by orden, id), '[]') from app_ofertas() where not cupon) ofertas`)).rows[0];
+    // con el kiosco no hay en nuestra base pedidos, ventas ni puntos: si salieran en Gestión, la muestra contaría algo que no va a pasar
+    if (negocio === 'kebab' && !(datos.kiosco && datos.movil && datos.plastico)) para('El Kebab de la muestra no está como en la tienda: se pide y se paga en el kiosco, la tarjeta del móvil la da la app, y no hay pedidos, ventas ni puntos. Se pone en fuente/datos/muestra.sql');
     let texto = '';                                                                          // todo lo escrito en las tablas: de ahí saca el montador qué fotos hacen falta
     for (const { t } of (await db.query("select oid::regclass::text t from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace")).rows) texto += (await db.query(`select coalesce(jsonb_agg(x)::text, '') t from ${t} x`)).rows[0].t;
     // fuera lo que Postgres guarda y aquí no sirve: descripciones de sus funciones, estadísticas y el catálogo de norma

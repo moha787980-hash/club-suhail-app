@@ -157,13 +157,15 @@
 
   // ---------- Lo que se ve en esta pantalla, para que la guía de arriba sepa por dónde va ----------
   const uno = (s) => document.querySelector(s), todos = (s) => [...document.querySelectorAll(s)], sale = (e) => !!e && e.getClientRects().length > 0;
+  // un plato que hoy se puede pedir, para probar con él: el menú kebab; si se ha acabado, otro menú, y si no, lo que quede
+  const deHoy = () => { if (!Carta.D) return undefined; const L = Carta.D.productos.filter((p) => p.precio != null && !Carta.agotado(p)), p = L.find((x) => x.ref === 'menu-kebab') || L.find((x) => x.seccion === 'menus') || L[0]; return p ? { ref: p.ref, menu: p.seccion === 'menus' } : null; };
   const COMO = {
     movil() {
       const f = uno('#fEntrar'), v = (s) => ((f && f.querySelector(s)) || {}).value || '';
       return { en: Club.en, numero: !!Club.numero, guarda: todos('[data-cartera]').some(sale), foto: !!uno('.lafoto'), apple: Cartera.apple,
         alta: f ? (v('#aN').trim().length > 1 && v('#aT').replace(/\D/g, '').length > 8 && f.querySelector('#aC').checked ? 'lista' : 'vacia') : '',
         ...(typeof Cesta !== 'undefined' && { lleva: Cesta.n, hechos: Cesta.H.length, plato: sale(uno('#fiC')) ? (uno('.ped:not(.ya)') ? 'elige' : 'listo') : '',      // elige: le falta la carne, el pan o la bebida
-          mal: sale(uno('.li.mal')), quedan: todos('.kl[aria-checked=false]').length, acaba: sale(uno('#kB')) }) };
+          mal: sale(uno('.li.mal')), quedan: todos('.kl[aria-checked=false]').length, acaba: sale(uno('#kB')), prueba: deHoy() }) };
     },
     tienda: () => ({ en: ['ped', 'tar', 'ago'].find((k) => sale(uno('#' + k))) || '', ventana: sale(uno('#aHoy')) }),
     gestion: () => ({ en: Gestion.tab, sucio: Gestion.sucio, precio: sale(uno('#pP')) ? uno('#pP').value : '', ventana: sale(uno('#mod.on [name=tm]')) }),
@@ -226,6 +228,7 @@
     tapa(m) { YO.tapada = tapada = m.si; apunta(); mira(); },
     async ve(m) {
       ++turno; quita(); if (typeof cerrarModal === 'function') cerrarModal();
+      if (m.nuevo && Club.numero) { await Api.salir(); Tarjeta.numero = ''; Club.olvida(); }                       // lo que vería un cliente nuevo: quien ya tiene su tarjeta la sigue viendo igual
       if (cual !== 'gestion') { if (m.p === 'codigo') Club.abreCodigo?.(); else { Club.cierraCodigo?.(); Club.ve(m.p); } return; }
       Gestion.ir(m.p); for (let i = 0; m.hasta && i < 30; i++) { const e = document.querySelector(m.hasta); if (e) return e.scrollIntoView({ block: 'center' }); await new Promise((si) => setTimeout(si, 100)); }
     },

@@ -23,9 +23,9 @@ const sube = (t) => { const n = Math.round(parseFloat(String(t).replace(',', '.'
 
 /* Los pasos, en orden. en: en qué pantalla. falta: ¿queda por hacer? aqui: ¿está metido en él ahora mismo? */
 const PASOS = [
-  { en: 'movil', falta: (E) => !E.hecho.pedido || !enKiosco(E.base), aqui: (E) => /^(plato-|pedido$|kiosco$|carta$)/.test(E.movil.en),
+  { en: 'movil', falta: (E) => (!E.hecho.pedido && (E.movil.lleva || E.movil.prueba !== null)) || !enKiosco(E.base), aqui: (E) => /^(plato-|pedido$|kiosco$|carta$)/.test(E.movil.en),
     dice(E, que) {
-      const { ve, manda } = que, m = E.movil, al = (p) => () => { ve('movil'); manda('movil', 've', { p }); };
+      const { ve, manda } = que, m = E.movil, x = m.prueba || { ref: 'menu-kebab', menu: true }, al = (p) => () => { ve('movil'); manda('movil', 've', { p }); };
       if (!enKiosco(E.base)) return ['Lo normal es el kiosco: allí se pide y se paga.', 'Volver al kiosco', () => que.cambia("update negocios set pedidos = 'kiosco', suma_puntos = false, pedidos_pausa = false where id = 'kebab'")];   // lo ha cambiado él en Gestión
       if (m.plato === 'elige') return [m.en === 'plato-menu-kebab' ? 'Toca la carne, el pan y la bebida que quieras.' : 'Toca lo que quieras en cada cosa.', 'Elegir por mí', () => { ve('movil'); manda('movil', 'elige'); }];
       if (m.plato) return ['Ya está elegido. Ahora toca «Añadir».', 'Añadir', toca(que, 'movil', '#fiC')];
@@ -34,7 +34,7 @@ const PASOS = [
         : ['Cuando ya ha pagado, toca «Ya he pedido».', 'Ya he pedido', toca(que, 'movil', '#kB')];
       if (m.lleva && m.en === 'pedido') return ['Al llegar al local toca «Ya estoy en el kiosco».', 'Ir al kiosco', toca(que, 'movil', '[data-ve=kiosco]')];
       if (m.lleva) return ['Lo que ha elegido se queda en «Mi pedido».', 'Ver mi pedido', al('pedido')];
-      return ['Elige un menú, como un cliente desde su casa.', 'Elegir un menú', al(E.base.menu ? 'plato-' + E.base.menu : 'carta')];
+      return x.menu ? ['Elige un menú, como un cliente desde su casa.', 'Elegir un menú', al('plato-' + x.ref)] : ['Elige algo, como un cliente desde su casa.', 'Elegir algo', al('plato-' + x.ref)];
     } },
   { en: 'movil', falta: (E) => E.hecho.pedido && !E.hecho.repite && E.movil.en === 'pedidos' && enKiosco(E.base), aqui: () => true,
     dice: (E, que) => ['Se queda guardado para repetirlo otro día.', 'Repetirlo', toca(que, 'movil', '.hi [data-p^="repite:"]')] },
@@ -44,8 +44,8 @@ const PASOS = [
       return m.alta === 'lista' ? ['Ahora toca «Crear mi tarjeta».', 'Crear mi tarjeta', toca(que, 'movil', '#fEntrar button.cta')]
         : ['Escribe un nombre y un teléfono. Valen inventados.', 'Rellenarlo', () => { ve('movil'); manda('movil', 'rellena', { nombre: 'Marina', telefono: E.base.telefono }); }];
     } },
-  { en: 'movil', falta: (E) => !E.movil.numero && E.base.da !== 'app' && E.movil.en === 'tarjeta', aqui: () => true,       // si en Gestión ha elegido que no la dé la app
-    dice: (E, que) => (E.base.da === 'kiosco' ? ['Con ese botón el cliente se apunta en el enlace del kiosco.'] : ['El cliente escanea la de plástico y ya la lleva en el móvil.', 'Escanearla', toca(que, 'movil', '[data-kb=camara]')]) },
+  { en: 'movil', falta: (E) => !E.movil.numero && E.base.da !== 'app' && E.movil.en === 'tarjeta' && E.hecho.sitio !== E.base.da, aqui: () => true,       // si en Gestión ha elegido que no la dé la app
+    dice: (E, que) => (E.base.da === 'kiosco' ? ['Ese botón lleva al cliente al enlace que has puesto.', 'Seguir', () => { E.hecho.sitio = 'kiosco'; }] : ['El cliente escanea la de plástico y ya la lleva en el móvil.', 'Escanearla', toca(que, 'movil', '[data-kb=camara]')]) },
   { en: 'movil', falta: (E) => E.movil.foto || (E.movil.numero && !E.hecho.foto), aqui: (E) => E.movil.guarda || E.movil.foto,
     dice: (E, que) => (E.movil.foto ? enFotos(E, que) : [`${E.cliente ? E.cliente.nombre : 'El cliente'} ya tiene su tarjeta. Falta guardarla en el móvil.`, 'Guardarla', guarda(que)]) },
   { en: 'tienda', falta: (E) => !E.hecho.agotado,
@@ -58,7 +58,7 @@ const PASOS = [
     dice(E, que) {
       const { ve, manda } = que, g = E.gestion, p = sube(g.precio);
       if (que.mira('gestion') && g.precio) return g.sucio ? ['Ahora toca «Guardar».', 'Guardar', toca(que, 'gestion', '#ok')] : ['Cambia el precio y toca «Guardar».', ...(p ? [`Poner ${p} €`, () => manda('gestion', 'escribe', { s: '#pP', v: p })] : [])];
-      return ['En Gestión cambias un precio y sale al momento.', 'Cambiarlo', () => { ve('gestion'); manda('gestion', 've', E.base.menu ? { p: 'producto-' + E.base.menu, hasta: '#pP' } : { p: 'productos' }); }];
+      return ['En Gestión cambias un precio y sale al momento.', 'Cambiarlo', () => { ve('gestion'); manda('gestion', 've', { p: 'producto-' + (E.movil.prueba || { ref: 'menu-kebab' }).ref, hasta: '#pP' }); }];
     } },
   { en: 'gestion', falta: (E) => !E.hecho.quien || E.gestion.ventana, aqui: (E) => E.gestion.en === 'tarjetas',
     dice(E, que) {
@@ -73,8 +73,6 @@ const kebab = {
     select jsonb_build_object('cliente', ${CLIENTE(usuario)}, 'clientes', (select count(*)::int from clientes), 'pide', n.pedidos, 'puntos', n.suma_puntos,
       'da', case when n.enlaces->>'tarjeta' <> '' then 'kiosco' when n.tarjeta_movil then 'app' else 'plastico' end, 'quedan', (select count(*)::int from tarjetas where serie = 'kebab' and movil and estado = 'disponible'),
       'fuera', (select coalesce(jsonb_object_agg(que, coalesce((select nombre from cat_productos where negocio = 'kebab' and ref = que), (select o->>'nombre' from cat_grupos g, jsonb_array_elements(g.opciones) o where g.negocio = 'kebab' and o->>'id' = que limit 1), initcap(que))), '{}') from fuera),
-      'menu', (select p.ref from cat_productos p join cat_secciones s on s.negocio = p.negocio and s.ref = p.seccion where p.negocio = 'kebab' and p.seccion = 'menus' and p.activo and s.activa and p.precio_cent is not null
-        and not exists (select 1 from fuera where que = p.ref or que = any(p.usa)) order by p.ref <> 'menu-kebab', p.orden limit 1),
       'telefono', (select '600000' || t from generate_series(901, 999) t where not exists (select 1 from clientes where telefono = '600000' || t) limit 1))
     from negocios n where n.id = 'kebab'`,
   nota(E, antes, marca) {
@@ -83,7 +81,7 @@ const kebab = {
     const si = Object.keys(b.fuera).find((x) => !(x in antes.fuera)), no = Object.keys(antes.fuera).find((x) => !(x in b.fuera)), que = si || no;
     if (que) { E.cambio = { t: `${b.fuera[que] || antes.fuera[que]}: ya ${si ? '' : 'no '}sale agotado en el móvil.`, que, si: !!si }; if (si) E.hecho.agotado = true; marca('movil'); }
     if (enKiosco(b) !== enKiosco(antes) || b.pide !== antes.pide) { E.cambio = { t: enKiosco(b) ? 'Otra vez se pide y se paga en el kiosco.' : 'Guardado. Mira cómo queda en el móvil.', p: 'inicio' }; marca('movil'); }
-    else if (b.da !== antes.da) { E.cambio = { t: 'Guardado. Mira cómo sale ahora en el móvil.', p: 'tarjeta' }; marca('movil'); }
+    else if (b.da !== antes.da) { E.cambio = { t: 'Guardado. Así lo ve ahora un cliente nuevo.', p: 'tarjeta', nuevo: true }; E.hecho.sitio = ''; marca('movil'); }
   },
   ve({ movil: m, gestion: g, hecho: h }) { if (m.hechos) { h.pedido = true; if (m.lleva) h.repite = true; } if (m.foto) h.foto = true; if (g.ventana) h.quien = true; },
   paso(E, que) {
