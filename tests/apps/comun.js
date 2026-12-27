@@ -11,7 +11,10 @@ let nav, lector;
 async function movil(op = {}) {
   const c = await nav.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...op }), p = await c.newPage();
   p.setDefaultTimeout(8000);
-  p.on('pageerror', (e) => errores.push(p.url() + ' ' + e.message)); return p;
+  p.on('pageerror', (e) => errores.push(p.url() + ' ' + e.message));
+  // al cerrar una ventana, el historial tarda un momento en quedarse como estaba. Una persona no cambia la dirección en ese momento; la prueba, sí
+  for (const x of ['goto', 'reload']) { const va = p[x].bind(p); p[x] = async (...a) => { await p.waitForFunction(() => typeof Capas === 'undefined' || !Capas.marca() || Capas.arriba(), null, { timeout: 1500 }).catch(() => {}); return va(...a); }; }
+  return p;
 }
 const texto = async (p, s = 'body') => (await p.innerText(s)).replace(/\u00a0/g, ' '); // «6,50 €» va pegado para que no se parta: aquí se lee como un espacio normal
 const ve = async (p, s) => { try { await p.waitForSelector(s, { timeout: 7000 }); return true; } catch (e) { return false; } };
