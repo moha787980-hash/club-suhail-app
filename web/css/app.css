@@ -84,6 +84,11 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 #codigo .que{font-size:19px;font-weight:700;margin-top:10px;text-wrap:balance}#codigo .reloj{color:var(--mut);font-size:17px;margin-top:4px;font-variant-numeric:tabular-nums}
 #codigo .abj{margin-top:6px;text-align:center;font-size:18px}#codigo .abj b{font:var(--precio);color:var(--cifrac)}
 
+/* guardar la tarjeta en el móvil: en la ventana del alta, en «Mi código» y en «Mi cuenta» */
+.guarda .info{margin-top:8px;text-align:center;text-wrap:balance}.fila+.guarda{padding:0 18px 18px}.fila+.guarda .cta:first-child{margin-top:0}.oficial{display:block;margin-top:12px}.oficial img{display:block;height:54px;max-width:100%;margin:0 auto}
+.lafoto{display:block;width:auto;height:auto;max-width:100%;max-height:calc(88vh - 240px);max-height:calc(88dvh - 240px);min-height:200px;margin:14px auto 0;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+#codigo .guarda{width:100%;max-width:448px}#codigo .guarda .cta{min-height:48px;margin-top:10px;background:#fff;color:var(--sec);box-shadow:inset 0 0 0 1.5px var(--sec)}#codigo .guarda .info{display:none}/* si no caben los dos sin bajar, solo el primero */@media(max-height:799px){#codigo .guarda .cta+.cta{display:none}}
+
 /* aviso corto de abajo, ventana y fiesta */
 #toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16181D;color:#fff;padding:13px 18px;border-radius:12px;font-weight:700;font-size:16.5px;z-index:99;display:none;width:max-content;max-width:calc(100vw - 32px);text-align:center;pointer-events:none}#toast.on{display:block}#toast.mal{background:#8E1208}/* con una ventana abierta sale arriba: abajo tapaba sus botones */body:has(#mod.on) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto}
 #mod{position:fixed;inset:0;background:rgba(10,12,20,.6);display:none;align-items:flex-end;justify-content:center;z-index:60}#mod.on{display:flex}
