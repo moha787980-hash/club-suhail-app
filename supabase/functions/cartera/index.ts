@@ -8,8 +8,8 @@ import { Apagada, TIENDAS } from "./comun.ts";
 import { enlace } from "./google.ts";
 
 // Una página corta, y en texto: desde su dirección Supabase no deja servir HTML y enseñaría las etiquetas
-const di = (estado: number, ...parrafos: string[]) => new Response(parrafos.join("\n\n") + "\n", { status: estado, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...(estado === 405 ? { Allow: "GET, HEAD" } : {}) } });
-const SIGUE = "Vuelve atrás: la tienes en la app y vale igual.";
+const di = (estado: number, que: string, mas: Record<string, string> = {}) => new Response(que + "\n", { status: estado, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...mas } });
+const SIGUE = "\n\nVuelve a la app: tu tarjeta está allí y vale igual.";
 
 // Cada cosa, una sola vez: si un enlace trae dos números no se adivina cuál es el bueno
 const uno = (q: URLSearchParams, k: string) => (q.getAll(k).length > 1 ? null : (q.get(k) ?? "").trim());
@@ -19,17 +19,17 @@ const numero = (n: string) => /^96[23]\d{10}$/.test(n) && [...n].reduce((s, c, i
 const nombre = (s: string) => [...s].length <= 60 && /^[\p{L}\p{M} .'’‘´`-]*$/u.test(s) && !/\.\p{L}{2}/u.test(s) && (!s || /\p{L}/u.test(s));
 
 Deno.serve(async (req) => {
-  if (req.method !== "GET" && req.method !== "HEAD") return di(405, "Esta dirección solo sirve para guardar la tarjeta.");
+  if (req.method !== "GET" && req.method !== "HEAD") return di(405, "Esta dirección solo sirve para guardar la tarjeta.", { Allow: "GET, HEAD" });
   const q = new URL(req.url).searchParams, en = uno(q, "en"), n = uno(q, "n"), de = uno(q, "de")?.normalize("NFC").replace(/\s+/g, " ") ?? null;
-  if (n === null || de === null || (en !== "apple" && en !== "google")) return di(400, "Este enlace no está bien.", "Vuelve a la app y toca otra vez el botón.");
-  if (!numero(n)) return di(400, "Esa tarjeta no se puede guardar en la cartera del móvil.", SIGUE);
-  if (!nombre(de)) return di(400, "Con ese nombre no se puede guardar la tarjeta en la cartera del móvil: solo valen letras.", SIGUE);
-  const t = TIENDAS[n.slice(0, 3)];
+  if (n === null || de === null || (en !== "apple" && en !== "google")) return di(400, "Este enlace no está bien.\n\nVuelve a la app y toca otra vez el botón.");
+  if (!numero(n)) return di(400, "Esa tarjeta no se puede guardar en la cartera del móvil." + SIGUE);
+  if (!nombre(de)) return di(400, "Con ese nombre no se puede guardar la tarjeta en la cartera del móvil: solo valen letras." + SIGUE);
+  const t = TIENDAS[n.slice(0, 3)], vuelve = { Refresh: `8; url=${t.vuelve}` };   // en Android el texto sale muy pequeño: a los 8 segundos vuelve solo a su tarjeta
   try {
     if (en === "google") return new Response(null, { status: 302, headers: { Location: await enlace(t, n, de), "Cache-Control": "no-store" } });
     return new Response(await pase(t, n, de), { headers: { "Content-Type": "application/vnd.apple.pkpass", "Content-Disposition": `attachment; filename="tarjeta-${t.ref}.pkpass"`, "Cache-Control": "private, no-cache" } });
   } catch (e) {
-    if (e instanceof Apagada) { console.warn(`cartera: ${en} está apagada, falta ${e.message}`); return di(503, "Todavía no se puede guardar la tarjeta en la cartera del móvil.", SIGUE); }
-    console.error(`cartera: ${en}.`, (e as Error).message); return di(500, "Ahora no se puede guardar la tarjeta en la cartera del móvil.", SIGUE);
+    if (e instanceof Apagada) { console.warn(`cartera: ${en} está apagada, falta ${e.message}`); return di(503, "Todavía no se puede guardar la tarjeta en la cartera del móvil." + SIGUE, vuelve); }
+    console.error(`cartera: ${en}.`, (e as Error).message); return di(500, "Ahora no se puede guardar la tarjeta en la cartera del móvil." + SIGUE, vuelve);
   }
 });

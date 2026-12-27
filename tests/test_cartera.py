@@ -74,7 +74,8 @@ def prueba():
     print('Apagada: sin sus secretos')
     with Funcion() as f:
         a, g = (f.pide(dict(en=en, n=KEBAB, de='Ana')) for en in ('apple', 'google'))
-        check('sin secretos dice que todavía no se puede y que la tarjeta sigue en la app', pagina(a, 503) and pagina(g, 503) and all('Todavía no se puede' in x.cuerpo.decode() and 'la tienes en la app' in x.cuerpo.decode() for x in (a, g)), a.cuerpo.decode())
+        check('sin secretos dice que todavía no se puede y que la tarjeta sigue en la app', pagina(a, 503) and pagina(g, 503) and all('Todavía no se puede' in x.cuerpo.decode() and 'está allí y vale igual' in x.cuerpo.decode() for x in (a, g)), a.cuerpo.decode())
+        check('y a los 8 segundos lo devuelve a su tarjeta, en la app de su tienda', a.getheader('refresh') == '8; url=https://clubsuhail.com/kebab.html#tarjeta' and f.pide(dict(en='google', n=SUPER)).getheader('refresh') == '8; url=https://clubsuhail.com/#super', a.getheaders())
         check('y en el registro queda cuál falta, sin el número ni el nombre', 'falta APPLE_PASS_TIPO' in f.registro and 'falta GOOGLE_EMISOR' in f.registro and KEBAB not in f.registro and 'Ana' not in f.registro, f.registro)
     with Funcion(**{**MANZANA, 'APPLE_CLAVE': ''}, GOOGLE_EMISOR=EMISOR) as f: check('con uno solo que falte, tampoco', pagina(f.pide(dict(en='apple', n=KEBAB)), 503) and pagina(f.pide(dict(en='google', n=KEBAB)), 503) and 'falta APPLE_CLAVE' in f.registro and 'falta GOOGLE_CLAVE' in f.registro, f.registro)
 

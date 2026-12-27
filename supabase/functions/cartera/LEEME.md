@@ -68,14 +68,14 @@ La primera tarjeta que se guarda de cada tienda crea su modelo en Google. Desde 
    - Sale «Añadir», con el logo, el nombre y el QR. Guárdala.
    - Pásala por el lector del kiosco (Kebab) y de la caja (súper). Es lo que importa.
    - Guárdala otra vez: no sale repetida.
-4. **Baja los botones oficiales**, en español. No se dibujan, ni se pintan, ni se estiran:
+4. **Baja los botones oficiales**, en español. Sin ellos el botón no se ve. No se dibujan, ni se pintan, ni se estiran:
    - Apple: [su guía](https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/), *Download badge files*. Se guarda como `web/img/wallet-apple.svg`. Solo se puede usar con la cuenta en regla.
    - Google: [la suya](https://developers.google.com/wallet/generic/resources/brand-guidelines). Se guarda como `web/img/wallet-google.svg`.
 5. **Enciéndela** en `web/js/config.js`, con `true` solo en la que esté lista: `wallet: { apple: true, google: false }`. Y publica la web. El botón oficial sale en el iPhone o en Android, y el de la foto se queda debajo.
 
 Para apagarla, `false` otra vez. Las tarjetas guardadas siguen en los móviles.
 
-**Si algo falla,** el cliente lee «Ahora no se puede» y sigue con la tarjeta de la app. La causa sale en Supabase, en *Edge Functions → cartera → Logs*: qué secreto falta, si la clave no es la de ese certificado o si ha caducado.
+**Si algo falla,** el cliente lee «Ahora no se puede» y a los 8 segundos vuelve a su tarjeta, en la app. La causa sale en Supabase, en *Edge Functions → cartera → Logs*: qué secreto falta, si la clave no es la de ese certificado o si ha caducado.
 
 ## Qué está probado y qué no
 
