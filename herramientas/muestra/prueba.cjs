@@ -96,14 +96,15 @@ async function supermercado() {
   await boton(/Meter/); await espera(500); bien('La compra está en la caja', /50,42/.test(await texto(T.locator('body'))), await texto(T.locator('body'))); await foto('caja-compra');
   await T.locator('#payCash').click(); await ve(T.locator('#cashOk')); await foto('caja-cobro'); await T.locator('#cashOk').click(); await espera(1800);
   bien('La guía dice los puntos que ha ganado', /Marina ha ganado 10 puntos/.test(await dice()), await dice()); await foto('caja-cobrada');
-  await boton('Ver el ticket'); await ve(M.locator('#pantalla .tk li', { hasText: 'Asad negro' })); const tk = await texto(M.locator('#pantalla')); bien('El ticket llega al móvil con todo', /Asad negro/.test(tk) && /50,42/.test(tk) && /10/.test(tk), tk); await foto('ticket');
+  await boton('Ver el ticket'); await ve(M.locator('#pantalla .tk li', { hasText: 'Asad negro' })); const tk = await texto(M.locator('#pantalla')); bien('El ticket llega al móvil con todo', /Asad negro/.test(tk) && /50,42/.test(tk) && /10/.test(tk), tk); await M.locator('#fiesta').waitFor({ state: 'detached' }); await foto('ticket');      // antes de verlo pasa el «+10 puntos» de la app
   await M.locator('.nav [data-ve=inicio]').click(); bien('Y los puntos', (await texto(M.locator('.tar .n b'))) === '10', await texto(M.locator('.tar'))); await foto('puntos');
   // ---- una tarjeta que no es de la tienda ----
   await pestana('tienda'); if (await F.locator('#haz2', { hasText: 'Uno que no es tuyo' }).isVisible()) { await F.locator('#haz2').click(); await espera(900); await foto('caja-ajena'); bien('La caja no da por buena una tarjeta que no es suya', !(await T.locator('body', { hasText: 'Marina' }).count()) || /no/i.test(await texto(T.locator('.overlay, .toast')))); }
   // ---- Gestión: la compra está allí, y una oferta se cambia ----
   await pestana('gestion'); bien('En Gestión sale la compra de hoy', await ve(G.locator('text=Marina'), 9000), await texto(G.locator('body'))); await foto('gestion');
   await boton('Cambiar una oferta'); await G.locator('[data-e]').first().click(); await G.locator('#mod #pn').fill('18,50 €'); await foto('gestion-oferta'); await G.locator('#mod #ok').click(); await espera(700);
-  await boton('Verlo en el móvil'); await espera(500); const l = await ofertas(); bien('La oferta cambiada sale en el móvil, y siguen siendo cinco', l.length === 5 && l.some((x) => /asad/i.test(x) && x.includes('18,50')), l.join(' | ')); await foto('oferta');
+  await boton('Verlo en el móvil'); await espera(500); const l = await ofertas(); bien('La oferta cambiada sale en el móvil, y siguen siendo cinco', l.length === 5 && l.some((x) => /asad/i.test(x) && x.includes('18,50')), l.join(' | '));
+  await espera(700); const asad = await M.locator('.of2', { hasText: /asad/i }).boundingBox(), hueco = await F.locator('#movil iframe').boundingBox(); bien('Y se ve sin tener que buscarla en la lista', asad && asad.y >= hueco.y && asad.y + asad.height <= hueco.y + hueco.height, JSON.stringify([asad, hueco])); await foto('oferta');
   // ---- y otras dos se quitan, confirmándolo: una de las que se ponen en Gestión y una de las que vienen de la caja ----
   await pestana('gestion'); await ve(G.locator('[data-q]')); const cuantas = await G.locator('[data-q], [data-no]').count(); bien('En Gestión también son cinco', cuantas === 5, cuantas); let quedan = 5;
   for (const x of ['[data-q]', '[data-no]']) {
