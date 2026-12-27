@@ -64,7 +64,7 @@ const Carta = {
   // Una línea del pedido con sus cuentas. falta: el grupo que queda por elegir. mal: por qué no se puede pedir
   linea(l) {
     const p = this.plato(l.ref); if (!p) return { ref: l.ref, n: l.n, t: l.t || '', p: 0, i: 0, op: [], mal: 'Ya no está en la carta' };
-    const sel = l.op || {}, c = this.claves(sel), op = [], gs = this.grupos(p), otra = 'Vuelve a elegir sus opciones'; let pu = p.precio || 0, falta = null, mal = p.precio == null ? 'No se puede pedir desde la app' : this.agotado(p) ? 'Agotado' : '';
+    const sel = l.op || {}, c = this.claves(sel), op = [], gs = this.grupos(p), otra = 'Vuelve a elegir sus opciones'; let pu = p.precio || 0, falta = null, mal = p.precio == null ? (this.kiosco ? 'Mira su precio en el kiosco' : 'No se puede pedir desde la app') : this.agotado(p) ? 'Agotado' : '';
     if (Object.keys(sel).some((k) => sel[k].length && !gs.some((g) => g.ref === k))) mal = mal || otra;
     for (const g of gs) {
       const ids = sel[g.ref] || []; let hay = 0; if (ids.length < g.min && !falta) falta = g;
@@ -98,23 +98,32 @@ const Carta = {
   }
 };
 
-/* El carrito. Se queda en el móvil hasta que se pide. */
+/* El carrito. Se queda en el móvil hasta que se pide, o hasta que el cliente dice que ya lo ha pedido en el kiosco. */
 const Cesta = {
-  L: [], vale: null, nota: '', para: null, duda: null, dudaDe: null,
+  L: [], H: [], vale: null, nota: '', para: null, duda: null, dudaDe: null,
   get K() { return 'clubSuhail.cesta.' + Carta.club; },
-  abre() { let d = null; try { d = JSON.parse(localStorage.getItem(this.K)); } catch (e) {} if (d && Array.isArray(d.L) && Date.now() - d.t < 1728e5) Object.assign(this, { L: d.L.filter((l) => l && l.ref && l.n > 0), vale: d.vale || null, nota: d.nota || '', para: d.para && Date.parse(d.para) > Date.now() ? d.para : null, duda: d.duda || null, dudaDe: d.dudaDe || null }); return this; }, // dos días
+  get KH() { return 'clubSuhail.hechos.' + Carta.club; },
+  abre() { let h = null; try { h = JSON.parse(localStorage.getItem(this.KH)); } catch (e) {} this.H = Array.isArray(h) ? h.filter((k) => k && Array.isArray(k.lineas)) : []; let d = null; try { d = JSON.parse(localStorage.getItem(this.K)); } catch (e) {} if (d && Array.isArray(d.L) && Date.now() - d.t < 1728e5) Object.assign(this, { L: d.L.filter((l) => l && l.ref && l.n > 0), vale: d.vale || null, nota: d.nota || '', para: d.para && Date.parse(d.para) > Date.now() ? d.para : null, duda: d.duda || null, dudaDe: d.dudaDe || null }); return this; }, // dos días
   guarda() { try { this.L.length || this.duda || this.vale ? localStorage.setItem(this.K, JSON.stringify({ t: Date.now(), L: this.L, vale: this.vale, nota: this.nota, para: this.para, duda: this.duda, dudaDe: this.dudaDe })) : localStorage.removeItem(this.K); } catch (e) {} if (this.cambia) this.cambia(); },
   firma: (l) => l.ref + '|' + Object.entries(l.op || {}).filter(([, v]) => v.length).map(([k, v]) => k + ':' + [...v].sort()).sort().join('|'),
   // Lo mismo con las mismas opciones se junta en una línea
   pon(l, en) {
     const limpio = { ref: l.ref, n: l.n || 1, op: Object.fromEntries(Object.entries(l.op || {}).filter(([, v]) => v.length)), t: (Carta.plato(l.ref) || {}).nombre || l.t };
     if (en != null) this.L.splice(en, 1);
-    const igual = this.L.find((x) => this.firma(x) === this.firma(limpio)); if (igual) igual.n = Math.min(20, igual.n + limpio.n); else if (this.L.length < 30) this.L.splice(en == null ? this.L.length : en, 0, limpio);
+    const igual = this.L.find((x) => this.firma(x) === this.firma(limpio)); if (igual) { igual.n = Math.min(20, igual.n + limpio.n); delete igual.ok; } else if (this.L.length < 30) this.L.splice(en == null ? this.L.length : en, 0, limpio);
     this.guarda();
   },
-  cuantos(i, n) { if (n < 1) this.L.splice(i, 1); else this.L[i].n = Math.min(20, n); if (!this.L.length) Object.assign(this, { vale: null, nota: '', para: null }); this.guarda(); },
+  cuantos(i, n) { if (n < 1) this.L.splice(i, 1); else { this.L[i].n = Math.min(20, n); delete this.L[i].ok; } if (!this.L.length) Object.assign(this, { vale: null, nota: '', para: null }); this.guarda(); },
   vacia() { Object.assign(this, { L: [], vale: null, nota: '', para: null, duda: null, dudaDe: null }); this.guarda(); },
   get n() { return this.L.reduce((s, l) => s + l.n, 0); },
+  // En el kiosco: lo que ya ha tocado allí. Dura tres horas: dar por hecho lo de ayer sería dejarse algo sin pedir. Si la línea cambia, se vuelve a tocar
+  hecha: (l) => Date.now() - (l.ok || 0) < 108e5,
+  marca(i) { const l = this.L[i]; if (!l) return; if (this.hecha(l)) delete l.ok; else l.ok = Date.now(); this.guarda(); },
+  // «Ya he pedido»: pasa a los 10 últimos, que están solo en este móvil. La app no se entera de lo que se paga en el kiosco
+  hecho() {
+    const c = this.cuentas(), L = c.lineas.filter((l) => !l.mal).map(({ ref, t, n, p, i, op, sel, f }) => ({ ref, t, n, p, i, op, sel, f }));
+    if (L.length) { this.H = [{ id: Date.now(), creado: new Date().toISOString(), estado: 'entregado', total: c.total, lineas: L }, ...this.H].slice(0, 10); try { localStorage.setItem(this.KH, JSON.stringify(this.H)); } catch (e) {} } this.vacia();
+  },
   // vale: { oferta: {…} } o { premio: {…} }. Lo que quita, con las mismas cuentas que la base
   quita(v, lineas, suma) {
     if (!v) return 0; const o = v.oferta || { dto_tipo: 'producto', dto_valor: 0, dto_minimo: 0, dto_producto: v.premio.producto };
@@ -122,7 +131,7 @@ const Cesta = {
     const p = Carta.plato(o.dto_producto); return p && lineas.some((l) => l.ref === p.ref && !l.mal) ? Math.max(0, (p.precio || 0) - o.dto_valor) : 0;
   },
   cuentas() {
-    const lineas = this.L.map((l) => Carta.linea(l)), suma = lineas.reduce((s, l) => s + (l.mal ? 0 : l.i), 0), dto = this.quita(this.vale, lineas, suma);
+    const lineas = this.L.map((l) => Carta.linea(l)), suma = lineas.reduce((s, l) => s + (l.mal ? 0 : l.i), 0), dto = Carta.manda ? this.quita(this.vale, lineas, suma) : 0; // al kiosco no se le puede pasar un cupón
     return { lineas, suma, dto, total: suma - dto, n: this.n, mal: lineas.some((l) => l.mal || l.falta) };
   },
   // Manda el pedido. Lleva una clave: si se corta internet y se repite, es el mismo pedido y nunca salen dos
