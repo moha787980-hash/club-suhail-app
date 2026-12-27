@@ -340,7 +340,7 @@ const TM = {
 }, deDonde = (n) => ((n.enlaces || {}).tarjeta ? 'kiosco' : n.tarjeta_movil ? 'app' : 'plastico'), POCOS = 50;
 G.tarjetaMovil = (n, quedan) => { const d = deDonde(n), en = (n.enlaces || {}).tarjeta, da = d === 'app', falta = da && quedan < POCOS; return `<div class="panel" id="tmP"><h3>La tarjeta en el móvil</h3><div class="g-luz ${d === 'plastico' ? '' : falta ? 'pausa' : 'on'}"><b>${TM[d][0]}</b></div><p class="hint" style="margin:10px 0">${TM[d][1]}</p>
    ${da || quedan ? `<div class="g-hi"><span>${da ? 'Números que quedan por dar' : 'Números cargados para el móvil'}</span><b>${num(quedan)}</b></div>` : ''}${falta ? `<p class="g-nota">${quedan ? 'Quedan pocos.' : 'No quedan: nadie más puede hacerse la tarjeta.'} Carga más números, y que Mosaico cargue los mismos en el kiosco.</p>` : ''}
-   ${en ? `<div class="dato"><span><small>El enlace</small><b>${esc(en)}</b></span><a class="sm" href="${esc(en)}" target="_blank" rel="noopener">Probarlo</a></div>` : ''}<div class="bar par"><button class="cta inline ghost" id="tmC">Cambiar</button>${da ? '<button class="cta inline ghost" id="tmN">Cargar más</button>' : ''}</div></div>`; };
+   ${en ? `<div class="dato g-en"><span><small>El enlace</small><b>${esc(en)}</b></span><a class="sm" href="${esc(en)}" target="_blank" rel="noopener">Probarlo</a></div>` : ''}<div class="bar par"><button class="cta inline ghost" id="tmC">Cambiar</button>${da ? '<button class="cta inline ghost" id="tmN">Cargar más</button>' : ''}</div></div>`; };
 G.cambiaTarjeta = (n) => {
   const d = deDonde(n), era = (n.enlaces || {}).tarjeta || '', s = modal(`<h3>La tarjeta en el móvil</h3>${Object.entries(TM).map(([k, [t, x]]) => `<label class="g-ra"><input type="radio" name="tm" value="${k}"${k === d ? ' checked' : ''}><span><b>${t}</b><small>${x}</small></span></label>${k === 'kiosco' ? `<label class="fld g-ba" id="tmW"${d === k ? '' : ' hidden'}><span>Pega aquí el enlace de Mosaico</span><input id="tmE" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://" value="${esc(era)}"></label>` : ''}`).join('')}<button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
   s.onchange = (e) => { if (e.target.name === 'tm') { $('#tmW', s).hidden = e.target.value !== 'kiosco'; if (e.target.value === 'kiosco') $('#tmE', s).focus(); } };
@@ -371,7 +371,9 @@ G.leeNumeros = (texto, movil) => {
     const c = t.replace(/[\s.-]/g, ''), n = c.replace(/\D/g, '').length;
     if (!/^\d{13}$/.test(c)) return mal.push([t, `Tiene ${cuantos(n, 'cifra', 'cifras')} y hacen falta 13.${n < 13 && !esKebab() ? ' Si empezaba por ceros, Excel se los ha quitado.' : ''}`]);
     if (movil && !c.startsWith('963')) return mal.push([t, 'No empieza por 963: no es una tarjeta del Kebab.']);
-    if (!cuadra(c) && (movil || /0{6}$/.test(c))) return mal.push([t, /0{6}$/.test(c) ? EXCEL : 'La última cifra no cuadra con las demás: está mal copiado.']);
+    // «9,63E+12» devuelto a número es 9630000000000, y su última cifra cuadra por casualidad
+    if (/0{9}$/.test(c) || /0{6}$/.test(c) && (movil || !cuadra(c))) return mal.push([t, EXCEL]);
+    if (movil && !cuadra(c)) return mal.push([t, 'La última cifra no cuadra con las demás: está mal copiado.']);
     bien.push(c);
   };
   // los de 13 cifras que hay en un trozo: con puntos en los miles, separado por espacios como en la tarjeta, o varios seguidos

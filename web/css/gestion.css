@@ -78,10 +78,11 @@ h2.t{letter-spacing:-.01em}.hint b{color:var(--ink)}
 .g-corta>.it:nth-child(n+9){display:none}
 .g-luz{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:14px 16px;border-radius:14px;background:#EEF1F6;color:#3A4252}.g-luz b{font-weight:800;font-size:19px}.g-luz span{font-weight:600;font-size:14.5px}.g-luz.on{background:#E4F6EC;color:#0B5B33}.g-luz.pausa{background:#FFF3CC;color:#5C4700}
 .g-ra{display:flex;gap:13px;padding:14px 0;border-top:1px solid var(--line);cursor:pointer}h3+.g-ra{border-top:0}.g-ra input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--blue)}.g-ra b{display:block;font-weight:800;font-size:16px}.g-ra small{display:block;color:var(--mut);font-weight:600;font-size:14px;line-height:1.4}
-.g-dia{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.g-dia>b{flex:1;font-weight:700}.g-dia select{height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:11px;background:#fff;font-size:16px}.g-dia span{flex-basis:100%;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--mut)}.g-dia input{flex:1;height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:11px;font-size:16px;background:#fff}.g-dia[data-n="0"] span,.g-dia[data-n="1"] span:last-child{display:none}
+.g-dia{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.sub+.g-dia{margin-top:14px}.g-dia>b{flex:1;font-weight:700}.g-dia select{height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:11px;background:#fff;font-size:16px}.g-dia span{flex-basis:100%;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--mut)}.g-dia input{flex:1;height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:11px;font-size:16px;background:#fff}.g-dia[data-n="0"] span,.g-dia[data-n="1"] span:last-child{display:none}
 .g-falta{border-left:5px solid #FCCE06}
 /* lo que hay que saber antes de tocar */
-.g-nota{margin:12px 0;padding:12px 14px;border-radius:12px;background:#FFF3CC;color:#5C4700;font-weight:600;font-size:14.5px;line-height:1.4}.g-nota a{color:inherit;font-weight:800}
+.g-nota{margin:12px 0;padding:12px 14px;border-radius:12px;background:#FFF3CC;color:#5C4700;font-weight:600;font-size:14.5px;line-height:1.4}.g-nota a{color:inherit;font-weight:800;padding:14px 0}
+.g-en>span{min-width:0}.g-en b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis} /* un enlace largo, en un renglón: partido no se lee mejor */
 /* la casilla que va con una de las opciones */
 .sheet .g-ba{margin:-4px 0 14px 35px}
 /* cargar números de tarjeta: lo que ha entrado y lo que hay que revisar */
