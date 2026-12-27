@@ -27,7 +27,7 @@ El cliente pide y paga él solo en el kiosco, y los puntos los lleva el kiosco. 
 | «Cargamos vuestros números» | Dales las dos listas, la de plástico y la del móvil. Cuando estén en el kiosco, carga los **mismos** en Gestión, cada lista en su sitio (**De plástico** y **Para el móvil**), y elige **La da la app** |
 | Ninguna de las dos cosas | No toques nada: el cliente escanea en la app su tarjeta de plástico y la lleva en el móvil. El cartel del Kebab no se pone, porque pide el nombre y el teléfono |
 
-En los tres casos, las de plástico tienen que estar cargadas en el kiosco.
+En los tres casos, las de plástico tienen que estar cargadas en el kiosco. Si otro día cambias de opción, quien ya tiene su tarjeta la sigue viendo.
 
 4. **Prueba una en el kiosco**, de plástico y del móvil: paga 10 €, mira que salgan 10 puntos, devuélvelo y mira que se quiten.
 5. **Que te enseñen a hacer dos cosas** que la app promete al cliente: pasar los puntos de una tarjeta perdida a otra, y borrar una tarjeta con sus compras.
