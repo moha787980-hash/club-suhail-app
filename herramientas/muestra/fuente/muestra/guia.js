@@ -85,7 +85,10 @@ const kebab = {
     if (enKiosco(b) !== enKiosco(antes) || b.pide !== antes.pide) { E.cambio = { t: enKiosco(b) ? 'Otra vez se pide y se paga en el kiosco.' : 'Guardado. Mira cómo queda en el móvil.', p: 'inicio' }; marca('movil'); }
     else if (b.da !== antes.da) { E.cambio = { t: 'Guardado. Así lo ve ahora un cliente nuevo.', p: 'tarjeta', nuevo: true }; E.hecho.sitio = ''; marca('movil'); }
   },
-  ve({ movil: m, gestion: g, hecho: h }) { if (m.hechos) { h.pedido = true; if (m.lleva) h.repite = true; } if (m.foto) h.foto = true; if (g.ventana) h.quien = true; },
+  ve({ movil: m, gestion: g, hecho: h }) {
+    if (m.hechos) { h.pedido = true; if (m.lleva) h.repite = true; } else if (m.en === 'kiosco' && m.lleva) h.pedido = false;      // ha tocado «Volver a la lista»: aún no había pedido
+    if (m.foto) h.foto = true; if (g.ventana) h.quien = true;
+  },
   paso(E, que) {
     if (!E.base) return ['Un momento…']; if (E.cambio) return verlo(E, que);
     // primero, lo que se está haciendo en la pantalla que se usa; si ahí ya no falta nada, lo de la de al lado, y si no, lo siguiente

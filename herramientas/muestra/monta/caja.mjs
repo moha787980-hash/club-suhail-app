@@ -60,6 +60,8 @@ export function montaCaja({ caja, letras, proyecto, destino }) {
   // ---- el enlace con la app: aquí va aunque esté dentro de un marco, y mira más a menudo ----
   t = cambia(t, 'try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{\n  const LOC="enlaceApp"', 'try{if(!MOVIL&&!IS_VISOR)(()=>{\n  const LOC="enlaceApp"');
   t = cambia(t, 'setTimeout(toca,7000);setInterval(toca,60000);', 'setTimeout(toca,1500);setInterval(toca,15000);MIRA=()=>trae().then(()=>{if(user)renderCart()},falla);');
+  // el repaso de la caja (a los 8 segundos y cada minuto) manda la compra sin avisar al enlace, y el ticket se quedaba sin sus productos hasta la vuelta siguiente
+  t = cambia(t, 'setInterval(cloCola,60000);setTimeout(cloCola,8000);', 'setInterval(()=>cloCola(),60000);setTimeout(()=>cloCola(),8000);');
   t = cambia(t, 'let enlaceCopia=async o=>o;', 'let MIRA=()=>{};let enlaceCopia=async o=>o;');
   t = cambia(t, '\n  S=migrate(st);save();\n', '\n  S=CajaMuestra.prepara(migrate(st),uid);save();\n');
   // se entra solo, y lo que pasa se le cuenta a la portada (el resto está en muestra/caja-suhail.js)
