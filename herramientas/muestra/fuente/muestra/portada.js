@@ -67,7 +67,7 @@ function alEscribir({ marco, que, metodo, query }) {
 async function cambioEnGestion(que, metodo, query) {
   const id = +(/(?:^|&)id=eq\.(\d+)/.exec(query || '') || [])[1];
   if (que === 'cat_productos' && id && metodo === 'PATCH') {
-    const donde = await S.dueno(`select case when negocio = 'kebab' then 'plato-' || ref else 'familia-' || seccion end from cat_productos where id = ${id} and activo`);
+    const donde = await S.dueno(`select 'plato-' || ref from cat_productos where id = ${id} and activo`);
     if (donde) E.cambio = { t: 'Guardado: el cliente ya lo ve en su móvil.', p: donde };
   }
   else if (que === 'ofertas' && metodo !== 'DELETE') E.cambio = { t: 'Guardado: ya está cambiado en el móvil.', p: 'ofertas' };

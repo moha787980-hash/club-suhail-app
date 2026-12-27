@@ -5,8 +5,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 // «sobra» es lo que solo usa la otra tienda y «fotos», cómo empiezan las suyas que están sueltas en img/: cada app lleva lo de su tienda y nada más
 const APPS = {
-  supermercado: { appId: 'es.suhail.club', nombre: 'Supermercado Suhail', corto: 'Súper Suhail', pagina: 'index.html', color: '#FFFFFF', barra: 'LIGHT', sobra: ['kebab.html', 'css/pedir.css', 'js/pedir.js', 'js/lector', 'img/k'], fotos: /^(k-|kebab|hamburguesa|patatas|alitas|tacos|carta-|logo-kebab|icon-kebab|rubik)/ },
-  kebab: { appId: 'es.suhail.kebab', nombre: 'Kebab Suhail', corto: 'Kebab Suhail', pagina: 'kebab.html', color: '#FFFFFF', barra: 'LIGHT', camara: true, sobra: ['js/compra.js', 'img/productos', 'img/ideas', 'img/ofertas'], fotos: /^(aceite|bissara|cuscus|datil|kurupi|lattafa|manta|ollas|perfume|playadito|polvorones|verdeflor|zumo|tienda-|puerta-|logo-super|icon-\d|mont)/ },
+  supermercado: { appId: 'es.suhail.club', nombre: 'Supermercado Suhail', corto: 'Súper Suhail', pagina: 'index.html', color: '#FFFFFF', barra: 'LIGHT', sobra: ['kebab.html', 'css/pedir.css', 'js/pedir.js', 'js/catalogo.js', 'js/lector', 'img/k'], fotos: /^(k-|kebab|hamburguesa|patatas|alitas|tacos|carta-|logo-kebab|icon-kebab|rubik)/ },
+  kebab: { appId: 'es.suhail.kebab', nombre: 'Kebab Suhail', corto: 'Kebab Suhail', pagina: 'kebab.html', color: '#FFFFFF', barra: 'LIGHT', camara: true, sobra: ['js/compra.js', 'img/ofertas'], fotos: /^(aceite|bissara|cuscus|datil|kurupi|lattafa|manta|ollas|perfume|playadito|polvorones|verdeflor|zumo|tienda-|puerta-|logo-super|icon-\d|mont)/ },
 };
 const [tienda, sistema = 'android'] = process.argv.slice(2), a = APPS[tienda];
 if (!a || !['android', 'ios'].includes(sistema)) throw new Error('Uso: node preparar.mjs supermercado|kebab android|ios');
@@ -17,6 +17,8 @@ if (a.pagina !== 'index.html') fs.renameSync(path.join(www, a.pagina), path.join
 // la caja y la gestión no van en la app de los clientes; el service worker tampoco, porque la app ya lo lleva todo dentro. Las páginas legales se abren en clubsuhail.com
 for (const f of [...fs.readdirSync(www).filter((x) => /^(ayuda|privacidad|condiciones|borrar-cuenta)-/.test(x)), 'admin.html', 'caja.html', 'css/caja.css', 'css/gestion.css', 'js/comandas.js', 'js/gestion.js', 'sw.js', 'manifest.webmanifest', 'kebab.webmanifest', 'gestion.webmanifest', 'css/club.css', 'css/tema.css', ...a.sobra,
   ...fs.readdirSync(path.join(www, 'img')).filter((x) => a.fotos.test(x) || /^icon-gestion/.test(x)).map((x) => 'img/' + x)]) fs.rmSync(path.join(www, f), { recursive: true, force: true });
+// si la página carga algo de lo que se acaba de quitar, la app no arrancaría: mejor que se pare aquí
+for (const [, f] of fs.readFileSync(path.join(www, 'index.html'), 'utf8').matchAll(/(?:src|href)="((?:js|css)\/[^"?#]+)"/g)) if (!fs.existsSync(path.join(www, f))) throw new Error(`La página carga ${f}, y está en lo que se le quita a esta app`);
 const cambia = (f, fn) => { const p = path.join(dir, f), t = fs.readFileSync(p, 'utf8'), n = fn(t); if (n === t) throw new Error('No se ha podido cambiar ' + f); fs.writeFileSync(p, n); };
 cambia('www/index.html', (t) => t.replace(/<link rel="manifest"[^>]*>/, ''));
 // en Android la página no se mete debajo de la hora ni de los botones del móvil: cada versión lo hace a su manera y se taparían

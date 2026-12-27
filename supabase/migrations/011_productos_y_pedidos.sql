@@ -1,5 +1,5 @@
--- CLUB SUHAIL - 011: los productos de las dos apps (fotos, precios y opciones) y los pedidos. Solo añade: no cambia clientes, tarjetas, puntos ni compras.
--- 1. La carta del Kebab y las familias del súper, que se llevan desde Gestión.   2. Pedir desde el móvil y llevar los pedidos en la tienda.   3. Cupones que descuentan solos.
+-- CLUB SUHAIL - 011: los productos del Kebab (fotos, precios y opciones) y sus pedidos. Solo añade: no cambia clientes, tarjetas, puntos ni compras.
+-- 1. La carta del Kebab, que se lleva desde Gestión. El súper no tiene: su app no enseña los productos de la tienda.   2. Pedir desde el móvil y llevar los pedidos en la tienda.   3. Cupones que descuentan solos.
 -- Los pedidos nacen APAGADOS: el encargado los enciende en Gestión cuando quiera.
 -- En esta misma base la web de la carnicería tiene su tabla «pedidos» y sus funciones web_… y admin_pedido…: no se tocan. Lo de aquí se llama cat_… y comandas.
 begin;
@@ -13,7 +13,7 @@ create table if not exists cat_secciones (
   ref      text not null check (ref ~ '^[a-z0-9-]{1,40}$'),            -- no cambia aunque cambie el nombre
   nombre   text not null check (length(trim(nombre)) between 1 and 60),
   corto    text, nota text, foto_url text,
-  tipo     text not null default 'familia' check (tipo in ('familia','conjunto')),  -- conjunto: productos de varias familias que van juntos («Para hacer cuscús»)
+  tipo     text not null default 'familia' check (tipo in ('familia','conjunto')),  -- conjunto: productos de varias secciones que van juntos. Hoy no hay ninguno
   refs     text[] not null default '{}',                               -- los productos del conjunto, en su orden
   combina  text[] not null default '{}',                               -- lo que se ofrece al pedir algo de esta sección
   orden    int not null default 0,
@@ -37,7 +37,7 @@ create table if not exists cat_productos (
   id           bigint generated always as identity primary key,
   negocio      text not null references negocios(id),
   seccion      text not null,
-  ref          text not null check (ref ~ '^[a-z0-9-]{1,60}$'),        -- en el súper, el código de barras
+  ref          text not null check (ref ~ '^[a-z0-9-]{1,60}$'),
   nombre       text not null check (length(trim(nombre)) between 1 and 80),
   detalle      text, descripcion text,
   foto_url     text,
@@ -641,7 +641,7 @@ begin
         'repiten', (select count(*) from (select cliente_id from c group by 1 having count(distinct f::date) > 1) z),
         'dias', coalesce((select jsonb_agg(jsonb_build_object('d', dia, 'n', n, 'c', cent) order by dia) from (select f::date dia, count(*) filter (where tipo = 'compra') n, sum(importe_cent) cent from v group by 1) z), '[]'::jsonb),
         'horas', coalesce((select jsonb_agg(jsonb_build_object('h', h, 'n', n) order by h) from (select extract(hour from f)::int h, count(*) n from c group by 1) z), '[]'::jsonb),
-        'productos', coalesce((select jsonb_agg(jsonb_build_object('ref', ref, 't', t, 'n', n, 'c', cent, 'f', (select foto_url from cat_productos p where p.negocio = p_negocio and p.ref = z.ref)) order by n desc, cent desc) from (
+        'productos', coalesce((select jsonb_agg(jsonb_build_object('ref', ref, 't', t, 'n', n, 'c', cent) order by n desc, cent desc) from (
             select coalesce(nullif(x->>'e', ''), x->>'n') ref, min(x->>'n') t, sum(case when x->>'kg' = 'true' then 1 else greatest(1, round((x->>'q')::numeric)) end)::int n, sum((x->>'i')::int - coalesce((x->>'o')::int, 0)) cent
             from c join tickets t on t.movimiento_id = c.id cross join lateral jsonb_array_elements(t.detalle->'l') x group by 1 order by 3 desc, 4 desc limit 30) z), '[]'::jsonb)));
   end if;
@@ -784,13 +784,15 @@ begin
     order by c.alta desc limit 8) x), '[]'::jsonb);
 end $$;
 
--- «Lo que sueles llevar»: sale solo de los tickets de ese cliente. Con el código de barras de cada línea (lo mandará la caja) lleva también su foto
+-- Lo que ese cliente suele llevar, para apuntarlo en su lista con un toque: lo que sale en dos tickets suyos o más de los últimos 6 meses.
+-- Con otras mayúsculas, tildes o espacios es el mismo producto, y sale escrito como en su último ticket. La bolsa de la caja y lo que la caja mandó sin nombre no son para apuntar
 create or replace function app_habituales() returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('n', z.n, 'veces', z.veces, 'p', z.p, 'ref', p.ref, 'foto', p.foto_url)) order by z.veces desc, z.ultima desc), '[]'::jsonb)
-  from (select l->>'n' n, count(distinct t.movimiento_id) veces, max(t.creado) ultima, (array_agg((l->>'p')::int order by t.creado desc))[1] p, max(l->>'e') e
-        from tickets t cross join lateral jsonb_array_elements(t.detalle->'l') l where t.cliente_id = mi_cliente() and t.creado > now() - interval '6 months'
-        group by 1 having count(distinct t.movimiento_id) >= 2 order by 2 desc, 3 desc limit 12) z
-  left join lateral (select x.ref, x.foto_url from cat_productos x where x.negocio = 'supermercado' and x.activo and (x.ref = z.e or lower(x.nombre) = lower(z.n)) order by (x.ref = z.e) desc nulls last limit 1) p on true;
+  select coalesce(jsonb_agg(jsonb_build_object('n', regexp_replace(n, '\s+', ' ', 'g'), 'veces', veces) order by veces desc, ultima desc, n), '[]'::jsonb)
+  from (select (array_agg(n order by creado desc))[1] n, count(distinct movimiento_id) veces, max(creado) ultima
+        from (select t.movimiento_id, t.creado, l->>'n' n, translate(lower(l->>'n'), E'áàâäéèêëíìîïóòôöúùûüñç \t\u00a0', 'aaaaeeeeiiiioooouuuunc') k
+              from tickets t cross join lateral jsonb_array_elements(t.detalle->'l') l where t.cliente_id = mi_cliente() and t.creado > now() - interval '6 months' offset 0) x   -- offset 0: que cada nombre se arregle una sola vez
+        where k <> 'producto' and (k !~ '^bolsa' or k ~ 'basura|congela|hielo')
+        group by k having count(distinct movimiento_id) >= 2 order by 2 desc, 3 desc, 1 limit 12) z;
 $$;
 
 -- Cada noche, lo que ya no hay que guardar (es lo que dicen las páginas de privacidad): el detalle de los tickets, el nombre de los pedidos y el historial de Gestión, 24 meses;
