@@ -14,7 +14,7 @@ const tanda = (p, nombres, l = HARIRA) => p.evaluate(async ([nombres, l]) => {
   const K = []; for (const n of nombres) { Api.save(null); await Api.entrarAnonimo(); await Api.rpc('app_alta', { p_nombre: n, p_telefono: '6' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), p_acepta_datos: true, p_acepta_ofertas: false, p_cumple: null, p_club: 'kebab', p_codigo: null });
     K.push(await Api.rpc('app_comanda', { p_club: 'kebab', p_lineas: l, p_clave: crypto.randomUUID(), p_total: null, p_nota: null, p_para: null, p_cupon: null, p_premio: null })); } return K; }, [nombres, l]);
 // la pantalla de la tienda, apuntando lo que suena, lo que se imprime y los avisos que manda al móvil del cliente
-async function mostrador(correo = 'bilal@x.es', ancho = 1024, alto = 768, op = {}) {
+async function mostrador(correo = 'oscar@x.es', ancho = 1024, alto = 768, op = {}) {
   const c = await movil({ viewport: { width: ancho, height: alto }, ...op }); c.avisos = [];
   await c.addInitScript(() => { window._son = 0; const o = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { window._son++; return o.call(this); }; window.print = () => { window._papel = document.querySelector('#papel').innerText; }; });
   c.on('request', (r) => { if (r.url().endsWith('/enviar-push')) c.avisos.push(JSON.parse(r.postData()).comanda); }); await entra(c, 'caja.html', correo); await c.waitForSelector('#vCaja:not([hidden])'); return c;
@@ -55,7 +55,7 @@ async function tienda() {
 }
 
 async function tiendaToques() {
-  modo('llegar'); const DEDO = { hasTouch: true }, p = await movil(); await p.goto(W + 'kebab.html'); const [a, b] = [await mostrador('bilal@x.es', 1024, 768, DEDO), await mostrador('bilal@x.es', 390, 844, DEDO)], espera = (c, ms) => c.waitForTimeout(ms);
+  modo('llegar'); const DEDO = { hasTouch: true }, p = await movil(); await p.goto(W + 'kebab.html'); const [a, b] = [await mostrador('oscar@x.es', 1024, 768, DEDO), await mostrador('oscar@x.es', 390, 844, DEDO)], espera = (c, ms) => c.waitForTimeout(ms);
   const como = (...K) => K.map((k) => sql(`select estado||case when cobrado is not null then ' pagado' else '' end from comandas where id=${k.id}`)).join(', '), trae = async (c) => { await c.keyboard.press('Escape'); await c.evaluate(async () => { Comandas.marca = Comandas.yendo = null; await Comandas.trae(); }); await espera(c, 700); };
   // los deja a todos igual y espera a que se vean así en esa pantalla
   const deja = async (c, K, e) => { sql(`update comandas set estado='${e}', cobrado=${e === 'recibido' ? 'null' : 'now()'}, lista_para=now()+interval '15 min' where id in (${K.map((k) => k.id)}); update comandas set estado='cancelado' where estado in ('recibido','preparando','listo') and id not in (${K.map((k) => k.id)}); update negocios set pedidos_pausa=false where id='kebab'`); await trae(c); if (c === b) await c.click(`[data-c="col:${e}"]`); await espera(c, 300); };
@@ -93,7 +93,7 @@ async function tiendaToques() {
 }
 
 async function tiendaLios() {
-  modo('llegar'); const [p, a, b] = [await socio('Marta'), await mostrador(), await mostrador('bilal@x.es', 390, 844)];
+  modo('llegar'); const [p, a, b] = [await socio('Marta'), await mostrador(), await mostrador('oscar@x.es', 390, 844)];
   const k = await pide(p, HARIRA); check('Tienda: con dos pantallas, el pedido sale en las dos', await ve(a, '.cm:has-text("Marta")') && await ve(b, '.cm:has-text("Marta")') && await a.locator('.llama').count() === 0);
   check('Cliente: enseña su código y se puede leer', (await leer(p, '.cqr svg', ['QRCode'])).includes(k.codigo)); await p.click('[data-p^="aqui:"]'); check('Tienda: cuando dice que ha llegado, lo pide a gritos', await ve(a, '.cm.llama:has-text("Ya está aquí")'));
   // las dos con la hoja de cobrar abierta: cobra una, y la otra ya no puede
@@ -111,7 +111,7 @@ async function tiendaLios() {
   await a.evaluate(() => { Api.ses.access_token = 'caducado'; }); await boton(a, 'cobra', k2); await a.click('#coS'); check('Tienda: con la sesión caducada se renueva sola y cobra', await ve(a, '.cm.preparando:has-text("Marta")') && estado(k2) === 'preparando');
   await a.waitForSelector('#mod.on', { state: 'detached' }).catch(() => {}); await a.hover(`.cm [data-c="listo:${k2.id}"]`); await a.mouse.down(); await pide(p, HARIRA); await ve(a, '.cm.recibido'); await a.mouse.up(); check('Tienda: si entra otro pedido justo al tocar, el toque no se pierde', await ve(a, `.cm.listo [data-c="ver:${k2.id}"]`));
   await b.evaluate(() => Api.save({ ...Api.ses, access_token: 'caducado', refresh_token: 'gastado' })); check('Tienda: si la sesión ya no vale, vuelve a la entrada y dice por qué', await lee(b, '#lErr', /La sesión ha caducado/) && await b.locator('#vCaja').isHidden());
-  await b.click('#bLogin'); const sin = await texto(b, '#lErr'); await b.fill('#lEmail', 'bilal@x.es'); await b.fill('#lPass', 'clave1234'); await b.keyboard.press('Enter'); check('Tienda: sin escribir nada lo dice, y con la tecla de entrar se entra', /Escribe tu correo/.test(sin) && await ve(b, '#pdQ [aria-selected=true]'));
+  await b.click('#bLogin'); const sin = await texto(b, '#lErr'); await b.fill('#lEmail', 'oscar@x.es'); await b.fill('#lPass', 'clave1234'); await b.keyboard.press('Enter'); check('Tienda: sin escribir nada lo dice, y con la tecla de entrar se entra', /Escribe tu correo/.test(sin) && await ve(b, '#pdQ [aria-selected=true]'));
   await b.click('[data-c="col:listo"]'); check('Tienda en el móvil: cada estado en su pestaña y nada se sale', await b.locator('.cm:visible').count() === 1 && await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await p.close(); await a.close(); await b.close();
 }
@@ -171,7 +171,7 @@ async function tiendaMovil() {
 }
 
 async function tiendaPermisos() {
-  modo('llegar'); const p = await socio('Iker'), pone = (x) => sql(`update staff set permisos=${x ? `array[${x.map((y) => `'${y}'`)}]::text[]` : 'null'} where nombre='Bilal'`), tabs = (c) => c.locator('#tabs button').allInnerTexts(), fuerza = (c, f, a) => c.evaluate(([f, a]) => Api.rpc(f, a).then(() => 'ha dejado', (e) => e.message), [f, a]);
+  modo('llegar'); const p = await socio('Iker'), pone = (x) => sql(`update staff set permisos=${x ? `array[${x.map((y) => `'${y}'`)}]::text[]` : 'null'} where nombre='Oscar'`), tabs = (c) => c.locator('#tabs button').allInnerTexts(), fuerza = (c, f, a) => c.evaluate(([f, a]) => Api.rpc(f, a).then(() => 'ha dejado', (e) => e.message), [f, a]);
   const NO = 'No tienes permiso para esto. Pídeselo al encargado.', k = await pide(p, HARIRA), P = { p_negocio: 'kebab' };
   pone(['pedidos']); let c = await mostrador(); await ve(c, '.cm'); check('Permisos: con solo pedidos no puede parar, agotar ni ver las tarjetas', !await c.locator('.paso, [data-c^="pausa"]').count() && await c.locator('#tabs').isHidden() && await c.locator('#pdCam').isVisible());
   check('Permisos: y si lo fuerza, la base le dice que no', [await fuerza(c, 'caja_comandas_pausa', { ...P, p_pausa: true, p_minutos: null }), await fuerza(c, 'caja_agotado', { ...P, p_que: 'pollo', p_hasta: 'hoy' }), await fuerza(c, 'caja_ultimas', { ...P, p_cliente: null })].every((x) => x === NO));

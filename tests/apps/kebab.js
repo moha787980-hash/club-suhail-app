@@ -6,7 +6,7 @@ const { W, sql, caja, check, tel, movil, texto, ve, leer, alta, tarjetaDe, entra
 const K = W + 'kebab.html', neg = (que) => sql(`update negocios set ${que} where id='kebab'`), prod = (refs, que) => sql(`update cat_productos set ${que} where negocio='kebab' and ref in ('${refs}')`);
 const agota = (...l) => sql(`delete from cat_agotados where negocio='kebab'` + (l.length ? `; insert into cat_agotados(negocio,que) values ${l.map((x) => `('kebab','${x}')`).join(',')}` : ''));
 const abre = async (p, donde = 'inicio', que = '.cats') => { await p.goto('about:blank'); await p.goto(K + '#' + donde); await p.waitForSelector(que); await p.evaluate(() => Club.trae()); };
-const mostrador = async () => { const c = await movil({ viewport: { width: 1000, height: 900 } }); await entra(c, 'caja.html', 'bilal@x.es'); await c.waitForSelector('#vCaja:not([hidden])'); return c; };
+const mostrador = async () => { const c = await movil({ viewport: { width: 1000, height: 900 } }); await entra(c, 'caja.html', 'oscar@x.es'); await c.waitForSelector('#vCaja:not([hidden])'); return c; };
 
 async function kebab() {
   const p = await movil(), t = tel();
@@ -177,7 +177,7 @@ async function apagado() {
   const bot = p.locator('#pantalla button', { hasText: /cámara|escanea/i }).first(); await bot.click(); check('Kebab apagado: la cámara lee la tarjeta y la guarda', await ve(p, '#pantalla svg') && (await p.evaluate(() => Tarjeta.numero)) === num, await texto(p));
   await p.waitForSelector('#cam', { state: 'hidden' }).catch(() => {}); await p.click('.nav [data-codigo]'); await p.waitForSelector('#codigo .qr svg'); check('Kebab apagado: su QR se lee', (await leer(p, '#codigo .qr', ['QRCode'])).includes(num)); check('Kebab apagado: el número no sale del móvil', !mandado.length, mandado);
   await p.click('[data-cierra]'); await p.goto(K + '#cuenta'); await p.click('[data-kb=quitar]'); await p.click('#si'); await p.waitForSelector('[data-kb=quitar]', { state: 'detached' }); check('Kebab apagado: la tarjeta se quita del móvil', await p.evaluate(() => !Tarjeta.numero && !localStorage.getItem('clubSuhail.kebab')));
-  const c = await movil(); await entra(c, 'caja.html', 'bilal@x.es'); check('Caja: avisa de que los puntos del Kebab están apagados', await ve(c, '#apagado:not([hidden])'));
+  const c = await movil(); await entra(c, 'caja.html', 'oscar@x.es'); check('Caja: avisa de que los puntos del Kebab están apagados', await ve(c, '#apagado:not([hidden])'));
   await a.click('#enc'); await a.click('#si'); await ve(a, 'text=Apagar'); check('Gestión: enciende y apaga los puntos del Kebab', sql("select suma_puntos from negocios where id='kebab'") === 't');
 }
 
