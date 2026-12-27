@@ -1,4 +1,4 @@
-/* Gestión · la tienda por dentro: productos con su foto y su precio, pedidos, ventas, y los descuentos y premios que salen de la carta.
+/* Gestión · la tienda por dentro: lo de hoy y las ventas de las dos tiendas, y del Kebab los productos con su foto y su precio, los pedidos, y los descuentos y premios que salen de la carta.
    admin.html pinta lo demás y presta aquí sus ayudas (G). Quién puede tocar cada cosa lo decide la base, no esta página. */
 {
 const G = window.Gestion = { V: {}, tab: 'hoy', neg: 'supermercado', sucio: false, usa(h) { Object.defineProperties(G, Object.getOwnPropertyDescriptors(h)); return G; } };
@@ -57,24 +57,25 @@ const traduce = Api.traducir, INGLES = [[/check constraint|invalid input syntax|
 Api.traducir = (m) => (INGLES.find(([r]) => r.test(m)) || [0, traduce(m)])[1];
 
 // un precio de venta. Un 0 sin querer se vendería gratis
-const venta = (t) => { const c = cent(t); if (c === 0) throw new Error('El precio no puede ser 0'); if (esKebab() && c == null) throw new Error('Pon el precio'); return c; };
+const venta = (t) => { const c = cent(t); if (c === 0) throw new Error('El precio no puede ser 0'); if (c == null) throw new Error('Pon el precio'); return c; };
 
-// ---- la carta ----
-const mini = (u) => (u || '').replace(/^(img\/(?:k|ideas)\/.+?)(-t)?\.webp$/, '$1-t.webp');
+// ---- la carta. Solo la tiene el Kebab: la app del súper no enseña productos ----
+const mini = (u) => (u || '').replace(/^(img\/k\/.+?)(-t)?\.webp$/, '$1-t.webp');
 const foto = (u) => `<span class="g-f${/-ll(-t)?\.|\/fotos\//.test(u || '') ? ' llena' : ''}${u ? '' : ' no'}">${u ? `<img src="${esc(mini(u))}" alt="" loading="lazy">` : ''}</span>`;
 G.foto = foto;
 const K = G.K = {
   s: [], p: [], g: [], a: new Map(),
   async trae() {
+    if (!esKebab()) return Object.assign(K, { s: [], p: [], g: [], a: new Map() });                    // al pasar al súper no se piden, ni se queda aquí la del Kebab
     const n = '&negocio=eq.' + G.neg, [s, p, g, a] = await Promise.all([Api.sel('cat_secciones', 'select=*&order=orden.asc,id.asc' + n), todas('cat_productos', 'select=*' + n),
       Api.sel('cat_grupos', 'select=*&order=id.asc' + n), Api.sel('cat_agotados', 'select=que,hasta' + n)]);
     Object.assign(K, { s, p: p.sort((x, y) => x.orden - y.orden || x.id - y.id), g, a: new Map(a.filter((x) => !x.hasta || x.hasta >= hoy()).map((x) => [x.que, x.hasta])) }); return K;
   },
-  familias: () => K.s.filter((x) => x.tipo === 'familia'), de: (sec) => K.p.filter((p) => p.seccion === sec), plato: (ref) => K.p.find((p) => p.ref === ref),
+  de: (sec) => K.p.filter((p) => p.seccion === sec), plato: (ref) => K.p.find((p) => p.ref === ref),
 };
 const fuera = (p) => K.a.has(p.ref) || (p.usa || []).some((x) => K.a.has(x)), rebajado = (p) => p.rebaja_cent != null && p.rebaja_hasta >= hoy() && (!p.rebaja_desde || p.rebaja_desde <= hoy());
-const VER = { agotado: ['Agotados', fuera], oculto: ['No se ven', (p) => !p.activo], rebaja: ['Rebajados', rebajado], foto: ['Sin foto', (p) => !p.foto_url], precio: ['Sin precio', (p) => esKebab() && p.precio_cent == null] };
-const L = { neg: '', q: '', sec: '', ver: '', modo: '' };                                            // lo que se estaba mirando: al volver de un producto, sigue igual
+const VER = { agotado: ['Agotados', fuera], oculto: ['No se ven', (p) => !p.activo], rebaja: ['Rebajados', rebajado], foto: ['Sin foto', (p) => !p.foto_url], precio: ['Sin precio', (p) => p.precio_cent == null] };
+const L = { q: '', sec: '', ver: '', modo: '' };                                                     // lo que se estaba mirando: al volver de un producto, sigue igual
 
 // cambia el orden de una lista: se ve al momento, y se guarda por turno solo lo que se mueve, aunque se toque deprisa
 let turno = Promise.resolve();
@@ -92,25 +93,25 @@ const toques = (mapa) => { B().onclick = (e) => { const b = e.target.closest('[d
 // =====================================================================
 // PRODUCTOS
 // =====================================================================
-const precioDe = (p) => (p.precio_cent == null ? (esKebab() ? '<small class="mal">Sin precio</small>' : '') : rebajado(p) ? `<s>${din(p.precio_cent)}</s><b class="of">${din(p.rebaja_cent)}</b>` : `<b>${din(p.precio_cent)}</b>`);
+const precioDe = (p) => (p.precio_cent == null ? '<small class="mal">Sin precio</small>' : rebajado(p) ? `<s>${din(p.precio_cent)}</s><b class="of">${din(p.rebaja_cent)}</b>` : `<b>${din(p.precio_cent)}</b>`);
 const estados = (p) => [!p.activo && ['No se ve en la app', 'p-gr'], fuera(p) && [K.a.get(p.ref) === undefined || K.a.get(p.ref) ? 'Agotado hoy' : 'Agotado', 'p-bl'], !p.foto_url && ['Sin foto', 'p-bl'], (p.etiquetas || []).includes('novedad') && ['Novedad', 'p-av'], (p.etiquetas || []).includes('recomendado') && ['Recomendado', 'p-av']]
   .filter(Boolean).map(([t, c]) => `<em class="pill ${c}">${t}</em>`).join('');
 const fila = (p, i, l) => `<div class="g-p"><button class="g-pv" data-g="ir:producto-${esc(p.ref)}">${foto(p.foto_url)}<span><b>${junto(p.nombre)}</b>${p.detalle ? `<small>${junto(p.detalle)}</small>` : ''}${estados(p)}</span></button>${
   L.modo === 'precios' ? `<label class="g-eu"><input data-precio="${p.id}" inputmode="decimal" value="${pon(p.precio_cent)}" aria-label="Precio de ${esc(p.nombre)}"><i>€</i></label>` : L.modo === 'orden' ? flechas('mueve:' + p.seccion, i, l.length, p.nombre) : `<span class="g-pe">${precioDe(p)}</span>`}</div>`;
 function pintaLista() {
   $('#gL').classList.toggle('g-una', L.modo === 'orden'); const q = llano(L.q), ok = (p) => (!L.sec || p.seccion === L.sec) && (!L.ver || VER[L.ver][1](p)) && (!q || llano([p.nombre, p.detalle, p.ref].join(' ')).includes(q)), hay = K.p.filter(ok);
-  $('#gL').innerHTML = K.familias().map((s) => { const l = hay.filter((p) => p.seccion === s.ref); return l.length ? `<h3 class="g-h">${esc(s.nombre)}<small>${num(l.length)}</small></h3>${l.map(fila).join('')}` : ''; }).join('') || `<p class="empty">${L.q || L.ver ? 'No hay ninguno así.' : 'Aquí todavía no hay productos.'}</p>`;
+  $('#gL').innerHTML = K.s.map((s) => { const l = hay.filter((p) => p.seccion === s.ref); return l.length ? `<h3 class="g-h">${esc(s.nombre)}<small>${num(l.length)}</small></h3>${l.map(fila).join('')}` : ''; }).join('') || `<p class="empty">${L.q || L.ver ? 'No hay ninguno así.' : 'Aquí todavía no hay productos.'}</p>`;
   $$('#gC button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sec === L.sec)); $$('#gV button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.ver === L.ver));
   for (const [id, m, t] of [['gPr', 'precios', 'Cambiar precios'], ['gOr', 'orden', 'Ordenar']]) { const b = $('#' + id); b.setAttribute('aria-pressed', L.modo === m); b.textContent = L.modo === m ? 'Terminar' : t; }
   $('#gMo').hidden = !L.modo; $('#gMo').textContent = L.modo === 'precios' ? 'Escribe el precio y toca fuera: se guarda solo.' : 'Súbelos o bájalos con las flechas: se guarda solo.';
 }
 V.productos = async () => {
-  if (L.neg !== G.neg) Object.assign(L, { neg: G.neg, q: '', sec: '', ver: '', modo: '' }); await K.trae();
+  await K.trae();
   const ver = Object.entries(VER).map(([k, [t, f]]) => [k, t, K.p.filter(f).length]).filter((x) => x[2] && x[2] < K.p.length); if (L.ver && !ver.some((x) => x[0] === L.ver)) L.ver = '';
   B().innerHTML = `<div class="g-cab"><div><h2 class="t">Productos</h2><p class="hint">Lo que cambies aquí sale en la app al momento.</p></div><button class="cta inline" data-g="ir:producto-nuevo">Añadir</button></div>
    <div class="g-tira"><button class="sm" id="gPr" data-g="modo:precios">Cambiar precios</button><button class="sm" id="gOr" data-g="modo:orden">Ordenar</button><button class="sm" data-g="ir:apartados">Apartados</button>${K.g.length ? '<button class="sm" data-g="ir:listas">Bebidas, salsas y extras</button>' : ''}</div>
    <div class="panel g-lista"><label class="g-q"><input id="q" type="search" placeholder="Buscar un producto" aria-label="Buscar un producto" autocomplete="off" value="${esc(L.q)}"></label>
-    <div class="g-tira" id="gC" role="group" aria-label="Apartado"><button class="g-ch" data-sec="">Todos</button>${K.familias().map((s) => `<button class="g-ch" data-sec="${esc(s.ref)}">${esc(s.corto || s.nombre)}</button>`).join('')}</div>
+    <div class="g-tira" id="gC" role="group" aria-label="Apartado"><button class="g-ch" data-sec="">Todos</button>${K.s.map((s) => `<button class="g-ch" data-sec="${esc(s.ref)}">${esc(s.corto || s.nombre)}</button>`).join('')}</div>
     ${ver.length ? `<div class="g-tira" id="gV" role="group" aria-label="Ver solo">${ver.map(([k, t, n]) => `<button class="g-ch lin" data-ver="${k}">${t} <b>${num(n)}</b></button>`).join('')}</div>` : ''}<p class="hint" id="gMo" hidden></p><div id="gL"></div></div>`;
   pintaLista(); const act = $('#gC [aria-pressed=true]'); if (act && L.sec) act.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('#q').oninput = (e) => { L.q = e.target.value; if (L.modo === 'orden') L.modo = ''; pintaLista(); };
@@ -121,7 +122,7 @@ V.productos = async () => {
     const d = { precio_cent: c }; if (p.rebaja_cent != null && c <= p.rebaja_cent) { if (p.rebaja_hasta >= hoy()) throw new Error('Está rebajado a ' + din(p.rebaja_cent) + '. Quita antes la rebaja.'); Object.assign(d, { rebaja_cent: null, rebaja_desde: null, rebaja_hasta: null }); }
     // si se corta, puede que sí haya entrado: se mira. Y si no se puede mirar, se vuelve a pedir la lista, que no enseñe un precio que no es
     try { await Api.upd('cat_productos', 'id=eq.' + p.id, d); } catch (x) { if (!x.red) throw x; let v; try { [v] = await Api.sel('cat_productos', 'select=precio_cent,rebaja_cent,rebaja_desde,rebaja_hasta&id=eq.' + p.id); } catch (y) { G.pinta(); throw x; } Object.assign(p, v); if (p.precio_cent !== c) throw x; }
-    Object.assign(p, d); toast(`${p.nombre}: ${c == null ? 'sin precio' : din(c)}. Guardado`);
+    Object.assign(p, d); toast(`${p.nombre}: ${din(c)}. Guardado`);
     // mientras contestaba se ha podido tocar «Terminar» u otro apartado: la lista ya no es la misma
     const n = $(`#gL [data-precio="${p.id}"]`), l = n && n.closest('label'); if (n) { n.value = pon(c); l.classList.add('ok'); setTimeout(() => l.classList.remove('ok'), 1600); } else if ($('#gL')) pintaLista(); } catch (x) { i.value = pon(p.precio_cent); throw x; } }); };
   $('#gL').onkeydown = (e) => { if (e.key !== 'Enter' || !e.target.dataset.precio) return; const l = $$('#gL [data-precio]'), s = l[l.indexOf(e.target) + 1]; s ? (s.focus(), s.select()) : e.target.blur(); };
@@ -130,7 +131,7 @@ V.productos = async () => {
 
 // ---- un producto ----
 const ALER = { gluten: 'Gluten', crustaceos: 'Crustáceos', huevo: 'Huevo', pescado: 'Pescado', cacahuetes: 'Cacahuetes', soja: 'Soja', lacteos: 'Lácteos', frutos: 'Frutos secos', apio: 'Apio', mostaza: 'Mostaza', sesamo: 'Sésamo', sulfitos: 'Sulfitos', altramuces: 'Altramuces', moluscos: 'Moluscos' };
-const ETI = { recomendado: 'Recomendado', destacado: 'Destacado', novedad: 'Novedad' };                 // «destacado» es la portada del Kebab: en el súper no hace nada
+const ETI = { recomendado: 'Recomendado', destacado: 'Destacado', novedad: 'Novedad' };
 // los cupones y premios que se quedarían sin efecto si este producto no está
 const loUsan = async (ref) => { const l = (await Promise.all([Api.sel('ofertas', `select=titulo&activa=is.true&negocio=eq.${G.neg}&dto_producto=eq.${ref}`), Api.sel('recompensas', `select=nombre&activa=is.true&negocio=eq.${G.neg}&producto=eq.${ref}`)])).flat().map((x) => `«${esc(x.titulo || x.nombre)}»`); return l.length ? ` Ojo: ${l.join(' y ')} ${l.length > 1 ? 'funcionan' : 'funciona'} con este producto. Quítalo también en Ofertas o en Premios.` : ''; };
 let W = null;                                                                                          // el producto que se está cambiando
@@ -141,7 +142,7 @@ const nomDe = (k) => { const [g, id] = k.split(':'); for (const o of W ? W.op : 
 const filaOp = (o, i, j, sin) => `<div class="g-op"><input data-w="${i}.${j}.nombre" value="${esc(o.nombre)}" placeholder="Nombre" aria-label="Nombre de la opción" maxlength="60">${sin ? '' : `<label class="g-eu"><small>+</small><input data-w="${i}.${j}.suma" inputmode="decimal" value="${o.suma ? pon(o.suma) : ''}" placeholder="0" aria-label="Lo que suma ${esc(o.nombre)}"><i>€</i></label>`}<button class="g-x" data-g="opQuita:${i}:${j}" aria-label="Quitar ${esc(o.nombre || 'esta opción')}"></button>${
   Object.entries(o.segun || {}).map(([k, v]) => `<label class="g-seg"><span>Con ${esc(nomDe(k))}</span><span class="g-eu"><small>+</small><input data-w="${i}.${j}.segun.${esc(k)}" inputmode="decimal" value="${pon(v)}" aria-label="Lo que suma ${esc(o.nombre)} con ${esc(nomDe(k))}"><i>€</i></span></label>`).join('')}</div>`;
 function pintaOpciones() {
-  const e = $('#gOp'); if (!e) return; const usadas = new Set(W.op.map(deQue).filter(Boolean)), libres = K.g.filter((g) => !usadas.has(g.ref));
+  const e = $('#gOp'), usadas = new Set(W.op.map(deQue).filter(Boolean)), libres = K.g.filter((g) => !usadas.has(g.ref));
   e.innerHTML = W.op.map((o, i) => { const g = comun(o); return g ? `<div class="g-gr"><div class="g-gc"><span><b>${esc((typeof o === 'object' && o.nombre) || g.nombre)}</b><small>${comoVa({ ...g, ...(typeof o === 'object' ? o : {}) })}: ${esc(g.opciones.filter((x) => !(o.solo) || o.solo.includes(x.id)).map((x) => x.nombre).join(', '))}</small></span><button class="g-x" data-g="grQuita:${i}" aria-label="Quitar ${esc(g.nombre)}"></button></div></div>`
     : `<div class="g-gr"><div class="g-gc"><input data-w="${i}.nombre" value="${esc(o.nombre)}" placeholder="¿Qué se elige? Por ejemplo: ¿Qué tamaño?" aria-label="Lo que se pregunta al cliente" maxlength="60"><button class="g-x" data-g="grQuita:${i}" aria-label="Quitar esta lista"></button></div>${o.opciones.map((x, j) => filaOp(x, i, j, o.tipo === 'quita')).join('')}<button class="g-mas" data-g="opPon:${i}">Añadir otra</button></div>`; }).join('')
     || '<p class="sub" style="margin:0 0 10px">Se pide tal cual, sin elegir nada.</p>';
@@ -157,7 +158,7 @@ const montaOpciones = () => W.op.map((o) => {
     let id = x.id; if (!id) { id = clave(n, hay, 30); hay.add(id); } const r = { ...x, id, nombre: n }; if (x.suma == null) delete r.suma; return r; }) };
 });
 V.producto = async () => {
-  await K.trae(); const ref = G.tab.slice(9), nuevo = ref === 'nuevo', p = nuevo ? { nombre: '', seccion: (L.neg === G.neg && L.sec) || (K.familias()[0] || {}).ref, opciones: [], etiquetas: [], activo: true, alergenos: null, usa: [], lleva: [] } : K.plato(ref);
+  await K.trae(); const ref = G.tab.slice(9), nuevo = ref === 'nuevo', p = nuevo ? { nombre: '', seccion: L.sec || (K.s[0] || {}).ref, opciones: [], etiquetas: [], activo: true, alergenos: null, usa: [], lleva: [] } : K.plato(ref);
   if (!p) { B().innerHTML = '<div class="panel empty">Ese producto ya no está.</div>'; return; }
   W = { p, op: copia(p.opciones || []), al: p.alergenos ? [...p.alergenos] : null, et: new Set(p.etiquetas || []), alAbre: false, fotos: { ...p.fotos } }; G.sucio = false;
   const reb = p.rebaja_cent != null && p.rebaja_hasta >= hoy(), ag = K.a.has(p.ref) ? (K.a.get(p.ref) ? 'hoy' : 'siempre') : 'no', ing = (p.usa || []).filter((x) => K.a.has(x));
@@ -165,29 +166,28 @@ V.producto = async () => {
   B().innerHTML = `<h2 class="t">${nuevo ? 'Producto nuevo' : junto(p.nombre)}</h2><div class="dobla g-ficha"><div>
    <div class="panel" style="order:1">${G.fotoInput('f', p.foto_url)}<div id="gFs"></div>
     <label class="fld"><span>Nombre</span><input id="pN" value="${esc(p.nombre)}" maxlength="80" autocomplete="off"></label>
-    <label class="fld"><span>Tamaño o cantidad</span><input id="pD" value="${esc(p.detalle || '')}" maxlength="80" placeholder="${esKebab() ? '5 unidades' : '500 g'}" autocomplete="off"></label>
-    <label class="fld"><span>Descripción</span><textarea id="pX" rows="3" maxlength="400" placeholder="Qué lleva y cómo es">${esc(p.descripcion || '')}</textarea></label>
-    ${nuevo && !esKebab() ? '<label class="fld"><span>Código de barras (el de la caja)</span><input id="pC" inputmode="numeric" maxlength="14" autocomplete="off"></label><p class="info">Con el código, la app sabe cuándo lo compra cada cliente.</p>' : ''}</div>
-   ${esKebab() ? `<div class="panel" style="order:4"><h3>Lo que elige el cliente</h3><div id="gOp"></div></div>` : ''}</div><div>
-   <div class="panel" style="order:2"><h3>Precio</h3><label class="g-eu gr"><input id="pP" inputmode="decimal" value="${pon(p.precio_cent)}" placeholder="0,00" aria-label="Precio" autocomplete="off"><i>€</i></label>${esKebab() ? '' : '<p class="info">Puedes dejarlo vacío. Si lo pones, tiene que ser el mismo de la caja.</p>'}
+    <label class="fld"><span>Tamaño o cantidad</span><input id="pD" value="${esc(p.detalle || '')}" maxlength="80" placeholder="5 unidades" autocomplete="off"></label>
+    <label class="fld"><span>Descripción</span><textarea id="pX" rows="3" maxlength="400" placeholder="Qué lleva y cómo es">${esc(p.descripcion || '')}</textarea></label></div>
+   <div class="panel" style="order:4"><h3>Lo que elige el cliente</h3><div id="gOp"></div></div></div><div>
+   <div class="panel" style="order:2"><h3>Precio</h3><label class="g-eu gr"><input id="pP" inputmode="decimal" value="${pon(p.precio_cent)}" placeholder="0,00" aria-label="Precio" autocomplete="off"><i>€</i></label>
     ${interruptor('pR', 'Está rebajado', reb)}<div id="gR"${reb ? '' : ' hidden'}><div class="f2"><label class="fld"><span>Precio rebajado (€)</span><input id="pRc" inputmode="decimal" value="${reb ? pon(p.rebaja_cent) : ''}" autocomplete="off"></label><label class="fld"><span>Hasta qué día</span><input id="pRh" type="date" min="${hoy()}" value="${reb ? p.rebaja_hasta : ''}"></label></div>
      <p class="info">El precio tachado lo pone la app: es el más bajo de los últimos 30 días, como pide la ley.</p></div>
     ${his.length > 1 ? `<details class="mas"><summary>Precios de antes</summary>${his.map((h) => `<div class="g-hi"><span>${h.rebaja ? 'Rebajado' : 'Normal'}</span><small>desde el ${fecha(h.desde)}${h.hasta ? ' hasta el ' + fecha(h.hasta) : ''}</small><b>${din(h.cent)}</b></div>`).join('')}</details>` : ''}</div>
    <div class="panel" style="order:3"><h3>En la app</h3>${interruptor('pA', 'Se ve en la app', p.activo)}
-    ${nuevo || !esKebab() ? '' : `<div class="g-et"><b>¿Queda?</b>${trozos('gAg', [['no', 'Sí, hay'], ['hoy', 'Hoy no'], ['siempre', 'No, hasta que avise']], ag)}${ing.length ? `<p class="info">Hoy no se puede pedir: en la tienda han marcado que no queda ${esc(ing.join(', '))}.</p>` : ''}</div>`}
-    <label class="fld"><span>Apartado</span><select id="pS">${K.familias().map((s) => `<option value="${esc(s.ref)}"${s.ref === p.seccion ? ' selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select></label>
-    <div class="g-et"><b>Etiquetas</b><div class="g-tira" id="gEt">${Object.entries(ETI).filter(([k]) => esKebab() || k !== 'destacado').map(([k, t]) => `<button class="g-ch lin" data-e="${k}" aria-pressed="${W.et.has(k)}">${t}</button>`).join('')}</div><p class="info">${esKebab() ? 'Destacado: en grande al abrir la app, los cuatro primeros. Novedad: con el letrero «Nuevo». Recomendado: solo mientras no haya pedidos para enseñar «Los más pedidos».' : 'Al abrir la app salen también los recomendados y las novedades, si hay dos o más.'}</p></div></div>
-   ${esKebab() ? `<div class="panel" style="order:5"><h3>Alérgenos</h3><p class="hint">Lo lee gente con alergia: ponlo solo si estás seguro.</p><div class="g-tr" id="gAl" role="group"><button data-v="">Sin confirmar</button><button data-v="no">No lleva ninguno</button><button data-v="si">Lleva estos</button></div><div class="g-tira junta" id="gAs">${Object.entries(ALER).map(([k, t]) => `<button class="g-ch lin" data-a="${k}">${t}</button>`).join('')}</div></div>` : ''}
+    ${nuevo ? '' : `<div class="g-et"><b>¿Queda?</b>${trozos('gAg', [['no', 'Sí, hay'], ['hoy', 'Hoy no'], ['siempre', 'No, hasta que avise']], ag)}${ing.length ? `<p class="info">Hoy no se puede pedir: en la tienda han marcado que no queda ${esc(ing.join(', '))}.</p>` : ''}</div>`}
+    <label class="fld"><span>Apartado</span><select id="pS">${K.s.map((s) => `<option value="${esc(s.ref)}"${s.ref === p.seccion ? ' selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select></label>
+    <div class="g-et"><b>Etiquetas</b><div class="g-tira" id="gEt">${Object.entries(ETI).map(([k, t]) => `<button class="g-ch lin" data-e="${k}" aria-pressed="${W.et.has(k)}">${t}</button>`).join('')}</div><p class="info">Destacado: en grande al abrir la app, los cuatro primeros. Novedad: con el letrero «Nuevo». Recomendado: solo mientras no haya pedidos para enseñar «Los más pedidos».</p></div></div>
+   <div class="panel" style="order:5"><h3>Alérgenos</h3><p class="hint">Lo lee gente con alergia: ponlo solo si estás seguro.</p><div class="g-tr" id="gAl" role="group"><button data-v="">Sin confirmar</button><button data-v="no">No lleva ninguno</button><button data-v="si">Lleva estos</button></div><div class="g-tira junta" id="gAs">${Object.entries(ALER).map(([k, t]) => `<button class="g-ch lin" data-a="${k}">${t}</button>`).join('')}</div></div>
    ${nuevo ? '' : '<button class="g-borra" style="order:6" data-g="borra">Borrar este producto</button>'}</div></div>
    <div class="g-pie"><button class="cta" id="ok" data-g="guarda">${nuevo ? 'Ponerlo en la app' : 'Guardar'}</button></div>`;
-  G.enlazarFoto('f'); pintaFotos(); pintaOpciones(); if (esKebab()) pintaAler();
+  G.enlazarFoto('f'); pintaFotos(); pintaOpciones(); pintaAler();
   const cambia = () => { G.sucio = true; }; B().oninput = (e) => { cambia(); const w = e.target.dataset.w; if (!w) return; const [i, j, c, k] = w.split('.'), g = W.op[i]; if (j === 'nombre') g.nombre = e.target.value; else if (c === 'nombre') g.opciones[j].nombre = e.target.value; else if (c === 'suma') g.opciones[j].suma = suave(e.target.value); else if (c === 'segun') g.opciones[j].segun[k] = suave(e.target.value); };
   $('#gFs').onchange = (e) => { const i = e.target, f = i.files[0]; if (f) seguro(async () => { i.parentNode.querySelector('small').textContent = 'Subiendo…'; try { const u = await G.subeFoto(f); if (u) W.fotos[i.dataset.fo] = u; } finally { pintaFotos(); } }, $('#ok')); };
   $('#f').addEventListener('change', cambia); $('#pR').onchange = (e) => { $('#gR').hidden = !e.target.checked; if (e.target.checked && !$('#pRh').value) $('#pRh').value = hoy(6); };
   $('#gEt').onclick = (e) => { const b = e.target.closest('[data-e]'); if (!b) return; cambia(); const k = b.dataset.e; W.et.has(k) ? W.et.delete(k) : W.et.add(k); b.setAttribute('aria-pressed', W.et.has(k)); };
-  if ($('#gAl')) { $('#gAl').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; cambia(); W.al = b.dataset.v === '' ? null : b.dataset.v === 'no' ? [] : W.al || []; W.alAbre = b.dataset.v === 'si'; pintaAler(); if (W.alAbre) $$('#gAl button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
-    $('#gAs').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; cambia(); const k = b.dataset.a; W.al = W.al.includes(k) ? W.al.filter((x) => x !== k) : [...W.al, k]; b.setAttribute('aria-pressed', W.al.includes(k)); $$('#gAl button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === 'si')); }; }
-  // «¿Queda?» se cambia al momento, sin guardar. Solo en el Kebab: la app del súper no enseña lo agotado
+  $('#gAl').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; cambia(); W.al = b.dataset.v === '' ? null : b.dataset.v === 'no' ? [] : W.al || []; W.alAbre = b.dataset.v === 'si'; pintaAler(); if (W.alAbre) $$('#gAl button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
+  $('#gAs').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; cambia(); const k = b.dataset.a; W.al = W.al.includes(k) ? W.al.filter((x) => x !== k) : [...W.al, k]; b.setAttribute('aria-pressed', W.al.includes(k)); $$('#gAl button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === 'si')); };
+  // «¿Queda?» se cambia al momento, sin guardar
   if ($('#gAg')) $('#gAg').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) seguro(async () => { await fijo(() => Api.rpc('caja_agotado', { p_negocio: G.neg, p_que: p.ref, p_hasta: b.dataset.v })); $$('#gAg button').forEach((x) => x.setAttribute('aria-pressed', x === b)); toast({ no: 'Ya se puede pedir', hoy: 'Hoy sale agotado. Mañana vuelve solo', siempre: 'Sale agotado hasta que lo cambies' }[b.dataset.v]); }, b); };
   toques({
     opQuita(i, j) { cambia(); W.op[i].opciones.splice(j, 1); pintaOpciones(); }, grQuita(i) { cambia(); W.op.splice(i, 1); pintaOpciones(); },
@@ -195,12 +195,12 @@ V.producto = async () => {
     grPon(r) { cambia(); W.op.push(r || { ref: clave('elige', new Set(W.op.map((o) => o.ref))), nombre: '', opciones: [{ nombre: '' }, { nombre: '' }] }); pintaOpciones(); if (!r) $(`[data-w="${W.op.length - 1}.nombre"]`).focus(); },
     async guarda() {
       const nom = $('#pN').value.trim(); if (!nom) throw new Error('Pon el nombre'); if (!$('#fU').value) throw new Error('Falta la foto');
-      const c = venta($('#pP').value), r = $('#pR').checked, d = { nombre: nom, detalle: $('#pD').value.trim() || null, descripcion: $('#pX').value.trim() || null, foto_url: $('#fU').value, seccion: $('#pS').value, activo: $('#pA').checked, etiquetas: [...W.et], precio_cent: c, rebaja_cent: null, rebaja_desde: null, rebaja_hasta: null };
-      if (r) { d.rebaja_cent = cent($('#pRc').value, 'El precio rebajado'); d.rebaja_hasta = $('#pRh').value || null; if (!d.rebaja_cent) throw new Error('Pon a cuánto se queda'); if (c == null || d.rebaja_cent >= c) throw new Error('El rebajado tiene que ser más barato que el normal'); if (!d.rebaja_hasta || d.rebaja_hasta < hoy()) throw new Error('Pon hasta qué día está rebajado'); d.rebaja_desde = reb ? p.rebaja_desde : hoy(); }
-      if (esKebab()) { d.opciones = montaOpciones(); d.alergenos = W.al; d.fotos = W.fotos; }
+      const c = venta($('#pP').value), r = $('#pR').checked, d = { nombre: nom, detalle: $('#pD').value.trim() || null, descripcion: $('#pX').value.trim() || null, foto_url: $('#fU').value, seccion: $('#pS').value, activo: $('#pA').checked, etiquetas: [...W.et], alergenos: W.al, fotos: W.fotos, precio_cent: c, rebaja_cent: null, rebaja_desde: null, rebaja_hasta: null };
+      if (r) { d.rebaja_cent = cent($('#pRc').value, 'El precio rebajado'); d.rebaja_hasta = $('#pRh').value || null; if (!d.rebaja_cent) throw new Error('Pon a cuánto se queda'); if (d.rebaja_cent >= c) throw new Error('El rebajado tiene que ser más barato que el normal'); if (!d.rebaja_hasta || d.rebaja_hasta < hoy()) throw new Error('Pon hasta qué día está rebajado'); d.rebaja_desde = reb ? p.rebaja_desde : hoy(); }
+      d.opciones = montaOpciones();
       const sec = K.s.find((s) => s.ref === d.seccion) || {}, listo = () => { G.sucio = false; toast(!d.activo ? 'Guardado. No se ve en la app' : !sec.activa ? `Guardado. No se ve: el apartado «${sec.nombre}» está escondido` : nuevo ? 'Ya está en la app' : 'Guardado. Ya sale así en la app'); G.vuelve(); };
-      if (!nuevo && p.activo && !d.activo) return avisa(`Esconder «${esc(p.nombre)}»`, `Deja de verse en la app${esKebab() ? ' y no se puede pedir' : ''}. No se borra: lo encuentras aquí, en «No se ven».${await loUsan(p.ref)}`, 'Esconderlo', async () => { await G.cambia('cat_productos', 'id=eq.' + p.id, d, p); cerrarModal(); listo(); });
-      if (nuevo) { const cod = $('#pC') ? $('#pC').value.replace(/\D/g, '') : '', hay = new Set(K.p.map((x) => x.ref)); if (cod && hay.has(cod)) throw new Error('Ese código ya lo tiene ' + K.plato(cod).nombre); await G.mete('cat_productos', { ...d, negocio: G.neg, ref: cod || clave(nom, hay), orden: Math.max(0, ...K.de(d.seccion).map((x) => x.orden)) + 10 }, `El producto «${nom}»`, ['negocio', 'ref']); L.q = ''; L.ver = ''; if (L.sec) L.sec = d.seccion; }
+      if (!nuevo && p.activo && !d.activo) return avisa(`Esconder «${esc(p.nombre)}»`, `Deja de verse en la app y no se puede pedir. No se borra: lo encuentras aquí, en «No se ven».${await loUsan(p.ref)}`, 'Esconderlo', async () => { await G.cambia('cat_productos', 'id=eq.' + p.id, d, p); cerrarModal(); listo(); });
+      if (nuevo) { await G.mete('cat_productos', { ...d, negocio: G.neg, ref: clave(nom, new Set(K.p.map((x) => x.ref))), orden: Math.max(0, ...K.de(d.seccion).map((x) => x.orden)) + 10 }, `El producto «${nom}»`, ['negocio', 'ref']); L.q = ''; L.ver = ''; if (L.sec) L.sec = d.seccion; }
       else await G.cambia('cat_productos', 'id=eq.' + p.id, d, p);
       listo();
     },
@@ -208,31 +208,26 @@ V.producto = async () => {
   });
 };
 
-// ---- los apartados de la carta, y en el súper las ideas para cocinar ----
+// ---- los apartados de la carta ----
 V.apartados = async () => {
-  await K.trae(); const n = (s) => (s.tipo === 'familia' ? K.de(s.ref).length : (s.refs || []).filter((r) => K.plato(r)).length);
-  const una = (s, i, l) => `<div class="g-p"><button class="g-pv" data-g="edita:${s.id}">${foto(s.foto_url)}<span><b>${esc(s.nombre)}</b><small>${cuantos(n(s), 'producto', 'productos')}</small>${s.activa ? '' : '<em class="pill p-gr">No se ve en la app</em>'}</span></button>${flechas('mueve:' + s.tipo, i, l.length, s.nombre)}</div>`;
-  const dibuja = () => { const ideas = K.s.filter((s) => s.tipo === 'conjunto');
-    B().innerHTML = `<div class="g-cab"><div><h2 class="t">Apartados</h2><p class="hint">En este orden salen en la app. Con las flechas los cambias.</p></div><button class="cta inline" data-g="edita:">Añadir</button></div><div class="dobla"><div class="panel g-lista">${K.familias().map(una).join('')}</div>${esKebab() ? '' : `<div class="panel g-lista"><h3>Ideas para cocinar</h3><p class="hint">Cada una junta los productos que hacen falta.</p>${ideas.map(una).join('')}<button class="cta ghost" data-g="edita::conjunto">Añadir una idea</button></div>`}</div>`; };
+  await K.trae(); const n = (s) => K.de(s.ref).length;
+  const una = (s, i, l) => `<div class="g-p"><button class="g-pv" data-g="edita:${s.id}">${foto(s.foto_url)}<span><b>${esc(s.nombre)}</b><small>${cuantos(n(s), 'producto', 'productos')}</small>${s.activa ? '' : '<em class="pill p-gr">No se ve en la app</em>'}</span></button>${flechas('mueve', i, l.length, s.nombre)}</div>`;
+  const dibuja = () => { B().innerHTML = `<div class="g-cab"><div><h2 class="t">Apartados</h2><p class="hint">En este orden salen en la app. Con las flechas los cambias.</p></div><button class="cta inline" data-g="edita:">Añadir</button></div><div class="panel g-lista">${K.s.map(una).join('')}</div>`; };
   dibuja();
   toques({
-    mueve(tipo, i, d) { return mueve('cat_secciones', K.s.filter((s) => s.tipo === tipo), +i, +d, dibuja); },
-    edita(id, tipo) {
-      const x = K.s.find((s) => s.id === +id) || { nombre: '', tipo: typeof tipo === 'string' && tipo ? tipo : 'familia', activa: true, refs: [] }, idea = x.tipo === 'conjunto'; let refs = [...(x.refs || [])];
-      const s = modal(`<h3>${x.id ? 'Editar' : 'Añadir'} ${idea ? 'la idea' : 'el apartado'}</h3>${G.fotoInput('f', x.foto_url)}<label class="fld"><span>Nombre</span><input id="aN" value="${esc(x.nombre)}" maxlength="60"></label>
-       ${idea ? `<div class="g-et"><b>Los productos</b><div id="aR"></div><select id="aP" aria-label="Añadir un producto"></select></div>` : `<label class="fld"><span>Nombre corto, para los botones</span><input id="aC" value="${esc(x.corto || '')}" maxlength="24"></label>`}
-       ${esKebab() ? `<label class="fld"><span>Una línea debajo del nombre</span><input id="aX" value="${esc(x.nota || '')}" maxlength="80"></label>` : ''}${interruptor('aA', 'Se ve en la app', x.activa)}
-       <button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>${!x.id ? '' : idea || !n(x) ? '<button class="g-borra" id="aB">Borrar</button>' : `<p class="info">Para borrarlo, pasa antes ${n(x) === 1 ? 'su producto' : `sus ${num(n(x))} productos`} a otro apartado.</p>`}`);
+    mueve(i, d) { return mueve('cat_secciones', [...K.s], +i, +d, dibuja); },
+    edita(id) {
+      const x = K.s.find((s) => s.id === +id) || { nombre: '', activa: true };
+      const s = modal(`<h3>${x.id ? 'Editar' : 'Añadir'} el apartado</h3>${G.fotoInput('f', x.foto_url)}<label class="fld"><span>Nombre</span><input id="aN" value="${esc(x.nombre)}" maxlength="60"></label>
+       <label class="fld"><span>Nombre corto, para los botones</span><input id="aC" value="${esc(x.corto || '')}" maxlength="24"></label>
+       <label class="fld"><span>Una línea debajo del nombre</span><input id="aX" value="${esc(x.nota || '')}" maxlength="80"></label>${interruptor('aA', 'Se ve en la app', x.activa)}
+       <button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>${!x.id ? '' : !n(x) ? '<button class="g-borra" id="aB">Borrar</button>' : `<p class="info">Para borrarlo, pasa antes ${n(x) === 1 ? 'su producto' : `sus ${num(n(x))} productos`} a otro apartado.</p>`}`);
       G.enlazarFoto('f');
-      const pinta = () => { $('#aR', s).innerHTML = refs.map((r) => { const p = K.plato(r); return p ? `<div class="g-hi">${foto(p.foto_url)}<span>${esc(p.nombre)}</span><button class="g-x" data-r="${esc(r)}" aria-label="Quitar ${esc(p.nombre)}"></button></div>` : ''; }).join('');
-        $('#aP', s).innerHTML = '<option value="">Añadir un producto…</option>' + K.familias().map((f) => `<optgroup label="${esc(f.nombre)}">${K.de(f.ref).filter((p) => !refs.includes(p.ref)).map((p) => `<option value="${esc(p.ref)}">${esc(p.nombre)}</option>`).join('')}</optgroup>`).join(''); };
-      if (idea) { pinta(); $('#aP', s).onchange = (e) => { if (e.target.value) { refs.push(e.target.value); pinta(); } }; $('#aR', s).onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) { refs = refs.filter((r) => r !== b.dataset.r); pinta(); } }; }
-      $('#ok', s).onclick = (e) => seguro(async () => { const d = { nombre: $('#aN', s).value.trim(), foto_url: $('#fU').value || null, activa: $('#aA', s).checked }; if ($('#aX', s)) d.nota = $('#aX', s).value.trim() || null; if (!d.nombre) throw new Error('Pon el nombre'); if (!d.foto_url) throw new Error('Falta la foto');
-        if (idea) { d.refs = refs; if (refs.length < 2) throw new Error('Pon al menos dos productos'); } else d.corto = $('#aC', s).value.trim() || null;
-        if (x.id && x.activa && !d.activa) return avisa(`Esconder «${esc(x.nombre)}»`, idea ? 'La idea deja de verse en la app. Sus productos siguen igual.' : `Deja de verse en la app con todo lo que tiene dentro: ${cuantos(n(x), 'producto', 'productos')}. No se borra nada: para que vuelva, entra aquí y enciéndelo otra vez.`, idea ? 'Esconderla' : 'Esconderlo', async () => { await G.cambia('cat_secciones', 'id=eq.' + x.id, d, x); return 'Guardado. Ya no se ve en la app'; });
-        x.id ? await G.cambia('cat_secciones', 'id=eq.' + x.id, d, x) : await G.mete('cat_secciones', { ...d, negocio: G.neg, tipo: x.tipo, ref: clave((idea ? 'idea-' : '') + d.nombre, new Set(K.s.map((z) => z.ref))), orden: Math.max(0, ...K.s.filter((z) => z.tipo === x.tipo).map((z) => z.orden)) + 10 }, `${idea ? 'La idea' : 'El apartado'} «${d.nombre}»`, ['negocio', 'ref']);
+      $('#ok', s).onclick = (e) => seguro(async () => { const d = { nombre: $('#aN', s).value.trim(), corto: $('#aC', s).value.trim() || null, nota: $('#aX', s).value.trim() || null, foto_url: $('#fU').value || null, activa: $('#aA', s).checked }; if (!d.nombre) throw new Error('Pon el nombre'); if (!d.foto_url) throw new Error('Falta la foto');
+        if (x.id && x.activa && !d.activa) return avisa(`Esconder «${esc(x.nombre)}»`, `Deja de verse en la app con todo lo que tiene dentro: ${cuantos(n(x), 'producto', 'productos')}. No se borra nada: para que vuelva, entra aquí y enciéndelo otra vez.`, 'Esconderlo', async () => { await G.cambia('cat_secciones', 'id=eq.' + x.id, d, x); return 'Guardado. Ya no se ve en la app'; });
+        x.id ? await G.cambia('cat_secciones', 'id=eq.' + x.id, d, x) : await G.mete('cat_secciones', { ...d, negocio: G.neg, ref: clave(d.nombre, new Set(K.s.map((z) => z.ref))), orden: Math.max(0, ...K.s.map((z) => z.orden)) + 10 }, `El apartado «${d.nombre}»`, ['negocio', 'ref']);
         cerrarModal(); toast(!d.activa ? 'Guardado. No se ve en la app' : 'Guardado. Ya sale así en la app'); G.pinta(); }, e.target);
-      if ($('#aB', s)) $('#aB', s).onclick = () => avisa(`Borrar «${esc(x.nombre)}»`, idea ? 'La idea desaparece de la app. Sus productos siguen igual.' : 'El apartado desaparece. No tiene ningún producto dentro.', 'Borrar', async () => { await Api.del('cat_secciones', 'id=eq.' + x.id); return 'Borrado'; });
+      if ($('#aB', s)) $('#aB', s).onclick = () => avisa(`Borrar «${esc(x.nombre)}»`, 'El apartado desaparece. No tiene ningún producto dentro.', 'Borrar', async () => { await Api.del('cat_secciones', 'id=eq.' + x.id); return 'Borrado'; });
     },
   });
 };
@@ -355,7 +350,7 @@ V.ventas = async () => {
    <div class="stats" style="margin-top:14px">${st('Vendido', din(r.vendido))}${st(ke ? 'Pedidos' : 'Compras', num(r.cobrados))}${st('De media', din(r.medio))}${st('Clientes', num(r.clientes), r.repiten ? `${num(r.repiten)} ${r.repiten === 1 ? 'ha vuelto' : 'han vuelto'}` : '')}</div>
    <div class="dobla"><div class="panel"><h3>${N.dias > 200 ? 'Mes a mes' : N.dias > 60 ? 'Semana a semana' : 'Día a día'}</h3>${barras('gD', l, { valor: (x) => din(x.v), leer: leeD, eje: (x) => (x >= 100000 ? num(x / 100000) + ' mil' : (x / 100).toLocaleString('es-ES')) + ' €', vacio: `En estos días no hay ${que[1]}.`, cab: 'Lo vendido' })}</div>
    <div class="panel"><h3>A qué horas</h3>${barras('gH', hs, { valor: (x) => num(x.v), leer: leeH, eje: (x) => (Number.isInteger(x) ? num(x) : ''), vacio: 'Cuando haya ventas, aquí se ven las horas con más gente.', cab: 'Las horas' })}</div></div>
-   <div class="dobla"><div class="panel g-lista"><h3>Lo que más se vende</h3>${r.productos.slice(0, 10).map((x, i) => `<div class="g-p"><div class="g-pv">${foto(x.f)}<span><b>${junto(x.t)}</b><small>${din(x.c)}</small></span></div><span class="g-pe"><b>${num(x.n)}</b></span></div>`).join('') || `<p class="empty">${ke ? 'Todavía no hay pedidos cobrados.' : 'Sale cuando la caja manda el detalle de los tickets.'}</p>`}</div>
+   <div class="dobla"><div class="panel g-lista"><h3>Lo que más se vende</h3>${r.productos.slice(0, 10).map((x) => (ke ? `<div class="g-p"><div class="g-pv">${foto(x.f)}<span><b>${junto(x.t)}</b><small>${din(x.c)}</small></span></div><span class="g-pe"><b>${num(x.n)}</b></span></div>` : `<div class="it"><span><b>${junto(x.t)}</b><small>${din(x.c)}</small></span><i><b>${num(x.n)}</b>${x.n === 1 ? 'vendido' : 'vendidos'}</i></div>`)).join('') || `<p class="empty">${ke ? 'Todavía no hay pedidos cobrados.' : 'Sale cuando la caja manda el detalle de los tickets.'}</p>`}</div>
    ${ke ? `<div class="panel"><h3>Lo demás</h3><div class="g-hi"><span>Con cupón o premio</span><b>${num(r.con_cupon)}</b></div><div class="g-hi"><span>Descontado</span><b>${din(r.descontado)}</b></div><div class="g-hi"><span>Cancelados</span><b>${num(r.cancelados)}</b></div><div class="g-hi"><span>No vinieron a por él</span><b>${num(r.no_recogidos)}</b></div></div>` : ''}</div>`;
   enciende('gD', l, leeD); enciende('gH', hs, leeH); $('#gPl').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { N.dias = +b.dataset.v; B().classList.add('g-esp'); G.pinta().finally(() => B().classList.remove('g-esp')); } };
 };
@@ -364,7 +359,7 @@ V.ventas = async () => {
 // HOY: lo que pasa y lo que falta por hacer
 // =====================================================================
 async function revisar() {
-  const n = '&negocio=eq.' + G.neg, h = hoy(), aun = `&or=(hasta.is.null,hasta.gte.${h})`, r = [], [os, ps, ag, [t], pr] = await Promise.all([Api.sel('ofertas', 'select=titulo,cupon,activa,oculta,desde,hasta,foto_url,caja_ref,dto_tipo&activa=is.true&cliente_id=is.null' + aun + n), Api.sel('recompensas', 'select=nombre,stock&activa=is.true' + aun + n), Api.sel('cat_agotados', 'select=que,hasta&hasta=is.null' + n),
+  const n = '&negocio=eq.' + G.neg, h = hoy(), aun = `&or=(hasta.is.null,hasta.gte.${h})`, r = [], [os, ps, ag, [t], pr] = await Promise.all([Api.sel('ofertas', 'select=titulo,cupon,activa,oculta,desde,hasta,foto_url,caja_ref,dto_tipo&activa=is.true&cliente_id=is.null' + aun + n), Api.sel('recompensas', 'select=nombre,stock&activa=is.true' + aun + n), esKebab() ? Api.sel('cat_agotados', 'select=que,hasta&hasta=is.null' + n) : [],
     Api.sel('negocios', 'select=pedidos,pedidos_pausa,horas,suma_puntos&id=eq.' + G.neg), esKebab() ? Api.sel('cat_productos', 'select=ref&activo=is.true&precio_cent=is.null' + n) : []]);
   const sinP = esKebab() && !t.suma_puntos, vivas = os.filter((o) => !o.oculta && (!o.desde || o.desde <= h) && o.foto_url && !(sinP && o.cupon && !o.dto_tipo)), sinFoto = os.filter((o) => o.caja_ref && !o.oculta && !o.foto_url), fin = vivas.filter((o) => o.hasta && o.hasta <= hoy(1)), gasta = sinP ? [] : ps.filter((x) => x.stock <= 0);
   if (esKebab() && t.pedidos !== 'no' && t.pedidos_pausa) r.push(['Los pedidos están en pausa', 'Siguen así hasta que toques «Volver a recibir»', 'pedidos']);
@@ -392,7 +387,7 @@ V.hoy = async () => {
 const QUIEN = { todos: 'Todos los socios', con_ofertas: 'Los que aceptan ofertas', nuevos: 'Los nuevos: primeros 30 días', dormidos: 'Los que llevan un mes sin venir', cumple: 'En la semana de su cumpleaños', normal: 'Tarjeta normal', restaurante: 'Restaurantes', premium: 'Premium' };
 G.quien = (o) => (o.segmento === 'todos' ? '' : QUIEN[o.segmento] || '');
 G.segmentos = (v) => Object.entries(QUIEN).filter(([k]) => G.neg !== 'kebab' || !['normal', 'restaurante', 'premium'].includes(k)).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('');
-G.opcionesCarta = (v, pri) => `<option value="">${pri}</option>` + K.familias().map((f) => `<optgroup label="${esc(f.nombre)}">${K.de(f.ref).map((p) => `<option value="${esc(p.ref)}"${p.ref === v ? ' selected' : ''}>${esc(p.nombre)}${p.precio_cent != null ? ' · ' + din(p.precio_cent) : ''}</option>`).join('')}</optgroup>`).join('');
+G.opcionesCarta = (v, pri) => `<option value="">${pri}</option>` + K.s.map((f) => `<optgroup label="${esc(f.nombre)}">${K.de(f.ref).map((p) => `<option value="${esc(p.ref)}"${p.ref === v ? ' selected' : ''}>${esc(p.nombre)}${p.precio_cent != null ? ' · ' + din(p.precio_cent) : ''}</option>`).join('')}</optgroup>`).join('');
 // el descuento que la app quita sola al hacer el pedido
 G.dto = (s, o) => {
   const z = $('#dto', s); if (!z) return; const cu = $('#cu', s);
