@@ -406,8 +406,8 @@ G.ponCarga = (n, alDia) => {
   caja.oninput = () => { G.sucio = !!caja.value.trim(); };
   $('#csv').onchange = (e) => { const f = e.target.files[0]; if (f) seguro(async () => { const t = await f.text(); e.target.value = ''; if (/^PK\u0003|\u0000/.test(t)) throw new Error('Ese archivo es de Excel y aquí no se puede leer. Elige el que acaba en .csv, o copia la columna y pégala.');
     const l = t.split(/\r\n|\r|\n/).filter((x) => /\d/.test(x)); if (!l.length) throw new Error('Ese archivo no tiene números');
-    // cargarla como de plástico no se puede deshacer, y la app no daría ninguno. El archivo dice en su nombre para qué es (herramientas/numeros.py)
-    if (esKebab() && /m[oó]vil/i.test(f.name.normalize())) $('[data-v="kebab-movil"]', ser).click();
+    // cargar una lista en el sitio de la otra no se puede deshacer. Si el archivo dice en su nombre para qué es (el de herramientas/numeros.py lo dice), se pone solo en el suyo
+    const nom = f.name.normalize(), va = /m[oó]vil/i.test(nom) ? 'kebab-movil' : /pl[aá]stic|impren|impres/i.test(nom) ? 'kebab' : ''; if (esKebab() && va) $(`[data-v="${va}"]`, ser).click();
     caja.value = l.join('\n'); G.sucio = true; $('#ir').innerHTML = ''; $('#csvT').textContent = `${cuantos(l.length, 'línea leída', 'líneas leídas')}. Ahora toca «${$('#bi').textContent}»`; }); };
   $('#bi').onclick = (e) => seguro(async () => {
     const s = serie(), mov = s === 'kebab-movil', { bien, mal } = G.leeNumeros(caja.value, mov); if (!bien.length && !mal.length) throw new Error('Escribe o pasa antes algún número');
