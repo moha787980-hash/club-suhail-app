@@ -30,7 +30,7 @@ Lo nuevo está en la rama `claude/super-familias-con-fotos`. Hay dos caminos, y 
 5. **Funciones:** guardar antes las que hay puestas y desplegar las tres de `supabase/functions`: `tpv` **sin «Verify JWT»**, y `personal` y `enviar-push` con él. Los avisos al móvil necesitan además sus tres claves en *Edge Functions → Secrets* (LEEME.md, paso 5). Después, pasar una tarjeta en la caja y ver que responde.
 6. **Cada noche y cada hora:** `007_tarea_diaria.sql` (caducidad y cumpleaños) y `010_cada_hora.sql` (copias, y borrar lo viejo).
 7. **Web:** pasar la rama a `main`. GitHub la publica solo en un par de minutos. Mirar en la pestaña Actions que acaba bien. El APK se hace aparte, a mano, y con firma de prueba no se reparte.
-8. **Mirar en clubsuhail.com:** la entrada, el Supermercado, el Kebab, `/caja.html` y `/admin.html` (sobre todo Hoy, Clientes, Productos, Ofertas y Copias). En el iPhone del encargado: abrir `clubsuhail.com/admin.html` en Safari, Compartir → Añadir a pantalla de inicio, y entrar una vez. Queda como una app más y no va a las tiendas de apps.
+8. **Mirar en clubsuhail.com:** la entrada, el Supermercado, el Kebab, `/caja.html` y `/admin.html` (sobre todo Hoy, Clientes, Ofertas, Copias y, en el Kebab, Productos). En el iPhone del encargado: abrir `clubsuhail.com/admin.html` en Safari, Compartir → Añadir a pantalla de inicio, y entrar una vez. Queda como una app más y no va a las tiendas de apps.
 9. **A los 30 días:** borrar la copia del paso 1 con `supabase/publicar/8_borrar_copia.sql`, con tu permiso.
 
 Los pasos 2 a 7 van seguidos, sin dejar uno para otro día: entre la base y la web, quien no esté dentro no puede entrar.
@@ -62,8 +62,9 @@ Está todo ensayado en una base de prueba, también la vuelta atrás y publicar 
 
 ## Cambiar cosas tú mismo
 
-- **Precios, productos, fotos, ofertas, premios, horarios y textos:** en Gestión (`/admin.html`), sin tocar el código.
+- **La carta del Kebab, con sus precios y fotos, las ofertas, los premios, los horarios y los textos:** en Gestión (`/admin.html`), sin tocar el código.
 - **Las ofertas del Supermercado** llegan solas de la caja: el nombre, el precio y los días se cambian allí. En Gestión → Ofertas y cupones se elige cuáles salen y se les pone la foto.
+- **Los productos del Supermercado** se quitaron el 27-12-2026, porque pediste que la app no enseñara lo que hay en la tienda: 190 productos sin precio, en 19 familias, y 5 ideas para cocinar, con sus fotos. Si un día los quieres otra vez, están en el commit `b9e97c7`.
 - **Colores y letras:** los de cada app, arriba del todo de `web/index.html` y `web/kebab.html`; los de la caja y la gestión, en `web/css/tema.css`.
 - **Logos e imágenes fijas:** en `web/img`. Cambia el archivo por otro con el mismo nombre.
 

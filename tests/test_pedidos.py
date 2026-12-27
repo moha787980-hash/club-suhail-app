@@ -35,9 +35,7 @@ cat = q(nadie, "select app_catalogo('kebab')"); prod = {p['ref']: p for p in cat
 check('sin cuenta se ve la carta: 53 platos en 11 secciones', len(prod) == 53 and len(sec) == 11)
 check('todos los platos y secciones tienen foto, y la foto existe', all(os.path.exists('web/' + x['foto']) for x in cat['productos'] + cat['secciones']))
 fotos = set(re.findall(r'img/[\w/.-]+', json.dumps(cat))) ; check('todas las fotos de las opciones existen, en grande y en pequeño', all(os.path.exists('web/' + f) and os.path.exists('web/' + f.replace('.webp', '-t.webp')) for f in fotos), [f for f in fotos if not os.path.exists('web/' + f.replace('.webp', '-t.webp'))])
-sup = q(nadie, "select app_catalogo('supermercado')"); fam = [s for s in sup['secciones'] if s['tipo'] == 'familia']; ideas = [s for s in sup['secciones'] if s['tipo'] == 'conjunto']; sp = {p['ref'] for p in sup['productos']}
-check('el súper: 190 productos en 19 familias y 5 ideas, con foto y sin precios inventados', len(sp) == 190 and len(fam) == 19 and len(ideas) == 5 and all(os.path.exists('web/' + x['foto']) for x in sup['productos'] + sup['secciones']) and not any('precio' in p for p in sup['productos']))
-check('cada idea lleva productos que están', all(len(i['refs']) >= 3 and set(i['refs']) <= sp for i in ideas))
+sup = q(nadie, "select app_catalogo('supermercado')"); check('el súper no tiene catálogo: ni productos, ni apartados, ni sus fotos', sup['productos'] == [] and sup['secciones'] == [] and su("select (select count(*) from cat_productos where negocio <> 'kebab') + (select count(*) from cat_secciones where negocio <> 'kebab') + (select count(*) from cat_grupos where negocio <> 'kebab')") == 0 and not any(os.path.exists('web/img/' + x) for x in ('productos', 'ideas')), sup)
 check('si la carta no ha cambiado, contesta corto', q(nadie, "select app_catalogo('kebab',%s)", cat['version']).get('igual') is True and len(json.dumps(q(nadie, "select app_catalogo('kebab',%s)", cat['version']))) < 200)
 
 def minimo(p, elige={}):   # la selección más corta que vale
@@ -180,6 +178,7 @@ check('un premio se mete en el pedido', 'Añade' in pide(eva, [KP], premio=rw).g
 pts = q(eva, "select app_yo()")['puntos']; st = su("select stock from recompensas where id=%s", rw); caj(oscar, d['id'], 'cancelar'); check('si se cancela con premio, le vuelven los puntos del premio', q(eva, "select app_yo()")['puntos'] == pts + 10 - 5 and su("select stock from recompensas where id=%s", rw) == st + 1, q(eva, "select app_yo()")['puntos'])
 su("update staff set permisos=array['pedidos'] where user_id=%s", str(UB)); tj = su("select codigo from tarjetas t join clientes c on c.id=t.cliente_id where c.telefono='600000009'"); d = pide(eva, [KT]); r = caj(oscar, d['id'], 'cobrar')
 check('un trabajador solo de pedidos cobra (y suma los puntos), pero no toca la caja de puntos', r['cobrado'] and q(eva, "select app_yo()")['puntos'] == pts + 10 - 5 + 12 and 'sin permiso' in err(oscar, "select caja_compra(%s,5000,'x1',0,'kebab')", tj) and 'sin permiso' in err(oscar, "select caja_identificar(%s,'kebab')", tj)); caj(oscar, d['id'], 'entregar'); su("update staff set permisos=null")
+check('lo ahorrado en el Kebab: los 2 € del único cupón que ha gastado; lo que se canceló, con cupón o con premio, no cuenta', yo['ahorro_cent'] == 0 and q(eva, "select app_yo()")['ahorro_cent'] == 200, q(eva, "select app_yo()")['ahorro_cent'])
 check('un cupón mal montado no se guarda', 'violates check' in err(jefe, "insert into ofertas(negocio,titulo,cupon,hasta,dto_tipo,dto_valor) values ('kebab','x',true,hoy_x(),'porcentaje',150)".replace('hoy_x()', "current_date+1")))
 
 print('El encargado')
