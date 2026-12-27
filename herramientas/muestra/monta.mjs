@@ -16,9 +16,9 @@ const TIENDAS = {
   kebab: {
     negocio: 'kebab', sitio: 'sitio-kebab', titulo: 'App Kebab Suhail', nombre: 'Kebab Suhail', tienda: 'La tienda', paginas: ['kebab.html', 'caja.html', 'admin.html'], legales: /-kebab\.html$/,
     logo: 'img/logo-kebab.webp', icono: 'img/icon-kebab-192.png', letra: 'img/rubik.woff2', marca: '#b3000e', boton: '#f8d056',
-    buscar: 'Muestra para tocar de las apps de un kebab, las tres a la vez: la del cliente, la pantalla de la tienda y la del encargado. Se hace un pedido en el móvil, se cobra en la tienda, se avisa de que está listo y se cambian precios y productos, y todo se ve al momento en las demás. Datos inventados, sin conexión con la tienda de verdad.',
-    frases: ['Haz un pedido en el móvil del cliente: elige un menú con su pan y su bebida.', 'Cóbralo en la pantalla de la tienda, toca «Está listo» y mira cómo cambia el móvil.', 'En Gestión, cambia un precio: el cliente lo ve al momento.'],
-    nota: 'Los clientes y los pedidos son inventados. Lo que hagas aquí ' + NOTA,
+    buscar: 'Muestra para tocar de las apps de un kebab, las tres a la vez: la del cliente, la pantalla de la tienda y la del encargado. El cliente elige con calma en el móvil, lleva la lista al kiosco, donde pide y paga él solo, y se hace la tarjeta del móvil como quien lee el QR del cartel. La tienda marca lo que se acaba y el encargado cambia los precios, y se ve al momento en el móvil. Datos inventados, sin conexión con la tienda de verdad.',
+    frases: ['Elige un menú en el móvil del cliente y mira lo que lleva en la mano delante del kiosco.', 'Hazte la tarjeta, como quien lee el QR del cartel, y guárdala en el móvil.', 'Marca algo agotado en la tienda y cambia un precio en Gestión: el móvil lo enseña al momento.'],
+    nota: 'El kiosco no sale aquí: es una máquina aparte. Los clientes y las tarjetas son inventados, y lo que hagas ' + NOTA,
     movil: { pagina: 'kebab.html', guarda: { 'clubSuhail.lado': '"kebab"' } }, gestion: { guarda: { 'clubSuhail.gestion': 'kebab' } },
   },
   super: {
@@ -73,12 +73,14 @@ async function monta() {
     caja = montaCaja({ caja: CAJA, letras: sitios.letras, proyecto: P, destino: D + '/app' });
     if (base.datos.ofertas.length !== 5 || base.datos.ofertas.some((o) => !/^\d+(,\d+)?\s*€$/.test(o.precio || ''))) para('Esperaba las cinco ofertas del encargado, con su precio, y hay: ' + JSON.stringify(base.datos.ofertas));
   }
-  const productos = base.datos.ofertas.map((o, i) => ({ code: ean('84000000100' + (i + 1)), name: `${o.titulo} ${o.cantidad || ''}`.trim(), price: precio(o) / 100, iva: /ml$/.test(o.cantidad || '') ? 21 : 10 }));
+  const productos = (caja ? base.datos.ofertas : []).map((o, i) => ({ code: ean('84000000100' + (i + 1)), name: `${o.titulo} ${o.cantidad || ''}`.trim(), price: precio(o) / 100, iva: /ml$/.test(o.cantidad || '') ? 21 : 10 }));
   const lista = productos.map((p) => [p.code, 1]), total = () => lista.reduce((n, [, x], i) => n + x * productos[i].price, 0);     // la compra que se mete de golpe: una de cada, y alguna más hasta los 50 €, que ya da para un premio
   for (let i = 0; caja && total() < 50; i = (i + 1) % lista.length) if (productos[i].price < 10) lista[i][1]++;
 
   // ---------- 4. La portada y lo que la mueve ----------
-  for (const f of fs.readdirSync(F + '/muestra')) if (caja || f !== 'caja-suhail.js') pon('muestra/' + f, lee(`${F}/muestra/${f}`));
+  // el logo va escrito dentro de marco.js: es para la foto de la tarjeta, donde el navegador no admite el de su sitio (lo cuenta allí)
+  const logo = `data:image/webp;base64,${fs.readFileSync(`${WEB}/${T.logo}`).toString('base64')}`; if (!lee(F + '/muestra/marco.js').includes("'{{logo}}'")) para('muestra/marco.js ya no tiene el hueco del logo');
+  for (const f of fs.readdirSync(F + '/muestra')) if (caja || f !== 'caja-suhail.js') pon('muestra/' + f, lee(`${F}/muestra/${f}`).replace("'{{logo}}'", () => `'${logo}'`));
   const pesa = (f) => ({ url: f, bytes: fs.statSync(`${D}/${f}`).size });
   const M = {
     negocio: T.negocio,
@@ -86,7 +88,7 @@ async function monta() {
     pantallas: {
       movil: { es: 'movil', titulo: 'La app en el móvil del cliente', pagina: 'app/' + T.movil.pagina, guarda: T.movil.guarda },
       tienda: caja ? { es: 'caja', titulo: 'La caja del supermercado', pagina: 'app/caja-suhail.html', ancho: [560, 1120], productos }
-        : { es: 'tienda', titulo: 'La pantalla de la tienda', pagina: 'app/caja.html', sesion: sesion('caja', 2, 'mostrador@example.com') },
+        : { es: 'tienda', titulo: 'La pantalla de la tienda', pagina: 'app/caja.html', sesion: sesion('caja', 2, 'tienda@example.com') },
       gestion: { es: 'gestion', titulo: 'Gestión, la app del encargado', pagina: 'app/admin.html', guarda: T.gestion.guarda, sesion: sesion('admin', 1, 'encargado@example.com') },
     },
     compra: caja ? { euros: Math.floor(total() + 0.001), lista } : null, ajena: ean('962791482630'),                                  // un código bien hecho que no es de nadie

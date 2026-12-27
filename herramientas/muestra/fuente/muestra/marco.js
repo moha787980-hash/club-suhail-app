@@ -79,6 +79,14 @@
   // la caja es de ordenador y tiene letra pequeña: sin esto, el iPhone agranda toda la página al ir a escribir en ella
   if (cual === 'caja') addEventListener('pointerdown', (e) => { const i = e.target.closest && e.target.closest('input,select,textarea'); if (i && e.pointerType === 'touch' && parseFloat(getComputedStyle(i).fontSize) < 16) i.style.fontSize = '16px'; }, true);
 
+  // La foto de la tarjeta se dibuja con el logo, y dentro de un marco cerrado el navegador lo toma por el de otra página: no deja sacar la foto con él y saldría sin logo.
+  // Escrito aquí mismo (lo pone el montador) no es de ninguna página, y se puede
+  const LOGO = '{{logo}}', Foto = window.Image;
+  if (cual === 'movil') {
+    window.Image = function (...a) { const i = new Foto(...a); define(i, 'src', { get: () => i.getAttribute('src') || '', set: (u) => i.setAttribute('src', /img\/logo-\w+\.webp$/.test(u) ? LOGO : u) }); return i; };
+    window.Image.prototype = Foto.prototype;
+  }
+
   // Una página o un papel, encima de la pantalla, con su botón de volver
   let encima = null;
   const quita = () => { if (encima) encima.remove(); encima = null; };
@@ -141,20 +149,42 @@
       const estado = Club.push.estado;
       Club.push.estado = async function () { await estado.call(this); const t = document.querySelector('#pushTxt'); if (t) t.textContent = 'En la muestra no llegan avisos al móvil'; };
     }
-    di('lista');
+    di('lista'); if (cual === 'tienda') comoSePide().then((x) => { puesto = x; }, () => {});   // para notar luego si el encargado lo cambia
+    if (!COMO[cual]) return;
+    new MutationObserver(cuenta).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-checked', 'aria-current'] });
+    for (const x of ['input', 'change']) addEventListener(x, cuenta, true); cuenta();
   });
+
+  // ---------- Lo que se ve en esta pantalla, para que la guía de arriba sepa por dónde va ----------
+  const uno = (s) => document.querySelector(s), todos = (s) => [...document.querySelectorAll(s)], sale = (e) => !!e && e.getClientRects().length > 0;
+  const COMO = {
+    movil() {
+      const f = uno('#fEntrar'), v = (s) => ((f && f.querySelector(s)) || {}).value || '';
+      return { en: Club.en, numero: !!Club.numero, guarda: todos('[data-cartera]').some(sale), foto: !!uno('.lafoto'), apple: Cartera.apple,
+        alta: f ? (v('#aN').trim().length > 1 && v('#aT').replace(/\D/g, '').length > 8 && f.querySelector('#aC').checked ? 'lista' : 'vacia') : '',
+        ...(typeof Cesta !== 'undefined' && { lleva: Cesta.n, hechos: Cesta.H.length, plato: sale(uno('#fiC')) ? (uno('.ped:not(.ya)') ? 'elige' : 'listo') : '',      // elige: le falta la carne, el pan o la bebida
+          mal: sale(uno('.li.mal')), quedan: todos('.kl[aria-checked=false]').length, acaba: sale(uno('#kB')) }) };
+    },
+    tienda: () => ({ en: ['ped', 'tar', 'ago'].find((k) => sale(uno('#' + k))) || '', ventana: sale(uno('#aHoy')) }),
+    gestion: () => ({ en: Gestion.tab, sucio: Gestion.sucio, precio: sale(uno('#pP')) ? uno('#pP').value : '', ventana: sale(uno('#mod.on [name=tm]')) }),
+  };
+  let dicho = '', pronto = 0;
+  const cuenta = () => { pronto ||= setTimeout(() => { pronto = 0; try { const c = COMO[cual](), t = JSON.stringify(c); if (t !== dicho) { dicho = t; di('como', { como: c }); } } catch (e) { /* aún no ha arrancado */ } }, 60); };
+  if (cual) addEventListener('pointerdown', (e) => { if (e.isTrusted) di('usa'); }, true);                     // en el ordenador se ven dos a la vez: la guía habla de la que se está usando
 
   // ---------- Lo que manda la portada ----------
   // Poner la pantalla al día cuando algo ha cambiado en otra, con lo que cada una ya usa para refrescarse
+  let puesto = ''; const comoSePide = async () => JSON.stringify(await Api.sel('negocios', 'select=pedidos,suma_puntos,tarjeta_movil&id=eq.kebab'));
   const REFRESCA = {
-    async movil() {
-      if (typeof Pedir !== 'undefined' && Pedir.vivas && Api.ses) for (const k of Pedir.vivas(Club)) { const x = await Api.rpc('app_comanda_ver', { p_id: k.id }); if (x) Pedir.cambia(k, x); }   // así salta el «¡Está listo!»
-      await Club.trae(true);
+    async movil() { await Club.trae(true); },
+    // si el encargado cambia cómo se pide o quién da la tarjeta, la tienda empieza de cero, como hace ella sola cada minuto. Si no, solo se mira lo agotado
+    async tienda() {
+      const antes = puesto; puesto = await comoSePide(); if (antes && antes !== puesto) return Comandas.echa();
+      if (Comandas.mira) await Comandas.trae(); if (sale(uno('#ago')) && !uno('#mod.on')) await Comandas.agotado();
     },
-    async tienda() { if (Comandas.neg) await Comandas.trae(); },
     async gestion() {
       const a = document.activeElement, escribe = a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox';
-      if (/^(hoy|clientes|cliente-.*|pedidos|ventas|resumen|premios|historial)$/.test(Gestion.tab) && !Gestion.sucio && !escribe && !document.querySelector('#mod.on')) await window.pinta();
+      if (/^(hoy|clientes|cliente-.*|pedidos|ventas|resumen|premios|historial|tarjetas)$/.test(Gestion.tab) && !Gestion.sucio && !escribe && !document.querySelector('#mod.on')) await window.pinta();
     },
     async caja() { await CajaMuestra.ordenes.mira(); },
   };
@@ -165,11 +195,37 @@
     refrescando++; try { await REFRESCA[cual](); } catch (e) { /* aún no ha arrancado: se pondrá al día sola */ } refrescando--;
     if (otraVez) { otraVez = false; mira(); }
   };
+  const espera = (ms) => new Promise((si) => { setTimeout(si, ms); }); let turno = 0;                          // si se toca otro botón de la guía, el de antes se deja
+  const llega = async (s, yo) => { for (let i = 0; i < 80 && yo === turno; i++) { const e = todos(s).find(sale); if (e) return e; await espera(50); } return null; };
+  const pulsa = async (e, yo, ms = 350) => { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); await espera(ms); if (yo === turno && e.isConnected) e.click(); await espera(ms / 2); };
+  const escribe = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
   const ORDENES = {
     mira,
+    // Los botones de la guía hacen lo que haría el dedo, a la vista: buscan el botón de la app y lo tocan
+    async toca(m) { const yo = ++turno, e = await llega(m.s, yo); if (e) { e.scrollIntoView({ block: 'nearest' }); e.click(); } },
+    async elige() {                                                                 // en un plato, la primera opción de cada cosa que falte
+      const yo = ++turno; for (let i = 0; i < 12 && yo === turno; i++) {
+        const g = todos('.gr').find((x) => x.querySelector('.ped:not(.ya)')), o = g && (g.querySelector('.op-c:not(.on) .op:not([disabled])') || g.querySelector('.op:not([disabled])')); if (!o) return; await pulsa(o, yo);
+      }
+    },
+    async marca() { const yo = ++turno; for (const b of todos('.kl[aria-checked=false]')) if (yo === turno) await pulsa(b, yo); },
+    async rellena(m) {
+      const yo = ++turno, ya = uno('[data-alta=nueva][aria-selected=false]'); if (ya) ya.click(); const n = await llega('#aN', yo), t = uno('#aT'); if (!n || !t) return;   // «Ya tengo cuenta» pide otra cosa
+      if (n.value.trim().length < 2) escribe(n, m.nombre); await espera(300); if (ya || t.value.replace(/\D/g, '').length < 9) escribe(t, m.telefono); await espera(300); if (yo === turno && !uno('#aC').checked) uno('#aC').click();
+    },
+    async guarda() { if (!todos('[data-cartera]').some(sale)) ORDENES.ve({ p: 'tarjeta' }); const b = await llega('[data-cartera]', ++turno); if (b) b.click(); },
+    async escribe(m) { const yo = ++turno, e = await llega(m.s, yo); if (e) escribe(e, m.v); },
+    cierra() { ++turno; quita(); cerrarModal(); },
+    // lo que la tienda ha marcado (un plato, una carne, una bebida…), en un plato donde se note. Antes, que al móvil le haya llegado
+    async agotado(m) {
+      const yo = ++turno; for (let i = 0; i < 60 && yo === turno && !(Carta.D && Carta.fuera.has(m.que) === m.si); i++) await espera(50); if (yo !== turno || !Carta.D) return;
+      const L = Carta.D.productos, lejos = (x) => x.usa.length * 2 - x.ref.includes(m.que), con = L.filter((x) => (x.usa || []).includes(m.que)).sort((x, y) => lejos(x) - lejos(y));   // de las alitas, el cubo de alitas y no un pack que también las lleva
+      const p = Carta.plato(m.que) || con[0] || L.find((x) => Carta.grupos(x).some((g) => g.opciones.some((o) => o.id === m.que)));
+      ORDENES.ve({ p: p ? 'plato-' + p.ref : 'carta' }); const o = p && !Carta.agotado(p) && uno(`#pantalla .gr [data-p$=":${m.que}"]`); if (o) o.scrollIntoView({ block: 'center' });
+    },
     tapa(m) { YO.tapada = tapada = m.si; apunta(); mira(); },
     async ve(m) {
-      quita(); if (typeof cerrarModal === 'function') cerrarModal();
+      ++turno; quita(); if (typeof cerrarModal === 'function') cerrarModal();
       if (cual !== 'gestion') { if (m.p === 'codigo') Club.abreCodigo?.(); else { Club.cierraCodigo?.(); Club.ve(m.p); } return; }
       Gestion.ir(m.p); for (let i = 0; m.hasta && i < 30; i++) { const e = document.querySelector(m.hasta); if (e) return e.scrollIntoView({ block: 'center' }); await new Promise((si) => setTimeout(si, 100)); }
     },
