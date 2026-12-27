@@ -645,11 +645,12 @@ begin
             select coalesce(nullif(x->>'e', ''), x->>'n') ref, min(x->>'n') t, sum(case when x->>'kg' = 'true' then 1 else greatest(1, round((x->>'q')::numeric)) end)::int n, sum((x->>'i')::int - coalesce((x->>'o')::int, 0)) cent
             from c join tickets t on t.movimiento_id = c.id cross join lateral jsonb_array_elements(t.detalle->'l') x group by 1 order by 3 desc, 4 desc limit 30) z), '[]'::jsonb)));
   end if;
-  return (with c as (select * from comandas where negocio = p_negocio and dia >= d), v as (select * from c where cobrado is not null and estado not in ('cancelado', 'no_recogido'))
+  -- neto: lo cobrado menos lo que se haya devuelto después en «Tarjetas», como en las ventas del súper
+  return (with c as (select * from comandas where negocio = p_negocio and dia >= d), v as (select c.*, total_cent - coalesce((select -sum(x.importe_cent) from movimientos m join movimientos x on x.origen = m.id and x.tipo = 'devolucion' where m.negocio = c.negocio and m.ticket = 'app:' || c.codigo and m.tipo = 'compra'), 0)::int neto from c where cobrado is not null and estado not in ('cancelado', 'no_recogido'))
     select jsonb_build_object('desde', d, 'pedidos', (select count(*) from c), 'cobrados', (select count(*) from v), 'cancelados', (select count(*) from c where estado = 'cancelado'), 'no_recogidos', (select count(*) from c where estado = 'no_recogido'),
-      'vendido', (select coalesce(sum(total_cent), 0) from v), 'medio', (select coalesce(round(avg(total_cent)), 0) from v), 'clientes', (select count(distinct cliente_id) from v),
+      'vendido', (select coalesce(sum(neto), 0) from v), 'medio', (select coalesce(round(avg(neto)), 0) from v), 'clientes', (select count(distinct cliente_id) from v),
       'repiten', (select count(*) from (select cliente_id from v where cliente_id is not null group by 1 having count(*) > 1) z), 'con_cupon', (select count(*) from v where canje is not null), 'descontado', (select coalesce(sum(descuento_cent), 0) from v),
-      'dias', coalesce((select jsonb_agg(jsonb_build_object('d', dia, 'n', n, 'c', cent) order by dia) from (select dia, count(*) n, sum(total_cent) cent from v group by 1) z), '[]'::jsonb),
+      'dias', coalesce((select jsonb_agg(jsonb_build_object('d', dia, 'n', n, 'c', cent) order by dia) from (select dia, count(*) n, sum(neto) cent from v group by 1) z), '[]'::jsonb),
       'horas', coalesce((select jsonb_agg(jsonb_build_object('h', h, 'n', n) order by h) from (select extract(hour from creado at time zone 'Europe/Madrid')::int h, count(*) n from v group by 1) z), '[]'::jsonb),
       'productos', coalesce((select jsonb_agg(jsonb_build_object('ref', ref, 't', t, 'n', n, 'c', cent, 'f', (select foto_url from cat_productos p where p.negocio = p_negocio and p.ref = z.ref)) order by n desc, cent desc) from (select x->>'ref' ref, min(x->>'t') t, sum((x->>'n')::int) n, sum((x->>'i')::int) cent from v cross join lateral jsonb_array_elements(v.lineas) x group by 1 order by 3 desc limit 30) z), '[]'::jsonb)));
 end $$;

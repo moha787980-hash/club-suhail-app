@@ -150,9 +150,11 @@ su("update negocios set pedidos='llegar', suma_puntos=true where id='kebab'"); e
 check('con los puntos encendidos, cobrarlo los suma solo: 12 € = 12 puntos', yo['puntos'] == 12 and yo['movimientos'][0]['importe_cent'] == 1200); m = yo['movimientos'][0]['id']; tk = q(eva, "select app_ticket(%s)", m); check('y le sale el ticket con lo que pidió', tk and 'Kebab ternera' in json.dumps(tk), tk)
 caj(oscar, d['id'], 'listo'); caj(oscar, d['id'], 'entregar'); check('entregarlo no los suma otra vez', q(eva, "select app_yo()")['puntos'] == 12)
 d = pide(eva, [KP]); caj(oscar, d['id'], 'cobrar'); caj(oscar, d['id'], 'cancelar'); check('si se cancela ya cobrado, los puntos vuelven atrás', q(eva, "select app_yo()")['puntos'] == 12)
+def vendido(): v = q(jefe, "select admin_ventas('kebab',30)"); return [v['vendido'], sum(x['c'] for x in v['dias'])]
 for dev, como in ((None, 'entero'), (200, 'en parte')):   # se devolvió antes desde «Tarjetas» y después se cancela el pedido
-    d = pide(eva, [KP]); caj(oscar, d['id'], 'cobrar'); t = 'app:' + d['codigo']; L = q(oscar, "select caja_comandas('kebab')"); q(oscar, "select caja_devolucion(%s,%s,%s,'kebab')", t, dev, 'tj:' + t); L2 = q(oscar, "select caja_comandas('kebab',%s)", L['marca'])
+    d = pide(eva, [KP]); caj(oscar, d['id'], 'cobrar'); t = 'app:' + d['codigo']; va = vendido(); L = q(oscar, "select caja_comandas('kebab')"); q(oscar, "select caja_devolucion(%s,%s,%s,'kebab')", t, dev, 'tj:' + t); L2 = q(oscar, "select caja_comandas('kebab',%s)", L['marca'])
     dv = [next(x for x in l.get('vivas', []) if x['id'] == d['id']).get('devuelto') for l in (L, L2)] if 'vivas' in L2 else 'no se entera'; check(f'la pantalla de la tienda sabe cuánto se le ha devuelto ya ({como})', dv == [None, dev or d['total']] and 'devuelto' not in q(eva, "select app_comanda_ver(%s)", d['id']), dv)
+    check(f'y en las ventas del encargado se resta lo devuelto ({como})', vendido() == [x - (dev or d['total']) for x in va], [va, vendido()])
     a = q(eva, "select app_yo()")['puntos']; r = caj(oscar, d['id'], 'cancelar')
     check(f'si ya se había devuelto {como} desde Tarjetas, se puede cancelar: se devuelve solo lo que quede y los puntos acaban como antes de pedir', a == (12 if dev is None else 15) and r['estado'] == 'cancelado' and q(eva, "select app_yo()")['puntos'] == 12
         and su("select sum(importe_cent) from movimientos m where m.ticket = %s or m.origen = (select id from movimientos where ticket = %s and tipo = 'compra')", t, t) == 0, [a, q(eva, "select app_yo()")['puntos']])

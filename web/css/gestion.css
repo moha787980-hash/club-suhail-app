@@ -65,7 +65,7 @@ h2.t{letter-spacing:-.01em}.hint b{color:var(--ink)}
 @media(max-width:760px){.g-pie{bottom:calc(65px + env(safe-area-inset-bottom))}}@media(min-width:761px){.g-pie{margin:0;padding:24px 0 14px;background:linear-gradient(rgba(233,236,241,0),#E9ECF1 34%)}.g-pie .cta{max-width:340px;margin-left:auto}}
 .g-hi{display:flex;align-items:center;gap:12px;min-height:48px;padding:7px 0;border-top:1px solid var(--line);font-weight:600;font-size:15px}h3+.g-hi,.g-hi:first-child{border-top:0}.g-hi>span:not(.g-f){flex:1;min-width:6.4em}.g-hi small{color:var(--mut);font-size:13px}.g-hi b{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.g-hi .g-f{width:46px;height:46px}
 /* los que aceptan ofertas */
-.g-gente{max-height:46vh;margin-top:10px;border-bottom:1px solid var(--line);overflow:auto;overscroll-behavior:contain}.g-gente textarea{display:block;width:100%;height:44vh;font-family:monospace;font-size:12px}
+.g-gente{max-height:46vh;margin-top:10px;border-bottom:1px solid var(--line);overflow:auto;overscroll-behavior:contain}.g-gente b{min-width:0;overflow-wrap:anywhere}.g-gente textarea{display:block;width:100%;height:44vh;font-family:monospace;font-size:12px}
 /* listas comunes */
 .g-cols{columns:360px;column-gap:16px}.g-cols .panel{break-inside:avoid}.g-cols .g-gc{margin-bottom:8px}.g-cols .g-gc b{font-weight:800;font-size:17px}
 /* en el móvil, lo que más se toca va primero */

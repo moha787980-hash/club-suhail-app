@@ -215,6 +215,8 @@ check('un solo aviso por la misma fecha, aunque compre', S("select count(*) from
 check('un cajero no lee fichas, compras, tarjetas ni premios', all(q(CK, f"select count(*) from {t}") == 0 for t in ('clientes', 'movimientos', 'tarjetas', 'canjes')))
 u = q(CK, "select caja_ultimas('kebab')"); check('sus últimas compras, solo con el nombre', len(u) > 0 and set(u[0]) == {'ticket', 'fecha', 'puntos', 'importe_cent', 'nombre', 'devuelto', 'hay_devolucion'}, u[:1])
 check('y no las de la otra tienda', 'sin permiso' in err(CK, "select caja_ultimas('supermercado')") and 'sin permiso' in err(ANA, "select caja_ultimas('supermercado')"))
+era = pts(ts); S("update clientes set puntos=200 where id=(select cliente_id from tarjetas where codigo=%s)", ts); r = q(T, "select caja_compra(%s,500,'super-caja-1:sueltos',25)", ts)
+check('si en la caja del súper se quita un producto después de elegir los puntos, la compra entra con el descuento que hizo', r['descuento_cent'] == 250 and r['total_cent'] == 250 and pts(ts) == 175 + r['ganados'] and 'se canjean de 10 en 10' in err(CS, "select caja_compra(%s,500,'sueltos',25)", ts), r); S("update clientes set puntos=%s where id=(select cliente_id from tarjetas where codigo=%s)", era, ts)
 check('importe disparatado, no', 'demasiado grande' in err(CS, "select caja_compra(%s,500001,'G1')", ts))
 check('el mismo número de ticket con otro cliente, no', 'otro cliente' in err(CK, "select caja_compra(%s,1000,'K1',0,'kebab')", L))
 S("update negocios set suma_puntos=false where id='kebab'"); check('Kebab apagado: la base no suma', 'apagados' in err(CK, "select caja_compra(%s,1000,'AP1',0,'kebab')", tk)); S("update negocios set suma_puntos=true where id='kebab'")
