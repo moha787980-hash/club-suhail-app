@@ -7,7 +7,7 @@
 // Al lado deja la lista de sus archivos lista para enviarla (sitio-….envio-1.json, y otra más si pasan de 256).
 // Si algo de lo que busca ya no está, se para y dice qué; la muestra que hubiera antes se queda como estaba.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { haceBase, empaqueta, lee } from './monta/base.mjs'; import { ponPglite } from './monta/pglite.mjs'; import { montaCaja, secretos, nombres } from './monta/caja.mjs'; import sitios from './sitios.cjs';
+import { haceBase, empaqueta, enLetras, lee } from './monta/base.mjs'; import { ponPglite } from './monta/pglite.mjs'; import { montaCaja, secretos, nombres } from './monta/caja.mjs'; import sitios from './sitios.cjs'; import { SE_ADMITE } from './servidor-marco.cjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), F = AQUI + '/fuente', CAJA = sitios.caja, PGLITE = [sitios.pglite + '/dist', sitios.pglite].find((d) => fs.existsSync(d + '/pglite.wasm')), VERSION = '0.6.4';
 const TOPE = 256, NOTA = 'no llega a nadie y se borra al cerrar.';
@@ -49,7 +49,7 @@ async function monta() {
 
   // ---------- 1. La base de datos, hecha con las migraciones del proyecto ----------
   const base = await haceBase({ pglite: PGLITE, proyecto: P, negocio: T.negocio, propios: F + '/datos' });
-  pon('base/datos.bin', empaqueta(base.archivos));
+  pon('base/datos.txt', enLetras(empaqueta(base.archivos)));
   const hoy = lee(F + '/datos/hoy.sql'); if (/`|\$\{|\\/.test(hoy)) para('fuente/datos/hoy.sql lleva un acento grave, una barra o ${: no se puede escribir dentro de un archivo .js');
   pon('base/hoy.js', `// Lo que se ejecuta al abrir la muestra: es fuente/datos/hoy.sql\nexport default \`${hoy}\`;\n`);
   const motor = ponPglite(PGLITE, D + '/base/pglite');
@@ -82,7 +82,7 @@ async function monta() {
   const pesa = (f) => ({ url: f, bytes: fs.statSync(`${D}/${f}`).size });
   const M = {
     negocio: T.negocio,
-    base: { motor: pesa('base/pglite/pglite.wasm'), piezas: pesa('base/pglite/pglite.bin'), datos: pesa('base/datos.bin') },
+    base: { motor: pesa('base/pglite/pglite.wasm'), piezas: pesa('base/pglite/pglite.txt'), datos: pesa('base/datos.txt') },
     pantallas: {
       movil: { es: 'movil', titulo: 'La app en el móvil del cliente', pagina: 'app/' + T.movil.pagina, guarda: T.movil.guarda },
       tienda: caja ? { es: 'caja', titulo: 'La caja del supermercado', pagina: 'app/caja-suhail.html', ancho: [560, 1120], productos }
@@ -150,7 +150,7 @@ function repasa(caja, legales) {
     if (/viewport-fit/.test(t)) para(`${f} lleva viewport-fit`);
     for (const m of t.matchAll(/<(?:script|link|img|iframe|video|audio|source)\b[^>]*?\b(?:src|href)="((?:https?:)?\/\/[^"]+)"/g)) para(`${f} carga algo de fuera: ${m[1]}`);
   }
-  for (const f of L) if (/\.(zip|gz|br|7z|pdf|data)$/i.test(f)) para(f + ' no se admite');
+  for (const f of L) if (!SE_ADMITE.test(f)) para(f + ' no se admite: el servidor de los enlaces no lo deja abrir');
   if (!/<title>[^<]+<\/title>\n<meta name="claude:search" content="[^"]{80,600}">/.test(texto.find(([f]) => f === 'index.html')[1])) para('Detrás de <title> tiene que ir la descripción (claude:search)');
 }
 
@@ -160,7 +160,7 @@ function resumen(base, motor, caja, faltan) {
   const turno = (f) => (f === 'index.html' ? 0 : /\/img\/productos\//.test(f) ? 2 : 1), orden = L.map(([f]) => f).sort((a, b) => turno(a) - turno(b)), envios = [],        // en el primer envío, todo lo que hace falta para que ya funcione; si sobra algo, que sean fotos
     al = path.dirname(FIN) + '/'; for (const f of fs.readdirSync(al)) if (f.startsWith(T.sitio + '.envio-')) fs.rmSync(al + f);
   for (let i = 0; i < orden.length; i += TOPE) { envios.push(`${FIN}.envio-${envios.length + 1}.json`); fs.writeFileSync(envios.at(-1), JSON.stringify(orden.slice(i, i + TOPE).map((f) => ({ as: f, path: `${FIN}/${f}` })), null, 1)); }
-  console.log(`${FIN}\n  ${L.length} archivos, ${MB(suma(/./))}: motor de la base ${MB(suma(/^base\/pglite/))}, datos ${MB(suma(/datos\.bin/))}, fotos y letras ${MB(suma(/\/img\/|\/letras\//))}, lo demás ${MB(suma(/\.(html|css|js)$/) - suma(/^base\/pglite\/.*\.js$/))}`);
+  console.log(`${FIN}\n  ${L.length} archivos, ${MB(suma(/./))}: motor de la base ${MB(suma(/^base\/pglite/))}, datos ${MB(suma(/datos\.txt/))}, fotos y letras ${MB(suma(/\/img\/|\/letras\//))}, lo demás ${MB(suma(/\.(html|css|js)$/) - suma(/^base\/pglite\/.*\.js$/))}`);
   console.log(`  El más grande, ${may[0]}: ${MB(may[1])}. ${envios.length > 1 ? `Van más de ${TOPE}: hay que mandarlo en ${envios.length} envíos, el primero con index.html` : 'Cabe en un solo envío'}: ${envios.map((f) => path.basename(f)).join(' y ')}`);
   console.log(`  Base: ${base.orden.length} archivos SQL del proyecto, ${d.clientes} clientes inventados, ${d.pedidos ? d.pedidos + ' pedidos' : d.compras + ' compras'}, ${d.ofertas.length} ${d.ofertas.length === 1 ? 'oferta' : 'ofertas'}. De PGlite, ${motor.archivos[0]} de ${motor.archivos[1]} archivos`);
   if (caja && caja.puesto) console.log('  La caja no llevaba el enlace del proyecto: se le ha puesto el de integracion-caja/enlace-app.js');
