@@ -107,7 +107,7 @@ CLUB.arriba=C=>{const y=C.yo,t=y?(C.cerrado?'':plural(y.puntos,'punto','puntos')
 
 // ---- inicio: la foto y pedir, lo tuyo, lo que vendemos y la tienda. Cada plato sale una sola vez, y lo que no tiene nada dentro no sale ----
 // Debajo del nombre, qué es o qué lleva: lo escrito en Gestión; si no, la primera frase del plato o la nota de su apartado
-const lleva=p=>{const f=(p.texto||'').split('. ')[0].replace(/\.$/,'');return p.detalle||(p.seccion!=='menus'&&f.length<=60&&f)||(Carta.seccion(p.seccion)||{}).nota||''};
+const lleva=p=>{const f=(p.texto||'').split('. ')[0].replace(/\.$/,''),d=p.detalle;return (d!=='Con bebida'&&d)||(p.seccion!=='menus'&&f.length<=60&&f)||d||(Carta.seccion(p.seccion)||{}).nota||''}; // «Con bebida» a secas dice poco en grande
 const cabe=p=>{const t=lleva(p);return p.nombre.length>18&&t.length>34?'':t}; // si el nombre ya ocupa dos líneas, solo lo que quepa en una: la foto manda
 const slide=(p,i)=>`<button class="hs h${i%4}" data-ve="plato-${p.ref}"><b>${uni(p.nombre)}</b><small>${uni(cabe(p))}</small><span class="ft">${p.antes?'<em>Oferta</em>':(p.etiquetas||[]).includes('novedad')?'<em>Nuevo</em>':''}<img src="${esc(p.foto)}" alt="" width="960" height="600"${i?' loading="lazy"':' fetchpriority="high"'}></span><span class="ab"><u>${Pedir.precio(p)}</u><span class="cta">${pide()?'Pedir':'Ver'}</span></span></button>`;
 // La portada la elige el encargado (Destacado). Si no hay ninguno, lo que recomienda; y si tampoco, lo primero de la carta
@@ -124,7 +124,7 @@ const cupones=C=>(C.D.ofertas||[]).filter(o=>o.cupon&&(!C.cerrado||(o.dto_tipo&&
 Club.P.inicio=function(){const y=this.yo,D=this.D,hola=`<h1>${y?`Hola, ${esc(y.nombre.split(' ')[0])}`:'¿Qué te apetece?'}</h1>${Pedir.activa(this)}`;
   if(!Carta.D&&!Carta.fallo&&!this.sinRed)return hola+espera;
   const hay=Carta.familias().length,l=enPortada(),vistos=new Set(l.map(p=>p.ref)),como=Pedir.como(),top=(Carta.D&&Carta.D.vendidos||[]).map(r=>Carta.plato(r)).filter(Boolean),cu=cupones(this),of=[...cu,...promos(this)].slice(0,8);
-  const fila=(t,l)=>{l=l.filter(p=>!vistos.has(p.ref)&&!Carta.agotado(p)).slice(0,8);if(l.length<2)return '';l.forEach(p=>vistos.add(p.ref));return Pedir.fila(t,l)};
+  const fila=(t,l)=>{l=l.filter(p=>!vistos.has(p.ref)&&!Carta.agotado(p)).slice(0,8);if(l.length<2)return '';l.forEach(p=>vistos.add(p.ref));return Pedir.fila(t,l.map(p=>p.seccion==='menus'&&!p.detalle?{...p,detalle:(Carta.seccion('menus')||{}).nota}:p))}; // fuera de su apartado, un menú tiene que decir qué lleva
   const mal=this.sinRed?'<p class="caja nada">Necesitas internet para ver la carta la primera vez.</p>':'<div class="caja nada"><p>Ahora no se puede ver la carta.</p><button class="enlace" data-otra>Probar otra vez</button></div>';
   return hola+(/ para"/.test(como)||!(D.comandas||[]).length?como:'')+(hay?portada(l)+cats():mal)+(Carta.enciende?'':CLUB.donde(this))
     +(y?(D.mensajes||[]).filter(m=>Date.now()-new Date(m.creado)<13e8).slice(0,2).map(m=>`<section class="caja" style="margin-top:20px"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'') // los avisos de la tienda, dos semanas

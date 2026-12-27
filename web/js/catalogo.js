@@ -9,11 +9,13 @@ const Carta = {
     this.club = club; let d = null; try { d = JSON.parse(localStorage.getItem(this.K)); } catch (e) {} this.pone(d && d.grupos && Array.isArray(d.productos) && Array.isArray(d.secciones) ? d : null); return this;
   },
   pone(d) {
-    if (d && this.club === 'kebab') { // sin foto sale el logo, y un pack dice lo que trae aunque nadie lo haya escrito en Gestión
-      for (const x of [...d.productos, ...d.secciones]) if (!x.foto) Object.assign(x, { foto: this.logo, sinFoto: true });
-      for (const p of d.productos) if (!p.detalle && p.lleva) p.detalle = p.lleva.map((x, i) => (i ? `${i === p.lleva.length - 1 ? ' y' : ','} ${x.charAt(0).toLowerCase()}${x.slice(1)}` : x)).join('');
-    }
     this.D = d; this.P = new Map((d ? d.productos : []).map((p) => [p.ref, p])); this.S = new Map((d ? d.secciones : []).map((s) => [s.ref, s])); this.fuera = new Set(d ? d.agotados : []);
+    if (d && this.club === 'kebab') { // sin foto sale el logo, y la carta dice lo que va incluido aunque nadie lo haya escrito en Gestión: lo que trae un pack, y la bebida si se elige sin pagar más
+      for (const x of [...d.productos, ...d.secciones]) if (!x.foto) Object.assign(x, { foto: this.logo, sinFoto: true });
+      for (const p of d.productos)
+        if (p.lleva) p.detalle = p.detalle || p.lleva.map((x, i) => (i ? `${i === p.lleva.length - 1 ? ' y' : ','} ${x.charAt(0).toLowerCase()}${x.slice(1)}` : x)).join('');
+        else if (!['menus', 'bebidas'].includes(p.seccion) && !/bebida|lata/i.test(p.nombre + p.detalle) && this.grupos(p).some((g) => g.ref === 'bebida' && g.min && g.opciones.every((o) => !o.suma))) p.detalle = p.detalle ? p.detalle + ', con bebida' : 'Con bebida';
+    }
     if (this.fuera.has('pollo') || this.fuera.has('ternera')) this.fuera.add('mixto');       // el mixto lleva las dos
   },
   // Pregunta si hay algo nuevo. Si la carta es la misma, la base contesta con dos palabras
