@@ -1476,9 +1476,9 @@ create or replace function caduca_el(c clientes, r reglas) returns date language
     else ((coalesce(c.ultima_compra, c.alta) + make_interval(months => r.caducidad_meses)) at time zone 'Europe/Madrid')::date end end;
 $$;
 
--- Estado real de un código: uno sin entregar que ha pasado de hora está caducado
+-- Estado real de un código: uno sin entregar que ha pasado de hora está caducado. El que ya va dentro de un pedido no caduca al cobrarlo: se cobra lo que se le dijo al cliente
 create or replace function estado_canje(k canjes) returns text language sql stable set search_path = public as $$
-  select case when k.estado = 'pendiente' and (k.expira <= now() or exists(select 1 from ofertas o where o.id = k.oferta_id and (not o.activa or o.hasta < hoy()))) then 'caducado' else k.estado end; -- un cupón retirado deja de valer
+  select case when k.estado = 'pendiente' and coalesce(current_setting('club.comanda', true), '') <> 'si' and (k.expira <= now() or exists(select 1 from ofertas o where o.id = k.oferta_id and (not o.activa or o.hasta < hoy()))) then 'caducado' else k.estado end; -- un cupón retirado deja de valer
 $$;
 create or replace function nombre_canje(k canjes) returns text language sql stable set search_path = public as $$
   select coalesce((select nombre from recompensas where id = k.recompensa_id),
@@ -1754,14 +1754,16 @@ end $$;
 -- =====================================================================
 -- Tope por hora, día y mes. Los candados hacen que las peticiones a la vez se cuenten de una en una.
 -- Sin teléfono (hacerse socio) solo cuentan los del propio móvil: así nadie puede bloquear el alta de otra persona.
-create or replace function frena_intentos(p_tel text) returns text
+-- p_caja: entra con el código que le acaban de dar en caja. Solo cuentan los fallos de ese teléfono, que la caja borra al dar el código: los que hizo antes en su móvil no lo dejan fuera.
+drop function if exists frena_intentos(text);
+create or replace function frena_intentos(p_tel text, p_caja boolean default false) returns text
 language plpgsql security definer set search_path = public as $$
 declare h int; d int; m int;
 begin
   perform pg_advisory_xact_lock(hashtextextended('intentos:' || auth.uid()::text, 0));
   if p_tel is not null then perform pg_advisory_xact_lock(hashtextextended('intentos:' || p_tel, 0)); end if;
   select count(*) filter (where fecha > now() - interval '1 hour'), count(*) filter (where fecha > now() - interval '1 day'), count(*) filter (where telefono = p_tel)
-    into h, d, m from intentos_vincular where (telefono = p_tel or user_id = auth.uid()) and fecha > now() - interval '30 days';
+    into h, d, m from intentos_vincular where (telefono = p_tel or (not p_caja and user_id = auth.uid())) and fecha > now() - interval '30 days';
   if m >= 20 then return 'Demasiados intentos. Pide en caja un código para entrar.'; end if;
   if d >= 10 then return 'Demasiados intentos. Prueba mañana o pide en caja un código.'; end if;
   if h >= 5 then return 'Demasiados intentos. Prueba dentro de una hora o pide en caja un código.'; end if;
@@ -1800,7 +1802,7 @@ declare tel text := normalizar_tel(p_telefono); cif text := coalesce(p_ultimos4,
 begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
   if tel !~ '^[0-9]{9,12}$' or cif !~ '^([0-9]{4}|[0-9]{6})$' then raise exception 'revisa el teléfono y las cifras'; end if;
-  freno := frena_intentos(tel);
+  freno := frena_intentos(tel, length(cif) = 6);
   if freno is not null then return jsonb_build_object('error', freno); end if;
   select * into c from clientes where telefono = tel and club = p_club and baja is null;
   if found and length(cif) = 6 then
@@ -1836,7 +1838,7 @@ begin
   if freno is not null then return jsonb_build_object('error', freno); end if;
   if exists(select 1 from clientes where telefono = tel and club = p_club) then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
-    return jsonb_build_object('error', 'Ese teléfono ya tiene tarjeta. Entra con «Ya tengo tarjeta».');
+    return jsonb_build_object('error', 'Ese teléfono ya tiene ' || case p_club when 'kebab' then 'cuenta. Toca «Ya tengo cuenta».' else 'tarjeta. Toca «Ya soy socio».' end);
   end if;
   if p_codigo is not null then
     perform 1 from tarjetas where codigo = p_codigo and serie = 'kebab' and p_club = 'kebab' and estado = 'disponible' for update;
@@ -2105,7 +2107,8 @@ language sql stable security definer set search_path = public as $$
        (select codigo from tarjetas t where t.cliente_id = c.id and t.estado = 'activa' order by asignada desc limit 1) tarjeta,
        (select count(*) from movimientos m where m.cliente_id = c.id and m.tipo = 'compra') compras
      from clientes c where c.baja is null and c.club = p_negocio
-       and (coalesce(p_texto,'') = '' or c.nombre || ' ' || coalesce(c.apellidos,'') ilike '%' || p_texto || '%' or c.telefono like '%' || p_texto || '%'
+       and (coalesce(p_texto,'') = '' or translate(lower(c.nombre || ' ' || coalesce(c.apellidos,'')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc') -- «fatima» encuentra a Fátima
+              like '%' || translate(lower(p_texto), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc') || '%' or c.telefono like '%' || p_texto || '%'
             or exists(select 1 from tarjetas t where t.cliente_id = c.id and t.codigo like '%' || p_texto || '%'))
      order by c.alta desc limit 200) x), '[]'::jsonb) end;
 $$;
@@ -2223,7 +2226,7 @@ do $$ declare f regprocedure; begin
     execute format('revoke execute on function %s from public', f); end loop;
 end $$;
 revoke execute on function hoy(), mult_hoy(reglas), codigo_canje(), codigo_digital(text), caduca_el(clientes,reglas), estado_canje(canjes), nombre_canje(canjes),
-  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text), lote_caduca(uuid,int,date)
+  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text,boolean), lote_caduca(uuid,int,date)
   from anon, authenticated;
 revoke execute on function app_vincular(text,text,text), app_alta(text,text,boolean,boolean,text,text,text), app_pulso(), app_yo(), app_canjear(bigint), app_anular(text),
   app_activar(bigint), app_datos(text,text), app_borrar_cuenta(), app_mensajes(), app_push_guardar(text,text,text), app_push_borrar(text), app_push_activo(),
@@ -2835,6 +2838,10 @@ begin
     insert into cat_precios(producto_id, cent) values (new.id, new.precio_cent) on conflict (producto_id, rebaja, desde) do update set cent = excluded.cent, hasta = null;
   end if;
   if tg_op = 'UPDATE' and (new.rebaja_cent, new.rebaja_desde, new.rebaja_hasta) is not distinct from (old.rebaja_cent, old.rebaja_desde, old.rebaja_hasta) then return null; end if;
+  if tg_op = 'UPDATE' and new.rebaja_cent = old.rebaja_cent and new.rebaja_desde is not distinct from old.rebaja_desde then   -- solo cambia el último día: es la misma rebaja y sigue tachando el mismo precio
+    update cat_precios set hasta = greatest(now(), (new.rebaja_hasta + 1)::timestamp at time zone 'Europe/Madrid') where producto_id = new.id and rebaja and hasta > now();
+    if found then return null; end if;
+  end if;
   if tg_op = 'UPDATE' then
     delete from cat_precios where producto_id = new.id and rebaja and desde >= now();
     update cat_precios set hasta = now() where producto_id = new.id and rebaja and hasta > now();
@@ -3068,12 +3075,12 @@ language sql stable set search_path = public as $$
       'veces', (select count(*) from comandas z where z.cliente_id = k.cliente_id and z.estado = 'entregado'), 'plantones', nullif((select count(*) from comandas z where z.cliente_id = k.cliente_id and z.estado = 'no_recogido' and z.creado > now() - interval '180 days'), 0))) else '{}'::jsonb end;
 $$;
 
--- Los que nadie ha terminado se cierran solos. Se mira cada vez que alguien abre los pedidos
+-- Los que nadie ha terminado se cierran solos. Se mira cada vez que alguien abre los pedidos. Uno para la noche no se cierra antes de su hora
 create or replace function cierra_comandas(p_negocio text) returns void language plpgsql security definer set search_path = public as $$
 begin
   update comandas set estado = 'cancelado', motivo = 'No viniste a por él' where negocio = p_negocio and estado = 'recibido' and not antes and creado < now() - interval '12 hours';
   update comandas set estado = 'cancelado', motivo = 'La tienda no ha podido prepararlo' where negocio = p_negocio and estado = 'recibido' and antes and greatest(creado, coalesce(para, creado)) < now() - interval '45 minutes';
-  update comandas set estado = case when cobrado is not null then 'entregado' when estado = 'listo' then 'no_recogido' else 'cancelado' end where negocio = p_negocio and estado in ('preparando', 'listo') and cambio < now() - interval '5 hours';
+  update comandas set estado = case when cobrado is not null then 'entregado' when estado = 'listo' then 'no_recogido' else 'cancelado' end where negocio = p_negocio and estado in ('preparando', 'listo') and greatest(cambio, coalesce(lista_para, cambio)) < now() - interval '5 hours';
   update canjes set estado = 'anulado' where estado = 'pendiente' and codigo in (select canje from comandas where negocio = p_negocio and canje is not null and estado in ('cancelado', 'no_recogido') and cambio > now() - interval '1 day');
 end $$;
 
@@ -3379,7 +3386,7 @@ begin
   if freno is not null then return jsonb_build_object('error', freno); end if;
   if exists(select 1 from clientes where telefono = tel and club = p_club) then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
-    return jsonb_build_object('error', 'Ese teléfono ya tiene tarjeta. Entra con «Ya tengo tarjeta».');
+    return jsonb_build_object('error', 'Ese teléfono ya tiene ' || case p_club when 'kebab' then 'cuenta. Toca «Ya tengo cuenta».' else 'tarjeta. Toca «Ya soy socio».' end);
   end if;
   if p_codigo is not null then
     perform 1 from tarjetas where codigo = p_codigo and serie = 'kebab' and p_club = 'kebab' and estado = 'disponible' for update;
@@ -3598,9 +3605,9 @@ insert into cat_productos(negocio, seccion, ref, nombre, detalle, descripcion, f
 select 'kebab', x->>'seccion', x->>'ref', x->>'nombre', x->>'detalle', x->>'descripcion', x->>'foto_url', coalesce(x->'fotos', '{}'), (x->>'precio_cent')::int, coalesce(x->'opciones', '[]'),
   array(select jsonb_array_elements_text(coalesce(x->'lleva', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'usa', '[]'))), x->'saber', array(select jsonb_array_elements_text(coalesce(x->'etiquetas', '[]'))), x->'menu', k * 10
 from jsonb_array_elements($cat$[
-  {"seccion": "packs", "ref": "pack-pollo", "nombre": "Pack Suhail Pollo", "descripcion": "Un kebab de pollo, una hamburguesa de pollo, 2 alitas y una lata.", "foto_url": "img/k/pack-pollo.webp", "precio_cent": 999, "opciones": [{"de": "pan", "nombre": "El kebab, ¿cómo lo quieres?"}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "bebida"], "lleva": ["Kebab de pollo", "Hamburguesa de pollo", "2 alitas", "1 lata"], "usa": ["pollo"], "etiquetas": ["recomendado"]},
-  {"seccion": "packs", "ref": "pack-ternera", "nombre": "Pack Suhail Ternera", "descripcion": "Un kebab de ternera, una hamburguesa de ternera, 3 alitas y 2 latas.", "foto_url": "img/k/pack-ternera.webp", "precio_cent": 1499, "opciones": [{"de": "pan", "nombre": "El kebab, ¿cómo lo quieres?"}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, {"de": "bebida", "nombre": "Las 2 latas", "min": 2, "max": 2, "repite": true}], "lleva": ["Kebab de ternera", "Hamburguesa de ternera", "3 alitas", "2 latas"], "usa": ["ternera", "pollo"]},
-  {"seccion": "packs", "ref": "pack-mix", "nombre": "Pack Suhail Mix", "descripcion": "Dos kebabs de pollo, una hamburguesa de pollo, 5 alitas, patatas y 3 latas. Para compartir.", "foto_url": "img/k/pack-mix.webp", "precio_cent": 1999, "opciones": [{"de": "pan", "nombre": "Los 2 kebabs, ¿cómo los quieres?", "min": 2, "max": 2, "repite": true}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, {"de": "bebida", "nombre": "Las 3 latas", "min": 3, "max": 3, "repite": true}], "lleva": ["2 kebabs de pollo", "Hamburguesa de pollo", "5 alitas", "Patatas", "3 latas"], "usa": ["pollo", "patatas"], "etiquetas": ["destacado"]},
+  {"seccion": "packs", "ref": "pack-pollo", "nombre": "Pack Suhail Pollo", "descripcion": "Un kebab de pollo, una hamburguesa de pollo, 2 alitas y una lata.", "foto_url": "img/k/pack-pollo.webp", "precio_cent": 999, "opciones": [{"de": "pan", "nombre": "El kebab, ¿cómo lo quieres?"}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "bebida"], "lleva": ["Kebab de pollo", "Hamburguesa de pollo", "2 alitas", "1 lata"], "usa": ["pollo", "alitas"], "etiquetas": ["recomendado"]},
+  {"seccion": "packs", "ref": "pack-ternera", "nombre": "Pack Suhail Ternera", "descripcion": "Un kebab de ternera, una hamburguesa de ternera, 3 alitas y 2 latas.", "foto_url": "img/k/pack-ternera.webp", "precio_cent": 1499, "opciones": [{"de": "pan", "nombre": "El kebab, ¿cómo lo quieres?"}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, {"de": "bebida", "nombre": "Las 2 latas", "min": 2, "max": 2, "repite": true}], "lleva": ["Kebab de ternera", "Hamburguesa de ternera", "3 alitas", "2 latas"], "usa": ["ternera", "alitas"]},
+  {"seccion": "packs", "ref": "pack-mix", "nombre": "Pack Suhail Mix", "descripcion": "Dos kebabs de pollo, una hamburguesa de pollo, 5 alitas, patatas y 3 latas. Para compartir.", "foto_url": "img/k/pack-mix.webp", "precio_cent": 1999, "opciones": [{"de": "pan", "nombre": "Los 2 kebabs, ¿cómo los quieres?", "min": 2, "max": 2, "repite": true}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, {"de": "bebida", "nombre": "Las 3 latas", "min": 3, "max": 3, "repite": true}], "lleva": ["2 kebabs de pollo", "Hamburguesa de pollo", "5 alitas", "Patatas", "3 latas"], "usa": ["pollo", "patatas", "alitas"], "etiquetas": ["destacado"]},
   {"seccion": "menus", "ref": "menu-kebab", "nombre": "Menú kebab", "descripcion": "Elige pollo, ternera, kebda o mixto, en pita o en rollo. Va con patatas y bebida.", "foto_url": "img/k/menu-kebab-pollo-rollo.webp", "fotos": {"carne:pollo": "img/k/menu-kebab-pollo.webp", "carne:pollo+pan:rollo": "img/k/menu-kebab-pollo-rollo.webp", "carne:ternera": "img/k/menu-kebab-ternera.webp", "carne:ternera+pan:pita": "img/k/menu-kebab-ternera-pita.webp", "carne:kebda": "img/k/menu-kebab-kebda.webp", "carne:mixto": "img/k/menu-kebab-mixto.webp"}, "precio_cent": 600, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}, {"id": "kebda", "nombre": "Kebda", "suma": 0, "foto": "img/k/i-kebda.webp", "nota": "Hígado salteado con especias"}, {"id": "mixto", "nombre": "Mixto", "suma": 100, "foto": "img/k/carne-extra.webp", "nota": "Pollo y ternera"}]}, "pan", "bebida", {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "extras", "salsas"], "usa": ["patatas"], "etiquetas": ["destacado"]},
   {"seccion": "menus", "ref": "menu-plato", "nombre": "Menú plato kebab", "descripcion": "La carne en el plato, con ensalada y patatas. La bebida va incluida.", "foto_url": "img/k/menu-plato.webp", "precio_cent": 800, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}, {"id": "kebda", "nombre": "Kebda", "suma": 0, "foto": "img/k/i-kebda.webp", "nota": "Hígado salteado con especias"}, {"id": "mixto", "nombre": "Mixto", "suma": 100, "foto": "img/k/carne-extra.webp", "nota": "Pollo y ternera"}]}, "bebida", {"de": "sin", "solo": ["ensalada"]}, "extras", "salsas"], "usa": ["patatas"]},
   {"seccion": "menus", "ref": "menu-box", "nombre": "Menú kebab box", "descripcion": "La caja con su carne, unas patatas aparte y la bebida.", "foto_url": "img/k/menu-box.webp", "precio_cent": 700, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}]}, "bebida", {"de": "sin", "solo": ["ensalada", "salsa-blanca", "ketchup", "salsa-picante"]}, "extras", "salsas"], "usa": ["patatas"]},

@@ -84,10 +84,12 @@ const Carta = {
     for (let i = 0; i < 8; i++) { const x = new Date(+d + i * 864e5), t = this.tramos(x).find(([a]) => i || a > m); if (t) return `Abrimos ${i === 0 ? 'hoy' : i === 1 ? 'mañana' : 'el ' + dias[x.getUTCDay()]} a las ${this.hora(t[0])}`; } return '';
   },
   hora: (m) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`,
-  // Las horas a las que se puede recoger, de cuarto en cuarto, mientras esté abierto
+  // Si cierra en menos de una hora, a qué hora. Hay que decirlo antes de que pida
+  cierra() { const d = this.ahora(); if (!d || !this.abierto(d)) return ''; for (let i = 1; i <= 60; i++) { const x = new Date(+d + i * 6e4); if (!this.abierto(x)) return this.hora(x.getUTCHours() * 60 + x.getUTCMinutes()); } return ''; },
+  // Las horas a las que se puede recoger, de cuarto en cuarto, mientras esté abierto. Salen de la hora de Madrid y no del reloj del móvil, que puede ir mal: así la que se elige sigue siendo la misma aunque se vuelva a leer la carta
   huecos() {
-    const d = this.ahora(), L = []; if (!d) return L; const t0 = Math.ceil((+d + this.pedidos.minutos * 6e4) / 9e5) * 9e5;
-    for (let t = t0; t < +d + 14 * 36e5 && L.length < 40; t += 9e5) { const x = new Date(t); if (this.abierto(x) !== false) L.push({ iso: new Date(t - +d + Date.now()).toISOString(), t: `${x.getUTCDate() !== d.getUTCDate() ? 'Mañana, ' : ''}${this.hora(x.getUTCHours() * 60 + x.getUTCMinutes())}` }); }
+    const d = this.ahora(), L = []; if (!d) return L; const t0 = Math.ceil((+d + this.pedidos.minutos * 6e4) / 9e5) * 9e5, uno = parseInt(new Date(d - 36e5).toLocaleString('es', { timeZone: 'Europe/Madrid', hour: 'numeric', hourCycle: 'h23' }), 10) % 24 === d.getUTCHours(), va = uno ? 36e5 : 72e5; // en invierno, una hora más que en el UTC; en verano, dos
+    for (let t = t0; t < +d + 14 * 36e5 && L.length < 40; t += 9e5) { const x = new Date(t); if (this.abierto(x) !== false) L.push({ en: t, iso: new Date(t - va).toISOString(), t: `${x.getUTCDate() !== d.getUTCDate() ? 'Mañana, ' : ''}${this.hora(x.getUTCHours() * 60 + x.getUTCMinutes())}` }); }
     return L;
   }
 };
@@ -96,8 +98,8 @@ const Carta = {
 const Cesta = {
   L: [], vale: null, nota: '', para: null, duda: null, dudaDe: null,
   get K() { return 'clubSuhail.cesta.' + Carta.club; },
-  abre() { let d = null; try { d = JSON.parse(localStorage.getItem(this.K)); } catch (e) {} if (d && Array.isArray(d.L) && Date.now() - d.t < 1728e5) Object.assign(this, { L: d.L.filter((l) => l && l.ref && l.n > 0), vale: d.vale || null, nota: d.nota || '', duda: d.duda || null, dudaDe: d.dudaDe || null }); return this; }, // dos días
-  guarda() { try { this.L.length || this.duda || this.vale ? localStorage.setItem(this.K, JSON.stringify({ t: Date.now(), L: this.L, vale: this.vale, nota: this.nota, duda: this.duda, dudaDe: this.dudaDe })) : localStorage.removeItem(this.K); } catch (e) {} if (this.cambia) this.cambia(); },
+  abre() { let d = null; try { d = JSON.parse(localStorage.getItem(this.K)); } catch (e) {} if (d && Array.isArray(d.L) && Date.now() - d.t < 1728e5) Object.assign(this, { L: d.L.filter((l) => l && l.ref && l.n > 0), vale: d.vale || null, nota: d.nota || '', para: d.para && Date.parse(d.para) > Date.now() ? d.para : null, duda: d.duda || null, dudaDe: d.dudaDe || null }); return this; }, // dos días
+  guarda() { try { this.L.length || this.duda || this.vale ? localStorage.setItem(this.K, JSON.stringify({ t: Date.now(), L: this.L, vale: this.vale, nota: this.nota, para: this.para, duda: this.duda, dudaDe: this.dudaDe })) : localStorage.removeItem(this.K); } catch (e) {} if (this.cambia) this.cambia(); },
   firma: (l) => l.ref + '|' + Object.entries(l.op || {}).filter(([, v]) => v.length).map(([k, v]) => k + ':' + [...v].sort()).sort().join('|'),
   // Lo mismo con las mismas opciones se junta en una línea
   pon(l, en) {

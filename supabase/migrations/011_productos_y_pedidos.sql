@@ -136,6 +136,10 @@ begin
     insert into cat_precios(producto_id, cent) values (new.id, new.precio_cent) on conflict (producto_id, rebaja, desde) do update set cent = excluded.cent, hasta = null;
   end if;
   if tg_op = 'UPDATE' and (new.rebaja_cent, new.rebaja_desde, new.rebaja_hasta) is not distinct from (old.rebaja_cent, old.rebaja_desde, old.rebaja_hasta) then return null; end if;
+  if tg_op = 'UPDATE' and new.rebaja_cent = old.rebaja_cent and new.rebaja_desde is not distinct from old.rebaja_desde then   -- solo cambia el último día: es la misma rebaja y sigue tachando el mismo precio
+    update cat_precios set hasta = greatest(now(), (new.rebaja_hasta + 1)::timestamp at time zone 'Europe/Madrid') where producto_id = new.id and rebaja and hasta > now();
+    if found then return null; end if;
+  end if;
   if tg_op = 'UPDATE' then
     delete from cat_precios where producto_id = new.id and rebaja and desde >= now();
     update cat_precios set hasta = now() where producto_id = new.id and rebaja and hasta > now();
@@ -369,12 +373,12 @@ language sql stable set search_path = public as $$
       'veces', (select count(*) from comandas z where z.cliente_id = k.cliente_id and z.estado = 'entregado'), 'plantones', nullif((select count(*) from comandas z where z.cliente_id = k.cliente_id and z.estado = 'no_recogido' and z.creado > now() - interval '180 days'), 0))) else '{}'::jsonb end;
 $$;
 
--- Los que nadie ha terminado se cierran solos. Se mira cada vez que alguien abre los pedidos
+-- Los que nadie ha terminado se cierran solos. Se mira cada vez que alguien abre los pedidos. Uno para la noche no se cierra antes de su hora
 create or replace function cierra_comandas(p_negocio text) returns void language plpgsql security definer set search_path = public as $$
 begin
   update comandas set estado = 'cancelado', motivo = 'No viniste a por él' where negocio = p_negocio and estado = 'recibido' and not antes and creado < now() - interval '12 hours';
   update comandas set estado = 'cancelado', motivo = 'La tienda no ha podido prepararlo' where negocio = p_negocio and estado = 'recibido' and antes and greatest(creado, coalesce(para, creado)) < now() - interval '45 minutes';
-  update comandas set estado = case when cobrado is not null then 'entregado' when estado = 'listo' then 'no_recogido' else 'cancelado' end where negocio = p_negocio and estado in ('preparando', 'listo') and cambio < now() - interval '5 hours';
+  update comandas set estado = case when cobrado is not null then 'entregado' when estado = 'listo' then 'no_recogido' else 'cancelado' end where negocio = p_negocio and estado in ('preparando', 'listo') and greatest(cambio, coalesce(lista_para, cambio)) < now() - interval '5 hours';
   update canjes set estado = 'anulado' where estado = 'pendiente' and codigo in (select canje from comandas where negocio = p_negocio and canje is not null and estado in ('cancelado', 'no_recogido') and cambio > now() - interval '1 day');
 end $$;
 
@@ -680,7 +684,7 @@ begin
   if freno is not null then return jsonb_build_object('error', freno); end if;
   if exists(select 1 from clientes where telefono = tel and club = p_club) then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
-    return jsonb_build_object('error', 'Ese teléfono ya tiene tarjeta. Entra con «Ya tengo tarjeta».');
+    return jsonb_build_object('error', 'Ese teléfono ya tiene ' || case p_club when 'kebab' then 'cuenta. Toca «Ya tengo cuenta».' else 'tarjeta. Toca «Ya soy socio».' end);
   end if;
   if p_codigo is not null then
     perform 1 from tarjetas where codigo = p_codigo and serie = 'kebab' and p_club = 'kebab' and estado = 'disponible' for update;
