@@ -330,7 +330,7 @@ function formOferta(o,ng=[],para=null){const hoy=hoyD(),otra=o.id&&!puesta(o),fi
       if(d.cupon&&!para&&!vig(o)&&(await Api.sel('ofertas','select=titulo,activa,desde,hasta&cupon=eq.true&cliente_id=is.null&negocio=eq.'+d.negocio)).some(v=>vig(v)&&v.titulo.trim().toLowerCase()===d.titulo.toLowerCase()))throw new Error('Ese cupón ya está puesto');
       const eu=x=>x&&/^\d+([.,]\d{1,2})?$/.test(x.trim())?x.trim().replace('.',',').replace(/,\d$/,d=>d+'0')+' €':x;d.precio_antes=eu(d.precio_antes);d.precio_ahora=eu(d.precio_ahora);
       // si no se ha puesto precio, se dice lo que descuenta
-      if(d.dto_tipo&&!d.precio_ahora)d.precio_ahora=(d.dto_tipo==='importe'?'-'+eur(d.dto_valor):d.dto_tipo==='porcentaje'?'-'+d.dto_valor+' %':d.dto_valor?eur(d.dto_valor):'Gratis').replace(/\u00a0/g,' ');
+      if(d.dto_tipo)d.precio_ahora=(d.dto_tipo==='importe'?'-'+eur(d.dto_valor):d.dto_tipo==='porcentaje'?'-'+d.dto_valor+' %':d.dto_valor?eur(d.dto_valor):'Gratis').replace(/\u00a0/g,' ');
       if(d.destacada)await soloEsta(o.id);
       // un cupón que ya terminó se pone como nuevo: así vale otra vez para quien lo usó
       o.id&&!(otra&&d.cupon&&o.hasta&&o.hasta<hoy)?await Api.upd('ofertas','id=eq.'+o.id,d):await Api.ins('ofertas',d);cerrarModal();toast(d.desde>hoy?'Guardado. Saldrá el '+dm(d.desde):para?para.nombre+' ya lo tiene en su app':o.id&&!otra?'Guardado. Ya sale así en la app':'Ya está en la app');pinta()},e.target);
