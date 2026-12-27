@@ -21,7 +21,7 @@ Del 1 al 6 es para ti. Lo técnico va al final, para quien publica.
    - **C.** Ninguna de las dos cosas. Solo habrá de plástico.
 5. **Prueba antes de que pongan la fecha del 1 de enero:** hasta ese día no suma. Pasa una tarjeta, paga 10 € y mira que salgan 10 puntos. Gástalos en otra compra, devuélvela y mira que vuelvan. Devuelve la primera y mira que se quiten. Primero con una de plástico y después con una del móvil:
    - Si es la A, hazte una con su enlace.
-   - Si es la B, usa la de prueba que tienes en el chat. Después bórrala: la app le dará ese número a un cliente.
+   - Si es la B, usa la de prueba que tienes en el chat.
 6. **Que te enseñen dos cosas** que la app promete al cliente: pasar los puntos de una tarjeta perdida a otra, y borrar una tarjeta con sus compras.
 
 ## 3. Después, en Gestión
@@ -40,7 +40,7 @@ En tu iPhone abre `clubsuhail.com/admin.html`, toca «Kebab» arriba y luego «M
 
 1. Baja hasta «Cargar números de tarjeta». Ya está elegido «Para el móvil».
 2. Toca «Elegir el archivo de los números» y elige el que acaba en `.csv`, tal como te ha llegado. El de Excel es para Mosaico.
-3. Toca «Cargarlos» y luego «No están impresas: cargar». Tiene que decir «Han entrado 1000 números».
+3. Toca «Cargarlos» y luego «No están impresas: cargar». Tiene que decir «Han entrado 999 números»: el que falta es el de la tarjeta de prueba.
 4. Vuelve arriba, toca «Cambiar» y elige «La da la app». Toca «Guardar» y luego «Ya están en el kiosco».
 
 La lista de plástico no se carga aquí. Si te equivocas de lista, dilo por el chat: tiene arreglo.

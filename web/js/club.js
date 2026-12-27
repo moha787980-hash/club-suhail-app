@@ -469,9 +469,9 @@ const Tarjeta = {
   comprueba(t) {
     const n = String(t || '').replace(/[\s.-]/g, ''), c = [...n.slice(0, 12)].reduce((s, x, i) => s + x * (i % 2 ? 3 : 1), 0);
     if (/^963\d{10}$/.test(n) && (c + +n[12]) % 10 === 0) return n;
-    throw new Error('Ese número no es de una tarjeta del Kebab. Míralo debajo del QR.');
+    throw new Error(/^(962|0{8})/.test(n) ? 'Esa es la tarjeta del Supermercado. Busca la del Kebab.' : 'Ese número no es de una tarjeta del Kebab. Míralo debajo del QR.');
   },
-  guarda(t) { this.numero = this.comprueba(t); if (document.activeElement) document.activeElement.blur(); Club.pinta(); scrollTo(0, 0); toast('Tarjeta guardada'); },
+  guarda(t) { if (document.activeElement) document.activeElement.blur(); this.numero = this.comprueba(t); Club.pinta(); scrollTo(0, 0); toast('Tarjeta guardada'); },
   cuenta() { const n = Club.numero, y = Club.yo; return n ? `<section class="caja"><div class="fila"><div><b>Mi tarjeta</b><small>${esc(separa(n))}</small></div></div>${Cartera.boton(n, y && y.nombre)}${this.numero ? '<button class="fila" data-kb="quitar"><b>Quitar esta tarjeta</b></button>' : ''}</section>` : `<section class="caja"><button class="fila va" data-ve="tarjeta-plastico"><div><b>Tarjeta de plástico del Kebab</b><small>Guárdala en el móvil</small></div>${ico('va')}</button></section>`; }
 };
 document.addEventListener('click', (e) => {
