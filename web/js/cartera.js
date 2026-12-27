@@ -16,7 +16,8 @@ const Cartera = {
   boton(numero, nombre) { if (!numero || this.puesta) return ''; this.hace(numero, nombre || ''); return `<div class="guarda" data-n="${esc(numero)}" data-de="${esc(nombre || '')}">${this.botones(numero, nombre || '')}</div>`; },
   botones(n, de) {
     const W = CFG.wallet || {}, cual = W.apple && /iP(hone|od)/.test(navigator.userAgent) ? 'apple' : W.google && this.android ? 'google' : ''; // el botón oficial, el día que haya cuenta en Apple o en Google (config.js)
-    const antes = cual ? `<a class="oficial" href="${esc(`${CFG.url}/functions/v1/cartera?en=${cual}&n=${n}&de=${encodeURIComponent(de)}`)}"><img src="img/wallet-${cual}.svg" alt="${cual === 'apple' ? 'Añadir a Cartera de Apple' : 'Añadir a la Cartera de Google'}"></a>`
+    const quien = de.normalize('NFC').replace(/[^\p{L}\p{M} .'’-]/gu, '').replace(/\.(?=\p{L}{2})/gu, '. ').replace(/^[^\p{L}]+/u, '').trim().slice(0, 60); // en la cartera el nombre solo puede llevar letras (supabase/functions/cartera): con un número o un dibujo no la daría
+    const antes = cual ? `<a class="oficial" href="${esc(`${CFG.url}/functions/v1/cartera?en=${cual}&n=${n}&de=${encodeURIComponent(quien)}`)}"><img src="img/wallet-${cual}.svg" alt="${cual === 'apple' ? 'Añadir a Cartera de Apple' : 'Añadir a la Cartera de Google'}"></a>`
       : this.android && Club.instalar ? '<button class="cta" data-instala>Poner la app en mi móvil</button>' : '';
     const menu = !antes && this.apple && this.comparte(new File([''], 'a.png', { type: 'image/png' }));
     return `${antes}<button class="cta${antes ? ' dos' : ''}" data-cartera>${antes ? 'Guardar una foto de la tarjeta' : this.apple || this.android ? 'Guardar en mi móvil' : 'Descargar mi tarjeta'}</button>${menu ? '<p class="info">Después toca «Guardar imagen».</p>' : ''}`;
@@ -47,7 +48,7 @@ const Cartera = {
   },
   async dibuja(n, de, llave, sinLogo) {
     const kebab = CLUB.club === 'kebab', letra = getComputedStyle(document.body).fontFamily, c = document.createElement('canvas'), x = c.getContext('2d'), W = c.width = 1080, H = c.height = 1620;
-    const logo = sinLogo ? null : await new Promise((si) => { const i = new Image(); i.onload = () => si(i.naturalWidth > 9 ? i : null); i.onerror = () => si(null); i.src = `img/logo-${kebab ? 'kebab' : 'super'}.webp`; });
+    const logo = sinLogo ? null : await new Promise((si) => { const i = new Image(); i.onload = () => si(i.naturalWidth > 9 ? i : null); i.onerror = () => si(null); i.src = kebab ? 'img/logo-kebab.webp' : 'img/logo-super.webp'; });
     await Promise.race([Promise.all([800, 600].map((p) => document.fonts.load(`${p} 50px ${letra}`))), new Promise((si) => setTimeout(si, 3000))]).catch(() => {}); // la letra de la app; si no llega, vale la del móvil
     const pone = (t, y, px, peso) => { do x.font = `${peso} ${px}px ${letra}`; while (x.measureText(t).width > W - 100 && (px -= 2) > 20); x.fillText(t, W / 2, y); };
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#111'; x.textAlign = 'center';
