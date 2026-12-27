@@ -10,7 +10,7 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 |---|---|
 | `web/index.html` | App del **Supermercado**: su código, sus puntos, sus tickets con todo lo que se llevó, premios, ofertas y la lista de la compra |
 | `web/kebab.html` | App del **Kebab**: la carta, el pedido preparado con calma para tocarlo en el kiosco, y la tarjeta. No manda el pedido ni cobra. No comparte clientes, puntos ni tarjetas con la del súper |
-| `web/caja.html` | La pantalla de las dos tiendas: tarjetas, puntos, premios, altas y devoluciones. En el Kebab, además, lo que se acaba, y los pedidos si un día los manda la app |
+| `web/caja.html` | La pantalla de la tienda. En el súper: tarjetas, puntos, premios, altas y devoluciones. En el Kebab, que cobra el kiosco: lo que se acaba y, si la app da la tarjeta, buscar a un cliente y darle el código para volver a entrar. Los pedidos salen aquí solo si un día los manda la app |
 | `web/admin.html` | **Gestión**, la app del encargado: ventas, clientes, ofertas, premios, avisos, tarjetas, personal, copias e historial, con cada tienda por separado. En el Kebab, además, la carta con sus precios y quién da la tarjeta del móvil |
 | `web/js/`, `web/css/` | Lo que hacen y cómo se ven. Los precios y los puntos los calcula siempre el servidor |
 | `web/*-supermercado.html`, `web/*-kebab.html` | Ayuda, condiciones, privacidad y cómo borrar la cuenta de cada tienda |
