@@ -27,10 +27,11 @@ El cliente pide y paga él solo en el kiosco, y los puntos los lleva el kiosco. 
 | «Cargamos vuestros números» | Dales las dos listas, la de plástico y la del móvil. Cuando estén en el kiosco, carga los **mismos** en Gestión, cada lista en su sitio (**De plástico** y **Para el móvil**), y elige **La da la app** |
 | Ninguna de las dos cosas | No toques nada: el cliente escanea en la app su tarjeta de plástico y la lleva en el móvil. El cartel del Kebab no se pone, porque pide el nombre y el teléfono |
 
-En los tres casos, las de plástico tienen que estar cargadas en el kiosco.
+En los tres casos, las de plástico tienen que estar cargadas en el kiosco. Si otro día cambias de opción, quien ya tiene su tarjeta la sigue viendo.
 
-4. **Prueba una en el kiosco**, de plástico y del móvil: paga 10 € y mira que salgan 10 puntos.
-5. **Solo entonces**, reparte los carteles y las tarjetas.
+4. **Prueba una en el kiosco**, de plástico y del móvil: paga 10 €, mira que salgan 10 puntos, devuélvelo y mira que se quiten.
+5. **Que te enseñen a hacer dos cosas** que la app promete al cliente: pasar los puntos de una tarjeta perdida a otra, y borrar una tarjeta con sus compras.
+6. **Solo entonces**, reparte los carteles y las tarjetas.
 
 Los puntos del Kebab en Gestión → Puntos se quedan apagados: si no, se contarían dos veces.
 
@@ -72,10 +73,11 @@ Está ensayado en una base de prueba, también la vuelta atrás. En el servidor 
 
 - **La caja del súper** sigue sumando igual. Con la 14.6, además, los socios de la app salen solos en la caja, y los tickets y las ofertas llegan a la app. Con una anterior no imprimas el papel con el código de socio: dice «1 punto por cada euro».
 - **Quien tiene la tarjeta de plástico del súper** entra en la app con un código que da la caja: en la 14.6 se pasa la tarjeta y se toca «App»; en `/caja.html`, «Código para entrar en la app». Vale una vez y dura 15 minutos.
+- **El personal del Kebab** entra en `/caja.html` para marcar lo que se acaba; en el kiosco se marca aparte. Si la app da la tarjeta, ahí busca a un cliente y le da un código para volver a entrar. Quién puede hacerlo, en Gestión → Personal.
 - **La carta del Kebab, los precios, las fotos, las ofertas, los premios y los horarios** los cambias tú en Gestión. Las ofertas del súper se cambian en la caja.
 
 ## Para más adelante: nada de esto hace falta para empezar
 
-- **La cartera del iPhone y de Android (Wallet).** Hoy el botón guarda una foto de la tarjeta, que vale igual. Lo otro está preparado y apagado. Google es gratis, pero la revisa antes de abrirla a todos. Apple cuesta 99 al año: el alta se hace a nombre de una persona desde la app Apple Developer del iPhone, y no asegura una fecha.
+- **La cartera del iPhone y de Android (Wallet).** Hoy el botón guarda una foto de la tarjeta, que vale igual. Lo otro está preparado y apagado, con sus pasos en `supabase/functions/cartera/LEEME.md`. Google es gratis, pero la revisa antes de abrirla a todos. Apple cuesta 99 al año: el alta se hace a nombre de una persona desde la app Apple Developer del iPhone, y no asegura una fecha.
 - **App Store y Google Play.** El cliente entra con el QR del cartel, sin instalar nada.
 - **Mandar el pedido desde la app del Kebab.** Hecho y apagado: solo sirve si un día hay una persona que cobre. Gestión → Pedidos, con el horario puesto, y quién los lleva en Gestión → Personal.

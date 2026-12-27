@@ -20,13 +20,13 @@ const delante = () => { const e = $('#mod.on .sheet>*'); return e && (e.dataset.
 const lee = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, pon = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
 const Comandas = window.Comandas = {
-  neg: '', D: null, marca: null, entera: 0, va: 0, col: 'recibido', busca: '', tocados: new Set(), llaman: new Set(), dudas: new Map(), agot: null, vista: null, haciendo: 0, malo: null, latido: null, puede: () => true, al: () => {}, echa: () => {}, puntos: true, hechos: false,
+  neg: '', D: null, marca: null, entera: 0, va: 0, col: 'recibido', busca: '', tocados: new Set(), llaman: new Set(), dudas: new Map(), agot: null, vista: null, haciendo: 0, malo: null, latido: null, puede: () => true, al: () => {}, echa: () => {}, puntos: true, kiosco: false, hechos: false,
   mudo: lee('clubSuhail.mudo') === 'si', papelSolo: lee('clubSuhail.papel') === 'si',
   get modo() { return this.D ? this.D.pedidos.modo : 'no'; },
   cols() { return this.modo === 'antes' ? [['recibido', 'Nuevos', 'Nuevos'], ['preparando', 'En cocina', 'Cocina'], ['listo', 'Para recoger', 'Listos']] : [['recibido', 'Por pagar', 'Cobrar'], ['preparando', 'En cocina', 'Cocina'], ['listo', 'Para entregar', 'Entregar']]; }, // el nombre corto, para el móvil
 
   // ---- traer y vigilar ----
-  // como: { mira: si ve los pedidos, puede, puntos, al: cuando cambia algo, echa: cuando la sesión o el permiso ya no valen }
+  // como: { mira: si ve los pedidos, puede, puntos, kiosco: si se pide y se paga allí, al: cuando cambia algo, echa: cuando la sesión o el permiso ya no valen }
   async abre(neg, como) { this.cierra(); Object.assign(this, { busca: '', hechos: false }, como, { neg }); if (!this.mira) return; $('#pdCols').innerHTML = '<p class="nada">Cargando los pedidos…</p>'; $('#pdCols')._t = null; this.altavoz(); await this.trae(); this.late(); },
   cierra() { Object.assign(this, { neg: '', mira: false, D: null, marca: null, agot: null, malo: null, yendo: null, vista: null }); this.llaman.clear(); this.dudas.clear(); clearTimeout(this.tm); this.tm = null; document.title = 'Caja · Suhail'; },
   // el reloj va aparte (en un «worker») para que el navegador no lo duerma si hay otra ventana delante, como la caja de siempre
@@ -219,8 +219,8 @@ const Comandas = window.Comandas = {
   },
   marcaAgotado(id, t) {
     const a = this.faltan.has(id), pone = (h, x) => async (e) => { const r = await seguro(() => Api.rpc('caja_agotado', { p_negocio: this.neg, p_que: id, p_hasta: h }), e.currentTarget); if (!r) return; this.agot = r; if (this.D) this.D.agotados = r; this.va++; this.marca = null; cerrarModal(); toast(x); this.pintaAgotado(); };
-    const s = modal(`<div class="fk"><h3>${esc(t)}</h3><p class="info">${a ? 'Ahora mismo no se puede pedir en la app.' : 'En la app saldrá «Agotado» y no se podrá pedir.'}</p>${a ? '<button class="cta" id="aSi">Ya hay otra vez</button>' : '<button class="cta" id="aHoy">Se ha acabado por hoy</button><button class="cta azul" id="aSiempre">Se ha acabado hasta que yo lo ponga</button>'}<button class="cta dos" onclick="cerrarModal()">Cancelar</button></div>`);
-    if (a) $('#aSi', s).onclick = pone('no', `${t}: ya se puede pedir`); else { $('#aHoy', s).onclick = pone('hoy', `${t}: agotado por hoy`); $('#aSiempre', s).onclick = pone('siempre', `${t}: agotado`); }
+    const s = modal(`<div class="fk"><h3>${esc(t)}</h3><p class="info">${this.kiosco ? (a ? 'En la app sale agotado. Si ya hay, ponlo también en el kiosco.' : 'En la app saldrá agotado. En el kiosco hay que marcarlo aparte.') : a ? 'Ahora mismo no se puede pedir en la app.' : 'En la app saldrá «Agotado» y no se podrá pedir.'}</p>${a ? '<button class="cta" id="aSi">Ya hay otra vez</button>' : '<button class="cta" id="aHoy">Se ha acabado por hoy</button><button class="cta azul" id="aSiempre">Se ha acabado hasta que yo lo ponga</button>'}<button class="cta dos" onclick="cerrarModal()">Cancelar</button></div>`);
+    if (a) $('#aSi', s).onclick = pone('no', `${t}: ${this.kiosco ? 'ya no sale agotado' : 'ya se puede pedir'}`); else { $('#aHoy', s).onclick = pone('hoy', `${t}: agotado por hoy`); $('#aSiempre', s).onclick = pone('siempre', `${t}: agotado`); }
   },
 
   // ---- los toques ----

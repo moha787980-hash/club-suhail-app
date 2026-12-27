@@ -1,9 +1,10 @@
 /* Imprime a PDF los carteles con el QR: uno A4 por tienda y, para cada una, una hoja con cuatro pequeños (A6) para recortar.
    Uso:  node herramientas/carteles/hacer.cjs <carpeta de salida>      (pide playwright)
    Los textos están en carteles.html y los QR los hace qr.py. Antes de imprimirlos de verdad: python3 herramientas/carteles/qr.py lee <el pdf>  */
-const { chromium } = require('playwright'), { mkdirSync, readFileSync } = require('fs'), { join, resolve } = require('path');
+const { chromium } = require('playwright'), { existsSync, mkdirSync, readFileSync } = require('fs'), { dirname, join, resolve } = require('path');
 const TIENDAS = { kebab: 'Cartel-Kebab', super: 'Cartel-Supermercado' }, sale = process.argv[2] && resolve(process.argv[2]);
 if (!sale) { console.log(readFileSync(__filename, 'utf8').split('*/')[0].slice(3)); process.exit(1); }
+for (let d = sale, a; d !== a; a = d, d = dirname(d)) if (existsSync(join(d, '.git'))) { console.log('Elige una carpeta de fuera del repositorio: los carteles pesan 8 MB y aquí no se guardan.'); process.exit(1); }
 
 (async () => {
   mkdirSync(sale, { recursive: true });

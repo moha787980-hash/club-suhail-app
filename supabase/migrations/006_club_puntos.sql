@@ -33,6 +33,7 @@ alter table tarjetas drop constraint if exists tarjetas_serie_check;
 alter table tarjetas add constraint tarjetas_serie_check check (serie in ('supermercado','restaurante','premium','personal','kebab'));
 -- La tarjeta del Kebab en el móvil. Los puntos los lleva su kiosco, y solo conoce los números que se le han cargado: por eso la app no se los puede inventar.
 alter table tarjetas add column if not exists movil boolean not null default false;             -- del Kebab, sin imprimir: la da la app, y su número está también en el kiosco
+alter table tarjetas add column if not exists inventada boolean not null default false;         -- el número se lo puso la base al dar el alta, con los puntos o los pedidos en la app: el kiosco no lo conoce
 alter table negocios add column if not exists tarjeta_movil boolean not null default false;      -- encendido: quien se hace la cuenta en la app recibe uno de esos números
 
 -- La compra guarda con qué regla sumó, para poder deshacerla igual aunque la regla cambie después
@@ -711,9 +712,9 @@ begin
   if not (es_staff('admin') or es_tarea()) then raise exception 'solo administrador'; end if;
   cad := caducar_puntos();
   delete from intentos_vincular where fecha < now() - interval '30 days';
-  -- por punto, un aviso junta todo lo que caduca en esos días: a quien compra cada semana le llegan como mucho dos al mes
+  -- por punto, un aviso junta todo lo que caduca en esos días: a quien compra cada semana le llegan como mucho dos al mes. Con los puntos apagados, ninguno: la app no los enseña
   for x in select c.id, c.club, r.caducidad_por_punto pp, coalesce(l.dia, caduca_el(c, r)) d, l.ultimo, least(c.puntos, coalesce(l.n, c.puntos)) puntos, hoy() + r.aviso_caducidad_dias hasta
-           from clientes c join reglas r on r.negocio = c.club
+           from clientes c join reglas r on r.negocio = c.club join negocios n on n.id = c.club and n.suma_puntos
            left join lateral lote_caduca(c.id, r.caducidad_meses, hoy() + r.aviso_caducidad_dias) l on r.caducidad_por_punto
            where c.baja is null and c.puntos > 0 and r.caducidad_meses > 0 and coalesce(l.dia, caduca_el(c, r)) - hoy() between 0 and r.aviso_caducidad_dias
              and case when r.caducidad_por_punto then c.aviso_caducidad is null or l.dia > c.aviso_caducidad

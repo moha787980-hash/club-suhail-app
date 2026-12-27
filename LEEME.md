@@ -10,7 +10,7 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 |---|---|
 | `web/index.html` | App del **Supermercado**: su código, sus puntos, sus tickets con todo lo que se llevó, premios, ofertas y la lista de la compra |
 | `web/kebab.html` | App del **Kebab**: la carta, el pedido preparado con calma para tocarlo en el kiosco, y la tarjeta. No manda el pedido ni cobra. No comparte clientes, puntos ni tarjetas con la del súper |
-| `web/caja.html` | La pantalla de las dos tiendas: tarjetas, puntos, premios, altas y devoluciones. En el Kebab, además, lo que se acaba, y los pedidos si un día los manda la app |
+| `web/caja.html` | La pantalla de la tienda. En el súper: tarjetas, puntos, premios, altas y devoluciones. En el Kebab, que cobra el kiosco: lo que se acaba y, si la app da la tarjeta, buscar a un cliente y darle el código para volver a entrar. Los pedidos salen aquí solo si un día los manda la app |
 | `web/admin.html` | **Gestión**, la app del encargado: ventas, clientes, ofertas, premios, avisos, tarjetas, personal, copias e historial, con cada tienda por separado. En el Kebab, además, la carta con sus precios y quién da la tarjeta del móvil |
 | `web/js/`, `web/css/` | Lo que hacen y cómo se ven. Los precios y los puntos los calcula siempre el servidor |
 | `web/*-supermercado.html`, `web/*-kebab.html` | Ayuda, condiciones, privacidad y cómo borrar la cuenta de cada tienda |
@@ -31,7 +31,7 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 - **Entrar en la app:** con el teléfono y un código de 6 cifras que da la caja, o con las 4 últimas cifras de la tarjeta si se la hizo en la app. Con 5 fallos, ese teléfono espera una hora.
 - **Premios y cupones:** el cliente lo pide, sale un código que caduca y se entrega una sola vez.
 - **El kiosco del Kebab:** el cliente pide y paga él solo en un kiosco de HioPOS, que también lleva los puntos. La app no le manda nada y no sabe lo que compra (`negocios.pedidos` = `kiosco`). Con `no` se ve solo la carta. Con `llegar` y `antes` la app manda el pedido y lo cobra una persona: está hecho y apagado. A domicilio, solo por Glovo.
-- **La tarjeta en el móvil:** el cliente apunta al QR del cartel, pone su nombre y su teléfono y guarda una foto de su tarjeta. No instala nada. En el súper la da la app. En el Kebab se elige en Gestión → Tarjetas: solo la de plástico, la da el kiosco (un enlace suyo) o la da la app, que reparte números cargados también en el kiosco y nunca se inventa uno.
+- **La tarjeta en el móvil:** el cliente apunta al QR del cartel, pone su nombre y su teléfono y guarda una foto de su tarjeta. No instala nada. En el súper la da la app. En el Kebab se elige en Gestión → Tarjetas: solo la de plástico, la da el kiosco (un enlace suyo) o la da la app, que reparte números cargados también en el kiosco y nunca se inventa uno. Da como mucho 120 por hora y 500 al día, para que nadie vacíe la lista.
 - **Avisos:** un aviso para todos aguanta unos 800 móviles de una vez, porque Supabase corta la función a los 2 segundos de cálculo. Antes de llegar ahí hay que mandarlo por partes. En las apps de Android falta además Firebase.
 - **Quién ve qué:** cada cliente, solo lo suyo. Cada trabajador, solo su tienda y lo que le dejes en Gestión → Personal. Precios, ofertas, reglas y ventas, solo el encargado.
 - **Las reglas de los puntos** se cambian en Gestión → Puntos y valen desde la siguiente compra.
@@ -98,26 +98,7 @@ Antes de encargar las de plástico: pide 5 o 10 a la imprenta y pásalas por el 
 
 ## La cartera del móvil, el día que haya cuenta
 
-La función `cartera` mete la tarjeta en Apple Wallet o en Google Wallet. No mira la base ni guarda nada. Cada una se enciende por su lado, y sin sus secretos contesta que todavía no se puede.
-
-1. **La función:** despliega `cartera` con todos sus archivos `.ts` y sin *Verify JWT*, porque la abre un enlace.
-2. **Apple:** con la cuenta de desarrollador, crea un *Pass Type ID* y su certificado ([los pasos](https://developer.apple.com/help/account/capabilities/create-wallet-identifiers-and-certificates)), y baja el certificado intermedio [WWDR **G4**](https://www.apple.com/certificateauthority/).
-3. **Google:** crea la cuenta de emisor en la *Google Pay & Wallet Console*. En Google Cloud activa la *Google Wallet API*, crea una cuenta de servicio con una clave JSON y dale acceso en la consola, en *Users*. Empieza en modo de prueba: solo la pueden guardar los correos que pongas. Con la ficha del negocio completa y una tarjeta ya hecha, pide [el acceso para publicar](https://developers.google.com/wallet/retail/loyalty-cards/test-and-go-live/request-publishing-access) y espera su respuesta.
-4. **Los secretos**, en *Edge Functions → Secrets*:
-
-| Secreto | Qué se pega |
-|---|---|
-| `APPLE_PASS_TIPO` | El *Pass Type ID*: empieza por `pass.` |
-| `APPLE_EQUIPO` | El *Team ID* de la cuenta |
-| `APPLE_CERTIFICADO` y `APPLE_WWDR` | El certificado del pase y el intermedio, los dos en PEM: `openssl x509 -inform der -in archivo.cer` |
-| `APPLE_CLAVE` | La clave con la que se pidió el certificado, sin contraseña: `openssl pkcs8 -topk8 -nocrypt -in clave.pem` |
-| `GOOGLE_EMISOR` | El *Issuer ID* |
-| `GOOGLE_CLAVE` | El archivo `.json` de la cuenta de servicio, entero |
-
-5. **Pruébala** en un iPhone y en un Android de verdad, abriendo `…/functions/v1/cartera?en=apple&n=NÚMERO&de=Ana` (o `en=google`).
-6. **En la app:** baja el botón oficial de cada una, en español, y ponlo en `web/img` como `wallet-apple.svg` y `wallet-google.svg`. Después, en `web/js/config.js`, `wallet`, pon `true` en la que funcione.
-
-El certificado de Apple caduca: apunta la fecha. Al pedir otro se cambian `APPLE_CERTIFICADO` y `APPLE_CLAVE`. Las tarjetas ya guardadas siguen valiendo.
+La función `cartera` mete la tarjeta en Apple Wallet o en Google Wallet. Está hecha y apagada: sin sus claves contesta que todavía no se puede. Qué hacer ese día, paso a paso, en `supabase/functions/cartera/LEEME.md`.
 
 ## Seguridad y datos (RGPD)
 
@@ -132,7 +113,7 @@ El certificado de Apple caduca: apunta la fecha. Al pedir otro se cambian `APPLE
 
 ## Para quien programe
 
-Hace falta PostgreSQL 16 en el puerto 5499, Python con psycopg2, y Playwright.
+Hace falta PostgreSQL 16 en el puerto 5499, Python con psycopg2, y Playwright. La prueba de la función `cartera` necesita además Deno y openssl.
 
 - Los colores y las letras de cada app están arriba del todo de `web/index.html` y `web/kebab.html`; los de la caja y la gestión, en `web/css/tema.css`. Los logos y las imágenes fijas, en `web/img`.
 - La caja: `node integracion-caja/actualizar-caja.mjs <caja 14.5> <caja nueva>` mete `enlace-app.js` y se para sin escribir nada si el archivo no es el que espera. La siguiente versión sale de la 14.6. Está probada con la caja y su servidor en un navegador, no en la tienda. Ese archivo lleva la clave de la caja: nunca se sube aquí.
