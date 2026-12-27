@@ -271,10 +271,10 @@ const P = { dia: '', abre: '' };                                                
 // Cómo está el Kebab. off: aquí no se cuentan los puntos, y su app no enseña premios ni cupones que no descuenten al pedir (los avisos, sí) · sinPedir: la app no manda pedidos
 // kiosco: las dos cosas. Se pide y se paga en el kiosco, que también lleva los puntos: la app tampoco enseña cupones, y aquí no llega nada de lo que se vende
 // movil: la app da la tarjeta · cuentas: en la app se apunta gente
-G.miraKebab = async () => { const [n] = await Api.sel('negocios', 'select=suma_puntos,pedidos,tarjeta_movil,enlaces&id=eq.kebab'), off = !n.suma_puntos, sinPedir = !MANDA(n.pedidos); return (G.kb = { off, sinPedir, kiosco: off && sinPedir, movil: deDonde(n) === 'app', cuentas: !off || !sinPedir || n.tarjeta_movil }); };
+G.miraKebab = async () => { const [n] = await Api.sel('negocios', 'select=suma_puntos,pedidos,tarjeta_movil,enlaces&id=eq.kebab'), off = !n.suma_puntos, sinPedir = !MANDA(n.pedidos); return (G.kb = { off, sinPedir, modo: n.pedidos, kiosco: off && sinPedir, movil: deDonde(n) === 'app', cuentas: !off || !sinPedir || n.tarjeta_movil }); };
 // Se mira en cada pantalla que hable de eso. En el súper no hay nada apagado
 G.apagado = async () => { const k = esKebab() ? await G.miraKebab() : {}; G.off = !!k.off; G.sinPedir = !!k.sinPedir; G.kiosco = !!k.kiosco; return G.off; };
-const enKiosco = (x) => `<div class="panel"><h3>Se pide y se paga en el kiosco</h3><p class="hint" style="margin:0">${x}</p></div>`;
+const enKiosco = (x) => `<div class="panel"><h3>${G.kb.modo === 'kiosco' ? 'Se pide y se paga en el kiosco' : 'La app solo enseña la carta'}</h3><p class="hint" style="margin:0">${x}</p></div>`;
 // la base los da de cincuenta en cincuenta: se piden todos, para que lo cobrado sea lo del día entero
 const delDia = async (dia) => { const l = []; for (;;) { const x = await Api.rpc('admin_comandas', { p_negocio: G.neg, p_dia: dia, p_antes: l.length ? l[l.length - 1].id : null }); l.push(...x); if (x.length < 50) return l; } };
 const enMarcha = () => Api.sel('comandas', `select=id,estado,creado&negocio=eq.${G.neg}&or=(${VIVOS.map((e) => 'estado.eq.' + e).join(',')})`);
@@ -362,24 +362,26 @@ G.cambiaTarjeta = (n) => {
 // lleva a donde se cargan, con «Para el móvil» ya elegido
 const aNumeros = G.aNumeros = () => { const b = $('#ser [data-v="kebab-movil"]'); if (!b) return; b.click(); $('#carga').scrollIntoView({ block: 'start' }); };
 
-// Los números de una lista: uno en cada línea, o la primera columna de un archivo. Lo que no está claro no entra, y se dice por qué.
+// Los números de una lista: uno en cada línea, o la columna de un archivo que los tenga. Lo que no está claro no entra, y se dice por qué.
 // Excel enseña uno de 13 cifras como «9,63E+12»: ahí ya se han perdido las últimas, y quitando solo lo que no es una cifra pueden salir otras 13, que son de una tarjeta que no existe o de otra persona
 const EXCEL = 'Excel lo ha acortado y le faltan cifras. Elige el archivo de la lista tal cual, sin abrirlo en Excel.', cuadra = (c) => [...c].reduce((t, x, i) => t + x * (i % 2 ? 3 : 1), 0) % 10 === 0;
 G.leeNumeros = (texto, movil) => {
-  const bien = [], mal = [], mira = (t) => {
+  const bien = [], mal = [], limpia = (t) => t.replace(/^[\s"'=]+|[\s"']+$/g, ''), corto = (t) => /\d\s?E\s?\+?\s?\d/i.test(t);
+  const mira = (t) => {
     const c = t.replace(/[\s.-]/g, ''), n = c.replace(/\D/g, '').length;
-    if (!/^\d{13}$/.test(c)) return mal.push([t, `Tiene ${cuantos(n, 'cifra', 'cifras')} y hacen falta 13.${n < 13 ? ' Si empezaba por ceros, Excel se los ha quitado.' : ''}`]);
+    if (!/^\d{13}$/.test(c)) return mal.push([t, `Tiene ${cuantos(n, 'cifra', 'cifras')} y hacen falta 13.${n < 13 && !esKebab() ? ' Si empezaba por ceros, Excel se los ha quitado.' : ''}`]);
     if (movil && !c.startsWith('963')) return mal.push([t, 'No empieza por 963: no es una tarjeta del Kebab.']);
     if (!cuadra(c) && (movil || /0{6}$/.test(c))) return mal.push([t, /0{6}$/.test(c) ? EXCEL : 'La última cifra no cuadra con las demás: está mal copiado.']);
     bien.push(c);
   };
+  // los de 13 cifras que hay en un trozo: con puntos en los miles, separado por espacios como en la tarjeta, o varios seguidos
+  const saca = (t) => { const c = limpia(t); return /^\d([.,\s]\d{3}){4}$/.test(c) || /^\d{13}$/.test(c.replace(/[\s.-]/g, '')) ? [c.replace(/\D/g, '')] : (c.match(/\d+/g) || []).filter((x) => x.length === 13); };
   for (const l of texto.replace(/\ufeff/g, '').split(/\r\n|\r|\n/)) {
     if (!/\d/.test(l)) continue;                                                                       // la cabecera, o una línea vacía
-    const cs = l.split(/[;\t]/).map((x) => x.replace(/^[\s"'=]+|[\s"']+$/g, '')), x = cs.find((c) => /^\d{13}$/.test(c)) || cs.find((c) => /\d/.test(c));
-    if (/^\d+([.,]\d+)?E\+?\d+/i.test(x)) mal.push([x, EXCEL]);
-    else if (/^\d([.,\s]\d{3}){4}$/.test(x)) mira(x.replace(/\D/g, ''));                              // con puntos en los miles
-    else if (/^\d{13}[.,]0+$/.test(x)) mira(x.slice(0, 13));                                          // con céntimos
-    else { const t = x.split(','), y = (t.find((c) => /\d{13}/.test(c)) || t.find((c) => /\d/.test(c))).trim(), z = y.split(/\s+/); z.length > 1 && z.some((c) => /^\d{13}$/.test(c)) ? z.filter((c) => /\d/.test(c)).forEach(mira) : mira(y); }
+    const cs = l.split(/[;\t]/).filter((c) => /\d/.test(c)), ma = cs.filter(corto), si = cs.filter((c) => !corto(c)).flatMap((c) => { const v = saca(c); return v.length ? v : c.split(',').flatMap(saca); });
+    ma.forEach((c) => mal.push([limpia(c), EXCEL])); si.forEach(mira);
+    if (si.length) (l.match(/\d+/g) || []).filter((x) => x.length > 9 && x.length !== 13).forEach(mira); // a uno de los de la línea le faltan o le sobran cifras
+    else if (!ma.length) mira(limpia(cs[0]));
   }
   return { bien, mal };
 };
@@ -401,15 +403,20 @@ G.ponCarga = (n, alDia) => {
     const l = t.split(/\r\n|\r|\n/).filter((x) => /\d/.test(x)); if (!l.length) throw new Error('Ese archivo no tiene números'); caja.value = l.join('\n'); G.sucio = true; $('#ir').innerHTML = ''; $('#csvT').textContent = `${cuantos(l.length, 'línea leída', 'líneas leídas')}. Ahora toca «${$('#bi').textContent}»`; }); };
   $('#bi').onclick = (e) => seguro(async () => {
     const s = serie(), mov = s === 'kebab-movil', { bien, mal } = G.leeNumeros(caja.value, mov); if (!bien.length && !mal.length) throw new Error('Escribe o pasa antes algún número');
-    const r = bien.length ? await Api.rpc('admin_importar_tarjetas', { p_codigos: bien, p_serie: s }) : { nuevas: 0, repetidas: 0, revisar: [] }; r.revisar.forEach((x) => mal.push([x, 'No es un número de tarjeta.']));
-    const otra = r.repetidas && esKebab() ? await deLaOtra(bien, mov) : 0, por = new Map(); mal.forEach(([t, x]) => por.set(x, [...(por.get(x) || []), t]));
-    // los que hay que revisar se quedan en la casilla, para corregirlos ahí mismo
-    caja.value = mal.map(([t]) => t).join('\n'); G.sucio = false; pinta();
-    $('#ir').innerHTML = `<p class="g-si"><b>${!r.nuevas ? 'No ha entrado ninguno nuevo.' : r.nuevas === 1 ? 'Ha entrado 1 número.' : `Han entrado ${num(r.nuevas)} números.`}</b>${r.repetidas ? ` ${r.repetidas === 1 ? '1 ya estaba.' : `${num(r.repetidas)} ya estaban.`}` : ''}</p>
-     ${otra ? `<p class="g-nota">${mov ? `De los que ya estaban, ${num(otra)} ${otra === 1 ? 'es una tarjeta' : 'son tarjetas'} de plástico, y la app no ${otra === 1 ? 'la' : 'las'} da. Para el móvil hacen falta otros números.` : `De los que ya estaban, ${num(otra)} ${otra === 1 ? 'es' : 'son'} de los que da la app: no ${otra === 1 ? 'lo' : 'los'} des en plástico, o dos personas tendrán la misma tarjeta.`}</p>` : ''}
-     ${mal.length ? `<p class="g-si"><b>${mal.length === 1 ? 'Hay 1 que revisar:' : `Hay ${num(mal.length)} que revisar:`}</b> no ${mal.length === 1 ? 'ha' : 'han'} entrado. ${mal.length === 1 ? 'Se queda' : 'Se quedan'} arriba, en la casilla.</p>${[...por].map(([x, l]) => `<div class="g-mal"><b>${l.slice(0, 5).map((t) => esc(t.slice(0, 40))).join(', ')}${l.length > 5 ? ` y ${num(l.length - 5)} más` : ''}</b><small>${x}</small></div>`).join('')}` : ''}
-     ${mov && r.nuevas && deDonde(n) !== 'app' ? '<p class="info">Para que la app los dé, toca «Cambiar» arriba, en «La tarjeta en el móvil».</p>' : ''}`;
-    await alDia(); }, e.target);
+    const entra = async () => {
+      const r = bien.length ? await Api.rpc('admin_importar_tarjetas', { p_codigos: bien, p_serie: s }) : { nuevas: 0, repetidas: 0, revisar: [] }; r.revisar.forEach((x) => mal.push([x, 'No es un número de tarjeta.']));
+      const otra = r.repetidas && esKebab() ? await deLaOtra(bien, mov) : 0, por = new Map(); mal.forEach(([t, x]) => por.set(x, [...(por.get(x) || []), t]));
+      // los que hay que revisar se quedan en la casilla, para corregirlos ahí mismo
+      caja.value = mal.map(([t]) => t).join('\n'); G.sucio = false; pinta();
+      $('#ir').innerHTML = `<p class="g-si"><b>${!r.nuevas ? 'No ha entrado ninguno nuevo.' : r.nuevas === 1 ? 'Ha entrado 1 número.' : `Han entrado ${num(r.nuevas)} números.`}</b>${r.repetidas ? ` ${r.repetidas === 1 ? '1 ya estaba.' : `${num(r.repetidas)} ya estaban.`}` : ''}</p>
+       ${otra ? `<p class="g-nota">${mov ? `De los que ya estaban, ${num(otra)} ${otra === 1 ? 'es una tarjeta' : 'son tarjetas'} de plástico, y la app no ${otra === 1 ? 'la' : 'las'} da. Para el móvil hacen falta otros números.` : `De los que ya estaban, ${num(otra)} ${otra === 1 ? 'es' : 'son'} de los que da la app: no ${otra === 1 ? 'lo' : 'los'} des en plástico, o dos personas tendrán la misma tarjeta.`}</p>` : ''}
+       ${mal.length ? `<p class="g-si"><b>${mal.length === 1 ? 'Hay 1 que revisar:' : `Hay ${num(mal.length)} que revisar:`}</b> no ${mal.length === 1 ? 'ha' : 'han'} entrado. ${mal.length === 1 ? 'Se queda' : 'Se quedan'} arriba, en la casilla.</p>${[...por].map(([x, l]) => `<div class="g-mal"><b>${l.slice(0, 5).map((t) => esc(t.slice(0, 40))).join(', ')}${l.length > 5 ? ` y ${num(l.length - 5)} más` : ''}</b><small>${x}</small></div>`).join('')}` : ''}
+       ${mov && r.nuevas && deDonde(n) !== 'app' ? '<p class="info">Para que la app los dé, toca «Cambiar» arriba, en «La tarjeta en el móvil».</p>' : ''}`;
+      await alDia(); $('#ir').scrollIntoView({ block: 'nearest' });
+    };
+    if (!esKebab() || !bien.length) return entra();
+    // las dos listas del Kebab empiezan igual, y cargar una por la otra no se puede deshacer: se dice antes qué son
+    avisa(mov ? `Cargar ${cuantos(bien.length, 'número', 'números')} para el móvil` : `Cargar ${cuantos(bien.length, 'tarjeta', 'tarjetas')} de plástico`, `${mov ? 'La app dará uno a cada cliente. No pueden ser los de las tarjetas impresas, o dos personas tendrían la misma. Y Mosaico tiene que cargar los mismos en el kiosco.' : 'Son las impresas que das en la tienda, y la app no se las da a nadie. Si es la lista para el móvil, cancela y elige «Para el móvil».'}${mal.length ? ` ${cuantos(mal.length, 'no vale y no entra', 'no valen y no entran')}: ahora ves cuáles.` : ''}`, 'Cargar', async () => { cerrarModal(); await entra(); }, false); }, e.target);
   if (P.abre === 'numeros') { P.abre = ''; setTimeout(aNumeros); }                                     // después de que la pantalla suba arriba del todo, como hace siempre al entrar
 };
 
@@ -443,7 +450,7 @@ function reparte(r, dias) {
 V.ventas = async () => {
   const [r] = await Promise.all([Api.rpc('admin_ventas', { p_negocio: G.neg, p_dias: N.dias }), G.apagado()]);
   // con el kiosco no llega ninguna: en vez de ceros, se dice dónde se miran. Si este año hubo pedidos de la app, se siguen viendo
-  if (G.kiosco && !r.pedidos && !(await Api.rpc('admin_ventas', { p_negocio: G.neg, p_dias: 365 })).pedidos) { B().innerHTML = `<h2 class="t">Ventas</h2>${enKiosco('Las ventas del Kebab se miran en HioPOS. A la app no le llega lo que se vende en el kiosco: aquí no hay ninguna que contar.')}`; return; }
+  if (G.kiosco && !r.pedidos && !(await Api.rpc('admin_ventas', { p_negocio: G.neg, p_dias: 365 })).pedidos) { B().innerHTML = `<h2 class="t">Ventas</h2>${enKiosco('Las ventas del Kebab se miran en HioPOS. A la app no le llega lo que se cobra allí: aquí no hay ninguna que contar.')}`; return; }
   const ke = esKebab(), que = ke ? ['pedido', 'pedidos'] : ['compra', 'compras'], st = (n, v, x = '') => `<div class="stat"><small>${n}</small><b>${v}</b>${x ? `<span>${x}</span>` : ''}</div>`;
   const l = reparte(r, N.dias), hs = r.horas.length ? Array.from({ length: r.horas[r.horas.length - 1].h - r.horas[0].h + 1 }, (_, i) => { const h = r.horas[0].h + i, x = r.horas.find((z) => z.h === h); return { h, v: x ? x.n : 0, k: String(h) }; }) : [], leeD = (x) => [din(x.v), `${x.t} · ${cuantos(x.n, ...que)}`], leeH = (x) => [cuantos(x.v, ...que), `de ${x.h}:00 a ${(x.h + 1) % 24}:00`];
   B().innerHTML = `<div class="g-cab"><div><h2 class="t">Ventas</h2><p class="hint">${ke ? `Los pedidos hechos con la app y cobrados.${G.kiosco ? ' Las ventas del kiosco se miran en HioPOS.' : ''}` : 'Las compras de tus socios, con su tarjeta o su móvil.'}</p></div></div>${trozos('gPl', PLAZOS.map(([k, t]) => [String(k), t]), String(N.dias))}
@@ -489,7 +496,8 @@ V.hoy = async () => {
 // =====================================================================
 const QUIEN = { todos: 'Todos los socios', con_ofertas: 'Los que aceptan ofertas', nuevos: 'Los nuevos: primeros 30 días', dormidos: 'Los que llevan un mes sin venir', cumple: 'En la semana de su cumpleaños', normal: 'Tarjeta normal', restaurante: 'Restaurantes', premium: 'Premium' };
 G.quien = (o) => (o.segmento === 'todos' ? '' : QUIEN[o.segmento] || '');
-G.segmentos = (v) => Object.entries(QUIEN).filter(([k]) => G.neg !== 'kebab' || !['normal', 'restaurante', 'premium'].includes(k)).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('');
+const vale = (k) => !esKebab() || !['normal', 'restaurante', 'premium'].includes(k) && (!G.kiosco || k === 'todos' || G.kb.cuentas && ['con_ofertas', 'nuevos'].includes(k)); // con el kiosco no se sabe cuándo viene nadie ni su cumpleaños; y sin cuentas en la app, lo que no es para todos no lo ve nadie
+G.segmentos = (v) => Object.entries(QUIEN).filter(([k]) => k === v || vale(k)).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${k === 'todos' && G.kiosco ? 'Todos' : t}</option>`).join('');
 G.opcionesCarta = (v, pri) => `<option value="">${pri}</option>` + K.s.map((f) => `<optgroup label="${esc(f.nombre)}">${K.de(f.ref).map((p) => `<option value="${esc(p.ref)}"${p.ref === v ? ' selected' : ''}>${esc(p.nombre)}${p.precio_cent != null ? ' · ' + din(p.precio_cent) : ''}</option>`).join('')}</optgroup>`).join('');
 // el descuento que la app quita sola al hacer el pedido
 G.dto = (s, o) => {
@@ -521,7 +529,7 @@ G.cambiaPermisos = (x) => {
   // los que ahora no salen se quedan como estaban
   $('#ok', s).onclick = (e) => seguro(async () => { const si = v.filter((k) => $('#pm-' + k, s).checked), van = todosDe(x).filter((k) => (v.includes(k) ? si : l).includes(k)), fija = () => Api.upd('staff', 'user_id=eq.' + x.user_id, { permisos: van.length === todosDe(x).length ? null : van });
     if (si.includes('pausa') && !si.includes('pedidos')) throw new Error('Para pausar los pedidos tiene que verlos: marca también «Pedidos»');
-    if (!si.length) return avisa('Dejarle sin nada', `${esc(x.nombre)} podrá entrar, pero solo verá que todavía no tiene permisos.`, 'Dejarle sin nada', async () => { await fija(); return 'Guardado'; });
+    if (!si.length) return avisa('Dejarle sin nada', `${esc(x.nombre)} podrá entrar, pero no tendrá nada que hacer.`, 'Dejarle sin nada', async () => { await fija(); return 'Guardado'; });
     await fija(); cerrarModal(); toast('Guardado'); G.pinta(); }, e.target);
 };
 G.cent = cent; G.precio = pon;
