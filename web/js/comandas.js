@@ -166,11 +166,12 @@ const Comandas = window.Comandas = {
     $$('[data-m]', s).forEach((b) => { b.onclick = () => { this.haz(k.id, cambia ? 'minutos' : 'aceptar', b.dataset.m ? { p_minutos: +b.dataset.m } : null, b, (r) => { if (!cambia) this.avisa(r); this.quita(r.id); this.hecho(`Pedido ${k.numero} para las ${HORA(r.lista_para)}`); }); }; });
   },
   noPuede(k) {
-    const s = modal(`<div class="fk" ${this.mirando(k, 'no')}><h3>Cancelar el pedido ${k.numero}</h3><p class="info">${k.cobrado ? `Devuélvele ${eur(k.total)}.${this.puntos ? ' Los puntos se quitan solos.' : ''}` : 'El cliente lo verá en su app con el motivo que elijas.'}</p><div class="mot">${MOTIVOS.map(([m, t], i) => `<label><input type="radio" name="mot" value="${esc(m)}"${i ? '' : ' checked'}><span>${esc(t || m)}</span></label>`).join('')}</div><button class="cta" id="noS">Cancelar el pedido</button><button class="cta dos" onclick="cerrarModal()">Volver</button></div>`);
+    const debe = k.total - (k.devuelto || 0); // lo que ya se le devolvió en Tarjetas no se le da otra vez
+    const s = modal(`<div class="fk" ${this.mirando(k, 'no')}><h3>Cancelar el pedido ${k.numero}</h3><p class="info">${k.cobrado ? `${debe ? `Devuélvele ${eur(debe)}.` : 'Ya se le ha devuelto todo.'}${this.puntos ? ' Los puntos se quitan solos.' : ''}` : 'El cliente lo verá en su app con el motivo que elijas.'}</p><div class="mot">${MOTIVOS.map(([m, t], i) => `<label><input type="radio" name="mot" value="${esc(m)}"${i ? '' : ' checked'}><span>${esc(t || m)}</span></label>`).join('')}</div><button class="cta" id="noS">Cancelar el pedido</button><button class="cta dos" onclick="cerrarModal()">Volver</button></div>`);
     $('#noS', s).onclick = (e) => { const m = $('[name=mot]:checked', s).value; this.haz(k.id, 'cancelar', { p_motivo: m }, e.currentTarget, (r) => {
       if (r.motivo === m && m !== PEDIDO_SUYO) this.avisa(r); this.quita(r.id); // si lo había quitado él, no se le avisa
       if (r.cobrado && !k.cobrado) modal(`<div class="fk"><h3>Devuélvele ${eur(r.total)}</h3><p class="info">El pedido ${k.numero} está cancelado, pero se acababa de cobrar en otra pantalla.${this.puntos ? ' Los puntos se quitan solos.' : ''}</p><button class="cta" onclick="cerrarModal()">Hecho</button></div>`);
-      else toast(`Pedido ${k.numero} cancelado${r.cobrado ? `. Devuélvele ${eur(r.total)}` : ''}`); }); };
+      else toast(`Pedido ${k.numero} cancelado${r.cobrado && debe ? `. Devuélvele ${eur(debe)}` : ''}`); }); };
   },
   noVino(k) {
     const s = modal(`<div class="fk" ${this.mirando(k, 'no')}><h3>¿No ha venido a por el pedido ${k.numero}?</h3><p class="info">Queda apuntado. A quien deja dos sin recoger, la próxima vez se le prepara cuando llega y paga.</p><button class="cta" id="nvS">No ha venido</button><button class="cta dos" onclick="cerrarModal()">Volver</button></div>`);
