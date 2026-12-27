@@ -44,7 +44,7 @@ body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not
 /* apartados con su foto */
 .cats{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:0 16px 4px}.cats::-webkit-scrollbar{display:none}.cats button{flex:none;min-width:88px;font-weight:500;font-size:14.5px;line-height:1.15}.cats span{display:block;width:88px;height:80px;border-radius:20px;background:var(--claro);margin:0 auto 7px;overflow:hidden}.cats img{width:100%;height:100%;object-fit:contain;padding:9px 7px}.cats img[src*="-ll"]{object-fit:cover;padding:0}
 /* tus puntos */
-.club{border-radius:24px;background:var(--dorado);padding:20px;margin:26px 0 16px}.club h2{font-size:24px}.club p{margin-top:6px}.club .cta.blanca,.donde .cta{background:#fff;color:var(--tinta)}
+.club{border-radius:24px;background:var(--dorado);padding:20px;margin:26px 0 16px}.club h2{font-size:24px}.club p{margin-top:6px;text-wrap:balance}.club .cta.blanca,.donde .cta{background:#fff;color:var(--tinta)}
 .saldo{display:block;width:100%;text-align:left;padding:16px 20px 14px}.saldo span{display:block}.saldo .n{display:flex;align-items:baseline;gap:8px;font-weight:600;font-size:18px}.saldo .n b{font:800 44px/1 var(--letra);letter-spacing:-.04em}.saldo .n small{margin-left:auto;font-weight:500;font-size:17px}
 .saldo .barra{background:rgba(22,24,29,.14);height:9px;margin:12px 0 9px}.saldo .barra i{background:var(--rojo)}.saldo .prox{font-weight:500}.saldo .cad{background:none;padding:0 0 8px}.saldo .ir{display:flex;align-items:center;justify-content:space-between;min-height:28px;margin-top:8px;font-weight:700}.saldo svg{width:22px;height:22px}
 .club .f{display:flex;align-items:center;gap:10px}.club .f>div{flex:1}.club .f img{flex:none;width:118px;height:96px;object-fit:contain;margin-right:-8px}
@@ -54,7 +54,7 @@ body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not
 .portada{margin:0 -16px 18px;padding:26px 20px 20px;background:var(--rojo);color:#fff;border-radius:0 0 28px 28px}.portada h1{color:#fff;font-size:34px;line-height:1.02;letter-spacing:-.035em;margin:0;max-width:9em;hyphens:auto;-webkit-hyphens:auto}.portada p{margin-top:8px;font-size:17px}.portada img{display:block;width:100%;height:170px;object-fit:contain;margin:10px 0 -4px}body[data-en=tarjeta] .portada{padding:20px 20px 14px}body[data-en=tarjeta] .portada img{height:124px}
 /* encima del alta, la foto al lado y pequeña: al abrir el cartel en un iPhone se tienen que ver los dos campos sin bajar */
 .portada.baja{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 10px}body .portada.baja{padding:16px 16px 16px 20px}.portada.baja h1{flex:1 1 4.5em}.portada.baja h1:nth-last-child(3){flex-basis:100%}.portada.baja p{flex:1 1 9em;margin-top:-4px;text-wrap:balance}body .portada.baja img{flex:none;width:min(28vw,104px);height:58px;margin:-12px 0 0 auto}
-.guardada{text-align:center;font-size:18px;margin:2px 0 14px;text-wrap:balance}.guardada b{display:block;font-weight:600;font-size:15.5px}.ya{margin-top:14px}
+.guardada{text-align:center;font-size:18px;margin:2px 0 14px;text-wrap:balance}.guardada b{display:block;font-weight:600;font-size:15.5px}.guardada~.guarda .hecho{text-align:center;text-wrap:balance}.ya{margin-top:14px}
 .mini{display:block;margin:0 auto 14px;padding:0;border-radius:20px;background:#fff;box-shadow:var(--sombra);overflow:hidden;width:min(76vw,290px,max(250px,calc(100dvh - 392px)))}/* en un iPhone con las barras de Safari, «Guardar en mi móvil» se tiene que ver entero, y el aviso de «Tarjeta guardada» le caía encima */body[data-en=tarjeta] #toast{top:calc(9px + env(safe-area-inset-top));bottom:auto}.mini svg{display:block;width:100%}.mini span{display:block;padding:0 0 12px;margin-top:-8px;font-size:20px;letter-spacing:.06em}
 .tj{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 112px;column-gap:14px;max-width:358px;margin:8px auto 16px;padding:14px;border-radius:18px;background:var(--dorado);color:var(--ink);text-align:left}
 .tj img{height:54px;width:auto}.tj .q{grid-area:1/2/4/3;width:112px;height:112px;border-radius:10px;background:#fff;overflow:hidden}.tj .q svg{display:block;width:100%;height:auto}.tj b{align-self:end;font:700 22px/1.2 var(--letra);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tj i{white-space:nowrap;font-style:normal;font-size:16px;line-height:1.3;font-variant-numeric:tabular-nums}
@@ -74,7 +74,7 @@ window.CLUB={pronto:'img/k/alitas-5.webp',edad:15,club:'kebab',nombre:'Kebab Suh
 <script>
 {
 pon('clubSuhail.lado','kebab'); // clubsuhail.com abre aquí la próxima vez en este móvil
-const sinCard=()=>Date.now()<Date.UTC(2026,11,31,23)?' Empieza el 1 de enero.':'';
+const sinCard=()=>Date.now()<Date.UTC(2026,11,31,23)?' Empieza el 1&nbsp;de&nbsp;enero.':'';
 const enl=(C,k)=>{const u=((C.D.negocio||{}).enlaces||{})[k];return /^https:\/\//.test(u||'')?u:''};
 const maps=C=>enl(C,'maps')||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Kebab Suhail, C/ Jacinto Benavente 10, 29640 Fuengirola');
 const fuera=(u,t,c)=>`<a class="cta ${c||''}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
