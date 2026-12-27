@@ -711,9 +711,9 @@ begin
   if not (es_staff('admin') or es_tarea()) then raise exception 'solo administrador'; end if;
   cad := caducar_puntos();
   delete from intentos_vincular where fecha < now() - interval '30 days';
-  -- por punto, un aviso junta todo lo que caduca en esos días: a quien compra cada semana le llegan como mucho dos al mes
+  -- por punto, un aviso junta todo lo que caduca en esos días: a quien compra cada semana le llegan como mucho dos al mes. Con los puntos apagados, ninguno: la app no los enseña
   for x in select c.id, c.club, r.caducidad_por_punto pp, coalesce(l.dia, caduca_el(c, r)) d, l.ultimo, least(c.puntos, coalesce(l.n, c.puntos)) puntos, hoy() + r.aviso_caducidad_dias hasta
-           from clientes c join reglas r on r.negocio = c.club
+           from clientes c join reglas r on r.negocio = c.club join negocios n on n.id = c.club and n.suma_puntos
            left join lateral lote_caduca(c.id, r.caducidad_meses, hoy() + r.aviso_caducidad_dias) l on r.caducidad_por_punto
            where c.baja is null and c.puntos > 0 and r.caducidad_meses > 0 and coalesce(l.dia, caduca_el(c, r)) - hoy() between 0 and r.aviso_caducidad_dias
              and case when r.caducidad_por_punto then c.aviso_caducidad is null or l.dia > c.aviso_caducidad
