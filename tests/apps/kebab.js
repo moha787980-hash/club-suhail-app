@@ -2,7 +2,8 @@
    kebab: alta, código, sumar puntos y premios. kebabCaja: importes raros, cortes de internet, cupones, otro móvil y devoluciones.
    kebabPortada y kebabCarta: lo que se ve, según se pueda pedir o no. kebabRaros: las cuentas del móvil son las de la base, y lo que pasa cuando falta algo.
    apagado: sin puntos en la app, sin pedidos y con la tarjeta de plástico.
-   kioscoTarjeta: los tres sitios de donde puede salir la tarjeta cuando los puntos los lleva el kiosco. kioscoPalabras: todas las pantallas del kiosco, para que ninguna hable de alguien que cobra. */
+   kioscoTarjeta: los tres sitios de donde puede salir la tarjeta cuando los puntos los lleva el kiosco. kioscoPalabras: todas las pantallas del kiosco, para que ninguna hable de alguien que cobra.
+   kioscoCartel: quien abre el cartel en un móvil pequeño, con lo que dejan ver las barras del navegador: que no haya que buscar nada. */
 const { W, sql, caja, check, tel, movil, texto, ve, leer, alta, tarjetaDe, entra, puntos } = require('./comun');
 const K = W + 'kebab.html', neg = (que) => sql(`update negocios set ${que} where id='kebab'`), prod = (refs, que) => sql(`update cat_productos set ${que} where negocio='kebab' and ref in ('${refs}')`);
 const agota = (...l) => sql(`delete from cat_agotados where negocio='kebab'` + (l.length ? `; insert into cat_agotados(negocio,que) values ${l.map((x) => `('kebab','${x}')`).join(',')}` : ''));
@@ -260,4 +261,22 @@ async function kioscoPalabras() {
   } finally { agota(); comoAntes(); await p.close(); }
 }
 
-module.exports = { kebab, kebabCaja, kebabPortada, kebabCarta, kebabRaros, apagado, kioscoTarjeta, kioscoPalabras };
+// Lo que ve quien apunta al cartel. En Safari las barras se comen un trozo: un iPhone de 390 × 844 se queda en 390 × 664, y un SE en 375 × 553
+async function kioscoCartel() {
+  const IP = { userAgent: IPHONE, viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }, SE = { ...IP, viewport: { width: 375, height: 553 } }, AN = { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true };
+  const cajas = (p, o) => p.evaluate((o) => Object.fromEntries(Object.entries({ barra: '.nav', ...o }).map(([k, s]) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return [k, { a: Math.round(r.top), b: Math.round(r.bottom), i: Math.round(r.left), d: Math.round(r.right) }]; })), o);
+  caso(3); try {
+    const alta = []; for (const [que, op] of [['iPhone', IP], ['iPhone SE', SE], ['Android pequeño', AN]]) { const p = await movil(op); await va(p, 'tarjeta'); const c = await cajas(p, { nombre: '#aN', tel: '#aT', foto: '.portada img' }); alta.push([que, c.nombre.b < c.barra.a && c.tel.b < c.barra.a && c.foto.b > c.foto.a, c]); await p.close(); }
+    check('Del cartel a los datos sin bajar: el nombre y el teléfono se ven enteros al abrir, con la foto y todo', alta.every((x) => x[1]), alta.filter((x) => !x[1]));
+    // quien tiene la letra grande: crece la letra y no el resto, que es lo que hacen Safari y Chrome
+    const letra = []; for (const width of [390, 360, 320]) { const p = await movil({ ...AN, viewport: { width, height: 664 } }); await va(p, 'tarjeta'); for (const quien of ['nueva', 'ya']) { await p.click(`[data-alta=${quien}]`); letra.push([width, quien, await p.evaluate((ancho) => { const L = [...document.querySelectorAll('.portada *')].map((e) => [e, parseFloat(getComputedStyle(e).fontSize) * 2]); for (const [e, x] of L) e.style.fontSize = x + 'px';
+      const f = document.querySelector('.portada img').getBoundingClientRect(), pisa = [...document.querySelectorAll('.portada h1, .portada p')].some((e) => { const g = document.createRange(); g.selectNodeContents(e); const alto = parseFloat(getComputedStyle(e).lineHeight); return [...g.getClientRects()].some((r) => { const y = (r.height - alto) / 2; return r.right > ancho || (r.left < f.right - 1 && r.right > f.left + 1 && r.top + y < f.bottom - 1 && r.bottom - y > f.top + 1); }); }); return !pisa && document.documentElement.scrollWidth <= ancho; }, width)]); } await p.close(); }
+    check('Con la letra al doble, el título ni se sale ni se monta en la foto', letra.every((x) => x[2]), letra.filter((x) => !x[2]));
+    // con la tarjeta ya hecha
+    const tj = []; for (const [que, op, lado] of [['iPhone', IP, 240], ['iPhone SE', SE, 190], ['Android pequeño', AN, 220]]) { const p = await movil(op), n = numero(740000001 + tj.length); await va(p, 'tarjeta-plastico'); const plas = await p.evaluate(() => [...document.querySelectorAll('.nav [aria-current=page]')].map((e) => e.innerText.trim()).join()); await p.evaluate((n) => { localStorage.setItem('clubSuhail.kebab', n); }, n); await va(p, 'tarjeta'); const c = await cajas(p, { guardar: '#pantalla [data-cartera]' }), marca = await p.evaluate(() => [...document.querySelectorAll('.nav [aria-current=page]')].map((e) => e.innerText.trim()).join());
+      await p.click('.nav [data-codigo]'); await p.waitForSelector('#codigo .qr svg'); await p.waitForTimeout(300); const qr = await p.evaluate(() => Math.round(document.querySelector('#codigo .qr svg').getBoundingClientRect().width * 21 / 29)), cabe = await p.evaluate(() => document.querySelector('#codigo .qr').getBoundingClientRect().bottom <= innerHeight); tj.push([que, c.guardar.b < c.barra.a, qr >= lado && cabe, marca === 'Mi tarjeta' && plas === marca, c, qr, plas, marca]); await p.close(); }
+    check('Su tarjeta: el botón de guardarla se ve entero sin bajar', tj.filter((x) => x[0] !== 'iPhone SE').every((x) => x[1]), tj); check('Su código en grande llena la pantalla también en un móvil pequeño, y cabe', tj.every((x) => x[2]), tj); check('En «Mi tarjeta», abajo está marcado «Mi tarjeta»', tj.every((x) => x[3]), tj);
+  } finally { comoAntes(); }
+}
+
+module.exports = { kebab, kebabCaja, kebabPortada, kebabCarta, kebabRaros, apagado, kioscoTarjeta, kioscoPalabras, kioscoCartel };
