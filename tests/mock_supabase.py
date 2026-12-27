@@ -27,9 +27,10 @@ def cond(col, expr, params):
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
-    def send(self, code, body=None, ctype='application/json'):
+    def send(self, code, body=None, ctype='application/json', guarda=False):
         b = b'' if body is None else (body if isinstance(body, bytes) else json.dumps(body, default=str).encode())
         self.send_response(code); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(b)))
+        if guarda: self.send_header('Cache-Control', 'max-age=600')
         self.send_header('Access-Control-Allow-Origin', '*'); self.end_headers(); self.wfile.write(b)
     def body(self):
         n = int(self.headers.get('Content-Length') or 0); return self.rfile.read(n) if n else b''
@@ -74,7 +75,7 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, b"window.CLUB_CONFIG={url:location.origin,anonKey:'anon',app:window.CLUB_CONFIG_APP||'cliente'};", 'application/javascript')
             f = os.path.normpath(os.path.join(WEB, p.lstrip('/') or 'index.html'))
             if not f.startswith(os.path.normpath(WEB)) or not os.path.isfile(f): return self.send(404, {'message': 'no existe'})
-            return self.send(200, open(f, 'rb').read(), mimetypes.guess_type(f)[0] or 'application/octet-stream')
+            return self.send(200, open(f, 'rb').read(), mimetypes.guess_type(f)[0] or 'application/octet-stream', bool(os.environ.get('GUARDA')) and f.endswith(('.js', '.css')))   # con GUARDA, el navegador se queda el código 10 minutos, como en GitHub
         except psycopg2.Error as e:
             return self.send(401 if e.pgcode == '42501' and not self.user() else ESTADO.get(e.pgcode, 400), {'code': e.pgcode, 'message': (e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ', '')})
         except Exception as e:

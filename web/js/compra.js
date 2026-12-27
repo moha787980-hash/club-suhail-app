@@ -62,7 +62,7 @@ const S = window.Super = {
   // cómo va esto, en tres pasos y con los números de la tienda: a quien aún no tiene cuenta y a quien aún no ha comprado con ella
   pasos(sin) {
     const r = Club.D.reglas, d = Club.descuento(); if (!r) return '';
-    const l = [sin && ['Crea tu cuenta', 'Con tu nombre y tu teléfono. Es gratis.'], ['Enseña tu código al pagar', `Ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')} por cada ${euros(r.centimos_por_tramo)}.`], ['Paga menos', `Con ${plural(d.puntos, 'punto', 'puntos')} tienes ${euros(d.cent(d.puntos))} de descuento.`], !sin && ['Mira tus tickets', 'Cada compra se queda en la app, con todo lo que llevaste.']].filter(Boolean);
+    const l = [sin && ['Crea tu cuenta', 'Con tu nombre y tu teléfono. Es gratis.'], ['Enseña tu código al pagar', Club.gana()], ['Paga menos', `Con ${plural(d.puntos, 'punto', 'puntos')} tienes ${euros(d.cent(d.puntos))} de descuento.`], !sin && ['Mira tus tickets', 'Cada compra se queda en la app, con todo lo que llevaste.']].filter(Boolean);
     return `<section class="caja mt3"><div class="b"><h2>Cómo funciona</h2><ol class="pasos">${l.map(([t, x]) => `<li><b>${t}</b>${x}</li>`).join('')}</ol>${sin ? '<button class="cta" data-ve="entrar">Crear mi cuenta</button>' : ''}</div></section>`;
   },
 
