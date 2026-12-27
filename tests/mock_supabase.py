@@ -63,6 +63,7 @@ class H(BaseHTTPRequestHandler):
             if p.startswith('/storage/v1/object/fotos/'):
                 open(os.path.join(UP, os.path.basename(p)), 'wb').write(self.body()); self.apunta(p.split('/object/fotos/')[1]); return self.send(200, {'Key': p})
             if p == '/functions/v1/personal': return self.personal()
+            if p == '/functions/v1/enviar-push': return self.avisos()
             if p == '/functions/v1/tpv': return self.tpv_de_verdad() if os.environ.get('TPV') else self.tpv()
             if p == '/js/config.js':
                 return self.send(200, b"window.CLUB_CONFIG={url:location.origin,anonKey:'anon',app:window.CLUB_CONFIG_APP||'cliente'};", 'application/javascript')
@@ -73,6 +74,19 @@ class H(BaseHTTPRequestHandler):
             return self.send(400, {'message': (e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ', '')})
         except Exception as e:
             return self.send(400, {'message': str(e)})
+
+    # los avisos al móvil: aquí no se manda nada, se apunta a quién le llegaría
+    def avisos(self):
+        b = json.loads(self.body() or b'{}'); uid = self.user(); c = psycopg2.connect(DSN); cur = c.cursor()
+        if b.get('comanda'):
+            cur.execute("select 1 from comandas k join staff s on s.user_id=%s and s.activo where k.id=%s and (s.rol='admin' or (s.negocio=k.negocio and (s.permisos is null or 'pedidos'=any(s.permisos))))", (uid, b['comanda']))
+            if not cur.fetchone(): return self.send(403, {'error': 'sin permiso'})
+            cur.execute('select count(*) from destinatarios_comanda(%s)', (b['comanda'],))
+        else:
+            cur.execute("select 1 from staff where user_id=%s and activo and rol='admin'", (uid,))
+            if not cur.fetchone(): return self.send(403, {'error': 'solo administrador'})
+            cur.execute('select count(*) from destinatarios_push(%s)', (b['mensaje'],))
+        n = cur.fetchone()[0]; c.close(); return self.send(200, {'enviados': n, 'total': n})
 
     def auth(self, p, query):
         b = json.loads(self.body() or b'{}'); su = psycopg2.connect(DSN); su.autocommit = True; c = su.cursor()
@@ -120,13 +134,11 @@ class H(BaseHTTPRequestHandler):
         if method == 'GET':
             cur.execute(f"select coalesce(jsonb_agg(z),'[]') from (select {sel}{extra} from {table} m{w}{order}{limit}) z", params)
         elif method == 'POST':
-            row = json.loads(self.body()); cols = list(row)
-            cur.execute(f"with m as (insert into {table}({','.join(map(ident, cols))}) values ({','.join(['%s']*len(cols))}) returning *) select coalesce(jsonb_agg(m),'[]') from m",
-                        [json.dumps(x) if isinstance(x, (dict, list)) else x for x in row.values()])
+            row = json.loads(self.body()); cols = ','.join(map(ident, row))
+            cur.execute(f"with m as (insert into {table}({cols}) select {cols} from json_populate_record(null::{table}, %s) returning *) select coalesce(jsonb_agg(m),'[]') from m", [json.dumps(row)])
         elif method == 'PATCH':
-            row = json.loads(self.body()); sets = ', '.join(f"{ident(k)} = %s" for k in row)
-            cur.execute(f"with m as (update {table} m set {sets}{w} returning m.*) select coalesce(jsonb_agg(m),'[]') from m",
-                        [json.dumps(x) if isinstance(x, (dict, list)) else x for x in row.values()] + params)
+            row = json.loads(self.body()); sets = ', '.join(f"{ident(k)} = nuevo.{ident(k)}" for k in row)
+            cur.execute(f"with m as (update {table} m set {sets} from json_populate_record(null::{table}, %s) nuevo{w} returning m.*) select coalesce(jsonb_agg(m),'[]') from m", [json.dumps(row)] + params)
         elif method == 'DELETE':
             cur.execute(f"delete from {table} m{w}", params); c.commit(); return self.send(204)
         r = cur.fetchone()[0]; c.commit(); c.close(); return self.send(200, r)

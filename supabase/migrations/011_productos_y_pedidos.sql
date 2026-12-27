@@ -619,13 +619,23 @@ create or replace function admin_ventas(p_negocio text, p_dias int default 30) r
 declare d date := hoy() - least(greatest(coalesce(p_dias, 30), 1), 730) + 1;
 begin
   if not es_staff('admin') then raise exception 'solo administrador'; end if;
+  if p_negocio <> 'kebab' then   -- el súper no tiene pedidos: son las compras de sus socios, con el detalle que manda la caja
+    return (with v as (select m.id, m.tipo, m.cliente_id, m.importe_cent, m.fecha at time zone 'Europe/Madrid' f from movimientos m where m.negocio = p_negocio and m.tipo in ('compra', 'devolucion') and m.fecha >= d::timestamp at time zone 'Europe/Madrid'), c as (select * from v where tipo = 'compra')
+      select jsonb_build_object('desde', d, 'cobrados', (select count(*) from c), 'vendido', (select coalesce(sum(importe_cent), 0) from v), 'medio', (select coalesce(round(avg(importe_cent)), 0) from c), 'clientes', (select count(distinct cliente_id) from c),
+        'repiten', (select count(*) from (select cliente_id from c group by 1 having count(distinct f::date) > 1) z),
+        'dias', coalesce((select jsonb_agg(jsonb_build_object('d', dia, 'n', n, 'c', cent) order by dia) from (select f::date dia, count(*) filter (where tipo = 'compra') n, sum(importe_cent) cent from v group by 1) z), '[]'::jsonb),
+        'horas', coalesce((select jsonb_agg(jsonb_build_object('h', h, 'n', n) order by h) from (select extract(hour from f)::int h, count(*) n from c group by 1) z), '[]'::jsonb),
+        'productos', coalesce((select jsonb_agg(jsonb_build_object('ref', ref, 't', t, 'n', n, 'c', cent, 'f', (select foto_url from cat_productos p where p.negocio = p_negocio and p.ref = z.ref)) order by n desc, cent desc) from (
+            select coalesce(nullif(x->>'e', ''), x->>'n') ref, min(x->>'n') t, sum(case when x->>'kg' = 'true' then 1 else greatest(1, round((x->>'q')::numeric)) end)::int n, sum((x->>'i')::int - coalesce((x->>'o')::int, 0)) cent
+            from c join tickets t on t.movimiento_id = c.id cross join lateral jsonb_array_elements(t.detalle->'l') x group by 1 order by 3 desc, 4 desc limit 30) z), '[]'::jsonb)));
+  end if;
   return (with c as (select * from comandas where negocio = p_negocio and dia >= d), v as (select * from c where cobrado is not null and estado not in ('cancelado', 'no_recogido'))
     select jsonb_build_object('desde', d, 'pedidos', (select count(*) from c), 'cobrados', (select count(*) from v), 'cancelados', (select count(*) from c where estado = 'cancelado'), 'no_recogidos', (select count(*) from c where estado = 'no_recogido'),
       'vendido', (select coalesce(sum(total_cent), 0) from v), 'medio', (select coalesce(round(avg(total_cent)), 0) from v), 'clientes', (select count(distinct cliente_id) from v),
       'repiten', (select count(*) from (select cliente_id from v where cliente_id is not null group by 1 having count(*) > 1) z), 'con_cupon', (select count(*) from v where canje is not null), 'descontado', (select coalesce(sum(descuento_cent), 0) from v),
       'dias', coalesce((select jsonb_agg(jsonb_build_object('d', dia, 'n', n, 'c', cent) order by dia) from (select dia, count(*) n, sum(total_cent) cent from v group by 1) z), '[]'::jsonb),
       'horas', coalesce((select jsonb_agg(jsonb_build_object('h', h, 'n', n) order by h) from (select extract(hour from creado at time zone 'Europe/Madrid')::int h, count(*) n from v group by 1) z), '[]'::jsonb),
-      'productos', coalesce((select jsonb_agg(jsonb_build_object('ref', ref, 't', t, 'n', n, 'c', cent) order by n desc) from (select x->>'ref' ref, min(x->>'t') t, sum((x->>'n')::int) n, sum((x->>'i')::int) cent from v cross join lateral jsonb_array_elements(v.lineas) x group by 1 order by 3 desc limit 30) z), '[]'::jsonb)));
+      'productos', coalesce((select jsonb_agg(jsonb_build_object('ref', ref, 't', t, 'n', n, 'c', cent, 'f', (select foto_url from cat_productos p where p.negocio = p_negocio and p.ref = z.ref)) order by n desc, cent desc) from (select x->>'ref' ref, min(x->>'t') t, sum((x->>'n')::int) n, sum((x->>'i')::int) cent from v cross join lateral jsonb_array_elements(v.lineas) x group by 1 order by 3 desc limit 30) z), '[]'::jsonb)));
 end $$;
 create or replace function admin_comandas(p_negocio text, p_dia date default null, p_antes bigint default null) returns jsonb language plpgsql security definer set search_path = public as $$
 begin
@@ -778,12 +788,13 @@ alter table cat_secciones enable row level security; alter table cat_grupos enab
 alter table cat_precios enable row level security;   alter table cat_agotados enable row level security; alter table cat_versiones enable row level security; alter table comandas enable row level security;
 revoke all on cat_secciones, cat_grupos, cat_productos, cat_precios, cat_agotados, cat_versiones, comandas from public, anon, authenticated;
 grant select, insert, update, delete on cat_secciones, cat_grupos, cat_productos to authenticated;   -- lo demás, por sus funciones
-grant select on cat_precios, comandas to authenticated;
+grant select on cat_precios, cat_agotados, comandas to authenticated;
 grant all on cat_secciones, cat_grupos, cat_productos, cat_precios, cat_agotados, cat_versiones, comandas to service_role;
 do $$ declare t text; begin
   foreach t in array array['cat_secciones','cat_grupos','cat_productos'] loop
     execute format('drop policy if exists ad_todo on %I', t); execute format('create policy ad_todo on %I for all using (es_staff(''admin'')) with check (es_staff(''admin''))', t); end loop;
   drop policy if exists ad_ve on cat_precios; create policy ad_ve on cat_precios for select using (es_staff('admin'));
+  drop policy if exists ad_ve on cat_agotados; create policy ad_ve on cat_agotados for select using (es_staff('admin'));
   drop policy if exists cli_comandas on comandas; create policy cli_comandas on comandas for select using (cliente_id = mi_cliente() or es_staff('admin'));
 end $$;
 revoke execute on function trg_cat_version(), trg_cat_opciones(), trg_cat_precio(), trg_cat_foto(), trg_horas(), trg_comanda(), trg_baja_comandas(), cat_mira_opciones(jsonb), cat_precio(cat_productos), cat_grupos_de(cat_productos), puede(text,text), abierto(jsonb,timestamptz),
