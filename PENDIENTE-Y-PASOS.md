@@ -76,6 +76,6 @@ Está ensayado en una base de prueba, también la vuelta atrás. En el servidor 
 
 ## Para más adelante: nada de esto hace falta para empezar
 
-- **La cartera del iPhone y de Android (Wallet).** Hoy el botón guarda una foto de la tarjeta, que vale igual. Lo otro está preparado y apagado. Google es gratis, pero la revisa antes de abrirla a todos. Apple cuesta 99 al año: el alta se hace a nombre de una persona desde la app Apple Developer del iPhone, y no asegura una fecha.
+- **La cartera del iPhone y de Android (Wallet).** Hoy el botón guarda una foto de la tarjeta, que vale igual. Lo otro está preparado y apagado, con sus pasos en `supabase/functions/cartera/LEEME.md`. Google es gratis, pero la revisa antes de abrirla a todos. Apple cuesta 99 al año: el alta se hace a nombre de una persona desde la app Apple Developer del iPhone, y no asegura una fecha.
 - **App Store y Google Play.** El cliente entra con el QR del cartel, sin instalar nada.
 - **Mandar el pedido desde la app del Kebab.** Hecho y apagado: solo sirve si un día hay una persona que cobre. Gestión → Pedidos, con el horario puesto, y quién los lleva en Gestión → Personal.
