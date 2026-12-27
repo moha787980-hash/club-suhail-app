@@ -29,7 +29,7 @@ const Cartera = {
   async guarda(b) {
     const { n, de } = b.closest('.guarda').dataset, f = this.hace(n, de); let a = f.archivo; // si ya está hecha no se espera nada
     if (!a) try { a = await f.lista; } catch (e) { throw new Error('No se ha podido hacer la foto. Haz una captura de pantalla de tu código.'); }
-    if (this.apple && this.comparte(a)) try { await navigator.share({ files: [a] }); return toast('Hecho. Mírala en tus fotos.'); } catch (e) { if (/Abort|InvalidState/.test(e.name)) return; } // ha cerrado el menú, o ya estaba abierto
+    if (this.apple && this.comparte(a)) try { await navigator.share({ files: [a] }); return toast('Hecho. Si has tocado «Guardar imagen», está en tus fotos.'); } catch (e) { if (/Abort|InvalidState/.test(e.name)) return; } // también la puede haber mandado por WhatsApp, y eso no lo dice el móvil. Si falla con uno de esos dos, ha cerrado el menú o ya estaba abierto
     if (this.marco || this.apple || /; wv\)/.test(navigator.userAgent)) return this.enGrande(a); // dentro de otra app (Facebook, Instagram) tampoco se descarga nada
     const l = document.createElement('a'), u = URL.createObjectURL(a); l.href = u; l.download = a.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
     toast('Foto guardada. Está en Descargas.');
