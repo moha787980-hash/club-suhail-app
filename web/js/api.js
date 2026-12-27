@@ -9,7 +9,7 @@ const SIN_RED = 'No hay internet. Prueba otra vez.', NO_VA = 'Ahora no funciona.
 const SOLO_MIRA = /^\/rest\/v1\/rpc\/(app_(yo|catalogo|ofertas|mensajes|comandas|comanda_ver|habituales|pulso|ticket)|caja_(comanda_ver|identificar|ultimas)|admin_(hoy|ventas|resumen|comandas|ficha|buscar|historial|copias|lista_ofertas))$/;
 // Lo que contestan en inglés o para técnicos, dicho en claro. Los textos de nuestra base y de nuestras funciones ya vienen bien
 const DICHO = [[/^sin permiso/i, 'No tienes permiso para esto. Pídeselo al encargado.'], [/^solo administrador/i, 'Esto solo lo puede hacer el encargado.'], [/JWT|^inicia sesión/i, 'La sesión ha caducado. Entra otra vez.'], [/Invalid login credentials/i, 'Correo o contraseña incorrectos.'],
-  [/Token has expired or is invalid/i, 'El código no es correcto o ha caducado.'], [/rate limit|too many|security purposes/i, 'Demasiados intentos. Espera un minuto.'], [/validate email|email address .*invalid/i, 'Ese correo no está bien escrito.'], [/duplicate key/i, 'Ese dato ya existe.'], [/foreign key/i, 'No se puede: se está usando en otro sitio.'], [/permission denied|row-level security/i, 'No tienes permiso para esto.'],
+  [/Token has expired or is invalid/i, 'El código no es correcto o ha caducado.'], [/rate limit|too many|security purposes/i, 'Hay mucha gente a la vez. Prueba sin wifi o más tarde.'], [/validate email|email address .*invalid/i, 'Ese correo no está bien escrito.'], [/duplicate key/i, 'Ese dato ya existe.'], [/foreign key/i, 'No se puede: se está usando en otro sitio.'], [/permission denied|row-level security/i, 'No tienes permiso para esto.'],
   [/violates|invalid input|out of range|too long/i, 'Hay algo que no está bien escrito. Revísalo.']];
 
 const Api = {
