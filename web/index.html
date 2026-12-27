@@ -172,7 +172,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o
     +(cu.length?sobre('Cupones para ti','ofertas')+tira(cu.map(o=>this.oferta(o))):'')
     +Super.ultima()
     +(pr.length?sobre('Cambia tus puntos','premios')+tira(pr.map(x=>`<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b">${moneda} <b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)):'')
-    +CLUB.donde(this,true)+(y?'':`${this.instalar?'<button class="cta dos" data-instala>Poner la app en la pantalla de inicio</button>':''}<p class="leg">${enlaza('condiciones','Condiciones')}${enlaza('privacidad','Privacidad')}${enlaza('ayuda','Ayuda')}</p>`)};
+    +CLUB.donde(this,true)+(y?'':`${this.instalar?'<button class="cta dos" data-instala>Poner la app en mi móvil</button>':''}<p class="leg">${enlaza('condiciones','Condiciones')}${enlaza('privacidad','Privacidad')}${enlaza('ayuda','Ayuda')}</p>`)};
 // ---- ofertas y cupones ----
 // hasta qué día vale, dicho con el día: «Quedan 5 días» obliga a hacer la cuenta
 Club.plazo=o=>{if(!o.hasta)return '';const d=Math.round((new Date(o.hasta)-new Date(new Date().toLocaleDateString('sv-SE')))/864e5);return d<0?'Ya ha terminado':!d?'Último día':d===1?'Solo hasta mañana':`Hasta el ${dia(o.hasta).slice(0,d<300?5:10)}`};
@@ -194,9 +194,9 @@ CLUB.bienvenida=(C,corto)=>{if(espera(C))return '<p class="caja nada">Cargando�
   return corto?`<section class="tar pre"><h1>${t}</h1><p>${p}</p>${b}</section>`:`<section class="caja hola"><div class="f"><img src="img/puerta-super.webp" alt=""></div><div class="b"><h2>${t}</h2><p class="mt">${p}</p>${b}</div></section>`};
 
 // ---- crear la cuenta: es lo primero que se ve. La tarjeta se llena con su nombre mientras escribe, y con su código al terminar ----
-CLUB.tarjeta=(nombre,cod)=>`<div class="tj${cod?'':' va0'}"><img src="img/logo-super.webp" alt="" width="340" height="208"><span class="q">${cod?codigoQRSVG(cod):ico('codigo')}</span><b>${esc(nombre||'Tu nombre')}</b><i>${cod?`${cod[0]} ${cod.slice(1,7)} ${cod.slice(7)}`:'Tarjeta de socio'}</i></div>`;
+CLUB.tarjeta=(nombre,cod)=>`<div class="tj${cod?'':' va0'}"><img src="img/logo-super.webp" alt="" width="340" height="208"><span class="q">${cod?codigoQRSVG(cod):ico('codigo')}</span><b>${esc(nombre||'Tu nombre')}</b><i>${cod?separa(cod):'Tarjeta de socio'}</i></div>`;
 {const alta=Club.P.entrar;Club.P.entrar=function(){if(!this.yo||!Api.ses)return alta.call(this);this.en='inicio';history.replaceState(history.state,'','#inicio');return this.P.inicio.call(this)}} // con la cuenta ya hecha, al volver atrás se queda en el inicio
-CLUB.portada=(C,nueva)=>[`<div class="tengo alta"><h1>${nueva?'Crea tu cuenta':'Entra en tu cuenta'}</h1><p>${nueva?`Es gratis. ${C.regla()||'Suma puntos en cada compra y cámbialos por descuentos.'}`:'Con tu teléfono y tu código.'}</p>${nueva?CLUB.tarjeta():''}</div><div class="hoja"><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`,'</div>'];
+CLUB.portada=(C,nueva)=>[`<div class="tengo alta"><h1>${nueva?'Crea tu cuenta':'Entra en tu cuenta'}</h1><p>${nueva?`Es gratis. ${C.regla()||'Suma puntos en cada compra y cámbialos por descuentos.'}`:'Con tu teléfono y las 4 últimas cifras de tu tarjeta.'}</p>${nueva?CLUB.tarjeta():''}</div><div class="hoja"><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`,'</div>'];
 const enTarjeta=()=>{const b=$('#pantalla .tj b'),i=$('#aN');if(b&&i)b.textContent=i.value.trim()||'Tu nombre'};CLUB.alPintar.entrar=enTarjeta;
 document.addEventListener('input',e=>{if(e.target.id==='aN')enTarjeta()});
 
