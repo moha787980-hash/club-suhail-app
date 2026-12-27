@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 // «sobra» es lo que solo usa la otra tienda y «fotos», cómo empiezan las suyas que están sueltas en img/: cada app lleva lo de su tienda y nada más
 const APPS = {
   supermercado: { appId: 'es.suhail.club', nombre: 'Supermercado Suhail', corto: 'Súper Suhail', pagina: 'index.html', color: '#FFFFFF', barra: 'LIGHT', sobra: ['kebab.html', 'css/pedir.css', 'js/pedir.js', 'js/catalogo.js', 'js/lector', 'img/k'], fotos: /^(k-|kebab|hamburguesa|patatas|alitas|tacos|carta-|logo-kebab|icon-kebab|rubik)/ },
-  kebab: { appId: 'es.suhail.kebab', nombre: 'Kebab Suhail', corto: 'Kebab Suhail', pagina: 'kebab.html', color: '#FFFFFF', barra: 'LIGHT', camara: true, sobra: ['js/compra.js', 'img/ofertas'], fotos: /^(aceite|bissara|cuscus|datil|kurupi|lattafa|manta|ollas|perfume|playadito|polvorones|verdeflor|zumo|tienda-|puerta-|logo-super|icon-\d|mont)/ },
+  kebab: { appId: 'es.suhail.kebab', nombre: 'Kebab Suhail', corto: 'Kebab Suhail', pagina: 'kebab.html', color: '#FFFFFF', barra: 'LIGHT', camara: true, sobra: ['js/compra.js', 'img/ofertas'], fotos: /^(aceite|bissara|cuscus|datil|kurupi|lattafa|manta|ollas|perfume|playadito|polvorones|verdeflor|zumo|tienda-|puerta-|logo-super|compartir|icon-\d|mont)/ },
 };
 const [tienda, sistema = 'android'] = process.argv.slice(2), a = APPS[tienda];
 if (!a || !['android', 'ios'].includes(sistema)) throw new Error('Uso: node preparar.mjs supermercado|kebab android|ios');

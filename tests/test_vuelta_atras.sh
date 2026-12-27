@@ -1,7 +1,7 @@
 #!/bin/sh
 # El día de publicar, solo la base, con los mismos archivos y en el mismo orden que PENDIENTE-Y-PASOS.md: copia, lo nuevo, comprobar y ajustes. Se usa un rato y se vuelve atrás:
-# las pruebas de la versión publicada (main) tienen que pasar enteras. Y otro día se publica otra vez.
-export BD=${BD:-club}; P="psql -h /tmp -p 5499 -U postgres -v ON_ERROR_STOP=1 -q -d $BD"; D="$P -At"; Q=supabase/publicar; T=$(mktemp -d)
+# las pruebas de la versión de antes (9fe89ff, la que estuvo puesta hasta el 27-12-2026) tienen que pasar enteras. Se prueba con la hora de la tienda: esa versión miraba el día en la del servidor, y pasada la medianoche de aquí le faltaban las ofertas. Y otro día se publica otra vez.
+export BD=${BD:-club} PGTZ=Europe/Madrid; P="psql -h /tmp -p 5499 -U postgres -v ON_ERROR_STOP=1 -q -d $BD"; D="$P -At"; Q=supabase/publicar; T=$(mktemp -d)
 di() { [ "$2" = "$3" ] && echo "  OK   $1" || { echo "  FALLO $1: $2"; exit 1; }; }
 pasa() { for f in 005_carta_kebab 006_club_puntos 008_caja_y_app 009_copias 011_productos_y_pedidos 012_catalogo; do $P -f supabase/migrations/$f.sql 2>/dev/null || { echo "  FALLO la $f"; exit 1; }; done; }
 mira() { $D -f $Q/2_comprobar.sql 2>/dev/null | awk -F'|' '{n++; if($2=="t")t++; else printf "%s: ",$1} END{print t" de "n}'; }   # lo que dice que no, y cuántas dicen que sí
@@ -35,7 +35,7 @@ di "lo que era para una sola persona no lo ven las demás, y salen las mismas ci
 di "las copias se siguen haciendo, y se pueden recuperar" "$($D -c "select copias.hacer()>0" -c "delete from comandas" -c "select set_config('request.jwt.claim.role','service_role',false)" -c "select (copias.recuperar()->'vuelve'->>'comandas')" | tail -1)" "1"
 $D -c "update clientes set baja=now(), nombre='(baja)', telefono=null where telefono='699999999'"; di "si se da de baja ahora, tampoco queda su nombre en los pedidos" "$($D -c "select count(*) from comandas where nombre is not null or nota is not null")" "0"
 $P -c "update recompensas set activa=true"
-git show origin/main:tests/test_db.py > "$T/antes.py"; # dos cosas son distintas aquí: lo nuevo cierra push_subs del todo (antes, 0 filas; ahora, sin permiso) y ya había tres socios
+git show 9fe89ff:tests/test_db.py > "$T/antes.py"; # dos cosas son distintas aquí: lo nuevo cierra push_subs del todo (antes, 0 filas; ahora, sin permiso) y ya había tres socios
 sed -i "s/\['socios'\] == 1)/['socios'] == 4)/; s/q(X, \"select count(\*) from push_subs\") == 0/'permission denied' in (err(X, 'select count(*) from push_subs') or '')/; s/dbname=club\"/dbname=$BD\"/" "$T/antes.py"; R=$(python3 "$T/antes.py"); echo "$R" | grep FALLO; di "las $(echo "$R" | grep -c '^  OK') pruebas de la versión publicada pasan" "$(echo "$R" | tail -1 | sed 's/.*, //')" "0 fallos"
 $P -f $Q/8_borrar_copia.sql 2>/dev/null && $P -f $Q/1_copia.sql >/dev/null && pasa && di "otro día se publica otra vez, y todo dice que sí" "$(mira)" "14 de 14" && $P -f $Q/3_ajustes.sql >/dev/null && $P -f $Q/4_ofertas.sql >/dev/null
 di "con el Kebab en el kiosco y sin dar tarjetas, hasta que se vuelva a elegir en Gestión" "$(kebab)" "kiosco no da tarjetas sin enlace 19 1"

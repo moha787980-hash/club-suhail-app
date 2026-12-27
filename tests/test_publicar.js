@@ -1,45 +1,45 @@
-/* El día de publicar: la base se cambia primero y la web después. Aquí se comprueba que en medio, y si hay que volver atrás, todo sigue funcionando.
-   1) la web de ANTES con la base nueva   2) un cliente con la app de antes pasa a la nueva   3) se vuelve a la web de antes
-   Uso: sh tests/test_publicar.sh */
+/* El día de publicar: se quita la web que está puesta (la de la rama main) y se pone esta. Aquí se comprueba lo que ve quien ya tenía la app en el móvil,
+   quien la estaba abriendo en ese momento y quien entra por primera vez, y que se puede volver atrás.
+   1) con la de ANTES, una clienta se hace socia y compra   2) se pone la NUEVA y sigue dentro, con sus puntos   3) se vuelve a la de antes y también
+   Uso: sh tests/test_publicar.sh [solo] */
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), fs = require('fs');
-const BD = process.env.BD || 'club', W = `http://localhost:${process.env.PUERTO || 8788}/`, [ANTES, NUEVA, SITIO] = process.argv.slice(2);
+const BD = process.env.BD || 'club', W = `http://localhost:${process.env.PUERTO || 8788}/`, [ANTES, NUEVA, SITIO] = process.argv.slice(2), SOLO = process.env.SOLO === 'solo';
 const sql = (q) => execFileSync('psql', ['-h', '/tmp', '-p', '5499', '-U', 'postgres', '-d', BD, '-Atqc', q]).toString().trim();
 const caja = (q) => sql(`begin;set local request.jwt.claim.role='service_role';select ${q};commit`);
 const pon = (d) => { fs.rmSync(SITIO, { force: true }); fs.symlinkSync(d, SITIO); };
 let mal = 0; const check = (n, ok, x) => { console.log(ok ? '  OK  ' : '  FALLO', n, ok ? '' : x ?? ''); if (!ok) mal++; };
+const TEL = '600123123', puntos = () => sql(`select puntos from clientes where telefono='${TEL}' and club='supermercado'`);
 (async () => {
-  pon(ANTES); const cod = '0000000000051';
-  caja(`caja_alta('${cod}','Lucía','','600123123',true,false)`); caja(`caja_compra('${cod}',40000,'V1')`); const p0 = +sql("select puntos from clientes where telefono='600123123'");
-  sql("insert into auth.users values (gen_random_uuid(),'cajero@x.es')"); sql("insert into staff(user_id,nombre,rol) select id,'Cajero','cajero' from auth.users where email='cajero@x.es'"); sql("update recompensas set activa=true,stock=20");
-  const nav = await chromium.launch(), c = await nav.newContext({ viewport: { width: 390, height: 760 } }), p = await c.newPage(); p.setDefaultTimeout(8000); const err = []; p.on('pageerror', (e) => err.push(e.message));
-  await p.goto(W); await p.fill('#lTel', '600123123'); await p.fill('#lUlt', '0051'); await p.click('#bEntrar'); check('la app de antes ya no deja entrar con 4 cifras de una de plástico, y dice qué hacer', await p.waitForFunction(() => /Pide en caja un código/.test(document.querySelector('#toast')?.textContent)).then(() => true, () => false));
-  sql("insert into accesos(user_id,cliente_id) select (select id from auth.users where email is null limit 1), id from clientes where telefono='600123123'"); await p.reload(); await p.waitForFunction((n) => document.querySelector('#topPts').textContent === String(n), p0);
-  check('quien ya estaba dentro sigue dentro y ve sus puntos con la base nueva', true);
-  const k = await p.evaluate(async () => { const r = await Api.sel('recompensas', 'negocio=eq.supermercado&activa=eq.true&select=*&order=puntos.asc'); return Api.rpc('app_canjear', { p_recompensa: r[0].id }); });
-  check('la app de antes pide un premio', /^[A-Z2-9]{6}$/.test(k.codigo), k);
-  const q = await (await nav.newContext({ serviceWorkers: 'block' })).newPage(); q.setDefaultTimeout(8000); await q.goto(W + 'caja.html'); await q.fill('#lEmail', 'cajero@x.es'); await q.fill('#lPass', 'clave1234'); await q.click('#bLogin'); await q.waitForSelector('#vCaja:not([hidden])');
-  await q.fill('#code', cod); await q.click('#bBuscar'); await q.waitForSelector('#cli >> text=Lucía'); await q.fill('#amt', '100'); await q.click('#bCobrar'); await q.waitForSelector('text=puntos!'); const p1 = +sql("select puntos from clientes where telefono='600123123'");
-  check('la caja de antes cobra y suma con la base nueva', p1 > p0, [p0, p1]); await q.fill('#code', k.codigo); await q.click('#bBuscar'); await q.click('#bEnt'); await q.waitForFunction(() => /entregado/i.test(document.body.innerText)); check('la caja de antes entrega el premio', sql(`select estado from canjes where codigo='${k.codigo}'`) === 'entregado');
-  await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForTimeout(800);
-  const x = await nav.newContext({ viewport: { width: 390, height: 760 } }), o = await x.newPage(); o.setDefaultTimeout(8000); o.on('pageerror', (e) => err.push(e.message)); await o.goto(W); await o.waitForTimeout(800);
-  // ---- se publica la web nueva ----
-  pon(NUEVA); let veces = 0, ok = false; while (veces < 3 && !ok) { veces++; await p.goto('about:blank'); await p.goto(W); await p.waitForTimeout(1500); ok = await p.evaluate(() => !!document.querySelector('.nav [data-codigo]') && /Hola, Lucía/.test(document.body.innerText)); }
-  check('quien ya tenía la app ve la nueva sin volver a entrar', ok, await p.innerText('body')); console.log(`        la ve a la ${veces}ª vez que la abre`);
-  check('con sus mismos puntos', (await p.innerText('.puntos .n b')).trim() === sql("select puntos from clientes where telefono='600123123'"));
-  // quien la tenía abierta y recarga en ese momento: su navegador guarda aún el código de antes, y con él la página nueva no arranca
-  const van = []; for (const dir of process.env.SOLO === 'solo' ? [''] : ['', 'kebab.html']) { await (dir ? o.goto(W + dir) : o.reload()); await o.waitForTimeout(1200);
-    for (const s of ['.psup', '.ahorano', '.nav [data-ve=ofertas]']) if (await o.locator(s + ':visible').count()) { await o.locator(s).first().click(); await o.waitForTimeout(500); } van.push(await o.locator('.nav [data-ve=ofertas][aria-current=page]').count()); }
-  check('a quien la recarga justo al publicarla le funcionan los botones', van.every(Boolean), van); await x.close();
-  // quien abre clubsuhail.com por primera vez, y quien un día entró en la del Kebab
-  const otro = async (lado, dir = '') => { const x = await nav.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block' }), o = await x.newPage(); o.setDefaultTimeout(8000); o.on('pageerror', (e) => err.push(e.message)); if (lado) await x.addInitScript((l) => localStorage.getItem('clubSuhail.lado') || localStorage.setItem('clubSuhail.lado', l), lado);
-    const r = await o.goto(W + dir); await o.waitForTimeout(1200); const v = { http: r.status(), url: o.url().replace(W, ''), texto: await o.innerText('body'), puertas: await o.locator('.puerta:visible').count() }; await x.close(); return v; };
-  const a = await otro(), b = await otro('kebab'), c2 = await otro('', '#elige'), kb = await otro('', 'kebab.html'), pr = await otro('', 'privacidad-kebab.html');
-  if (process.env.SOLO === 'solo') { check('solo el súper: a nadie se le pregunta qué app quiere, y nadie acaba en la del Kebab', [a, b, c2].every((v) => !v.puertas && !/kebab/.test(v.url) && /Crea tu cuenta|Crear mi cuenta/i.test(v.texto)), [a, b, c2]);
-    check('la dirección del Kebab dice que llega pronto, y sus demás páginas no están', /llega pronto/.test(kb.texto) && pr.http === 404, [kb, pr.http]); }
-  else check('las dos: la primera vez se elige, y quien usaba la del Kebab vuelve a ella', a.puertas === 2 && /^kebab\.html/.test(b.url) && !/llega pronto/.test(kb.texto) && pr.http === 200, [a, b, kb.http, pr.http]);
+  pon(ANTES); const nav = await chromium.launch(), err = [];
+  const movil = async (op = {}) => { const c = await nav.newContext({ viewport: { width: 390, height: 760 }, ...op }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => err.push(p.url() + ' ' + e.message)); return p; };
+  const cual = (p) => p.evaluate(() => (document.querySelector('meta[name=prueba]') || {}).content), va = async (p, dir = '', t = 1500) => { await p.goto('about:blank'); await p.goto(W + dir); await p.waitForTimeout(t); };
+  const hola = (p) => p.evaluate(() => (/Hola, Lucía/.test(document.body.innerText) ? document.querySelector('.puntos .n b').innerText.trim() : document.body.innerText.slice(0, 200)));
+  // ---- con la que está puesta ----
+  const p = await movil(); await p.goto(W + '#super'); await p.fill('#aN', 'Lucía'); await p.fill('#aT', TEL); await p.check('#aC'); await p.click('#fEntrar .cta'); await p.waitForSelector('text=Ya eres socio');
+  const cod = sql(`select t.codigo from tarjetas t join clientes c on c.id=t.cliente_id where c.telefono='${TEL}'`); caja(`caja_compra('${cod}',40000,'V1')`); await p.evaluate(() => navigator.serviceWorker.ready); await va(p, '', 3500);
+  check('con la web que está puesta, una clienta se hace socia y ve sus puntos', await cual(p) === 'antes' && await hola(p) === puntos() && +puntos() > 0, [await cual(p), await hola(p), puntos()]);
+  // dos que la tienen abierta sin cuenta: en el navegador de siempre y en el que abre WhatsApp en el iPhone, que no guarda la app
+  const abiertas = []; for (const op of [{}, { serviceWorkers: 'block' }]) { const o = await movil(op); await o.goto(W); await o.waitForTimeout(800); abiertas.push(o); }
+  const kb = await movil(); await kb.goto(W + 'kebab.html'); await kb.waitForTimeout(1500); const pronto = /llega pronto/.test(await kb.innerText('body'));
+  // ---- se publica la nueva ----
+  pon(NUEVA);
+  // recargan en ese momento: el navegador guarda aún el código de antes, y con él la página nueva no arranca
+  const van = []; for (const o of abiertas) { await o.reload(); await o.waitForTimeout(1200); for (const s of ['.bot .cta >> nth=0', '.ahorano', '.nav [data-ve=ofertas]']) if (await o.locator(s).filter({ visible: true }).count()) { await o.locator(s).first().click(); await o.waitForTimeout(500); } van.push([await cual(o), await o.locator('.nav [data-ve=ofertas][aria-current=page]').count()]); await o.context().close(); }
+  check('a quien la recarga justo al publicarla le funcionan los botones', van.every(([, n]) => n === 1), van); console.log('        ven la de:', van.map(([v]) => v).join(' y '));
+  let veces = 0; while (veces < 3 && await cual(p) !== 'nueva') { veces++; await va(p, '', 3500); }
+  check('quien ya la tenía ve la nueva sin volver a entrar, con sus mismos puntos', await cual(p) === 'nueva' && await hola(p) === puntos(), [await cual(p), await hola(p), puntos()]); console.log(`        la ve a la ${veces}ª vez que la abre`);
+  caja(`caja_compra('${cod}',5000,'V2')`); await va(p); check('y en la nueva le siguen sumando las compras', await hola(p) === puntos(), [await hola(p), puntos()]);
+  // ---- quien entra por primera vez, y quien un día usó la del Kebab ----
+  const entra = async (lado, dir = '') => { const o = await movil({ serviceWorkers: 'block' }); if (lado) await o.addInitScript((l) => localStorage.getItem('clubSuhail.lado') || localStorage.setItem('clubSuhail.lado', l), lado); const r = await o.goto(W + dir); await o.waitForTimeout(1200);
+    const v = { http: r.status(), url: o.url().replace(W, ''), portada: await o.locator('#portada').filter({ visible: true }).count(), kebab: await o.locator('a[href*=kebab]').count(), texto: (await o.innerText('body')).replace(/\s+/g, ' ').slice(0, 300) }; await o.context().close(); return v; };
+  const a = await entra(), b = await entra('kebab'), c = await entra('', '#super'), k = await entra('', 'kebab.html'), pr = await entra('', 'privacidad-kebab.html');
+  check('quien entra por primera vez ve la portada, y el que viene del cartel, «Crea tu cuenta»', a.portada === 1 && c.portada === 0 && /Crea tu cuenta/.test(c.texto), [a, c]);
+  if (SOLO) { check('solo el súper: nada lleva a la app del Kebab, y a quien un día la usó le sale la portada', !a.kebab && !b.kebab && !c.kebab && b.portada === 1 && !/kebab/.test(b.url), [a, b, c]);
+    check('la dirección del Kebab dice que llega pronto, y sus demás páginas no están', /llega pronto/.test(k.texto) && pr.http === 404, [k, pr.http]); }
+  else { check('las dos: desde la portada se va a la del Kebab, y quien usaba esa vuelve a ella', a.kebab === 1 && /^kebab\.html/.test(b.url) && !/llega pronto/.test(k.texto) && pr.http === 200, [a, b, k, pr.http]);
+    let n = 0, ya = false; while (n < 3 && !ya) { n++; await va(kb, 'kebab.html', 3500); ya = await cual(kb) === 'nueva' && !/llega pronto/.test(await kb.innerText('body')) && await kb.locator('.nav [data-ve=carta]').filter({ visible: true }).count() === 1; } check(`quien miró la del Kebab${pronto ? ' cuando ponía «llega pronto»' : ' antes'} ve la nueva`, ya, (await kb.innerText('body')).slice(0, 200)); }
   // ---- marcha atrás ----
-  await p.waitForTimeout(2500); pon(ANTES); veces = 0; ok = false;   // entre una vez y otra la cierra un rato: la versión que está abierta termina lo que hace antes de dejar paso a la otra
-  while (veces < 4 && !ok) { veces++; await p.goto('about:blank'); await p.waitForTimeout(3000); await p.goto(W); await p.waitForTimeout(1500); ok = await p.evaluate(() => !!document.querySelector('#topPts') && +document.querySelector('#topPts').textContent > 0); }
-  check('si se vuelve a la web de antes, sigue dentro y con sus puntos', ok, (await p.innerText('body')).slice(0, 200)); console.log(`        vuelve a la ${veces}ª vez que la abre`);
+  await p.waitForTimeout(2500); pon(ANTES); veces = 0; while (veces < 4 && await cual(p) !== 'antes') { veces++; await p.goto('about:blank'); await p.waitForTimeout(3000); await p.goto(W); await p.waitForTimeout(1500); }   // entre una vez y otra la cierra un rato: la versión que está abierta termina lo que hace antes de dejar paso a la otra
+  check('si se vuelve a la web de antes, sigue dentro y con sus puntos', await cual(p) === 'antes' && await hola(p) === puntos(), [await cual(p), await hola(p), puntos()]); console.log(`        vuelve a la ${veces}ª vez que la abre`);
   check('sin errores', !err.length, err); await nav.close(); process.exit(mal ? 1 : 0);
 })().catch((e) => { console.log('  FALLO', e.message); process.exit(1); });

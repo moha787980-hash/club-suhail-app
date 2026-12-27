@@ -1,4 +1,5 @@
-/* La app de puntos. La usan las dos (Kebab y Supermercado), cada una con su página, sus datos y su aspecto: no comparten nada del cliente.
+/* Las páginas lo piden como «js/club.js?2», igual que js/api.js: el navegador guarda 10 minutos el de antes, y una página nueva con el código viejo no arranca. Si cambia lo que se dicen la página y este archivo, se sube el número.
+   La app de puntos. La usan las dos (Kebab y Supermercado), cada una con su página, sus datos y su aspecto: no comparten nada del cliente.
    La página pone antes window.CLUB = { club, nombre, idioma de los textos… } y después llama a Club.empieza().
    Los puntos los calcula siempre el servidor. Aquí solo se enseñan, y se guarda lo último visto para que abra al momento y sin internet. */
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -51,14 +52,14 @@ const Club = {
     this.D = lee(this.K) || {};
     this.esqueleto();
     const h = location.hash.slice(1);
-    this.ve(CLUB.portada && !this.yo && !Api.ses && /^(inicio)?$/.test(h) ? 'entrar' : h, true); // sin cuenta, lo primero es crearla
+    this.ve(CLUB.portada && !this.yo && !Api.ses && /^(inicio|portada)?$/.test(h) ? 'portada' : h, true); // la app del súper, sin cuenta, empieza por la portada
     addEventListener('hashchange', () => { if (this.abierto) this.cierraCodigo(); this.ve(location.hash.slice(1), true); });
     addEventListener('online', () => this.trae()); addEventListener('offline', () => { this.sinRed = true; this.pinta(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.trae(); if (this.abierto) this.despierta(); } });
     const pone = (e) => { this.instalar = e; this.pinta(); Cartera.cambia(); }; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); if (Cartera.android) pone(e); }); addEventListener('appinstalled', () => { Cartera.puso = true; pone(null); }); // en un ordenador no se ofrece: la tarjeta se lleva en el móvil
     document.addEventListener('click', (e) => this.toca(e));
     const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; // el botón de volver de Android
-    if (A) A.addListener('backButton', () => { const m = $('#mod'), c = $('#cam'); if (m && m.classList.contains('on')) cerrarModal(); else if (c && !c.hidden) Camara.cierra(); else if (this.abierto) this.cierraCodigo(); else if (this.en !== 'inicio') this.vuelve(); else A.exitApp(); });
+    if (A) A.addListener('backButton', () => { const m = $('#mod'), c = $('#cam'); if (m && m.classList.contains('on')) cerrarModal(); else if (c && !c.hidden) Camara.cierra(); else if (this.abierto) this.cierraCodigo(); else if (!/^(inicio|portada)$/.test(this.en)) this.vuelve(); else A.exitApp(); });
     this.trae();
     setInterval(() => { if (['inicio', 'tickets'].includes(this.en) && !this.abierto && !this.cerrado) this.pulso(); }, 6000); // en la portada del súper está la tarjeta y en Tickets se espera el de la compra: llegan solos
     setTimeout(() => this.guardaApp(), 1500);
@@ -154,7 +155,7 @@ const Club = {
   // Atrás: si se llegó desde otra pantalla de la app, a esa. Si se abrió con un enlace, a la que le toca
   vuelve() { const a = this.en.split('-')[0]; if ((history.state || {}).n > 0) history.back(); else this.ve(a === this.en ? 'inicio' : (CLUB.padres || {})[a] || (this.pantalla(a) ? a : 'inicio')); },
   pinta() {
-    if (this.en === 'entrar' && this.yo && Api.ses) { this.en = 'inicio'; history.replaceState(history.state, '', '#inicio'); } // ya ha entrado
+    if (Api.ses && (this.en === 'portada' || (this.en === 'entrar' && this.yo))) { this.en = 'inicio'; history.replaceState(history.state, '', '#inicio'); } // ya ha entrado
     if (this.D.negocio && this.cerrado && (this.en === 'premios' || (this.en === 'entrar' && !this.cuentas))) { this.en = this.en === 'premios' ? 'carta' : 'inicio'; history.replaceState(history.state, '', '#' + this.en); } // sin puntos no hay premios ni alta: un enlace viejo no debe llegar ahí
     const { f, con } = this.pantalla(this.en), act = document.activeElement;
     if (act && $('#pantalla').contains(act) && /INPUT|SELECT|TEXTAREA/.test(act.tagName) && act.type !== 'checkbox') return; // está escribiendo: no se le toca
@@ -307,7 +308,7 @@ const Club = {
     },
     entrar() {
       const nueva = this.alta === 'nueva', meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-      const r = this.D.reglas || {}, tj = this.cerrado && (this.kiosco || this.en === 'tarjeta'), pedidos = this.cerrado && !tj && !this.movil, [antes, luego] = (CLUB.portada || CLUB.alta)(this, nueva); // tj: el alta es para tener la tarjeta. pedidos: la cuenta es solo para pedir, y no hay tarjeta que enseñar
+      const r = this.D.reglas || {}, tj = this.cerrado && (this.kiosco || this.en === 'tarjeta'), pedidos = this.cerrado && !tj && !this.movil, [antes, luego] = CLUB.alta(this, nueva); // tj: el alta es para tener la tarjeta. pedidos: la cuenta es solo para pedir, y no hay tarjeta que enseñar
       // las condiciones se abren desde la letra pequeña, no desde la casilla: al tocar su texto para marcarla se abría otra página, y la casilla seguía vacía
       return `${antes}<form class="b" id="fEntrar" style="padding-top:2px" novalidate>
         ${nueva ? `<label class="fld"><span>Nombre</span><input id="aN" autocomplete="given-name" maxlength="60"></label>` : ''}
@@ -383,7 +384,7 @@ const Club = {
     if ('salir' in d) return this.pregunta('¿Cerrar sesión?', this.llave ? `Para volver a entrar necesitas tu teléfono y ${this.cerrado && !this.movil ? 'este código' : 'las 4 últimas cifras de tu tarjeta'}: ${this.llave}.` : `Para volver a entrar, ${this.kiosco ? 'pregunta al personal del Kebab' : 'pide un código en caja con tu tarjeta'}.`, 'Cerrar sesión', async () => { await Api.salir(); this.olvida(); });
     if ('borrar' in d) return this.pregunta('¿Borrar tu cuenta?', `Se borran tus datos${this.kiosco ? ' y tu tarjeta se quita de la app' : this.cerrado || !(this.yo.puntos > 0) ? '' : this.yo.puntos === 1 ? ' y pierdes tu punto' : ` y pierdes tus ${num(this.yo.puntos)}\u00a0puntos`}.${this.kiosco ? '' : ' Guardamos las compras sin tu nombre hasta 6 años.'} No se puede deshacer.`, 'Borrar mi cuenta', async () => { await Api.rpc('app_borrar_cuenta'); await Api.salir(); this.olvida(); toast('Cuenta borrada'); });
   },
-  olvida() { this.T.clear(); this.D.yo = null; this.D.mensajes = []; for (const k of CLUB.suyo || []) this.D[k] = null; this.guarda(); this.ve('inicio'); this.trae(true); },
+  olvida() { this.T.clear(); this.D.yo = null; this.D.mensajes = []; for (const k of CLUB.suyo || []) this.D[k] = null; this.guarda(); this.ve(CLUB.portada ? 'portada' : 'inicio'); this.trae(true); },
   pregunta(t, p, si, hace) { const s = modal(`<h3>${esc(t)}</h3><p>${esc(p)}</p><button class="cta" id="si">${esc(si)}</button><button class="cta dos" onclick="cerrarModal()">Volver</button>`); $('#si', s).onclick = (e) => seguro(async () => { await hace(); cerrarModal(); }, e.target); }, // «Volver» y no «Cancelar»: al cancelar un pedido, ese era el botón equivocado
   cumple() {
     const s = modal(`<h3>Tu cumpleaños</h3><p class="info">Míralo bien: ${CLUB.club === 'kebab' ? 'para cambiarlo después, pregunta al personal' : 'luego solo se cambia en caja'}.</p><div class="fld dos2"><input id="cD" inputmode="numeric" maxlength="2" placeholder="Día" aria-label="Día"><input id="cM" inputmode="numeric" maxlength="2" placeholder="Mes" aria-label="Mes"></div><button class="cta" id="si">Guardar</button>`);
