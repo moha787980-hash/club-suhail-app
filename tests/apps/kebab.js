@@ -97,7 +97,7 @@ async function kebabPortada() {
     sql(`insert into mensajes(titulo,texto,segmento,negocio,creado) values ('Aviso ${t}','Abrimos el festivo.','todos','kebab',now()),('Viejo ${t}','Ya pasó.','todos','kebab',now()-interval '20 days')`);
     const id = await p.evaluate(async () => { Cesta.pon({ ref: 'harira', n: 2, op: {} }); const r = await Cesta.pide(); await Club.trae(true); return r.id; }); x = await mira(p);
     check('Portada: el pedido en marcha sale lo primero', orden(x, '.act', '.hero') && x.pos['.estado'] == null && x.pos['.hi'] == null, x.pos); check('Portada: los avisos de la tienda salen, y a las dos semanas se quitan', x.t.includes('Aviso ' + t) && !x.t.includes('Viejo ' + t));
-    sql(`update comandas set estado='entregado', cobrado=now() where id=${id}`); await abre(p); x = await mira(p); check('Portada: lo suyo va seguido: repetir el pedido, sus puntos y sus cupones', orden(x, '.hero', '.cats', '.hi', '.club', '.of', '.pls') && /2 Harira/.test(x.t), x.pos);
+    sql(`update comandas set estado='entregado', cobrado=now() where id=${id}`); await abre(p); x = await mira(p); check('Portada: lo suyo va seguido: repetir el pedido, sus puntos y sus cupones', orden(x, '.hero', '.cats', '.hi', '.club', '.of', '.pls') && /2\sHarira/.test(x.t), x.pos);
     await p.click('.hi [data-p^=repite]'); check('Portada: repetir es un toque y queda listo para pedir', await ve(p, '#pB') && /6 €/.test(await texto(p, '#pB')), await texto(p, '#pantalla'));
   } finally { neg("pedidos='no', horas=null, pedidos_pausa=false"); sql("update cat_versiones set version=version+1, vendidos='{}' where negocio='kebab'"); }
 }
