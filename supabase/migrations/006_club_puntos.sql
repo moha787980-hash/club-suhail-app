@@ -31,6 +31,9 @@ alter table reglas
 
 alter table tarjetas drop constraint if exists tarjetas_serie_check;
 alter table tarjetas add constraint tarjetas_serie_check check (serie in ('supermercado','restaurante','premium','personal','kebab'));
+-- La tarjeta del Kebab en el móvil. Los puntos los lleva su kiosco, y solo conoce los números que se le han cargado: por eso la app no se los puede inventar.
+alter table tarjetas add column if not exists movil boolean not null default false;             -- del Kebab, sin imprimir: la da la app, y su número está también en el kiosco
+alter table negocios add column if not exists tarjeta_movil boolean not null default false;      -- encendido: quien se hace la cuenta en la app recibe uno de esos números
 
 -- La compra guarda con qué regla sumó, para poder deshacerla igual aunque la regla cambie después
 alter table movimientos
@@ -768,7 +771,8 @@ language sql stable security definer set search_path = public as $$
     'vuelven_30d', (select count(*) from (select cliente_id from movimientos where tipo='compra' and negocio = p_negocio and fecha > now()-interval '30 days'
                     group by cliente_id having count(distinct (fecha at time zone 'Europe/Madrid')::date) > 1) v),
     'compran_30d', (select count(distinct cliente_id) from movimientos where tipo='compra' and negocio = p_negocio and fecha > now()-interval '30 days'),
-    'tarjetas', (select jsonb_object_agg(estado, n) from (select estado, count(*) n from tarjetas where (serie = 'kebab') = (p_negocio = 'kebab') group by estado) x),
+    'tarjetas', (select jsonb_object_agg(estado, n) from (select estado, count(*) n from tarjetas where (serie = 'kebab') = (p_negocio = 'kebab') and not (movil and estado = 'disponible') group by estado) x),
+    'moviles_libres', (select count(*) from tarjetas where p_negocio = 'kebab' and movil and estado = 'disponible'),
     'ventas_30d_cent', (select coalesce(sum(importe_cent),0) from movimientos where tipo in ('compra','devolucion') and negocio = p_negocio and fecha > now()-interval '30 days'),
     'compras_30d', (select count(*) from movimientos where tipo='compra' and negocio = p_negocio and fecha > now()-interval '30 days'),
     'puntos_vivos', (select coalesce(sum(puntos),0) from clientes where club = p_negocio),

@@ -34,9 +34,11 @@ const Club = {
   get yo() { return this.D.yo || null; },
   /* Kebab con el club aún apagado (los puntos los lleva solo HioPOS): la app guarda el número de la tarjeta en el móvil y enseña su QR. */
   get cerrado() { return CLUB.club === 'kebab' && !(this.D.negocio && this.D.negocio.suma_puntos); },
-  /* ¿Se puede tener cuenta? Con los puntos encendidos o, en el Kebab, para poder pedir */
-  get cuentas() { const n = this.D.negocio; return !this.cerrado || !!(n && n.pedidos && n.pedidos !== 'no'); },
-  get numero() { const n = this.cerrado ? Tarjeta.numero : (this.yo && this.yo.tarjeta); return n || ''; },
+  /* Los puntos los lleva el kiosco, y la app da la tarjeta para el móvil: su número sale de una lista que el kiosco también tiene */
+  get movil() { return this.cerrado && !!(this.D.negocio && this.D.negocio.tarjeta_movil); },
+  /* ¿Se puede tener cuenta? Con los puntos encendidos o, en el Kebab, para tener la tarjeta en el móvil o para mandar pedidos */
+  get cuentas() { const n = this.D.negocio; return !this.cerrado || !!(n && (n.tarjeta_movil || ['llegar', 'antes'].includes(n.pedidos))); },
+  get numero() { const suya = this.yo && this.yo.tarjeta, n = this.cerrado ? Tarjeta.numero || (this.movil && suya) : suya; return n || ''; },
 
   async empieza() {
     this.D = lee(this.K) || {};
@@ -74,7 +76,7 @@ const Club = {
         const [yo, reglas, premios, ofertas, negocio, mensajes] = await Promise.all([
           hay ? Api.rpc('app_yo') : null, Api.sel('reglas', `negocio=eq.${neg}&select=*`), Api.sel('recompensas', `negocio=eq.${neg}&activa=eq.true&select=*&order=puntos.asc,orden.asc`),
           Api.rpc('app_ofertas'), Api.sel('negocios', neg === 'kebab' ? 'id=eq.kebab&select=*' : 'id=neq.kebab&estado=eq.activo&select=*&order=orden.asc'), hay ? Api.rpc('app_mensajes').catch(() => []) : []]);
-        const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }), n = negocio.find((x) => x.id === neg), sinPuntos = neg === 'kebab' && !(n && n.suma_puntos), pide = n && n.pedidos && n.pedidos !== 'no'; // sin puntos, de los cupones solo quedan los que se descuentan solos al pedir por la app
+        const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }), n = negocio.find((x) => x.id === neg), sinPuntos = neg === 'kebab' && !(n && n.suma_puntos), pide = n && ['llegar', 'antes'].includes(n.pedidos); // sin puntos, de los cupones solo quedan los que se descuentan solos al pedir por la app
         this.D = { yo: yo || null, reglas: reglas[0], negocio: n, otros: negocio.filter((x) => x.id !== neg), mensajes: mensajes || [], cuando: Date.now(),
           premios: premios.filter((x) => (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy)), ofertas: ofertas.filter((x) => (neg === 'kebab') === (x.negocio === 'kebab') && !(x.cupon && sinPuntos && !(x.dto_tipo && pide))), ...Object.fromEntries((CLUB.suyo || []).map((k) => [k, this.D[k]])), ...await suyo };
         this.sinRed = false; this.fallos = 0; this.guarda();

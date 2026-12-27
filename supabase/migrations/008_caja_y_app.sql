@@ -60,11 +60,14 @@ begin
     raise exception 'ese teléfono ya tiene tarjeta. Para darle esta, cámbiala en Gestión, Tarjetas'; end if;
   if cod is null then
     if tel is null then raise exception 'sin tarjeta hace falta el teléfono'; end if;
-    loop
+    if p_negocio = 'kebab' and exists(select 1 from negocios where id = 'kebab' and tarjeta_movil) then   -- de los que también conoce el kiosco
+      select codigo into cod from tarjetas where serie = 'kebab' and movil and estado = 'disponible' order by codigo limit 1 for update skip locked;
+      if not found then raise exception 'no quedan números para el móvil. Se cargan en Gestión, Tarjetas'; end if;
+    else loop
       cod := codigo_digital(p_negocio);
       insert into tarjetas(codigo, serie, estado) values (cod, p_negocio, 'disponible') on conflict do nothing;
       exit when found;
-    end loop;
+    end loop; end if;
   end if;
   select * into t from tarjetas where codigo = cod for update;
   if not found or t.estado <> 'disponible' or (t.serie = 'kebab') <> (p_negocio = 'kebab') then raise exception 'tarjeta no disponible'; end if;

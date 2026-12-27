@@ -257,9 +257,10 @@ V.listas = async () => {
 // PEDIDOS DE LA APP
 // =====================================================================
 const MODO = {
-  no: ['No se puede pedir', 'La app enseña la carta con sus fotos y precios, cómo llegar y Glovo.'],
-  llegar: ['Se prepara cuando paga', 'El cliente lo deja elegido en el móvil y enseña su código en el mostrador. No se cocina nada que no esté pagado.'],
-  antes: ['Se prepara antes de que llegue', 'El pedido suena en la tienda, lo aceptáis y el cliente viene a por él. Paga al recogerlo. Hace falta que alguien mire la pantalla de pedidos.'],
+  kiosco: ['En el kiosco', 'El cliente elige en la app con calma, y lo pide y lo paga él solo en el kiosco del local. La app no manda nada a la tienda.'],
+  no: ['Solo ver la carta', 'La app enseña la carta con sus fotos y precios, cómo llegar y Glovo. No se puede preparar el pedido.'],
+  llegar: ['Desde la app, y se prepara cuando paga', 'Hace falta una persona que cobre. El cliente lo manda desde el móvil y enseña su código al llegar. No se cocina nada que no esté pagado.'],
+  antes: ['Desde la app, y se prepara antes de que llegue', 'Hace falta una persona que mire los pedidos y cobre. El pedido suena en la tienda, lo aceptáis y el cliente paga al recogerlo.'],
 };
 const ESTADO = { recibido: ['Por pagar', 'p-av'], preparando: ['En cocina', 'p-av'], listo: ['Listo', 'p-ok'], entregado: ['Entregado', 'p-gr'], cancelado: ['Cancelado', 'p-bl'], no_recogido: ['No vino', 'p-bl'] };
 const estado = G.estado = (k) => (k.estado === 'recibido' && k.antes ? ['Por aceptar', 'p-av'] : ESTADO[k.estado]), VIVOS = ['recibido', 'preparando', 'listo'];
@@ -268,13 +269,13 @@ const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', '
 const resumeHoras = (h) => { const r = []; DIAS.forEach((d, i) => { const t = turnos(h[i + 1]), u = r[r.length - 1]; if (u && u.t === t) u.b = d; else r.push({ a: d, b: d, t }); }); return r.map((x) => `<div class="g-hi"><span>${x.a === x.b ? x.a : x.a + ' a ' + x.b.toLowerCase()}</span><b>${x.t}</b></div>`).join(''); };
 const P = { dia: '', abre: '' };                                                                        // el día que se mira, y lo que hay que abrir al llegar desde «Hoy»
 // Con los puntos del Kebab apagados, su app no enseña premios ni cupones que no descuenten al pedir (los avisos, sí). Se mira en cada pantalla que hable de eso
-G.apagado = async () => { const n = esKebab() ? (await Api.sel('negocios', 'select=suma_puntos,pedidos&id=eq.kebab'))[0] : null; G.off = !!n && !n.suma_puntos; G.sinPedir = !!n && n.pedidos === 'no'; return G.off; };
+G.apagado = async () => { const n = esKebab() ? (await Api.sel('negocios', 'select=suma_puntos,pedidos&id=eq.kebab'))[0] : null; G.off = !!n && !n.suma_puntos; G.sinPedir = !!n && !['llegar', 'antes'].includes(n.pedidos); return G.off; };
 // la base los da de cincuenta en cincuenta: se piden todos, para que lo cobrado sea lo del día entero
 const delDia = async (dia) => { const l = []; for (;;) { const x = await Api.rpc('admin_comandas', { p_negocio: G.neg, p_dia: dia, p_antes: l.length ? l[l.length - 1].id : null }); l.push(...x); if (x.length < 50) return l; } };
 const enMarcha = () => Api.sel('comandas', `select=id,estado,creado&negocio=eq.${G.neg}&or=(${VIVOS.map((e) => 'estado.eq.' + e).join(',')})`);
 V.pedidos = async () => {
   const dia = P.dia || hoy(), [[n], ks] = await Promise.all([Api.sel('negocios', 'select=pedidos,pedidos_pausa,pedidos_minutos,pedidos_max_cent,horas&id=eq.' + G.neg), delDia(dia)]);
-  const on = n.pedidos !== 'no', vale = ks.filter((k) => k.cobrado && !['cancelado', 'no_recogido'].includes(k.estado));
+  const on = ['llegar', 'antes'].includes(n.pedidos), vale = ks.filter((k) => k.cobrado && !['cancelado', 'no_recogido'].includes(k.estado));
   B().innerHTML = `<div class="g-cab"><div><h2 class="t">Pedidos</h2></div>${on ? '<a class="cta inline ghost" href="caja.html">Pantalla de la tienda</a>' : ''}</div><div class="dobla g-ped"><div>
    <div class="panel" style="order:2"><div class="g-dn"><button data-g="dia:-1" aria-label="El día de antes"></button><b>${dia === hoy() ? 'Hoy' : dia === hoy(-1) ? 'Ayer' : enDia(dia)}</b><button data-g="dia:1" aria-label="El día siguiente"${dia >= hoy() ? ' disabled' : ''}></button></div>
     ${ks.length ? `<div class="g-tot"><span><b>${num(ks.length)}</b>${ks.length === 1 ? 'pedido' : 'pedidos'}</span><span><b>${din(vale.reduce((s, k) => s + k.total - (k.devuelto || 0), 0))}</b>cobrado</span></div>` : ''}
@@ -363,8 +364,8 @@ async function revisar() {
   const n = '&negocio=eq.' + G.neg, h = hoy(), aun = `&or=(hasta.is.null,hasta.gte.${h})`, r = [], [os, ps, ag, [t], pr] = await Promise.all([Api.sel('ofertas', 'select=titulo,cupon,activa,oculta,desde,hasta,foto_url,caja_ref,dto_tipo&activa=is.true&cliente_id=is.null' + aun + n), Api.sel('recompensas', 'select=nombre,stock&activa=is.true' + aun + n), esKebab() ? Api.sel('cat_agotados', 'select=que,hasta&hasta=is.null' + n) : [],
     Api.sel('negocios', 'select=pedidos,pedidos_pausa,horas,suma_puntos&id=eq.' + G.neg), esKebab() ? Api.sel('cat_productos', 'select=ref&activo=is.true&precio_cent=is.null' + n) : []]);
   const sinP = esKebab() && !t.suma_puntos, vivas = os.filter((o) => !o.oculta && (!o.desde || o.desde <= h) && o.foto_url && !(sinP && o.cupon && !o.dto_tipo)), sinFoto = os.filter((o) => o.caja_ref && !o.oculta && !o.foto_url), fin = vivas.filter((o) => o.hasta && o.hasta <= hoy(1)), gasta = sinP ? [] : ps.filter((x) => x.stock <= 0);
-  if (esKebab() && t.pedidos !== 'no' && t.pedidos_pausa) r.push(['Los pedidos están en pausa', 'Siguen así hasta que toques «Volver a recibir»', 'pedidos']);
-  if (esKebab() && t.pedidos !== 'no' && !t.horas) r.push(['Falta el horario', 'La app no sabe cuándo está abierto y deja pedir siempre', 'horario']);
+  const manda = esKebab() && ['llegar', 'antes'].includes(t.pedidos); if (manda && t.pedidos_pausa) r.push(['Los pedidos están en pausa', 'Siguen así hasta que toques «Volver a recibir»', 'pedidos']);
+  if (manda && !t.horas) r.push(['Falta el horario', 'La app no sabe cuándo está abierto y deja pedir siempre', 'horario']);
   if (!vivas.length) r.push(['No hay ninguna oferta puesta', 'Pon una para que la vean al abrir la app', 'ofertas']);
   if (sinFoto.length) r.push([sinFoto.length === 1 ? 'Una oferta de la caja no tiene foto' : `${num(sinFoto.length)} ofertas de la caja no tienen foto`, 'Sin foto no salen en la app', 'ofertas']);
   fin.slice(0, 3).forEach((o) => r.push([`${o.titulo}`, `${o.cupon ? 'El cupón' : 'La oferta'} termina ${o.hasta === h ? 'hoy' : 'mañana'}`, 'ofertas'])); gasta.slice(0, 3).forEach((x) => r.push([x.nombre, 'Se ha acabado: quítalo o pon más', 'premios']));
