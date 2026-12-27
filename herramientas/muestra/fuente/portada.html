@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{titulo}}</title>
+<meta name="claude:search" content="{{buscar}}">
+<link rel="icon" href="{{icono}}">
+<link rel="stylesheet" href="muestra/portada.css">
+<style>
+@font-face{font-family:Tienda;font-weight:300 900;src:url({{letra}}) format('woff2');font-display:swap}
+:root{--marca:{{marca}};--boton:{{boton}}}
+</style></head>
+<body>
+<header>
+  <div class="cual" role="tablist" aria-label="Qué pantalla se ve">
+    <button type="button" role="tab" data-ve="movil" aria-controls="movil">El cliente<i hidden>Nuevo</i></button>
+    <button type="button" role="tab" data-ve="tienda" aria-controls="tienda">{{tienda}}<i hidden>Nuevo</i></button>
+    <button type="button" role="tab" data-ve="gestion" aria-controls="gestion">Gestión<i hidden>Nuevo</i></button>
+    <button type="button" id="ayuda">Ayuda</button>
+  </div>
+  <div id="paso"><p id="dice" role="status"></p><button type="button" id="haz" hidden></button><button type="button" id="haz2" hidden></button></div>
+</header>
+<main><section id="movil"></section><section id="tienda"></section><section id="gestion"></section></main>
+
+<div id="entrada" role="dialog" aria-modal="true" aria-labelledby="que"><div class="hoja">
+  <img src="{{logo}}" alt="{{nombre}}" width="{{logoAncho}}" height="{{logoAlto}}">
+  <h1 id="que">Qué puedes probar</h1>
+  <ol>{{frases}}</ol>
+  <div id="carga"><div id="barra" role="progressbar" aria-label="Cargando la muestra" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><p id="cuanto">Cargando…</p></div>
+  <div id="mal" hidden><p id="malT"></p><button type="button" class="b" id="otra">Probar otra vez</button><small id="malX"></small></div>
+  <button type="button" class="b" id="empezar" hidden>Empezar</button>
+  <button type="button" class="b dos" id="cero" hidden>Empezar de cero</button>
+  <div id="seguro" hidden><p>Se borra todo lo que has hecho aquí y vuelve a estar como al principio.</p><button type="button" class="b" id="si">Sí, empezar de cero</button><button type="button" class="b dos" id="no">No, déjalo así</button></div>
+  <p class="nota">{{nota}}</p>
+</div></div>
+
+<script type="application/json" id="muestra">{{muestra}}</script>
+<script type="module" src="muestra/portada.js"></script>
+<script nomodule>document.getElementById('cuanto').textContent='Este navegador es antiguo y no puede abrir la muestra.'</script>
+</body></html>
