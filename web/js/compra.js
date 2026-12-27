@@ -51,18 +51,18 @@ const S = window.Super = {
   compra() { return Club.yo && Club.yo.movimientos.find((x) => x.tipo === 'compra'); }, // la base los manda del último al primero
   ultima() {
     const m = this.compra(); if (!m) return this.pasos(!Club.yo);
-    const u = Club.D.ult, d = u && u.id === m.id ? u.d : null, n = d ? d.l.length : 0, l = d ? d.l.slice(0, n > 4 ? 3 : 4) : [], mas = n - l.length, c = (x) => eur(x).slice(0, -2), art = d ? d.l.reduce((s, x) => s + (x.kg ? 1 : Math.max(1, Math.round(x.q))), 0) : m.articulos;
-    return sobre('Tu última compra', 'tickets') + `<button class="caja uc" data-ve="tickets-${m.id}"><span class="a"><b>${new Date(m.fecha).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</b><b>${eur(d ? d.total : m.importe_cent)}</b></span><span class="a"><small>${[art && plural(art, 'producto', 'productos'), Club.devuelto(m.id)].filter(Boolean).join(' · ')}</small>${m.puntos ? `<small class="g">+${plural(m.puntos, 'punto', 'puntos')}</small>` : ''}</span>${n ? `<span class="l">${l.map((x) => `<span>${uni(bonito(x.n))}</span><span>${c(x.i - (x.o || 0))}</span>`).join('')}${mas ? `<span class="m">y ${mas} más</span>` : ''}</span>` : ''}${d && d.ahorro ? `<span class="ah">Has ahorrado ${eur(d.ahorro)}</span>` : ''}</button>`;
+    const u = Club.D.ult, d = u && u.id === m.id ? u.d : null, q = Club.queda(m, d), n = d ? d.l.length : 0, l = d ? d.l.slice(0, n > 4 ? 3 : 4) : [], mas = n - l.length, c = (x) => eur(x).slice(0, -2), art = d ? d.l.reduce((s, x) => s + (x.kg ? 1 : Math.max(1, Math.round(x.q))), 0) : m.articulos;
+    return sobre('Tu última compra', 'tickets') + `<button class="caja uc" data-ve="tickets-${m.id}"><span class="a"><b>${new Date(m.fecha).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</b><b>${eur(d ? d.total : m.importe_cent)}</b></span><span class="a"><small>${[art && plural(art, 'producto', 'productos'), q.dev].filter(Boolean).join(' · ')}</small>${q.puntos ? `<small class="g">+${plural(q.puntos, 'punto', 'puntos')}</small>` : ''}</span>${n ? `<span class="l">${l.map((x) => `<span>${uni(bonito(x.n))}</span><span>${c(x.i - (x.o || 0))}</span>`).join('')}${mas ? `<span class="m">y ${mas} más</span>` : ''}</span>` : ''}${q.ahorro ? `<span class="ah">Has ahorrado ${eur(q.ahorro)}</span>` : ''}</button>`;
   },
   // se guarda con lo demás, para que salga al abrir y sin internet. Si la caja aún no lo ha mandado, se pregunta otra vez cada poco, un rato
   pideUltima(n = 0) {
     const m = this.compra(), D = Club.D; if (!m || !Api.ses || (D.ult && D.ult.id === m.id) || (!n && this.espera === m.id)) return; this.espera = m.id;
-    Api.rpc('app_ticket', { p_id: m.id }).then((t) => { if (t && t.detalle) { Club.D.ult = { id: m.id, d: t.detalle }; Club.T.set(m.id, t); Club.guarda(); if (Club.en === 'inicio') Club.pinta(); } else if (n < 9) return setTimeout(() => this.pideUltima(n + 1), 12000); this.espera = 0; }, () => { this.espera = 0; });
+    Api.rpc('app_ticket', { p_id: m.id }).then((t) => { if (t && t.detalle) { Club.D.ult = { id: m.id, d: t.detalle }; Club.T.set(m.id, t); Club.guarda(); Club.pinta(); } else if (n < 9) return setTimeout(() => this.pideUltima(n + 1), 12000); this.espera = 0; }, () => { this.espera = 0; });
   },
   // cómo va esto, en tres pasos y con los números de la tienda: a quien aún no tiene cuenta y a quien aún no ha comprado con ella
   pasos(sin) {
     const r = Club.D.reglas, d = Club.descuento(); if (!r) return '';
-    const l = [sin && ['Crea tu cuenta', 'Con tu nombre y tu teléfono. Es gratis.'], ['Enseña tu código al pagar', Club.gana()], ['Paga menos', `Con ${plural(d.puntos, 'punto', 'puntos')} tienes ${euros(d.cent(d.puntos))} de descuento.`], !sin && ['Mira tus tickets', 'Cada compra se queda en la app, con todo lo que llevaste.']].filter(Boolean);
+    const l = [sin && ['Crea tu cuenta', 'Con tu nombre y tu teléfono. Es gratis.'], ['Enseña tu código al pagar', Club.gana(true)], ['Paga menos', `Con ${plural(d.puntos, 'punto', 'puntos')} tienes ${euros(d.cent(d.puntos))} de descuento.`], !sin && ['Mira tus tickets', 'Cada compra se queda en la app, con todo lo que llevaste.']].filter(Boolean);
     return `<section class="caja mt3"><div class="b"><h2>Cómo funciona</h2><ol class="pasos">${l.map(([t, x]) => `<li><b>${t}</b>${x}</li>`).join('')}</ol>${sin ? '<button class="cta" data-ve="entrar">Crear mi cuenta</button>' : ''}</div></section>`;
   },
 
@@ -76,25 +76,28 @@ Object.assign(CLUB, {
   suyo: ['sueles', 'ult'], // se guardan con lo demás de su cuenta, y al cerrar la sesión se va con ello
   abre: { entrar: (con, vuelve) => { if (!vuelve) Club.alta = S.ya ? 'ya' : 'nueva'; S.ya = false; }, // «Entrar» abre donde se entra y «Crear mi cuenta», donde se crea
     lista: () => { const y = Club.yo; if (y && Api.ses) Api.rpc('app_habituales').then((l) => { Club.D.sueles = { de: y.id, l: (l || []).map((x) => ({ n: bonito(x.n) })) }; Club.guarda(); if (Club.en === 'lista') Club.pinta(); }, () => {}); } },
-  padres: { lista: 'inicio' }, alPintar: { inicio: () => S.pideUltima() },
+  padres: { lista: 'inicio' }, alPintar: { inicio: () => S.pideUltima(), tickets: () => S.pideUltima() },
   pantallas: {
     lista() { // el precio de una oferta sale solo mientras dura
       const L = Lista.L, a = L.filter((x) => !x.ok), b = L.filter((x) => x.ok), s = S.sueles(), hay = (Club.D.ofertas || []).some((o) => !o.cupon), vale = (x) => ((Club.D.ofertas || []).find((o) => 'o' + o.id === x.i) || {}).precio_ahora, fila = (x) => `<div class="li${x.ok ? ' ok' : ''}"><button class="li-m" data-l="marca:${esc(x.i)}" aria-pressed="${!!x.ok}"><i>${x.ok ? ico('ok') : ''}</i>${x.f ? `<img src="${esc(x.f)}" alt="" loading="lazy">` : ''}<span><b>${uni(x.t)}</b>${x.d || vale(x) ? `<small>${uni([x.d, vale(x)].filter(Boolean).join(' · '))}</small>` : ''}</span></button><button class="li-x" data-l="quita:${esc(x.i)}" aria-label="Quitar ${esc(x.t)}">${ico('borra')}</button></div>`;
       return `<header class="arr2"><button class="volver" data-vuelve aria-label="Volver"></button><h1>Mi lista</h1></header><form class="apunta" id="fLista"><input id="lT" maxlength="60" placeholder="Apunta: pan, leche…" aria-label="Apuntar algo en la lista" autocomplete="off" enterkeyhint="done"><button aria-label="Apuntar">${ico('mas')}</button></form>`
         + (L.length ? `${a.length ? `<section class="caja">${a.map(fila).join('')}</section>` : '<p class="caja nada">Ya lo llevas todo.</p>'}${b.length ? `<h2 class="mes">Ya lo llevo</h2><section class="caja">${b.map(fila).join('')}</section>` : ''}` : s.length ? '' : `<section class="nadal"><img src="img/puerta-super.webp" alt=""><h2>Tu lista está vacía</h2><p class="info">Escribe arriba lo que te hace falta${hay ? ' o apunta una oferta' : ''}.</p>${hay ? '<button class="cta" data-ve="ofertas">Ver las ofertas</button>' : ''}</section>`)
-        + (s.length ? `<h2 class="mes">Lo que sueles llevar</h2><div class="sue">${s.map((x) => `<button data-l="suele:${esc(x.n)}">${ico('mas')}${uni(x.n)}</button>`).join('')}</div>` : '')
+        + (s.length ? `<h2 class="mes">Lo que más compras</h2><div class="sue">${s.map((x) => `<button data-l="suele:${esc(x.n)}">${ico('mas')}<span>${uni(x.n)}</span></button>`).join('')}</div>` : '')
         + (L.length ? `${a.length ? '<button class="cta" data-l="comparte">Compartir la lista</button>' : ''}<button class="cta dos" data-l="vacia">Vaciar la lista</button>` : '');
     },
   },
 });
 
+// dos toques seguidos en el mismo sitio son uno: el segundo caía en lo que el primero acababa de mover, abrir o cerrar, y borraba otra cosa de la lista, la vaciaba sin que se viera la pregunta o cerraba la oferta
+let toque = {}; document.addEventListener('click', (e) => { const m = e.target.closest('#mod'); if (e.detail && e.timeStamp - toque.t < 400 && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 24 && (m || toque.m || e.target.closest('.li,.sue'))) return e.stopPropagation(); toque = { t: e.timeStamp, x: e.clientX, y: e.clientY, m }; }, true);
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-l]'); if (!b) return; const [q, ...r] = b.dataset.l.split(':'), a = r.join(':'), i = document.activeElement; if (i && i.closest('#pantalla')) i.blur();
+  const b = e.target.closest('[data-l]'); if (!b) return; const [q, ...r] = b.dataset.l.split(':'), a = r.join(':'), i = document.activeElement, n = $$(`[data-l^="${q}:"]`).indexOf(b); if (i && (e.detail ? i.closest('#pantalla') : i.id === 'lT')) i.blur();
+  const sigue = () => { if (e.detail) return; const l = $$(`[data-l^="${q}:"]`), s = l[n] || l[n - 1]; if (s) s.focus({ preventScroll: true }); else enfoca('h1', $('#pantalla')); }; // quien usa el teclado o un lector de pantalla sigue por la lista: el que ha tocado ya no está ahí. Con el dedo no, que el iPhone dibujaría un recuadro
   if (q === 'oferta') { const o = (Club.D.ofertas || []).find((x) => x.id === +a); if (o) Lista.cambia(deOferta(o), true); return cerrarModal(); }
-  if (q === 'suele') return Lista.cambia({ i: Lista.clave(a), t: a });
-  if (q === 'marca') { const x = Lista.L.find((y) => y.i === a); if (x) x.ok = !x.ok; return Lista.guarda(); } if (q === 'quita') { Lista.quita(a); return Lista.guarda(); }
+  if (q === 'suele') { Lista.cambia({ i: Lista.clave(a), t: a }); return sigue(); }
+  if (q === 'marca' || q === 'quita') { const x = Lista.L.find((y) => y.i === a); if (!x) return Club.pinta(); if (q === 'marca') x.ok = !x.ok; else Lista.quita(a); Lista.guarda(); di(`${x.t}: ${q === 'quita' ? 'Quitado de tu lista' : x.ok ? 'Ya lo llevas' : 'Te hace falta'}`); return sigue(); }
   if (q === 'comparte') return Lista.comparte();
-  if (q === 'vacia') { const s = modal('<h3>¿Vaciar la lista?</h3><button class="cta" id="vSi">Vaciar</button><button class="cta dos" onclick="cerrarModal()">Dejarla</button>'); $('#vSi', s).onclick = () => { Lista.L = []; cerrarModal(); Lista.guarda(); scrollTo(0, 0); }; }
+  if (q === 'vacia') { const s = modal('<h3>¿Vaciar la lista?</h3><button class="cta" id="vSi">Vaciar</button><button class="cta dos" onclick="cerrarModal()">Dejarla</button>'); $('#vSi', s).onclick = () => { Lista.L = []; cerrarModal(); Lista.guarda(); scrollTo(0, 0); di('Tu lista está vacía'); enfoca('h1', $('#pantalla')); }; }
 });
-document.addEventListener('submit', (e) => { if (e.target.id !== 'fLista') return; e.preventDefault(); const i = $('#lT'), t = i.value.trim(); if (!t) return; Lista.pon({ i: Lista.clave(t), t }); i.value = ''; i.blur(); Lista.guarda(); $('#lT').focus(); });
+document.addEventListener('submit', (e) => { if (e.target.id !== 'fLista') return; e.preventDefault(); const i = $('#lT'), t = i.value.trim(); if (!t) return; Lista.pon({ i: Lista.clave(t), t }); i.value = ''; i.blur(); Lista.guarda(); $('#lT').focus(); di(`${t}: Apuntado en tu lista`); });
 }

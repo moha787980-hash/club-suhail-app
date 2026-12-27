@@ -79,6 +79,7 @@ const Club = {
           premios: premios.filter((x) => (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy)), ofertas: ofertas.filter((x) => (neg === 'kebab') === (x.negocio === 'kebab') && !(x.cupon && sinPuntos && !(x.dto_tipo && pide))), ...Object.fromEntries((CLUB.suyo || []).map((k) => [k, this.D[k]])), ...await suyo };
         this.sinRed = false; this.fallos = 0; this.guarda();
         if (this.yo && antes && antes.id === this.yo.id) this.compara(antes, this.yo);
+        const k = this.yo && /^tickets-(\d+)$/.exec(this.en); if (k) this.pideTicket(+k[1]); // el que no llegó, por no haber internet o porque la caja aún no lo había mandado, se pide otra vez
       } catch (e) {
         this.sinRed = !!e.red;
         if (e.red) { clearTimeout(this.otra); this.otra = setTimeout(() => { if (!document.hidden) this.trae(true); }, Math.min(60000, 3000 * 2 ** Math.min(this.fallos = (this.fallos || 0) + 1, 6) / 2)); } // vuelve a probar sola: 3 s, 6 s, 12 s… hasta un minuto
@@ -98,10 +99,13 @@ const Club = {
     } catch (e) { if (e.red && !this.sinRed) { this.sinRed = true; this.pinta(); } }
   },
   compara(a, b) {
-    const ult = Math.max(0, ...a.movimientos.map((m) => m.id)), gana = b.movimientos.filter((m) => m.id > ult && ['compra', 'bono'].includes(m.tipo)).reduce((s, m) => s + m.puntos, 0);
+    const ult = Math.max(0, ...a.movimientos.map((m) => m.id)), hay = b.movimientos.filter((m) => m.id > ult), gana = hay.filter((m) => ['compra', 'bono'].includes(m.tipo)).reduce((s, m) => s + m.puntos, 0);
     const dado = b.canjes.find((k) => k.estado === 'entregado' && a.canjes.some((x) => x.codigo === k.codigo && x.estado === 'pendiente'));
-    if (gana > 0) { const nuevo = this.D.premios.filter((x) => x.stock > 0 && x.puntos > a.puntos && x.puntos <= b.puntos).pop(); this.fiesta(`+${num(gana)}`, gana === 1 ? 'punto' : 'puntos', nuevo ? `Ya puedes pedir: ${nuevo.nombre}` : `Ahora tienes ${num(b.puntos)}`, nuevo && nuevo.foto_url); }
+    const r = this.D.reglas, d = this.descuento(), vale = (p) => (d && p >= d.puntos ? d.cent(Math.floor(p / d.paso) * d.paso) : 0), usa = hay.find((m) => m.tipo === 'descuento');
+    if (usa) { this.nota = ''; this.fiesta('', 'Descuento usado', `${euros(usa.descuento_cent)} menos. Ahora tienes ${plural(b.puntos, 'punto', 'puntos')}`); } // y el código deja de pedir que se usen
+    else if (gana > 0) { const nuevo = this.D.premios.filter((x) => x.stock > 0 && x.puntos > a.puntos && x.puntos <= b.puntos).pop(); this.fiesta(`+${num(gana)}`, gana === 1 ? 'punto' : 'puntos', nuevo ? `Ya puedes pedir: ${nuevo.nombre}` : vale(b.puntos) > vale(a.puntos) ? `Ya puedes usar ${euros(vale(b.puntos))} de descuento` : `Ahora tienes ${num(b.puntos)}`, nuevo && nuevo.foto_url); }
     else if (dado) { this.cierraCodigo(); this.fiesta('', dado.oferta_id ? 'Cupón usado' : '¡Que lo disfrutes!', dado.recompensa.replace('Cupón: ', '')); }
+    else if (r && !this.cerrado && hay.some((m) => m.tipo === 'compra' && m.importe_cent >= r.minimo_compra_cent)) this.fiesta('', 'Compra apuntada', `Con ${euros(r.centimos_por_tramo - b.resto_cent)} más ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')}`); // no llega para un punto, pero no se pierde: se guarda para la siguiente
   },
   fiesta(n, t, abajo, foto) {
     const v = $('#fiesta'); if (v) v.remove();
@@ -165,22 +169,27 @@ const Club = {
   },
   // ---- tickets: lo que se llevó en cada compra, como en el papel. Lo manda la caja ----
   pideTicket(id) {
-    const T = this.T, t = T.get(id); if (t && t.detalle) return; if (t && t.mal) T.delete(id);
-    Api.rpc('app_ticket', { p_id: id }).then((t) => T.set(id, t || {}), (e) => T.set(id, { mal: e.red ? 'Necesitas internet para ver este ticket.' : 'No se ha podido abrir. Prueba otra vez.' })).then(() => { if (this.en === 'tickets-' + id) this.pinta(); });
+    const T = this.T, u = this.D.ult; if (u && u.id === id) T.set(id, { detalle: u.d }); // la última compra ya está en el móvil: se abre al momento y sin internet
+    const t = T.get(id); if (t && t.detalle) return; if (t && t.mal) T.delete(id);
+    Api.rpc('app_ticket', { p_id: id }).then((t) => T.set(id, t || {}), (e) => T.has(id) || T.set(id, { mal: e.red ? 'Necesitas internet para ver este ticket.' : 'No se ha podido abrir. Prueba otra vez.' })).then(() => { if (this.en === 'tickets-' + id) this.pinta(); });
   },
   ticket() {
-    const id = +this.en.slice(8), y = this.yo, m = y && y.movimientos.find((x) => x.id === id && x.tipo === 'compra'), t = this.T.get(id), vuelve = '<button class="volver" data-vuelve>Tickets</button>';
+    const id = +this.en.slice(8), y = this.yo, m = y && y.movimientos.find((x) => x.id === id && x.tipo === 'compra'), t = this.T.get(id), vuelve = `<button class="volver" data-vuelve>Tickets</button>${m ? `<h1 class="solo-voz">Ticket del ${new Date(m.fecha).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' })}</h1>` : ''}`;
     if (!m) return `<h1>Tickets</h1>${y ? '<p class="caja nada">Ese ticket no está en tu cuenta.</p>' : CLUB.bienvenida(this)}`;
     if (!t || t.mal) return `${vuelve}<p class="caja nada">${t ? t.mal : 'Cargando…'}</p>`;
     const d = t.detalle, e = (c) => eur(c).slice(0, -2), n = this.D.negocio || {}, kg = (q) => q.toLocaleString('es-ES', { minimumFractionDigits: 3 });
-    const l = (a, b, c) => `<p${c ? ` class="${c}"` : ''}><span>${a}</span><span>${b}</span></p>`, dev = y.movimientos.filter((x) => x.tipo === 'devolucion' && x.origen === id);
+    const l = (a, b, c) => `<p${c ? ` class="${c}"` : ''}><span>${a}</span><span>${b}</span></p>`, dev = y.movimientos.filter((x) => x.tipo === 'devolucion' && x.origen === id), q = this.queda(m, d);
     return `${vuelve}<article class="caja tk"><header><img src="${CLUB.logo}" alt="${esc(CLUB.nombre)}" width="101" height="62"><p>${esc(CLUB.titular)}${CLUB.nif ? '<br>NIF ' + esc(CLUB.nif) : ''}${n.direccion ? '<br>' + esc(n.direccion).replace(' · ', '<br>') : ''}</p><p><time>${new Date(m.fecha).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '')}</time>${d && d.n ? `<br>Ticket ${esc(d.n)}` : ''}</p></header>
-      ${d ? `<ul>${d.l.map((x) => `<li><i>${x.kg ? '' : num(x.q)}</i><b>${uni(bonito(x.n))}</b><span>${e(x.i)}</span>${x.kg ? `<small>${kg(x.q)} kg x ${e(x.p)} €/kg</small>` : x.q > 1 ? `<small>${num(x.q)} x ${e(x.p)}</small>` : ''}${x.o ? `<small class="o">Oferta</small><small class="m">-${e(x.o)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="solo">De esta compra solo tenemos el total.</p>'}
+      ${d ? `<ul>${d.l.map((x) => `<li><i>${x.kg ? '' : num(x.q)}</i><b>${uni(bonito(x.n))}</b><span>${e(x.i)}</span>${x.kg ? `<small>${kg(x.q)} kg x ${e(x.p)} €/kg</small>` : x.q > 1 ? `<small>${num(x.q)} x ${e(x.p)}</small>` : ''}${x.o ? `<small class="o">Oferta</small><small class="m">-${e(x.o)}</small>` : ''}</li>`).join('')}</ul>` : `<p class="solo">${Date.now() - new Date(m.fecha) < 9e5 ? 'De momento' : 'De esta compra'} solo tenemos el total.</p>`}
       <div class="t">${d && d.cupon ? l('Cupón', '-' + e(d.cupon)) : ''}${d && d.con_puntos ? l('Con tus puntos', '-' + e(d.con_puntos)) : ''}${l('Total', eur(d ? d.total : m.importe_cent), 'g')}${d ? (d.pago === 'tarjeta' ? l('Tarjeta', e(d.total)) : d.pago === 'efectivo' ? l('Efectivo', e(d.entrega || d.total)) + (d.cambio ? l('Cambio', e(d.cambio)) : '') : d.pago === 'pendiente' ? l('Pendiente de pago', e(d.total)) : '') : ''}${dev.map((x) => l(`Devuelto el ${dia(x.fecha)}`, '-' + e(-x.importe_cent))).join('')}</div>
-      ${d && d.ahorro ? `<p class="ah">Has ahorrado ${eur(d.ahorro)}</p>` : ''}${d && d.iva ? `<table><tr><th>IVA</th><th>Base</th><th>Cuota</th></tr>${d.iva.map((v) => `<tr><td>${num(v.t)} %</td><td>${e(v.b)}</td><td>${e(v.c)}</td></tr>`).join('')}</table>` : ''}
-      ${m.puntos ? `<p class="gana">${CLUB.pts ? '<i class="mon" aria-hidden="true"></i>' : ''}+${plural(m.puntos, 'punto', 'puntos')}</p>` : ''}${d && d.codigo ? `<footer>${codigoBarrasSVG(d.codigo)}<b>${esc(d.codigo)}</b><p>Para cambios y devoluciones, enséñalo en caja.</p></footer>` : ''}</article>`;
+      ${q.ahorro ? `<p class="ah">Has ahorrado ${eur(q.ahorro)}</p>` : ''}${d && d.iva ? `<table><tr><th>IVA</th><th>Base</th><th>Cuota</th></tr>${d.iva.map((v) => `<tr><td>${num(v.t)} %</td><td>${e(v.b)}</td><td>${e(v.c)}</td></tr>`).join('')}</table>` : ''}
+      ${q.puntos ? `<p class="gana">${CLUB.pts ? '<i class="mon" aria-hidden="true"></i>' : ''}+${plural(q.puntos, 'punto', 'puntos')}</p>` : ''}${d && d.codigo ? `<footer>${codigoBarrasSVG(d.codigo)}<b>${esc(d.codigo)}</b><p>Para cambios y devoluciones, enséñalo en caja.</p></footer>` : ''}</article>`;
   },
-  devuelto(id) { const c = this.yo.movimientos.reduce((s, x) => s - (x.tipo === 'devolucion' && x.origen === id ? x.importe_cent : 0), 0); return c ? `devuelto ${eur(c)}` : ''; },
+  // Lo que queda de una compra tras sus devoluciones, y lo ahorrado en ella contando los puntos, como el papel de la caja y el total del año: que la tarjeta, Inicio, la lista y el ticket digan lo mismo
+  queda(m, d) {
+    const l = this.yo.movimientos.filter((x) => x.tipo === 'devolucion' && x.origen === m.id), c = l.reduce((s, x) => s - x.importe_cent, 0), nada = l.length && c >= m.importe_cent;
+    return { dev: c ? `devuelto ${eur(c)}` : '', puntos: nada ? 0 : Math.max(0, l.reduce((s, x) => s + x.puntos, m.puntos)), ahorro: nada || !d ? 0 : Math.max(0, d.ahorro || d.cupon || 0) + (d.con_puntos || 0) };
+  },
   // Los avisos de la tienda, dos semanas y con su fecha: el que dice «mañana cerramos» confunde al día siguiente. El de los puntos que caducan no sale aquí: ya lo dice la tarjeta, y solo mientras es verdad
   avisos() { return (this.D.mensajes || []).filter((m) => !m.cliente_id && Date.now() - new Date(m.creado) < 13e8).slice(0, 2); },
   // Los premios y cupones que se pueden enseñar en caja. No salen los que ya van en un pedido ni el premio para el que ya no quedan puntos: allí tampoco valdrían
@@ -189,14 +198,14 @@ const Club = {
   pedida(id) { const k = this.yo && this.yo.canjes.find((z) => z.recompensa_id === id && z.estado === 'pendiente' && this.enPedido(z)); return k && this.enPedido(k); },
   verPedido: (c, clase) => `<button class="${clase}" data-ve="comanda-${c.id}">Va en tu pedido</button>`,
   descuento() { const r = this.D.reglas; return r ? { puntos: Math.max(1, Math.ceil(r.minimo_canje_puntos / r.paso_canje_puntos)) * r.paso_canje_puntos, paso: r.paso_canje_puntos, cent: (p) => Math.floor(p * Number(r.valor_punto_centimos)) } : null; },
-  // cómo se ganan, con lo que el encargado tenga puesto en Gestión: la compra mínima y los días de puntos dobles o triples
-  gana() {
+  // cómo se ganan, con lo que el encargado tenga puesto en Gestión: la compra mínima siempre, y los días de puntos dobles o triples solo en «Cómo funciona», para que arriba la frase sea corta
+  gana(dias) {
     const r = this.D.reglas, S = r.multiplicador_dias || {}, F = r.fechas_dobles || {}, hoy = hoyES(), mas = (n, t) => { const l = [...Object.keys(S).filter((d) => +S[d] === n).map((d) => 'los ' + ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'][d]), ...Object.keys(F).filter((f) => +F[f] === n && f >= hoy).sort().slice(0, 3).map((f) => 'el\u00a0' + dia(f).slice(0, 5))]; return l.length ? ` Puntos ${t} ${l.join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : ''; };
-    return `Ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')} por cada ${r.centimos_por_tramo === 100 ? 'euro' : euros(r.centimos_por_tramo)}${r.minimo_compra_cent ? `, en compras de ${euros(r.minimo_compra_cent)} o más` : ''}.${mas(2, 'dobles')}${mas(3, 'triples')}`;
+    return `Ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')} por cada ${r.centimos_por_tramo === 100 ? 'euro' : euros(r.centimos_por_tramo)}${r.minimo_compra_cent ? `, en compras de ${euros(r.minimo_compra_cent)} o más` : ''}.${dias ? mas(2, 'dobles') + mas(3, 'triples') : ''}`;
   },
   masHoy() { const r = this.D.reglas || {}, h = hoyES(), n = Math.max(+(r.multiplicador_dias || {})[new Date(h).getUTCDay()] || 1, +(r.fechas_dobles || {})[h] || 1); return n > 1 ? `<p class="aviso">Hoy, puntos ${n > 2 ? 'triples' : 'dobles'}.</p>` : ''; },
-  regla() { const d = this.descuento(); return !d ? '' : `${this.gana()} Con ${num(d.puntos)}\u00a0puntos tienes ${euros(d.cent(d.puntos))} de descuento.`; },
-  como() { const r = this.D.reglas; return `<section class="caja"><div class="b"><h2>Cómo funciona</h2><p class="mt">Enseña tu código al pagar. ${this.regla()}${CLUB.tope ? ` Se puede pagar con puntos ${CLUB.tope}.` : ''}</p>${r && r.caducidad_meses ? `<p class="mt info">${r.caducidad_por_punto ? `Cada punto caduca a los ${r.caducidad_meses} meses de ganarlo.` : `Los puntos caducan si pasas ${r.caducidad_meses} meses sin comprar.`}</p>` : ''}</div></section>`; },
+  regla(dias) { const d = this.descuento(); return !d ? '' : `${this.gana(dias)} Con ${num(d.puntos)}\u00a0puntos tienes ${euros(d.cent(d.puntos))} de descuento.`; },
+  como() { const r = this.D.reglas; return `<section class="caja"><div class="b"><h2>Cómo funciona</h2><p class="mt">Enseña tu código al pagar. ${this.regla(true)}${CLUB.tope ? ` Se puede pagar con puntos ${CLUB.tope}.` : ''}</p>${r && r.caducidad_meses ? `<p class="mt info">${r.caducidad_por_punto ? `Cada punto caduca a los ${r.caducidad_meses} meses de ganarlo.` : `Los puntos caducan si pasas ${r.caducidad_meses} meses sin comprar.`}</p>` : ''}</div></section>`; },
   proximo() { // el siguiente premio que aún no alcanza; si no hay premios, el siguiente descuento
     const p = this.yo.puntos, x = (this.D.premios || []).find((y) => y.puntos > p && y.stock > 0); if (x) return { n: x.puntos, t: x.nombre, f: x.foto_url };
     const d = this.descuento(); if (!d) return null; const n = p < d.puntos ? d.puntos : (Math.floor(p / d.paso) + 1) * d.paso; return { n, t: `${euros(d.cent(n))} de descuento`, desde: p < d.puntos ? 0 : n - d.paso };
@@ -259,8 +268,8 @@ const Club = {
       const y = this.yo; if (!y) return `<h1>Tickets</h1>${CLUB.bienvenida(this)}`;
       const L = y.movimientos.filter((m) => m.tipo === 'compra'), M = new Map(), hora = (f, o) => new Date(f).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', ...o });
       for (const m of L) { const k = hora(m.fecha, { month: 'long', year: 'numeric' }).replace(' de ', ' '); M.set(k, [...(M.get(k) || []), m]); }
-      const fila = (m) => `<button class="fila va" data-ve="tickets-${m.id}"><div><b>${hora(m.fecha, { weekday: 'long', day: 'numeric' }).replace(',', '')}</b><small>${[hora(m.fecha, { hour: '2-digit', minute: '2-digit' }), m.articulos ? plural(m.articulos, 'producto', 'productos') : '', this.devuelto(m.id)].filter(Boolean).join(' · ')}</small></div><span class="v">${eur(m.importe_cent)}${m.puntos ? `<small>+${plural(m.puntos, 'punto', 'puntos')}</small>` : ''}</span></button>`;
-      return `<h1>Tickets</h1>${y.ahorro_cent > 0 ? `<p class="aho"><b>${eur(y.ahorro_cent)}</b><span>has ahorrado este año<small>Con ofertas, cupones y puntos</small></span></p>` : ''}${L.length ? [...M].map(([k, l]) => `<h2 class="mes">${k}</h2><section class="caja">${l.map(fila).join('')}</section>`).join('') : '<section class="caja nada"><p>Enseña tu código al pagar y tus tickets saldrán aquí.</p><button class="enlace" data-codigo>Ver mi código</button></section>'}`;
+      const fila = (m) => { const q = this.queda(m); return `<button class="fila va" data-ve="tickets-${m.id}"><div><b>${hora(m.fecha, { weekday: 'long', day: 'numeric' }).replace(',', '')}</b><small>${[hora(m.fecha, { hour: '2-digit', minute: '2-digit' }), m.articulos ? plural(m.articulos, 'producto', 'productos') : '', q.dev].filter(Boolean).join(' · ')}</small></div><span class="v">${eur(m.importe_cent)}${q.puntos ? `<small>+${plural(q.puntos, 'punto', 'puntos')}</small>` : ''}</span></button>`; };
+      return `<h1>Tickets</h1>${y.ahorro_cent > 0 ? `<p class="aho"><b>${eur(y.ahorro_cent)}</b><span>has ahorrado este año<small>Con ofertas, cupones y puntos</small></span></p>` : ''}${L.length ? [...M].map(([k, l]) => `<h2 class="mes">${k}</h2><section class="caja">${l.map(fila).join('')}</section>`).join('') : `<section class="nadal"><img src="${CLUB.pronto}" alt=""><h2>Aún no tienes tickets</h2><p class="info">Enseña tu código al pagar y cada compra saldrá aquí.</p><button class="cta" data-codigo>Ver mi código</button></section>`}`;
     },
     cuenta() {
       const y = this.yo, donde = CLUB.donde ? CLUB.donde(this) : '';
@@ -273,9 +282,10 @@ const Club = {
       const vacio = (t, ve, b) => `<div class="nada"><p>${t}</p><button class="enlace" ${ve === 'codigo' ? 'data-codigo' : `data-ve="${ve}"`}>${b}</button></div>`;
       const mv = (m, v, solo) => { const [t, d] = que(m); return `<div class="fila"><div><b>${esc(t)}</b><small>${d && !solo ? esc(d) + ' · ' : ''}${fechaHora(m.fecha)}</small></div>${v}</div>`; };
       const compras = y.movimientos.filter((m) => m.tipo === 'compra' || m.tipo === 'devolucion'), usados = y.canjes.filter((k) => k.estado === 'entregado');
-      const lista = { puntos: y.movimientos.map((m) => mv(m, `<span class="v ${m.puntos > 0 ? 'mas' : 'menos'}">${m.puntos > 0 ? '+' : ''}${num(m.puntos)}</span>`)).join('') || vacio('Aquí verás los puntos que ganas y los que gastas.', 'codigo', 'Ver mi código'),
-        compras: compras.map((m) => mv(m, `<span class="v">${eur(m.importe_cent)}${m.puntos ? `<small>${m.puntos > 0 ? '+' : ''}${plural(m.puntos, 'punto', 'puntos')}</small>` : ''}</span>`, true)).join('') || vacio('Enseña tu código al pagar y tus compras saldrán aquí.', 'codigo', 'Ver mi código'),
-        premios: usados.map((k) => `<div class="fila"><div><b>${esc(k.recompensa)}</b><small>${fechaHora(k.entregado)}</small></div>${k.puntos ? `<span class="v menos">${plural(k.puntos, 'punto', 'puntos')}</span>` : ''}</div>`).join('') || vacio('Aquí saldrán los premios que ya has usado.', 'premios', 'Ver los premios') }[this.seg];
+      const diez = (l) => l.slice(0, 10).join('') + (l.length > 10 ? `<details><summary class="fila"><b>Ver más</b></summary>${l.slice(10).join('')}</details>` : ''); // con un año de compras había que bajar cinco pantallas o más para llegar a lo demás de la cuenta
+      const lista = { puntos: diez(y.movimientos.map((m) => mv(m, `<span class="v ${m.puntos > 0 ? 'mas' : 'menos'}">${m.puntos > 0 ? '+' : ''}${num(m.puntos)}</span>`))) || vacio('Aquí verás los puntos que ganas y los que gastas.', 'codigo', 'Ver mi código'),
+        compras: diez(compras.map((m) => mv(m, `<span class="v">${eur(m.importe_cent)}${m.puntos ? `<small>${m.puntos > 0 ? '+' : ''}${plural(m.puntos, 'punto', 'puntos')}</small>` : ''}</span>`, true))) || vacio('Enseña tu código al pagar y tus compras saldrán aquí.', 'codigo', 'Ver mi código'),
+        premios: diez(usados.map((k) => `<div class="fila"><div><b>${esc(k.recompensa)}</b><small>${fechaHora(k.entregado)}</small></div>${k.puntos ? `<span class="v menos">${plural(k.puntos, 'punto', 'puntos')}</span>` : ''}</div>`)) || vacio('Aquí saldrán los premios que ya has usado.', 'premios', 'Ver los premios') }[this.seg];
       const cum = y.cumple && y.cumple.split('-').reverse().join('/');
       const cod4 = y.tarjeta ? y.tarjeta.slice(-4) : '', puntos = this.cerrado ? Tarjeta.cuenta() : `<section class="caja"><div class="seg" role="tablist">${[['puntos', 'Puntos'], ...(CLUB.tickets ? [] : [['compras', 'Compras']]), ['premios', 'Premios']].map(([k, t]) => `<button role="tab" data-seg="${k}" aria-selected="${this.seg === k}">${t}</button>`).join('')}</div>${lista}</section>`;
       return `<h1>${esc(y.nombre)}</h1>${suyo}${puntos}
@@ -298,7 +308,7 @@ const Club = {
         <label class="chk"><input type="checkbox" id="aC"><span>Tengo ${CLUB.edad} años o más y acepto las ${enlaza('condiciones', this.cerrado ? 'condiciones' : 'condiciones del club')}.</span></label>
         <label class="chk"><input type="checkbox" id="aO"><span>Quiero recibir ofertas de ${esc(CLUB.nombre)} en la app y por WhatsApp. Puedo quitarlo cuando quiera.</span></label>
         <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre, teléfono y ${this.cerrado ? 'pedidos para prepararlos' : `compras para llevar tus puntos${CLUB.club === 'kebab' ? ' y preparar tus pedidos' : ''}`}. Puedes verlos, corregirlos o borrarlos cuando quieras. ${enlaza('privacidad', 'Política de privacidad')}</p>`
-        : `<label class="fld"><span>Código para entrar</span><input id="aU" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><p class="info mt">${this.cerrado ? 'Está en Mi cuenta de tu otro móvil: son 4 cifras. Si no lo tienes, pide uno de 6 en el mostrador.' : CLUB.club === 'kebab' ? 'Las 4 últimas cifras de tu tarjeta, o las 6 del código que te dan en caja.' : 'Pídelo en caja con tu tarjeta: son 6 cifras. Si te hiciste socio en la app, valen las 4 últimas de tu tarjeta.'}</p>`}
+        : `<label class="fld"><span>Código para entrar</span><input id="aU" inputmode="numeric" autocomplete="one-time-code" maxlength="16"></label><p class="info mt">${this.cerrado ? 'Está en Mi cuenta de tu otro móvil: son 4 cifras. Si no lo tienes, pide uno de 6 en el mostrador.' : CLUB.club === 'kebab' ? 'Las 4 últimas cifras de tu tarjeta, o las 6 del código que te dan en caja.' : 'Tarjeta de la app: sus 4 últimas cifras.<br>Tarjeta de plástico: pide un código en caja.'}</p>`}
         <p class="err" id="aE" role="alert"></p><button class="cta">${nueva ? 'Crear mi cuenta' : 'Entrar'}</button></form>${luego}`;
     }
   },
@@ -394,7 +404,7 @@ const Club = {
         if (r && /teléfono ya tiene/.test(r.error)) { this.alta = 'ya'; document.activeElement.blur(); this.pinta(); throw falta('aU', 'Ese teléfono ya tiene cuenta. Escribe tu código para entrar.'); } // el teléfono se queda puesto
         if (r && this.plast && /tarjeta no se puede usar/.test(r.error)) throw new Error('Esa tarjeta no se puede usar. Pregunta en el mostrador, o toca «No usarla» y sigue sin ella.');
       } else {
-        const u = v('aU').replace(/\D/g, ''); if (u.length !== 4 && u.length !== 6) throw falta('aU', 'Escribe el código: 6 cifras si te lo dan en caja, 4 si son las de tu tarjeta.');
+        const n = v('aU').replace(/\D/g, ''), u = n.length === 13 ? n.slice(-4) : n; if (u.length !== 4 && u.length !== 6) throw falta('aU', 'Escribe el código: 6 cifras si te lo dan en caja, 4 si son las de tu tarjeta.');
         if (!Api.ses) await Api.entrarAnonimo();
         r = await Api.rpc('app_vincular', { p_telefono: tel, p_ultimos4: u, p_club: CLUB.club });
       }
@@ -407,8 +417,8 @@ const Club = {
     } finally { const b = $('#fEntrar .cta'); if (b) b.disabled = false; }
   },
   async dentro(tarjeta) {
-    const nueva = this.alta === 'nueva'; document.activeElement.blur(); await this.trae(true); const va = this.tras; this.tras = null; this.ve(va || 'inicio');
-    if (nueva && tarjeta && !va && !this.cerrado) modal(`<h3>Ya eres socio</h3>${CLUB.tarjeta ? `${CLUB.tarjeta(this.yo.nombre, tarjeta)}<p>Esta es tu tarjeta. Nuestra caja ya la conoce: enséñala al pagar y suma puntos.</p>` : '<p>Enseña tu código al pagar y suma puntos.</p>'}<p>Para entrar desde otro móvil: tu teléfono y estas 4 cifras, <b>${esc(tarjeta.slice(-4))}</b>.</p><button class="cta" onclick="cerrarModal();Club.abreCodigo()">Ver mi código</button>${this.instalar ? '<button class="cta dos" onclick="this.remove()" data-instala>Poner en la pantalla de inicio</button>' : ''}`);
+    const nueva = this.alta === 'nueva'; document.activeElement.blur(); await this.trae(true); const va = this.tras; this.tras = null; this.ve(va || 'inicio'); enfoca('h1', $('#pantalla'));
+    if (nueva && tarjeta && !va && !this.cerrado) modal(`<h3>Ya eres socio</h3>${CLUB.tarjeta ? CLUB.tarjeta(this.yo.nombre, tarjeta) : ''}<p>Enseña tu código al pagar y suma puntos.</p><p>Para entrar desde otro móvil: tu teléfono y estas 4 cifras, <b>${esc(tarjeta.slice(-4))}</b>.</p><button class="cta" onclick="cerrarModal();Club.abreCodigo()">Ver mi código</button>${this.instalar ? '<button class="cta dos" onclick="this.remove()" data-instala>Poner en la pantalla de inicio</button>' : ''}`);
   },
 
   // ---- avisos en el móvil ----

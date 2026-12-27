@@ -121,6 +121,11 @@ for seg in (0, 1): viejo("update movimientos set fecha = date_trunc('year', now(
 check('el año empieza el 1 de enero a las 00:00 de aquí: la de esa hora cuenta; la de un segundo antes, no', a == [500, 500, 360], a)
 check('lo de cada uno es suyo', ah(EVA) == 231 and ah(LUIS) == 0, [ah(EVA), ah(LUIS)])
 
+print('Quien compra casi todos los días')
+PILAR, tp = socia('Pilar', '600222444'); compra(tp, 'p0', 400, nombres=('La primera',))
+for k in range(1, 150): q(T, "select caja_compra(%s,500,%s,0,'supermercado',0)", tp, f'p{k}')
+y = [v['id'] for v in q(PILAR, "select app_yo()")['movimientos'] if v['tipo'] == 'compra']; check('con 150 compras le llegan las 150, y la primera se abre', len(y) == 150 and q(PILAR, "select app_ticket(%s)", y[-1])['detalle']['l'][0]['n'] == 'La primera', len(y))
+
 print('Lo que suele llevar, para su lista')
 NORA, tn = socia('Nora', '600222333'); hab = lambda c=NORA: q(c, "select app_habituales()"); check('sin compras, la lista llega vacía', hab() == [] and hab(conn(uuid.uuid4())) == [])
 compra(tn, 'n1', 900, nombres=('Leche  Entera', 'leche entera', 'Té verde', 'Pan', 'Pan', 'Bolsas de basura', 'Bolsa', '', 'BAZAR', 'Alimentación')); check('lo que solo sale en un ticket no es costumbre, aunque lleve dos', hab() == [], hab())
