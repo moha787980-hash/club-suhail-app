@@ -18,14 +18,16 @@
 El cliente pide y paga él solo en el kiosco, y los puntos los lleva el kiosco. La app enseña la carta, le deja elegir con calma y le da el QR de su tarjeta. No manda el pedido ni cobra.
 
 1. **Mándales el mensaje** que te llega por el chat.
-2. **Pide que los puntos sean los de las condiciones:** 1 € es 1 punto, 10 puntos son 1 € y cada punto caduca a los 6 meses. Si va a ser distinto, dilo: se cambia el texto antes de repartir nada.
-3. **Según lo que contesten**, en Gestión → Tarjetas, con el Kebab elegido. Ese apartado sale al publicar; a Mosaico le puedes dar los números antes:
+2. **Pide que los puntos sean los de las condiciones:** 1 € es 1 punto, 10 puntos son 1 €, cada punto caduca a los 6 meses y empieza el 1 de enero. Si va a ser distinto, dilo: se cambia el texto antes de repartir nada.
+3. **Según lo que contesten**, en Gestión → Tarjetas, con el Kebab elegido: «La tarjeta en el móvil» → **Cambiar**. Ese apartado sale al publicar; a Mosaico le puedes dar los números antes:
 
 | Mosaico dice | Tú haces |
 |---|---|
 | «El cliente se la hace en este enlace» | Elige **La da el kiosco** y pega el enlace |
-| «Cargamos vuestros números» | Dales las dos listas, la de plástico y la del móvil. Cuando estén en el kiosco, carga los **mismos** en Gestión y elige **La da la app** |
-| Ninguna de las dos cosas | No toques nada: el cliente escanea en la app su tarjeta de plástico y la lleva en el móvil |
+| «Cargamos vuestros números» | Dales las dos listas, la de plástico y la del móvil. Cuando estén en el kiosco, carga los **mismos** en Gestión, cada lista en su sitio (**De plástico** y **Para el móvil**), y elige **La da la app** |
+| Ninguna de las dos cosas | No toques nada: el cliente escanea en la app su tarjeta de plástico y la lleva en el móvil. El cartel del Kebab no se pone, porque pide el nombre y el teléfono |
+
+En los tres casos, las de plástico tienen que estar cargadas en el kiosco.
 
 4. **Prueba una en el kiosco**, de plástico y del móvil: paga 10 € y mira que salgan 10 puntos.
 5. **Solo entonces**, reparte los carteles y las tarjetas.
@@ -34,7 +36,8 @@ Los puntos del Kebab en Gestión → Puntos se quedan apagados: si no, se contar
 
 ## Antes de poner los carteles
 
-Supabase deja abrir 30 cuentas por hora desde la misma conexión, y todos los que usan la wifi de la tienda cuentan como uno. Se sube a 300 en Supabase, en **Authentication → Rate Limits → Rate limit for anonymous users**. Lo dice su documentación: [el tope](https://supabase.com/docs/guides/auth/auth-anonymous#abuse-prevention-and-rate-limits) y [cómo se cambia](https://supabase.com/docs/guides/auth/rate-limits/change).
+1. **Sube el tope de altas.** Supabase deja abrir 30 cuentas por hora desde la misma conexión, y todos los que usan la wifi de la tienda cuentan como uno. En Supabase, **Authentication → Rate Limits → Rate limit for anonymous users**: pon 300. Lo dice su documentación: [el tope](https://supabase.com/docs/guides/auth/auth-anonymous#abuse-prevention-and-rate-limits) y [cómo se cambia](https://supabase.com/docs/guides/auth/rate-limits/change).
+2. **Prueba el cartel** con la app ya publicada: apunta con un iPhone y con un Android, y hazte una tarjeta con cada uno.
 
 ## Publicar, en orden
 
@@ -60,7 +63,7 @@ Los pasos 2 a 7 van seguidos, sin dejar uno para otro día: entre la base y la w
 
 - **La web:** deshacer el cambio en `main` (`git revert`). La web de antes funciona con la base nueva.
 - **La caja del súper, los trabajadores o los avisos:** volver a desplegar la función guardada en el paso 5.
-- **La base:** primero la web, porque la nueva no funciona con la base de antes. Después, `supabase/publicar/9_vuelta_atras.sql`: no se borra ningún cliente, compra, punto, ticket ni pedido. Para publicar otro día, `8_borrar_copia.sql` y otra vez desde el paso 1.
+- **La base:** primero la web, porque la nueva no funciona con la base de antes. Después, `supabase/publicar/9_vuelta_atras.sql`: no se borra ningún cliente, compra, punto, ticket ni pedido. Para publicar otro día, `8_borrar_copia.sql`, otra vez desde el paso 1, y en Gestión → Tarjetas se elige de nuevo quién da la del Kebab.
 - **Se ha borrado algo:** `RECUPERAR.md`.
 
 Está ensayado en una base de prueba, también la vuelta atrás. En el servidor de verdad, no.

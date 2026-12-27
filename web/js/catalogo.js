@@ -124,6 +124,7 @@ const Cesta = {
     const c = this.cuentas(), L = c.lineas.filter((l) => !l.mal).map(({ ref, t, n, p, i, op, sel, f }) => ({ ref, t, n, p, i, op, sel, f }));
     if (L.length) { this.H = [{ id: Date.now(), creado: new Date().toISOString(), estado: 'entregado', total: c.total, lineas: L }, ...this.H].slice(0, 10); try { localStorage.setItem(this.KH, JSON.stringify(this.H)); } catch (e) {} } this.vacia();
   },
+  olvida() { this.H = []; try { localStorage.removeItem(this.KH); } catch (e) {} },         // al cerrar la sesión o borrar la cuenta
   // vale: { oferta: {…} } o { premio: {…} }. Lo que quita, con las mismas cuentas que la base
   quita(v, lineas, suma) {
     if (!v) return 0; const o = v.oferta || { dto_tipo: 'producto', dto_valor: 0, dto_minimo: 0, dto_producto: v.premio.producto };

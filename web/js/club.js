@@ -306,7 +306,7 @@ const Club = {
     },
     entrar() {
       const nueva = this.alta === 'nueva', meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-      const r = this.D.reglas || {}, pedidos = this.manda && this.cerrado && !this.movil, [antes, luego] = (CLUB.portada || CLUB.alta)(this, nueva); // pedidos: la cuenta es solo para pedir, y no hay tarjeta que enseñar
+      const r = this.D.reglas || {}, tj = this.cerrado && (this.kiosco || this.en === 'tarjeta'), pedidos = this.cerrado && !tj && !this.movil, [antes, luego] = (CLUB.portada || CLUB.alta)(this, nueva); // tj: el alta es para tener la tarjeta. pedidos: la cuenta es solo para pedir, y no hay tarjeta que enseñar
       return `${antes}<form class="b" id="fEntrar" style="padding-top:2px" novalidate>
         ${nueva ? `<label class="fld"><span>Nombre</span><input id="aN" autocomplete="given-name" maxlength="60"></label>` : ''}
         <label class="fld"><span>Teléfono móvil</span><input id="aT" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></label>
@@ -314,9 +314,9 @@ const Club = {
         ${CLUB.club === 'kebab' && !this.cerrado ? `<p class="aviso" id="plast">${this.plast ? `Usarás tu tarjeta ${esc(this.plast)}. <button type="button" class="enlace" style="color:inherit" data-plastico="no">No usarla</button>` : '¿Tienes la tarjeta de plástico? <button type="button" class="enlace" style="color:inherit" data-plastico="qr">Escanéala</button> o <button type="button" class="enlace" style="color:inherit" data-plastico="mano">escribe su número</button>'}</p>` : ''}
         <label class="chk"><input type="checkbox" id="aC"><span>Tengo ${CLUB.edad} años o más y acepto las ${enlaza('condiciones', this.cerrado ? 'condiciones' : 'condiciones del club')}.</span></label>
         <label class="chk"><input type="checkbox" id="aO"><span>Quiero recibir ofertas de ${esc(CLUB.nombre)} en la app y por WhatsApp. Puedo quitarlo cuando quiera.</span></label>
-        <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre${this.kiosco ? ' y tu teléfono para darte tu tarjeta' : `, teléfono y ${this.cerrado ? 'pedidos para prepararlos' : `compras para llevar tus puntos${CLUB.club === 'kebab' ? ' y preparar tus pedidos' : ''}`}`}. Puedes verlos, corregirlos o borrarlos cuando quieras. ${enlaza('privacidad', 'Política de privacidad')}</p>`
+        <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre${tj ? ` y tu teléfono para darte tu tarjeta${this.manda ? ' y preparar tus pedidos' : ''}` : `, teléfono y ${this.cerrado ? 'pedidos para prepararlos' : `compras para llevar tus puntos${CLUB.club === 'kebab' ? ' y preparar tus pedidos' : ''}`}`}. Puedes verlos, corregirlos o borrarlos cuando quieras. ${enlaza('privacidad', 'Política de privacidad')}</p>`
         : `<label class="fld"><span>${pedidos ? 'Código para entrar' : 'Las 4 últimas cifras de tu tarjeta'}</span><input id="aU" inputmode="numeric" autocomplete="one-time-code" maxlength="16"></label><p class="info mt">${pedidos ? 'Está en Mi cuenta de tu otro móvil: son 4 cifras. Si no lo tienes, pide uno de 6 en el mostrador.' : `Están en la foto de tu tarjeta, debajo del código. ${this.kiosco ? 'Si no la tienes, pregunta al personal del Kebab.' : CLUB.club === 'kebab' ? 'Si no la tienes, pide un código en caja y escríbelo aquí.' : 'Si es de plástico o no la tienes, pide un código en caja y escríbelo aquí.'}`}</p>`}
-        <p class="err" id="aE" role="alert"></p><button class="cta">${!nueva ? 'Entrar' : this.kiosco ? 'Crear mi tarjeta' : 'Crear mi cuenta'}</button></form>${luego}`;
+        <p class="err" id="aE" role="alert"></p><button class="cta">${!nueva ? 'Entrar' : tj ? 'Crear mi tarjeta' : 'Crear mi cuenta'}</button></form>${luego}`;
     }
   },
 
@@ -408,13 +408,13 @@ const Club = {
         if (!Api.ses) await Api.entrarAnonimo();
         r = await Api.rpc('app_alta', { p_nombre: v('aN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#aO', f).checked, p_cumple: cumple, p_club: CLUB.club, p_codigo: CLUB.club === 'kebab' && !this.cerrado ? this.plast || null : null });
         if (r && /teléfono ya tiene/.test(r.error)) { this.alta = 'ya'; document.activeElement.blur(); this.pinta(); throw falta('aU', `Ese teléfono ya tiene ${this.kiosco ? 'tarjeta' : 'cuenta'}. Escribe ${this.manda && this.cerrado && !this.movil ? 'tu código para entrar' : 'las 4 últimas cifras de tu tarjeta'}.`); } // el teléfono se queda puesto
-        if (r && this.plast && /tarjeta no se puede usar/.test(r.error)) throw new Error('Esa tarjeta no se puede usar. Pregunta en el mostrador, o toca «No usarla» y sigue sin ella.');
+        if (r && this.plast && /tarjeta no se puede usar/.test(r.error)) throw new Error('Esa tarjeta no se puede usar. Pregunta al personal, o toca «No usarla» y sigue sin ella.');
       } else {
         const n = v('aU').replace(/\D/g, ''), u = n.length === 13 ? n.slice(-4) : n; if (u.length !== 4 && u.length !== 6) throw falta('aU', this.kiosco ? 'Escribe las 4 últimas cifras de tu tarjeta.' : 'Escribe el código: 6 cifras si te lo dan en caja, 4 si son las de tu tarjeta.');
         if (!Api.ses) await Api.entrarAnonimo();
         r = await Api.rpc('app_vincular', { p_telefono: tel, p_ultimos4: u, p_club: CLUB.club });
       }
-      if (r && r.error) throw new Error(this.kiosco ? r.error.replace(/(p)ide en caja un código( para entrar)?/i, '$1regunta al personal del Kebab') : r.error); // la base responde lo mismo a las dos tiendas, y en el kiosco no hay caja
+      if (r && r.error) throw new Error(r.error);
       await this.dentro(r.tarjeta);
     } catch (e) {
       // la cuenta pudo quedar hecha aunque la respuesta no llegara: se mira antes de decir que ha fallado
@@ -424,7 +424,7 @@ const Club = {
   },
   async dentro(tarjeta) {
     const nueva = this.alta === 'nueva'; document.activeElement.blur(); await this.trae(true); const va = this.tras; this.tras = null; this.ve(va || (this.movil ? 'tarjeta' : 'inicio')); enfoca('h1', $('#pantalla'));
-    if (!nueva || !tarjeta || (va && va !== 'tarjeta') || (this.cerrado && !this.movil)) return; // quien estaba pidiendo sigue con su pedido
+    if (!nueva || !tarjeta || (va && !/^(tarjeta|kiosco)$/.test(va)) || (this.cerrado && !this.movil)) return; // quien estaba pidiendo por la app sigue con su pedido
     const g = Cartera.boton(tarjeta, this.yo.nombre); // lo primero, llevársela en el móvil. En la app ya puesta no hace falta: ahí se dice con qué se entra desde otro
     modal(`<h3>${this.cerrado ? 'Ya tienes tu tarjeta' : 'Ya eres socio'}</h3>${CLUB.tarjeta ? CLUB.tarjeta(this.yo.nombre, tarjeta) : ''}<p>${this.cerrado ? 'Pásala por el lector del kiosco.' : 'Enseña tu código al pagar y suma puntos.'}</p>${g || `<p>Para entrar desde otro móvil: tu teléfono y estas 4 cifras, <b>${esc(tarjeta.slice(-4))}</b>.</p>`}<button class="cta${g ? ' dos' : ''}" onclick="cerrarModal();Club.abreCodigo()">Ver mi código</button>`);
   },
