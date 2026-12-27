@@ -24,7 +24,7 @@ const Pedir = {
   // Cómo va lo de pedir, en una frase
   como() {
     const p = Carta.pedidos; if (!Carta.enciende) return '';
-    if (Carta.kiosco) { const abre = Carta.cuandoAbre(), cierra = Carta.cierra(); return `<p class="estado lin">Elige aquí con calma. Pides y pagas en el kiosco.${Carta.abierto() === false ? ` <b>Ahora está cerrado.${abre ? ` ${abre}.` : ''}</b>` : cierra ? ` <b>Cerramos a las ${cierra}.</b>` : ''}</p>`; }
+    if (Carta.kiosco) { const abre = Carta.cuandoAbre(), cierra = Carta.cierra(); return `<p class="estado lin">Elige aquí con calma. <span>Pides y pagas en el kiosco.</span>${Carta.abierto() === false ? ` <b>Ahora está cerrado.${abre ? ` ${abre}.` : ''}</b>` : cierra ? ` <b>Cerramos a las ${cierra}.</b>` : ''}</p>`; }
     if (p.pausa) return '<p class="estado para">Ahora mismo no cogemos pedidos por la app. Pide en el mostrador o prueba en un rato.</p>';
     if (Carta.abierto() === false) { const abre = Carta.cuandoAbre(); return `<p class="estado para">Ahora está cerrado.${abre ? ` ${abre}.` : ''}${this.no() ? '' : ' Puedes dejarlo pedido.'}</p>`; }
     const cierra = Carta.cierra(); return `<p class="estado">${cierra ? `Cerramos a las ${cierra}. ` : ''}${this.antes() ? `Lo tienes en unos ${p.minutos} minutos. Pagas al recogerlo.` : 'Pide aquí y paga en el mostrador. Lo preparamos cuando llegues.'}</p>`;
@@ -160,7 +160,8 @@ const Pedir = {
   // La hora que eligió ya no vale: se dice. Cambiarla por «cuanto antes» sin avisar es hacerle la comida cuando no está
   horaAlDia() { if (!Cesta.para || !Cesta.n || !Carta.D || (this.antes() && this.horas().some((h) => h.iso.slice(0, 16) === Cesta.para.slice(0, 16)))) return; const t = this.hora(Cesta.para); Cesta.para = null; Cesta.guarda(); if (this.antes()) toast(`Para ${t} ya no da tiempo. Elige otra hora.`, true); },
   nada: () => '<section class="vacio"><img src="img/k/kebabs.webp" alt="" width="960" height="768"><h2>Aún no has puesto nada</h2><p>Elige en la carta y lo verás aquí.</p><button class="cta" data-ve="carta">Ver la carta</button></section>',
-  sumas: (c) => `<section class="caja sumas"><p><span>${plural(c.lineas.reduce((s, l) => s + (l.mal ? 0 : l.n), 0), 'producto', 'productos')}</span><span>${eur(c.suma)}</span></p>${c.dto ? `<p class="dto"><span>Descuento</span><span>−${eur(c.dto)}</span></p>` : ''}<p class="tot"><span>Total</span><span>${eur(c.total)}</span></p><p class="info">${Carta.kiosco ? 'El precio final es el del kiosco.' : `${Club.yo ? `A nombre de ${esc(Club.yo.nombre)}. ` : ''}Se paga en el mostrador.`}</p></section>`,
+  // Con el kiosco no hay descuentos, y la suma y el total serían la misma cifra dos veces: solo el total
+  sumas: (c) => `<section class="caja sumas">${Carta.kiosco ? '' : `<p><span>${plural(c.lineas.reduce((s, l) => s + (l.mal ? 0 : l.n), 0), 'producto', 'productos')}</span><span>${eur(c.suma)}</span></p>`}${c.dto ? `<p class="dto"><span>Descuento</span><span>−${eur(c.dto)}</span></p>` : ''}<p class="tot"><span>Total</span><span>${eur(c.total)}</span></p><p class="info">${Carta.kiosco ? 'El precio final es el del kiosco.' : `${Club.yo ? `A nombre de ${esc(Club.yo.nombre)}. ` : ''}Se paga en el mostrador.`}</p></section>`,
   // El botón lleva puesto el total que enseña: si al tocarlo la cuenta ya es otra, no se pide y se dice
   boton() { const no = this.no(), t = Cesta.cuentas().total; return `<button class="cta" id="pB" data-p="pide:${t}"${this.enviando || no ? ' disabled' : ''}><span>${this.enviando ? 'Enviando…' : no || 'Pedir'}</span><b>${euros(t)}</b></button>`; },
   carrito() {
