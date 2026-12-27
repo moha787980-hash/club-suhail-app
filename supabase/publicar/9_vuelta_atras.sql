@@ -5,8 +5,10 @@ begin;
 set local check_function_bodies = off;
 do $$ declare t text; begin                                             -- las tareas de cada noche, que usan funciones nuevas
   foreach t in array array['club-suhail-diaria', 'club-suhail-tickets'] loop begin execute format('select cron.unschedule(%L)', t); exception when others then null; end; end loop; end $$;
--- lo que la app de antes no entiende: ni se mandan pedidos ni se dan tarjetas en el móvil, las ofertas quitadas de la app no salen, y los avisos a una sola persona no los ven los demás
-update negocios set pedidos = case id when 'kebab' then 'kiosco' else 'no' end, tarjeta_movil = false where pedidos in ('llegar', 'antes') or tarjeta_movil;
+-- lo que la app de antes no entiende: ni se mandan pedidos ni se dan tarjetas en el móvil (el enlace del kiosco para pedirla tampoco: saldría un botón sin nombre), las ofertas quitadas de la app no salen, y los avisos a una sola persona no los ven los demás.
+-- Queda como nace, así que al publicar otro día hay que volver a elegir en Gestión, Tarjetas, de dónde sale la del Kebab. Los números ya cargados y los ya dados se quedan
+update negocios n set pedidos = m.modo, tarjeta_movil = false, enlaces = n.enlaces - 'tarjeta' from (select id, case id when 'kebab' then 'kiosco' else 'no' end modo from negocios) m
+  where m.id = n.id and (n.pedidos <> m.modo or n.tarjeta_movil or n.enlaces ? 'tarjeta');
 update ofertas set activa = false where activa and (oculta or cliente_id is not null);
 delete from mensajes where cliente_id is not null;
 -- los premios pedidos y aún sin entregar no habían quitado puntos: se anulan para que nadie se los lleve gratis

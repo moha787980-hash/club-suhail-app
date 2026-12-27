@@ -42,7 +42,7 @@ La caja lo tiene todo en su ordenador y sigue cobrando.
 
 ## 4. Se ha perdido el servidor de la app (Supabase)
 
-La caja sigue cobrando y guarda las compras hasta que vuelva la app. En el Kebab se pide en el mostrador, como siempre.
+La caja sigue cobrando y guarda las compras hasta que vuelva la app. En el Kebab se pide y se paga en el kiosco, como siempre: no depende de la app.
 
 1. Monta otro con LEEME.md, «Montarlo desde cero». Pon su dirección en `web/js/config.js`.
 2. En `admin.html` → **Copias** → **Traer la copia de la caja**. El archivo está en Descargas del ordenador de la caja: `copia-caja-suhail-…json`, el más nuevo.
@@ -50,7 +50,7 @@ La caja sigue cobrando y guarda las compras hasta que vuelva la app. En el Kebab
 4. En la caja: Gestión → Club Suhail online → pon la dirección nueva. La clave es la misma.
 5. En `admin.html` → **Personal**, crea otra vez a los trabajadores.
 
-Los clientes entran otra vez con su teléfono y su código. Vuelven sus puntos, sus compras y los últimos 6.000 tickets y 6.000 pedidos. Las fotos de las ofertas las vuelve a mandar la caja; las que se subieron a mano se ponen otra vez.
+Los clientes entran otra vez con su teléfono y las 4 últimas cifras de su tarjeta de la app, que están en la foto que guardaron; con la de plástico del súper, con un código de la caja. Vuelven sus puntos, sus compras y los últimos 6.000 tickets y 6.000 pedidos. Las fotos de las ofertas las vuelve a mandar la caja; las que se subieron a mano se ponen otra vez.
 
 **La web de la carnicería usa el mismo servidor.** Sus pedidos no van en estas copias, porque no son del Club: tiene que tener la suya. En el servidor nuevo se monta primero el Club y después lo de la carnicería.
 

@@ -1453,16 +1453,26 @@ begin
   return r;
 end $$;
 
+-- La última cifra de un código EAN-13: con ella se ve si un número está mal copiado
+create or replace function cifra_control(p_doce text) returns text language sql immutable as $$
+  select ((10 - sum(substr(p_doce, i, 1)::int * case when i % 2 = 0 then 3 else 1 end) % 10) % 10)::text from generate_series(1, 12) i;
+$$;
+
 -- Tarjeta del móvil: 962 (súper) o 963 (Kebab), 9 cifras y la de control EAN-13.
 -- En el súper la cuarta cifra va del 5 al 9 para no coincidir nunca con las de plástico, que empiezan por 9620.
 create or replace function codigo_digital(p_club text) returns text language plpgsql volatile as $$
-declare h text := replace(gen_random_uuid()::text, '-', ''); n bigint := ('x' || substr(h, 1, 11))::bit(44)::bigint; d text; s int := 0;
+declare h text := replace(gen_random_uuid()::text, '-', ''); n bigint := ('x' || substr(h, 1, 11))::bit(44)::bigint; d text;
 begin
   d := case when p_club = 'kebab' then '963' || lpad((n % 1000000000)::text, 9, '0')
             else '962' || (500000000 + n % 500000000)::text end;
-  for i in 1..12 loop s := s + substr(d, i, 1)::int * case when i % 2 = 0 then 3 else 1 end; end loop;
-  return d || ((10 - s % 10) % 10)::text;
+  return d || cifra_control(d);
 end $$;
+
+-- Uno de los números que el encargado ha cargado para el móvil, aquí y en el kiosco. Vacío si no quedan.
+-- Al azar: por orden, quien se apunta detrás de otro sabría el suyo, y con el número basta para gastarle los puntos en el kiosco
+create or replace function numero_movil() returns text language sql volatile set search_path = public as $$
+  select codigo from tarjetas where serie = 'kebab' and movil and estado = 'disponible' order by gen_random_uuid() limit 1 for update skip locked;
+$$;
 
 -- Con caducidad por punto se gastan primero los más antiguos: la siguiente fecha y cuántos caducan ese día
 create or replace function lote_caduca(p_cliente uuid, p_meses int, p_hasta date default null, out dia date, out n int, out ultimo date)
@@ -1647,7 +1657,7 @@ begin
     if rol_jwt() = 'service_role' and usar % r.paso_canje_puntos <> 0 and round(p_importe_cent / 2.0 / r.valor_punto_centimos) = usar then dto := round(p_importe_cent / 2.0); end if;
     update clientes set puntos = puntos - usar where id = c.id returning * into c;
     insert into movimientos(cliente_id, negocio, tipo, puntos, importe_cent, descuento_cent, ticket, detalle, usuario)
-    values (c.id, p_negocio, 'descuento', -usar, 0, dto, p_ticket, 'Descuento en caja', auth.uid());
+    values (c.id, p_negocio, 'descuento', -usar, 0, dto, p_ticket, case p_negocio when 'kebab' then 'Descuento con puntos' else 'Descuento en caja' end, auth.uid());
   end if;
 
   base := p_importe_cent - dto;
@@ -1761,18 +1771,20 @@ end $$;
 -- Tope por hora, día y mes. Los candados hacen que las peticiones a la vez se cuenten de una en una.
 -- Sin teléfono (hacerse socio) solo cuentan los del propio móvil: así nadie puede bloquear el alta de otra persona.
 -- p_caja: entra con el código que le acaban de dar en caja. Solo cuentan los fallos de ese teléfono, que la caja borra al dar el código: los que hizo antes en su móvil no lo dejan fuera.
+-- En el Kebab se paga en un kiosco: no hay caja a la que mandar a nadie. El código se lo da quien esté allí, desde la pantalla de la tienda.
 drop function if exists frena_intentos(text);
-create or replace function frena_intentos(p_tel text, p_caja boolean default false) returns text
+drop function if exists frena_intentos(text, boolean);
+create or replace function frena_intentos(p_tel text, p_caja boolean default false, p_club text default 'supermercado') returns text
 language plpgsql security definer set search_path = public as $$
-declare h int; d int; m int;
+declare h int; d int; m int; a text := case p_club when 'kebab' then 'al personal' else 'en caja' end;
 begin
   perform pg_advisory_xact_lock(hashtextextended('intentos:' || auth.uid()::text, 0));
   if p_tel is not null then perform pg_advisory_xact_lock(hashtextextended('intentos:' || p_tel, 0)); end if;
   select count(*) filter (where fecha > now() - interval '1 hour'), count(*) filter (where fecha > now() - interval '1 day'), count(*) filter (where telefono = p_tel)
     into h, d, m from intentos_vincular where (telefono = p_tel or (not p_caja and user_id = auth.uid())) and fecha > now() - interval '30 days';
-  if m >= 20 then return 'Demasiados intentos. Pide en caja un código para entrar.'; end if;
-  if d >= 10 then return 'Demasiados intentos. Prueba mañana o pide en caja un código.'; end if;
-  if h >= 5 then return 'Demasiados intentos. Prueba dentro de una hora o pide en caja un código.'; end if;
+  if m >= 20 then return 'Demasiados intentos. Pide ' || a || ' un código para entrar.'; end if;
+  if d >= 10 then return 'Demasiados intentos. Prueba mañana o pide ' || a || ' un código.'; end if;
+  if h >= 5 then return 'Demasiados intentos. Prueba dentro de una hora o pide ' || a || ' un código.'; end if;
   return null;
 end $$;
 
@@ -1808,7 +1820,7 @@ declare tel text := normalizar_tel(p_telefono); cif text := coalesce(p_ultimos4,
 begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
   if tel !~ '^[0-9]{9,12}$' or cif !~ '^([0-9]{4}|[0-9]{6})$' then raise exception 'revisa el teléfono y las cifras'; end if;
-  freno := frena_intentos(tel, length(cif) = 6);
+  freno := frena_intentos(tel, length(cif) = 6, p_club);
   if freno is not null then return jsonb_build_object('error', freno); end if;
   select * into c from clientes where telefono = tel and club = p_club and baja is null;
   if found and length(cif) = 6 then
@@ -1818,7 +1830,7 @@ begin
   end if;
   if not vale then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
-    return jsonb_build_object('error', 'Los datos no coinciden. Pide en caja un código para entrar.');
+    return jsonb_build_object('error', 'Los datos no coinciden. Pide ' || case p_club when 'kebab' then 'al personal' else 'en caja' end || ' un código para entrar.');
   end if;
   insert into accesos(user_id, cliente_id) values (auth.uid(), c.id)
   on conflict (user_id) do update set cliente_id = excluded.cliente_id, creado = now();
@@ -1974,7 +1986,8 @@ begin
   select * into c from clientes where id = mi_cliente() for update;
   if not found then raise exception 'vincula primero tu tarjeta'; end if;
   if p_cumple is not null and p_cumple !~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' then raise exception 'revisa el cumpleaños'; end if;
-  if p_cumple is not null and c.cumple is not null and c.cumple <> p_cumple then raise exception 'el cumpleaños solo se puede cambiar en caja'; end if;
+  if p_cumple is not null and c.cumple is not null and c.cumple <> p_cumple then
+    raise exception '%', case c.club when 'kebab' then 'el cumpleaños ya está puesto. Para cambiarlo, pregunta al personal' else 'el cumpleaños solo se puede cambiar en caja' end; end if;
   if p_nombre is not null and length(trim(p_nombre)) not between 2 and 60 then raise exception 'escribe tu nombre'; end if;
   update clientes set nombre = coalesce(trim(p_nombre), nombre), cumple = coalesce(cumple, p_cumple) where id = c.id returning * into c;
   return resumen_cliente(c);
@@ -2171,12 +2184,15 @@ begin
     update tarjetas set estado='bloqueada', bloqueada=now(), motivo=coalesce(p_motivo,'perdida') where codigo=p_codigo;
   elsif p_accion = 'sustituir' then
     if t.cliente_id is null then raise exception 'la tarjeta no tiene cliente'; end if;
+    if exists(select 1 from clientes where id = t.cliente_id and baja is not null) then raise exception 'el cliente de esa tarjeta se dio de baja'; end if;
     select * into n from tarjetas where codigo = p_nuevo for update;
     if not found or n.estado <> 'disponible' or (n.serie = 'kebab') <> (t.serie = 'kebab') then raise exception 'la tarjeta nueva no está disponible'; end if;
     update tarjetas set estado='activa', cliente_id=t.cliente_id, asignada=now() where codigo=p_nuevo;
     update tarjetas set estado='bloqueada', bloqueada=coalesce(bloqueada,now()), motivo='sustituida por '||p_nuevo where codigo=p_codigo;
   elsif p_accion = 'desbloquear' then
     if exists(select 1 from clientes where id = t.cliente_id and baja is not null) then raise exception 'el cliente de esa tarjeta se dio de baja'; end if;
+    -- los puntos del Kebab los guarda el kiosco con el número: si vuelve a estar libre, quien la reciba se lleva los de la persona de antes
+    if t.serie = 'kebab' and t.cliente_id is null and t.asignada is not null then raise exception 'esa tarjeta ya fue de otra persona, y el kiosco puede tener sus puntos: da otra'; end if;
     if t.cliente_id is not null and exists(select 1 from tarjetas where cliente_id = t.cliente_id and estado = 'activa' and codigo <> p_codigo) then
       raise exception 'ese cliente ya tiene otra tarjeta activa'; end if;
     update tarjetas set estado = case when cliente_id is null then 'disponible' else 'activa' end, bloqueada=null, motivo=null where codigo=p_codigo;
@@ -2234,8 +2250,8 @@ do $$ declare f regprocedure; begin
       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
     execute format('revoke execute on function %s from public', f); end loop;
 end $$;
-revoke execute on function hoy(), mult_hoy(reglas), codigo_canje(), codigo_digital(text), caduca_el(clientes,reglas), estado_canje(canjes), nombre_canje(canjes),
-  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text,boolean), lote_caduca(uuid,int,date)
+revoke execute on function hoy(), mult_hoy(reglas), codigo_canje(), cifra_control(text), codigo_digital(text), numero_movil(), caduca_el(clientes,reglas), estado_canje(canjes), nombre_canje(canjes),
+  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text,boolean,text), lote_caduca(uuid,int,date)
   from anon, authenticated;
 revoke execute on function app_vincular(text,text,text), app_alta(text,text,boolean,boolean,text,text,text), app_pulso(), app_yo(), app_canjear(bigint), app_anular(text),
   app_activar(bigint), app_datos(text,text), app_borrar_cuenta(), app_mensajes(), app_push_guardar(text,text,text), app_push_borrar(text), app_push_activo(),
@@ -2302,6 +2318,7 @@ begin
 end $$;
 
 -- Alta en caja. Sin tarjeta de plástico (p_codigo vacío) se le da un código como los de la app: luego entra en la app con su teléfono.
+-- En el Kebab, si los puntos los lleva el kiosco, solo valen los números que el kiosco conoce: uno inventado no le sumaría nada.
 create or replace function caja_alta(p_codigo text, p_nombre text, p_apellidos text, p_telefono text,
                                      p_acepta_datos boolean, p_acepta_ofertas boolean,
                                      p_negocio text default 'supermercado') returns jsonb
@@ -2311,13 +2328,16 @@ begin
   if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
   if not coalesce(p_acepta_datos,false) then raise exception 'falta el consentimiento del cliente'; end if;
   if coalesce(trim(p_nombre),'') = '' then raise exception 'falta el nombre'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('alta:' || p_negocio || ':' || tel, 0));   -- a la vez que él en su móvil: el segundo se encuentra con el primero ya apuntado
   if tel is not null and exists(select 1 from clientes where club = p_negocio and telefono = tel) then
     raise exception 'ese teléfono ya tiene tarjeta. Para darle esta, cámbiala en Gestión, Tarjetas'; end if;
   if cod is null then
     if tel is null then raise exception 'sin tarjeta hace falta el teléfono'; end if;
-    if p_negocio = 'kebab' and exists(select 1 from negocios where id = 'kebab' and tarjeta_movil) then   -- de los que también conoce el kiosco
-      select codigo into cod from tarjetas where serie = 'kebab' and movil and estado = 'disponible' order by codigo limit 1 for update skip locked;
-      if not found then raise exception 'no quedan números para el móvil. Se cargan en Gestión, Tarjetas'; end if;
+    if p_negocio = 'kebab' and exists(select 1 from negocios where id = 'kebab' and tarjeta_movil) then
+      cod := numero_movil();
+      if cod is null then raise exception 'no quedan números para el móvil. Se cargan en Gestión, Tarjetas'; end if;
+    elsif p_negocio = 'kebab' and not exists(select 1 from negocios where id = 'kebab' and (suma_puntos or pedidos in ('llegar', 'antes'))) then
+      raise exception 'pasa la tarjeta del cliente: ahora no se dan tarjetas para el móvil';
     else loop
       cod := codigo_digital(p_negocio);
       insert into tarjetas(codigo, serie, estado) values (cod, p_negocio, 'disponible') on conflict do nothing;
@@ -2650,6 +2670,13 @@ begin
     end if;
     r := r || jsonb_build_object(t, n);
   end loop;
+  -- los números del Kebab para el móvil también están en el kiosco, y allí no hay copia que valga: el que ya se ha dado, aunque fuera después, no vuelve a estar libre (quien lo recibiera se llevaría los puntos del anterior), y los cargados después se quedan
+  if p_todo then
+    insert into tarjetas(codigo, serie, movil, estado, asignada, bloqueada, motivo)
+      select y.codigo, y.serie, true, case when y.asignada is null then y.estado else 'bloqueada' end, y.asignada, case when y.asignada is null then y.bloqueada else now() end, case when y.asignada is null then y.motivo else 'se dio después de la copia que se recuperó' end
+      from copias.trozo x cross join lateral jsonb_populate_recordset(null::public.tarjetas, x.datos::jsonb) y where x.id = any(antes.datos) and x.tabla = 'tarjetas' and y.movil
+    on conflict (codigo) do update set estado = excluded.estado, asignada = excluded.asignada, bloqueada = excluded.bloqueada, motivo = excluded.motivo where tarjetas.estado = 'disponible' and excluded.asignada is not null;
+  end if;
   -- las fotos subidas no van en la copia. Si una no está en este servidor se quita, y la caja la vuelve a mandar
   begin
     update ofertas o set foto_url = null, foto_hash = null where o.foto_url like '%/object/public/fotos/%' and not exists (select 1 from storage.objects s where s.bucket_id = 'fotos' and s.name = split_part(o.foto_url, '/object/public/fotos/', 2));
@@ -3213,7 +3240,7 @@ begin
   select * into k from comandas where id = p_id and cliente_id = mi_cliente() for update;
   if not found then raise exception 'ese pedido no está'; end if;
   if k.estado = 'cancelado' then return ver_comanda(k); end if;
-  if k.estado <> 'recibido' then raise exception 'ya lo están preparando: díselo en el mostrador'; end if;
+  if k.estado <> 'recibido' then raise exception 'ya lo están preparando: díselo al personal'; end if;
   update comandas set estado = 'cancelado', motivo = 'Lo has cancelado tú' where id = k.id returning * into k;
   update canjes set estado = 'anulado' where codigo = k.canje and estado = 'pendiente';
   return ver_comanda(k);
@@ -3400,15 +3427,16 @@ $$;
 -- =====================================================================
 -- 3. LO DE ANTES, AMPLIADO
 -- =====================================================================
--- Cargar números de tarjeta. Los de la serie «kebab-movil» son del Kebab, no están impresos y se dan en la app: los mismos tienen que estar cargados en el kiosco
+-- Cargar números de tarjeta. Los de la serie «kebab-movil» son del Kebab, no están impresos y se dan en la app: los mismos tienen que estar cargados en el kiosco.
+-- En esos se mira también la cifra de control: el del móvil no lo ha leído antes ningún lector, y con uno mal copiado el cliente no sumaría nunca. El que ya estaba, de plástico o del móvil, se queda como está
 create or replace function admin_importar_tarjetas(p_codigos text[], p_serie text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare x text; ok int := 0; dup int := 0; malos text[] := '{}'; es_movil boolean := p_serie = 'kebab-movil'; s text := case when p_serie = 'kebab-movil' then 'kebab' else p_serie end;
 begin
   if not es_staff('admin') then raise exception 'solo administrador'; end if;
-  foreach x in array p_codigos loop
-    x := regexp_replace(x, '\D', '', 'g');
-    if x !~ '^[0-9]{13}$' or (es_movil and x !~ '^963') then malos := malos || x; continue; end if;
+  foreach x in array coalesce(p_codigos, '{}') loop
+    x := regexp_replace(coalesce(x, ''), '\D', '', 'g');
+    if x !~ '^[0-9]{13}$' or (es_movil and (x !~ '^963' or right(x, 1) <> cifra_control(left(x, 12)))) then malos := malos || x; continue; end if;
     insert into tarjetas(codigo, serie, movil) values (x, s, es_movil) on conflict do nothing;
     if found then ok := ok + 1; else dup := dup + 1; end if;
   end loop;
@@ -3417,7 +3445,8 @@ begin
 end $$;
 
 -- Hacerse la cuenta: con los puntos encendidos; con ellos apagados, para poder pedir o para tener la tarjeta en el móvil.
--- Con tarjeta_movil, el número no se inventa: sale de los que el encargado ha cargado para los móviles, que son los que conoce el kiosco
+-- Con tarjeta_movil, el número no se inventa: sale de los que el encargado ha cargado para los móviles, que son los que conoce el kiosco.
+-- Esos números se acaban, y abrir una sesión nueva es gratis: con teléfonos inventados se podía vaciar la lista en un minuto. Por eso hay un tope para todos, el doble de lo que trae un sábado muy bueno
 create or replace function app_alta(p_nombre text, p_telefono text, p_acepta_datos boolean, p_acepta_ofertas boolean default false,
                                     p_cumple text default null, p_club text default 'supermercado', p_codigo text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -3426,25 +3455,29 @@ begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
   select x.* into n from negocios x join reglas r on r.negocio = x.id where x.id = p_club and (x.suma_puntos or x.tarjeta_movil or x.pedidos in ('llegar', 'antes'));
   if not found then return jsonb_build_object('error', 'Este club todavía no está abierto.'); end if;
-  if mi_cliente() is not null then return jsonb_build_object('error', 'Este móvil ya tiene una cuenta abierta.'); end if;
   if not coalesce(p_acepta_datos, false) then return jsonb_build_object('error', 'Falta tu permiso para guardar tus datos.'); end if;
   if length(trim(coalesce(p_nombre,''))) not between 2 and 60 then return jsonb_build_object('error', 'Escribe tu nombre.'); end if;
   if tel !~ '^[6789][0-9]{8}$' then return jsonb_build_object('error', 'Escribe un teléfono de 9 cifras.'); end if;
   if p_cumple is not null and p_cumple !~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' then return jsonb_build_object('error', 'Revisa el cumpleaños.'); end if;
-  freno := frena_intentos(null);
-  if freno is not null then return jsonb_build_object('error', freno); end if;
+  freno := frena_intentos(null, false, p_club);
+  if freno is not null then return jsonb_build_object('error', freno); end if;   -- desde aquí, las altas de este móvil van de una en una
+  if mi_cliente() is not null then return jsonb_build_object('error', 'Este móvil ya tiene una cuenta abierta.'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('alta:' || p_club || ':' || tel, 0));   -- y las del mismo teléfono también: la segunda se encuentra con la primera ya hecha
   if exists(select 1 from clientes where telefono = tel and club = p_club) then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
     return jsonb_build_object('error', 'Ese teléfono ya tiene ' || case p_club when 'kebab' then 'cuenta. Toca «Ya tengo cuenta».' else 'tarjeta. Toca «Ya soy socio».' end);
   end if;
   if p_codigo is not null then
-    perform 1 from tarjetas where codigo = p_codigo and serie = 'kebab' and p_club = 'kebab' and estado = 'disponible' for update;
+    perform 1 from tarjetas where codigo = p_codigo and serie = 'kebab' and p_club = 'kebab' and estado = 'disponible' and not movil for update;   -- los del móvil no se eligen: los da la base
     if not found then
       insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
       return jsonb_build_object('error', 'Esa tarjeta no se puede usar. Pregunta en el ' || case p_club when 'kebab' then 'Kebab.' else 'mostrador.' end); end if;
   elsif n.tarjeta_movil and p_club = 'kebab' then
-    select codigo into cod from tarjetas where serie = 'kebab' and movil and estado = 'disponible' order by codigo limit 1 for update skip locked;
-    if not found then return jsonb_build_object('error', 'Ahora no quedan tarjetas para el móvil. Prueba otro día.', 'por', 'sin_tarjetas'); end if;
+    perform pg_advisory_xact_lock(hashtextextended('altas:kebab', 0));
+    if (select count(*) filter (where asignada > now() - interval '1 hour') >= 120 or count(*) >= 500 from tarjetas where movil and asignada > now() - interval '1 day') then
+      return jsonb_build_object('error', 'Ahora mismo se está apuntando mucha gente. Prueba más tarde.', 'por', 'espera'); end if;
+    cod := numero_movil();
+    if cod is null then return jsonb_build_object('error', 'Ahora no quedan tarjetas para el móvil. Prueba otro día.', 'por', 'sin_tarjetas'); end if;
   end if;
   insert into clientes(nombre, telefono, tipo, club, cumple, acepta_datos, acepta_ofertas, consent_fecha, ofertas_fecha, textos_version, bienvenida_pendiente)
   values (trim(p_nombre), tel, 'normal', p_club, p_cumple, true, coalesce(p_acepta_ofertas,false), now(), now(), '2026-12',
@@ -3561,7 +3594,7 @@ begin
   delete from cat_agotados where hasta < hoy() - 7;
   viejos := array(select id from clientes where baja < now() - interval '6 years');
   if cardinality(viejos) > 0 then
-    delete from canjes where cliente_id = any(viejos); delete from movimientos where cliente_id = any(viejos); update tarjetas set cliente_id = null where cliente_id = any(viejos); delete from clientes where id = any(viejos); end if;
+    delete from canjes where cliente_id = any(viejos); delete from movimientos where cliente_id = any(viejos); update tarjetas set cliente_id = null, estado = 'bloqueada' where cliente_id = any(viejos); delete from clientes where id = any(viejos); end if;
   return n;
 end $$;
 
@@ -3684,7 +3717,7 @@ from jsonb_array_elements($cat$[
   {"seccion": "box", "ref": "box-ternera", "nombre": "Box kebab ternera", "descripcion": "Ternera sobre patatas y con ensalada, en su caja para llevar. Lleva salsa blanca y kétchup, y una lata de 330 ml.", "foto_url": "img/k/box-ternera.webp", "precio_cent": 700, "opciones": ["bebida", {"de": "sin", "solo": ["ensalada", "salsa-blanca", "ketchup"]}, "extras", "salsas"], "usa": ["ternera", "patatas"], "etiquetas": ["novedad"], "menu": {"ref": "menu-box", "op": {"carne": ["ternera"]}}},
   {"seccion": "box", "ref": "box-mixto", "nombre": "Box kebab mixto", "detalle": "Pollo y ternera", "descripcion": "Pollo y ternera sobre patatas y con ensalada, en su caja para llevar. Lleva salsa blanca y kétchup, y una lata de 330 ml.", "foto_url": "img/k/box-mixto.webp", "precio_cent": 700, "opciones": ["bebida", {"de": "sin", "solo": ["ensalada", "salsa-blanca", "ketchup"]}, "extras", "salsas"], "usa": ["pollo", "ternera", "patatas"], "etiquetas": ["novedad"]},
   {"seccion": "box", "ref": "box-kebda", "nombre": "Box kebab kebda", "detalle": "Hígado salteado con especias", "descripcion": "Hígado salteado con especias sobre patatas y con ensalada, en su caja para llevar. Con una lata de 330 ml.", "foto_url": "img/k/box-kebda.webp", "precio_cent": 600, "opciones": ["bebida", {"de": "sin", "solo": ["ensalada"]}, "extras", "salsas"], "usa": ["kebda", "patatas"], "saber": {"t": "Qué es el kebda", "x": "Kebda es hígado en árabe. Se saltea con especias, como en Marruecos, y tiene un sabor intenso."}, "etiquetas": ["novedad"]},
-  {"seccion": "tacos", "ref": "taco-frances", "nombre": "Taco francés", "descripcion": "De pollo o de ternera, en tres tamaños. De M a L, por solo 1 € más. Si lleva bebida, la eliges en el mostrador.", "foto_url": "img/k/tacos-ll.webp", "precio_cent": 500, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}]}, {"ref": "tamano", "nombre": "¿Qué tamaño?", "opciones": [{"id": "m", "nombre": "M", "nota": "Con bebida"}, {"id": "l-patatas", "nombre": "L", "suma": 100, "nota": "Con patatas"}, {"id": "xl", "nombre": "XL", "suma": 300, "segun": {"carne:ternera": 400}}]}, {"ref": "en-menu", "nombre": "¿Lo hacemos menú?", "opciones": [{"id": "solo", "nombre": "Así está bien"}, {"id": "menu-patatas", "nombre": "En menú", "suma": 100, "segun": {"tamano:xl": 200}, "nota": "Con patatas y bebida"}]}]},
+  {"seccion": "tacos", "ref": "taco-frances", "nombre": "Taco francés", "descripcion": "De pollo o de ternera, en tres tamaños. De M a L, por solo 1 € más. Si lleva bebida, la eliges en el local.", "foto_url": "img/k/tacos-ll.webp", "precio_cent": 500, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}]}, {"ref": "tamano", "nombre": "¿Qué tamaño?", "opciones": [{"id": "m", "nombre": "M", "nota": "Con bebida"}, {"id": "l-patatas", "nombre": "L", "suma": 100, "nota": "Con patatas"}, {"id": "xl", "nombre": "XL", "suma": 300, "segun": {"carne:ternera": 400}}]}, {"ref": "en-menu", "nombre": "¿Lo hacemos menú?", "opciones": [{"id": "solo", "nombre": "Así está bien"}, {"id": "menu-patatas", "nombre": "En menú", "suma": 100, "segun": {"tamano:xl": 200}, "nota": "Con patatas y bebida"}]}]},
   {"seccion": "hamburguesas", "ref": "hamburguesa-pollo", "nombre": "Hamburguesa pollo", "descripcion": "Hamburguesa de pollo crujiente. Sola, o en menú con patatas y bebida.", "foto_url": "img/k/hamburguesa-pollo.webp", "precio_cent": 400, "opciones": [{"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["pollo"], "menu": {"ref": "menu-hamburguesa", "op": {"carne": ["pollo"]}}},
   {"seccion": "hamburguesas", "ref": "hamburguesa-pollo-doble", "nombre": "Hamburguesa pollo doble", "descripcion": "Dos hamburguesas de pollo crujiente en el mismo pan. Sola, o en menú con patatas y bebida.", "foto_url": "img/k/hamburguesa-pollo-doble.webp", "precio_cent": 700, "opciones": [{"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["pollo"], "menu": {"ref": "menu-hamburguesa-doble", "op": {"carne": ["pollo"]}}},
   {"seccion": "hamburguesas", "ref": "hamburguesa-ternera", "nombre": "Hamburguesa ternera", "descripcion": "Hamburguesa de ternera. Sola, o en menú con patatas y bebida.", "foto_url": "img/k/hamburguesa-ternera.webp", "precio_cent": 500, "opciones": [{"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["ternera"], "menu": {"ref": "menu-hamburguesa", "op": {"carne": ["ternera"]}}},

@@ -488,7 +488,7 @@ begin
   select * into k from comandas where id = p_id and cliente_id = mi_cliente() for update;
   if not found then raise exception 'ese pedido no está'; end if;
   if k.estado = 'cancelado' then return ver_comanda(k); end if;
-  if k.estado <> 'recibido' then raise exception 'ya lo están preparando: díselo en el mostrador'; end if;
+  if k.estado <> 'recibido' then raise exception 'ya lo están preparando: díselo al personal'; end if;
   update comandas set estado = 'cancelado', motivo = 'Lo has cancelado tú' where id = k.id returning * into k;
   update canjes set estado = 'anulado' where codigo = k.canje and estado = 'pendiente';
   return ver_comanda(k);
@@ -675,15 +675,16 @@ $$;
 -- =====================================================================
 -- 3. LO DE ANTES, AMPLIADO
 -- =====================================================================
--- Cargar números de tarjeta. Los de la serie «kebab-movil» son del Kebab, no están impresos y se dan en la app: los mismos tienen que estar cargados en el kiosco
+-- Cargar números de tarjeta. Los de la serie «kebab-movil» son del Kebab, no están impresos y se dan en la app: los mismos tienen que estar cargados en el kiosco.
+-- En esos se mira también la cifra de control: el del móvil no lo ha leído antes ningún lector, y con uno mal copiado el cliente no sumaría nunca. El que ya estaba, de plástico o del móvil, se queda como está
 create or replace function admin_importar_tarjetas(p_codigos text[], p_serie text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare x text; ok int := 0; dup int := 0; malos text[] := '{}'; es_movil boolean := p_serie = 'kebab-movil'; s text := case when p_serie = 'kebab-movil' then 'kebab' else p_serie end;
 begin
   if not es_staff('admin') then raise exception 'solo administrador'; end if;
-  foreach x in array p_codigos loop
-    x := regexp_replace(x, '\D', '', 'g');
-    if x !~ '^[0-9]{13}$' or (es_movil and x !~ '^963') then malos := malos || x; continue; end if;
+  foreach x in array coalesce(p_codigos, '{}') loop
+    x := regexp_replace(coalesce(x, ''), '\D', '', 'g');
+    if x !~ '^[0-9]{13}$' or (es_movil and (x !~ '^963' or right(x, 1) <> cifra_control(left(x, 12)))) then malos := malos || x; continue; end if;
     insert into tarjetas(codigo, serie, movil) values (x, s, es_movil) on conflict do nothing;
     if found then ok := ok + 1; else dup := dup + 1; end if;
   end loop;
@@ -692,7 +693,8 @@ begin
 end $$;
 
 -- Hacerse la cuenta: con los puntos encendidos; con ellos apagados, para poder pedir o para tener la tarjeta en el móvil.
--- Con tarjeta_movil, el número no se inventa: sale de los que el encargado ha cargado para los móviles, que son los que conoce el kiosco
+-- Con tarjeta_movil, el número no se inventa: sale de los que el encargado ha cargado para los móviles, que son los que conoce el kiosco.
+-- Esos números se acaban, y abrir una sesión nueva es gratis: con teléfonos inventados se podía vaciar la lista en un minuto. Por eso hay un tope para todos, el doble de lo que trae un sábado muy bueno
 create or replace function app_alta(p_nombre text, p_telefono text, p_acepta_datos boolean, p_acepta_ofertas boolean default false,
                                     p_cumple text default null, p_club text default 'supermercado', p_codigo text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -701,25 +703,29 @@ begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
   select x.* into n from negocios x join reglas r on r.negocio = x.id where x.id = p_club and (x.suma_puntos or x.tarjeta_movil or x.pedidos in ('llegar', 'antes'));
   if not found then return jsonb_build_object('error', 'Este club todavía no está abierto.'); end if;
-  if mi_cliente() is not null then return jsonb_build_object('error', 'Este móvil ya tiene una cuenta abierta.'); end if;
   if not coalesce(p_acepta_datos, false) then return jsonb_build_object('error', 'Falta tu permiso para guardar tus datos.'); end if;
   if length(trim(coalesce(p_nombre,''))) not between 2 and 60 then return jsonb_build_object('error', 'Escribe tu nombre.'); end if;
   if tel !~ '^[6789][0-9]{8}$' then return jsonb_build_object('error', 'Escribe un teléfono de 9 cifras.'); end if;
   if p_cumple is not null and p_cumple !~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' then return jsonb_build_object('error', 'Revisa el cumpleaños.'); end if;
-  freno := frena_intentos(null);
-  if freno is not null then return jsonb_build_object('error', freno); end if;
+  freno := frena_intentos(null, false, p_club);
+  if freno is not null then return jsonb_build_object('error', freno); end if;   -- desde aquí, las altas de este móvil van de una en una
+  if mi_cliente() is not null then return jsonb_build_object('error', 'Este móvil ya tiene una cuenta abierta.'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('alta:' || p_club || ':' || tel, 0));   -- y las del mismo teléfono también: la segunda se encuentra con la primera ya hecha
   if exists(select 1 from clientes where telefono = tel and club = p_club) then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
     return jsonb_build_object('error', 'Ese teléfono ya tiene ' || case p_club when 'kebab' then 'cuenta. Toca «Ya tengo cuenta».' else 'tarjeta. Toca «Ya soy socio».' end);
   end if;
   if p_codigo is not null then
-    perform 1 from tarjetas where codigo = p_codigo and serie = 'kebab' and p_club = 'kebab' and estado = 'disponible' for update;
+    perform 1 from tarjetas where codigo = p_codigo and serie = 'kebab' and p_club = 'kebab' and estado = 'disponible' and not movil for update;   -- los del móvil no se eligen: los da la base
     if not found then
       insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
       return jsonb_build_object('error', 'Esa tarjeta no se puede usar. Pregunta en el ' || case p_club when 'kebab' then 'Kebab.' else 'mostrador.' end); end if;
   elsif n.tarjeta_movil and p_club = 'kebab' then
-    select codigo into cod from tarjetas where serie = 'kebab' and movil and estado = 'disponible' order by codigo limit 1 for update skip locked;
-    if not found then return jsonb_build_object('error', 'Ahora no quedan tarjetas para el móvil. Prueba otro día.', 'por', 'sin_tarjetas'); end if;
+    perform pg_advisory_xact_lock(hashtextextended('altas:kebab', 0));
+    if (select count(*) filter (where asignada > now() - interval '1 hour') >= 120 or count(*) >= 500 from tarjetas where movil and asignada > now() - interval '1 day') then
+      return jsonb_build_object('error', 'Ahora mismo se está apuntando mucha gente. Prueba más tarde.', 'por', 'espera'); end if;
+    cod := numero_movil();
+    if cod is null then return jsonb_build_object('error', 'Ahora no quedan tarjetas para el móvil. Prueba otro día.', 'por', 'sin_tarjetas'); end if;
   end if;
   insert into clientes(nombre, telefono, tipo, club, cumple, acepta_datos, acepta_ofertas, consent_fecha, ofertas_fecha, textos_version, bienvenida_pendiente)
   values (trim(p_nombre), tel, 'normal', p_club, p_cumple, true, coalesce(p_acepta_ofertas,false), now(), now(), '2026-12',
@@ -836,7 +842,7 @@ begin
   delete from cat_agotados where hasta < hoy() - 7;
   viejos := array(select id from clientes where baja < now() - interval '6 years');
   if cardinality(viejos) > 0 then
-    delete from canjes where cliente_id = any(viejos); delete from movimientos where cliente_id = any(viejos); update tarjetas set cliente_id = null where cliente_id = any(viejos); delete from clientes where id = any(viejos); end if;
+    delete from canjes where cliente_id = any(viejos); delete from movimientos where cliente_id = any(viejos); update tarjetas set cliente_id = null, estado = 'bloqueada' where cliente_id = any(viejos); delete from clientes where id = any(viejos); end if;
   return n;
 end $$;
 
