@@ -62,7 +62,7 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 .inter{appearance:none;-webkit-appearance:none;flex:none;width:56px;height:34px;border-radius:99px;background:#b9b4b1;position:relative;cursor:pointer;transition:background .2s}.inter::after{content:"";position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .2s}.inter:checked{background:#0C7A3E}.inter:checked::after{transform:translateX(22px)}
 .fld{display:block;margin-top:14px}.fld span{display:block;font-weight:700;margin-bottom:6px}.fld input,.fld select{width:100%;min-height:54px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:20px}.fld input:focus,.fld select:focus{outline:3px solid var(--sec);border-color:transparent}
 .dos2{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
-.chk a,.info a{color:var(--sec)}.chk{display:flex;gap:12px;align-items:flex-start;min-height:44px;margin-top:8px;padding:6px 0;font-size:16.5px;cursor:pointer}.chk input{flex:none;width:28px;height:28px;accent-color:var(--sec)}
+.chk a,.info a{color:var(--sec)}#fEntrar .info b{color:var(--ink)}/* los socios de siempre tienen la de plástico, y sus cifras no valen: que lo vean antes de probar */.chk{display:flex;gap:12px;align-items:flex-start;min-height:44px;margin-top:8px;padding:6px 0;font-size:16.5px;cursor:pointer}.chk input{flex:none;width:28px;height:28px;accent-color:var(--sec)}
 .aviso{background:var(--hueco);border-radius:12px;padding:11px 14px;margin-top:14px;font-size:16px}
 .err{color:#B3140A;font-weight:700;margin-top:10px}
 
