@@ -92,7 +92,7 @@ Un 400 es un no: esa compra no se repite. Con un 5xx, un 401 o un 429, la caja l
 | Kebab | 963 + 9 cifras al azar + la de control, en un QR | Roja o azul, con el logo del Kebab |
 | Kebab, en el móvil | Como las de plástico, pero de otra lista: 963 + 9 cifras al azar + la de control | En la app y en la foto que guarda el cliente |
 
-Las del Kebab no se mezclan con las del supermercado. Sus números no están aquí, porque este repositorio lo puede ver cualquiera: se añaden en Gestión → Tarjetas, y los mismos en el kiosco.
+Las del Kebab no se mezclan con las del supermercado. Sus números no están aquí, porque este repositorio lo puede ver cualquiera: los del móvil se cargan en el kiosco y en Gestión → Tarjetas; los de plástico, solo en el kiosco mientras los puntos los lleve él.
 
 Antes de encargar las de plástico: pide 5 o 10 a la imprenta y pásalas por el lector. Las del súper, en `/caja.html`: haz el alta de una, cobra 40 € y mira que da 8 puntos. Las del Kebab, en el kiosco.
 

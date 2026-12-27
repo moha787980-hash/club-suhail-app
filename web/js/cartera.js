@@ -39,7 +39,7 @@ const Cartera = {
   // Lo que funciona en cualquier sitio: la foto a la vista y el dedo encima
   async enGrande(a) {
     const u = await new Promise((si, no) => { const r = new FileReader(); r.onload = () => si(r.result); r.onerror = no; r.readAsDataURL(a); });
-    modal(`<h3>Guarda tu tarjeta</h3><p>${this.apple ? 'Mantén el dedo encima y toca «Guardar en Fotos».' : this.android ? 'Mantén el dedo encima y toca «Descargar imagen».' : 'Pulsa encima con el botón derecho y elige «Guardar imagen».'}</p><img class="lafoto" src="${u}" alt="Foto de tu tarjeta" width="1080" height="1620"><button class="cta dos" onclick="cerrarModal()">Cerrar</button>`);
+    modal(`<h3>Guarda tu tarjeta</h3><p>${this.apple ? 'Mantén el dedo encima y toca «Guardar en Fotos».' : this.android ? 'Mantén el dedo encima y toca «Descargar imagen». Si no sale nada, haz una captura de pantalla.' : 'Pulsa encima con el botón derecho y elige «Guardar imagen».'}</p><img class="lafoto" src="${u}" alt="Foto de tu tarjeta" width="1080" height="1620"><button class="cta dos" onclick="cerrarModal()">Cerrar</button>`);
   },
 
   // ---- la foto: blanca, con el código en negro para que lo lea cualquier lector ----
