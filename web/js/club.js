@@ -408,7 +408,7 @@ const Club = {
         if (!Api.ses) await Api.entrarAnonimo();
         r = await Api.rpc('app_alta', { p_nombre: v('aN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#aO', f).checked, p_cumple: cumple, p_club: CLUB.club, p_codigo: CLUB.club === 'kebab' && !this.cerrado ? this.plast || null : null });
         if (r && /teléfono ya tiene/.test(r.error)) { this.alta = 'ya'; document.activeElement.blur(); this.pinta(); throw falta('aU', `Ese teléfono ya tiene ${this.kiosco ? 'tarjeta' : 'cuenta'}. Escribe ${this.manda && this.cerrado && !this.movil ? 'tu código para entrar' : 'las 4 últimas cifras de tu tarjeta'}.`); } // el teléfono se queda puesto
-        if (r && this.plast && /tarjeta no se puede usar/.test(r.error)) throw new Error('Esa tarjeta no se puede usar. Pregunta en el mostrador, o toca «No usarla» y sigue sin ella.');
+        if (r && this.plast && /tarjeta no se puede usar/.test(r.error)) throw new Error('Esa tarjeta no se puede usar. Pregunta al personal, o toca «No usarla» y sigue sin ella.');
       } else {
         const n = v('aU').replace(/\D/g, ''), u = n.length === 13 ? n.slice(-4) : n; if (u.length !== 4 && u.length !== 6) throw falta('aU', this.kiosco ? 'Escribe las 4 últimas cifras de tu tarjeta.' : 'Escribe el código: 6 cifras si te lo dan en caja, 4 si son las de tu tarjeta.');
         if (!Api.ses) await Api.entrarAnonimo();
