@@ -45,7 +45,7 @@ const ClubSuhail = {
       '      TARJETA CLUB SUHAIL',
       c.nombre,
       r.descuento_cent ? 'Descuento con puntos: -' + e(r.descuento_cent) : null,
-      '¡Has conseguido ' + r.ganados + ' puntos!',
+      r.ganados ? '¡Has conseguido ' + r.ganados + (r.ganados === 1 ? ' punto!' : ' puntos!') : null,
       'Puntos acumulados: ' + c.puntos,
       'Tu saldo equivale a ' + e(c.valor_cent),
       'para futuras compras.',
@@ -54,8 +54,8 @@ const ClubSuhail = {
   },
   /** Texto corto para el visor del cliente */
   textoVisor(r) {
-    const c = r.cliente || r;
-    return r.ganados != null ? `¡Has conseguido ${r.ganados} puntos! · Total ${c.puntos}` : `¡Hola, ${c.nombre}! · ${c.puntos} puntos`;
+    const c = r.cliente || r, p = (n) => n + (n === 1 ? ' punto' : ' puntos');
+    return r.ganados ? `¡Has conseguido ${p(r.ganados)}! · Total ${c.puntos}` : r.ganados === 0 ? `¡Gracias por tu compra! · ${p(c.puntos)}` : `¡Hola, ${c.nombre}! · ${p(c.puntos)}`;
   }
 };
 window.ClubSuhail = ClubSuhail;

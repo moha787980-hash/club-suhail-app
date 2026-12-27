@@ -213,7 +213,8 @@ class H(BaseHTTPRequestHandler):
             if mot: r['motivo']=mot; r['recompensa']=f"{r['recompensa']}. OJO: {mot}"
             return self.send(200,r)
         except psycopg2.Error as e:
-            su.rollback(); return self.send(400,{'error':(e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ','')})
+            su.rollback(); m=(e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ','')   # como la función: un «no» de la base es un 400; si lo que falla es la base, 503, y la caja lo guarda y lo repite
+            return self.send(400,{'error':m}) if re.match('P0001$|22|23|54',e.pgcode or '') or m=='sin permiso' else self.send(503,{'error':'El club no contesta ahora. Prueba en un momento'})
 
     def personal(self):   # igual que supabase/functions/personal
         uid = self.user(); b = json.loads(self.body() or b'{}'); nombre = (b.get('nombre') or '').strip(); email = (b.get('email') or '').strip().lower()

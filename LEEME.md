@@ -74,6 +74,8 @@ Con `alta` sin `codigo` se crea un socio sin tarjeta de plástico: hace falta el
 
 Si la caja repite un `ticket` (por ejemplo, tras un corte de internet), contesta `repetido: true` y no suma otra vez.
 
+Un 400 es un no: esa compra no se repite. Con un 5xx, un 401 o un 429, la caja la guarda y la manda otra vez con el mismo `ticket`: no se apunta dos veces.
+
 ## Tarjetas
 
 | Tipo | Códigos | Diseño |
