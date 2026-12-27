@@ -10,11 +10,11 @@ const huella = async (como: string, d: Bytes) => new Uint8Array(await crypto.sub
 const entrar = (n: string) => /^(962[5-9]|963)/.test(n) ? `Si tienes cuenta: tu teléfono y estas 4 cifras, ${n.slice(-4)}.` : "Pide un código en caja.";
 
 export async function pase(t: Tienda, n: string, de: string): Promise<Bytes> {
-  const tipo = secreto("APPLE_PASS_TIPO"), equipo = secreto("APPLE_EQUIPO");
+  const tipo = secreto("APPLE_PASS_TIPO"), equipo = secreto("APPLE_EQUIPO"), codigo = (cual: string) => ({ format: "PKBarcodeFormat" + cual, message: n, messageEncoding: "iso-8859-1", altText: partido(n) });
   const pass = {
     formatVersion: 1, passTypeIdentifier: tipo, teamIdentifier: equipo, serialNumber: n, organizationName: t.nombre, description: `Tarjeta de ${t.nombre}`,
     backgroundColor: t.fondo, foregroundColor: t.letra, labelColor: t.letra,
-    barcodes: [{ format: "PKBarcodeFormatQR", message: n, messageEncoding: "iso-8859-1", altText: partido(n) }],
+    barcodes: [...(t.codigo === "barras" ? [codigo("Code128")] : []), codigo("QR")],   // sale el primero que sepa pintar: el reloj de Apple no sabe hacer barras
     storeCard: {
       primaryFields: [de ? { key: "nombre", label: "Nombre", value: de } : { key: "nombre", value: "Tu tarjeta" }],   // la de plástico que se lleva en el móvil no tiene nombre
       secondaryFields: [{ key: "uso", label: "Cómo se usa", value: t.uso }],

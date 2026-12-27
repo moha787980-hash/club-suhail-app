@@ -22,7 +22,7 @@ export async function enlace(t: Tienda, n: string, de: string): Promise<string> 
         textModulesData: [{ id: "uso", body: t.uso }],
         classTemplateInfo: { cardTemplateOverride: { cardRowTemplateInfos: [linea("object.accountName"), linea("class.textModulesData['uso']")] } },
       }],
-      loyaltyObjects: [{ id: ref, classId: clase, state: "ACTIVE", ...(de ? { accountName: corto(de) } : {}), barcode: { type: "QR_CODE", value: n, alternateText: partido(n) } }],
+      loyaltyObjects: [{ id: ref, classId: clase, state: "ACTIVE", ...(de ? { accountName: corto(de) } : {}), barcode: { type: t.codigo === "barras" ? "CODE_128" : "QR_CODE", value: n, alternateText: partido(n) } }],
     },
   };
   const firmado = `${b64(texto(JSON.stringify({ alg: "RS256", typ: "JWT" })))}.${b64(texto(JSON.stringify(carta)))}`;

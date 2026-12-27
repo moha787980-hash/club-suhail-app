@@ -22,11 +22,11 @@ SECRETOS = ('APPLE_PASS_TIPO', 'APPLE_EQUIPO', 'APPLE_CERTIFICADO', 'APPLE_CLAVE
 CABEZA = 'BEGIN ' + 'PRIVATE KEY'   # partido: así nadie confunde esta prueba con una clave
 
 class Funcion:   # la función en marcha, con esos secretos y nada más
-    def __init__(s, **secretos): s.secretos = secretos
+    def __init__(s, desde=FUNCION, **secretos): s.desde, s.secretos = desde, secretos
     def __enter__(s):
         s.salida = open(T / 'registro.txt', 'w+'); ambiente = {k: os.environ[k] for k in ('PATH', 'HOME') if k in os.environ}
         ambiente.update(DENO_DIR=str(T / 'deno'), DENO_NO_UPDATE_CHECK='1', NO_COLOR='1', DENO_SERVE_ADDRESS=f'tcp:127.0.0.1:{PUERTO}', **s.secretos)
-        s.p = subprocess.Popen([DENO, 'run', '--no-remote', '--no-npm', '--no-lock', '--no-config', f'--allow-net=127.0.0.1:{PUERTO}', '--allow-env=' + ','.join(SECRETOS), FUNCION / 'index.ts'], env=ambiente, cwd=T, stdout=s.salida, stderr=subprocess.STDOUT, start_new_session=True)
+        s.p = subprocess.Popen([DENO, 'run', '--no-remote', '--no-npm', '--no-lock', '--no-config', f'--allow-net=127.0.0.1:{PUERTO}', '--allow-env=' + ','.join(SECRETOS), s.desde / 'index.ts'], env=ambiente, cwd=T, stdout=s.salida, stderr=subprocess.STDOUT, start_new_session=True)
         for _ in range(300):
             if 'Listening' in s.registro: return s
             if s.p.poll() is not None: break
@@ -134,6 +134,11 @@ def prueba():
         m = [n for n in ('José Núñez-Pérez', "D'Angelo", 'O’Brien', 'Fco. Javier', 'M.ª Carmen', 'محمد العربي', 'Öztürk Çelik', 'Ñ', 'Нина', 'a' * 60, 'e\u0301lise', '  Ana   Luz  ') if cara(abre(f.pide({**base, 'de': n}))[1])[0] != re.sub(r'\s+', ' ', n).strip().replace('e\u0301', 'é')]; check('y los nombres de verdad entran como son: tildes, ñ, guiones, apóstrofos, «Fco.», en árabe…', not m, m)
         v = [f.pide(base, k) for k in ('POST', 'PUT', 'DELETE', 'OPTIONS')]; check('solo se puede mirar: ni mandar ni borrar', all(pagina(x, 405) and x.getheader('allow') == 'GET, HEAD' for x in v))
         check('nada de esto deja escrito un número, un nombre ni una clave', not re.search(rf'{KEBAB}|{SUPER}|Ana|Luis|MII', f.registro), f.registro)
+
+    shutil.copytree(FUNCION, T / 'barras'); c = T / 'barras/comun.ts'; c.write_text(re.sub(r'(962: \{[^\n]*codigo: )"qr"', r'\1"barras"', c.read_text()))
+    with Funcion(T / 'barras', **MANZANA, GOOGLE_EMISOR=EMISOR, GOOGLE_CLAVE=JSON) as f:
+        formas = [([b['format'][15:] for b in abre(f.pide(dict(en='apple', n=n)))[1]['barcodes']], jwt(f.pide(dict(en='google', n=n)))[2]['payload']['loyaltyObjects'][0]['barcode']['type']) for n in (SUPER, KEBAB)]
+        check('si el lector del súper no lee el QR, con cambiar una palabra lleva las barras del plástico, y el Kebab no cambia', formas == [(['Code128', 'QR'], 'CODE_128'), (['QR'], 'QR_CODE')], formas)
 
     print('Los secretos, pegados de cualquier manera')
     junto = lambda t: t.replace('\n', '\\n'); solo = lambda t: ''.join(x for x in t.splitlines() if '---' not in x)

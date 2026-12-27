@@ -66,7 +66,7 @@ La primera tarjeta que se guarda de cada tienda crea su modelo en Google. Desde 
 2. **Pon los secretos** de esa cartera.
 3. **Pruébala antes de que la vea nadie.** Abre en el móvil `https://TU-PROYECTO.supabase.co/functions/v1/cartera?en=apple&n=NUMERO&de=Ana` (o `en=google`), con el número de una tarjeta de verdad.
    - Sale «Añadir», con el logo, el nombre y el QR. Guárdala.
-   - Pásala por el lector del kiosco (Kebab) y de la caja (súper). Es lo que importa.
+   - Pásala por el lector del kiosco (Kebab) y de la caja (súper). Es lo que importa. Si el de la caja no lee el QR, en `comun.ts`, en la línea del súper, cambia `codigo: "qr"` por `codigo: "barras"`: son las de sus tarjetas de plástico.
    - Guárdala otra vez: no sale repetida.
 4. **Baja los botones oficiales**, en español. Sin ellos el botón no se ve. No se dibujan, ni se pintan, ni se estiran:
    - Apple: [su guía](https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/), *Download badge files*. Se guarda como `web/img/wallet-apple.svg`. Solo se puede usar con la cuenta en regla.
