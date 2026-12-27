@@ -46,7 +46,8 @@ Deno.serve(async (req) => {
   const cajaId = (req.headers.get("x-caja-id") ?? "").trim().slice(0, 40);
   const clave = req.headers.get("x-caja-clave") ?? "";
   if (!cajaId || !clave) return json({ error: "Falta la clave de la caja" }, 401);
-  const { data: caja } = await sb.from("cajas").select("*").eq("id", cajaId).maybeSingle();
+  const { data: caja, error: roto } = await sb.from("cajas").select("*").eq("id", cajaId).maybeSingle();
+  if (roto) { console.error(roto); return json({ error: "Error del servidor" }, 500); } // si la base no contesta, la clave no está mal: la caja lo repite luego
   if (!caja || !caja.activa || !iguales(await sha256hex(clave), String(caja.clave_hash || ""))) return json({ error: "Clave de la caja incorrecta" }, 401);
   const neg = caja.negocio || "supermercado";
   try {

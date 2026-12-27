@@ -20,12 +20,12 @@ const boton = (c, q, k) => c.click(`.cm [data-c="${q}:${k.id}"]`), estado = (k) 
 async function tienda() {
   modo('antes'); const [p, q, c] = [await socio('Nadia'), await socio('Hugo Peña'), await mostrador()]; await ve(c, '#pdCols .nada');
   // entra solo, suena y pide atención
-  const k = await pide(p, MENU, 'La carne muy hecha'); check('Tienda: el pedido entra solo, suena y no para hasta que alguien lo mira', await ve(c, `.cm.llama:has-text("Nadia")`) && await c.evaluate(() => _son > 0) && /^\(1\)/.test(await c.title()));
+  const k = await pide(p, MENU, 'La carne muy hecha'); check('Tienda: el pedido entra solo, suena y pide atención', await ve(c, `.cm.llama:has-text("Nadia")`) && await c.evaluate(() => _son > 0) && /^\(1\)/.test(await c.title()));
   const f = await texto(c, '.cm.llama'); check('Tienda: se lee qué lleva, sin qué y lo que ha escrito', /Menú kebab/.test(f) && /Sin cebolla/i.test(f) && /La carne muy hecha/.test(f) && await c.locator('.cm.llama .cm-l em').count() === 1, f);
   // se acepta diciendo en cuánto está: el cliente ve la hora y le llega el aviso
   await boton(c, 'acepta', k); check('Tienda: propone lo que se suele tardar', await texto(c, '#mod .mins .si') === '15\nmin'); await c.click('#mod [data-m="20"]'); await ve(c, `.cm.preparando:has-text("Nadia")`);
   const h1 = hora(sql(`select to_char(lista_para at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') from comandas where id=${k.id}`)); check('Cliente: ve que lo preparan y a qué hora está', await lee(p, '.com', new RegExp(`preparando[\\s\\S]*${h1}`)), await texto(p, '.com'));
-  check('Tienda: al aceptarlo, deja de sonar y avisa a su móvil', c.avisos.join() === String(k.id) && !/^\(/.test(await c.title()), c.avisos);
+  check('Tienda: al aceptarlo, deja de pedirla y avisa a su móvil', c.avisos.join() === String(k.id) && !/^\(/.test(await c.title()), c.avisos);
   // mientras tanto, a otro se le dice que no, con el motivo
   const n = await pide(q, HARIRA); await ve(c, `.cm.llama:has-text("Hugo")`); await boton(c, 'no', n); await c.click('#mod label:has-text("Estamos cerrando")'); await c.click('#noS'); await c.waitForSelector(`.cm:has-text("Hugo")`, { state: 'detached' });
   // se cambia la hora, está listo, no lo estaba, y ahora sí
@@ -64,9 +64,10 @@ async function tiendaLios() {
   check('Tienda: y se abre sola cuando vuelve', await ve(a, '.cm:has-text("Marta")')); check('Tienda: recién abierta avisa de que hay que tocar para que suene', await a.locator('#pdSon').isVisible() || await a.evaluate(() => Comandas.audio.state === 'running')); await a.mouse.click(500, 740); check('Tienda: con un toque ya puede sonar', await a.waitForSelector('#pdSon', { state: 'hidden' }).then(() => true, () => false));
   // la sesión: caducada se renueva sola; si ya no vale, pide entrar y lo explica
   await a.evaluate(() => { Api.ses.access_token = 'caducado'; }); await boton(a, 'cobra', k2); await a.click('#coS'); check('Tienda: con la sesión caducada se renueva sola y cobra', await ve(a, '.cm.preparando:has-text("Marta")') && estado(k2) === 'preparando');
+  await a.waitForSelector('#mod.on', { state: 'detached' }).catch(() => {}); await a.hover(`.cm [data-c="listo:${k2.id}"]`); await a.mouse.down(); await pide(p, HARIRA); await ve(a, '.cm.recibido'); await a.mouse.up(); check('Tienda: si entra otro pedido justo al tocar, el toque no se pierde', await ve(a, `.cm.listo [data-c="ver:${k2.id}"]`));
   await b.evaluate(() => Api.save({ ...Api.ses, access_token: 'caducado', refresh_token: 'gastado' })); check('Tienda: si la sesión ya no vale, vuelve a la entrada y dice por qué', await lee(b, '#lErr', /La sesión ha caducado/) && await b.locator('#vCaja').isHidden());
   await b.click('#bLogin'); const sin = await texto(b, '#lErr'); await b.fill('#lEmail', 'bilal@x.es'); await b.fill('#lPass', 'clave1234'); await b.keyboard.press('Enter'); check('Tienda: sin escribir nada lo dice, y con la tecla de entrar se entra', /Escribe tu correo/.test(sin) && await ve(b, '#pdQ [aria-selected=true]'));
-  await b.click('[data-c="col:preparando"]'); check('Tienda en el móvil: cada estado en su pestaña y nada se sale', await b.locator('.cm:visible').count() === 1 && await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await b.click('[data-c="col:listo"]'); check('Tienda en el móvil: cada estado en su pestaña y nada se sale', await b.locator('.cm:visible').count() === 1 && await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await p.close(); await a.close(); await b.close();
 }
 

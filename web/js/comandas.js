@@ -13,6 +13,9 @@ const VIVOS = ['recibido', 'preparando', 'listo'], ACABADOS = { entregado: 'Entr
 const PEDIDO_SUYO = 'Nos has pedido quitarlo', MOTIVOS = [['No queda algo de lo que has pedido'], ['Estamos cerrando'], ['Ahora mismo tenemos demasiados pedidos'], [PEDIDO_SUYO, 'Lo ha pedido el cliente']]; // lo que lee el cliente y, si es distinto, lo que se lee aquí
 const AQUI = { [PEDIDO_SUYO]: 'Lo ha pedido el cliente', 'Lo has cancelado tú': 'Lo ha cancelado el cliente', 'No viniste a por él': 'No vino a por él' };
 const LLANO = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const QUIEN = (k) => esc(k.nombre || 'Sin nombre'); // quien borra su cuenta con el pedido en cocina
+// Solo se vuelve a dibujar lo que ha cambiado: si no, el botón que se está tocando desaparece debajo del dedo y no hace nada
+const escribe = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } };
 const lee = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, pon = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
 const Comandas = window.Comandas = {
@@ -23,7 +26,7 @@ const Comandas = window.Comandas = {
 
   // ---- traer y vigilar ----
   // como: { mira: si ve los pedidos, puede, puntos, al: cuando cambia algo, echa: cuando la sesión o el permiso ya no valen }
-  async abre(neg, como) { this.cierra(); Object.assign(this, { busca: '', hechos: false }, como, { neg }); if (!this.mira) return; $('#pdCols').innerHTML = '<p class="nada">Cargando los pedidos…</p>'; $('#pdCols')._h = ''; this.altavoz(); await this.trae(); this.late(); },
+  async abre(neg, como) { this.cierra(); Object.assign(this, { busca: '', hechos: false }, como, { neg }); if (!this.mira) return; $('#pdCols').innerHTML = '<p class="nada">Cargando los pedidos…</p>'; $('#pdCols')._t = null; this.altavoz(); await this.trae(); this.late(); },
   cierra() { Object.assign(this, { neg: '', mira: false, D: null, marca: null, agot: null, malo: null, yendo: null, vista: null }); this.llaman.clear(); clearTimeout(this.tm); this.tm = null; document.title = 'Caja · Suhail'; },
   // el reloj va aparte (en un «worker») para que el navegador no lo duerma si hay otra ventana delante, como la caja de siempre
   late() {
@@ -49,7 +52,8 @@ const Comandas = window.Comandas = {
   firma: (k, como) => [k.estado, !!k.cobrado, k.total, ...(como === 'ficha' ? [k.lista_para, !!k.aqui] : [])].join(),
   alDia() {
     const v = this.vista; if (!v || this.haciendo) return; if (!$(`#mod.on [data-k="${v.id}"]`)) { this.vista = null; return; } const k = this.uno(v.id); if (k && this.firma(k, v.como) === v.era) return;
-    if (k && v.como === 'ficha') return this.ficha(k); cerrarModal(); toast(k && k.cobrado && v.era.includes('false') ? `El pedido ${k.numero} ya está cobrado` : 'Ese pedido ha cambiado en otra pantalla. Míralo otra vez.', true);
+    if (k && v.como === 'ficha') return this.ficha(k); cerrarModal();
+    toast(k && k.estado === 'cancelado' ? `El pedido ${k.numero} está cancelado` : k && k.cobrado && v.era.includes('false') ? `El pedido ${k.numero} ya está cobrado` : 'Ese pedido ha cambiado en otra pantalla. Míralo otra vez.', true);
   },
   // los que piden atención: uno nuevo que hay que aceptar, o alguien que ya está en la tienda para pagar
   quienes() { this.llaman = new Set(this.D.vivas.filter((k) => k.estado === 'recibido' && (k.antes || (k.aqui && !this.tocados.has(k.id)))).map((k) => k.id)); document.title = (this.llaman.size ? `(${this.llaman.size}) ` : '') + 'Caja · Suhail'; },
@@ -86,7 +90,7 @@ const Comandas = window.Comandas = {
   opciones(l) { return (l.op || []).map((o) => { const t = `${o.n > 1 ? o.n + ' ' : ''}${esc(o.t)}`; return o.g === 'sin' ? `<em>${t}</em>` : o.s ? `<strong>${t}</strong>` : t; }).join(', '); },
   lineas(k) { return `<ul class="cm-l">${k.lineas.map((l) => `<li><b>${l.n}</b><div><span>${esc(l.t)}</span>${l.op && l.op.length ? `<small>${this.opciones(l)}</small>` : ''}</div></li>`).join('')}</ul>`; },
   cuando(k) {
-    const p = k.pasos || {}, d = (x, t) => `<span data-hace="${x}" data-t="${t}">${t} ${HACE(x)}</span>`, para = (x) => `<span data-para="${x}"${new Date(x) < Date.now() ? ' class="tarde"' : ''}>Para las ${HORA(x)}</span>`;
+    const p = k.pasos || {}, d = (x, t) => `<span data-hace="${x}" data-t="${t}"></span>`, para = (x) => `<span data-para="${x}">Para las ${HORA(x)}</span>`; // el «hace 3 min» lo pone horas()
     if (k.estado === 'recibido') return k.antes && k.para ? para(k.para) : !k.antes && k.aqui ? '<mark>Ya está aquí</mark>' : d(k.creado, 'Lo pidió');
     if (k.estado === 'preparando') return k.lista_para ? para(k.lista_para) : d(k.cobrado || p.preparando || k.creado, 'En cocina');
     if (k.estado === 'listo') return d(p.listo || k.cambio || k.creado, 'Listo'); return `${ACABADOS[k.estado]}${p[k.estado] ? ' a las ' + HORA(p[k.estado]) : ''}`;
@@ -97,7 +101,7 @@ const Comandas = window.Comandas = {
     if (k.estado === 'preparando') return b('listo', 'Está listo', 'cta azul'); if (k.estado === 'listo') return k.cobrado ? b('da', 'Entregado', 'cta azul') : b('cobra', `Cobrar ${eur(k.total)}`); return '';
   },
   carta(k) {
-    return `<article class="cm ${k.estado}${this.llaman.has(k.id) ? ' llama' : ''}"><button class="cm-h" data-c="ver:${k.id}" aria-label="Ver el pedido ${k.numero}"><b>${k.numero}</b><span><strong>${esc(k.nombre)}</strong><small>${this.cuando(k)}</small></span>${k.cobrado && this.modo === 'antes' ? '<i class="si">Pagado</i>' : ''}</button>
+    return `<article class="cm ${k.estado}${this.llaman.has(k.id) ? ' llama' : ''}"><button class="cm-h" data-c="ver:${k.id}" aria-label="Ver el pedido ${k.numero}"><b>${k.numero}</b><span><strong>${QUIEN(k)}</strong><small>${this.cuando(k)}</small></span>${k.cobrado && this.modo === 'antes' ? '<i class="si">Pagado</i>' : ''}</button>
       ${this.lineas(k)}${k.nota ? `<p class="cm-n">${esc(k.nota)}</p>` : ''}<footer>${this.botones(k)}</footer></article>`;
   },
   // Con una, dos o tres cifras se busca el número del pedido; con más, el teléfono; con letras, el nombre o el código
@@ -107,12 +111,13 @@ const Comandas = window.Comandas = {
   },
   pinta() {
     const e = $('#pdCols'); if (!e || !this.D || $('#ped').hidden) return; const D = this.D, b = this.busca.trim(), ve = (l) => l.filter((k) => this.coincide(k)), hc = ve(D.hechas), C = this.cols().map(([q, t, c]) => ({ q, t, c, n: D.vivas.filter((k) => k.estado === q).length, l: ve(D.vivas.filter((k) => k.estado === q)) }));
-    $('#pdE').innerHTML = this.estado(); $('#pdQ').innerHTML = C.map((c) => `<button role="tab" aria-selected="${!this.hechos && c.q === this.col}" data-c="col:${c.q}">${c.c}${c.n ? ` <b>${c.n}</b>` : ''}</button>`).join('') + `<button role="tab" class="hch" aria-selected="${this.hechos}" data-c="hechos:1">Hechos</button>`;
+    escribe($('#pdE'), this.estado()); escribe($('#pdQ'), C.map((c) => `<button role="tab" aria-selected="${!this.hechos && c.q === this.col}" data-c="col:${c.q}">${c.c}${c.n ? ` <b>${c.n}</b>` : ''}</button>`).join('') + `<button role="tab" class="hch" aria-selected="${this.hechos}" data-c="hechos:1">Hechos</button>`);
     const vacio = { recibido: this.modo === 'antes' ? 'Aquí entran los pedidos nuevos.' : 'Aquí entran los pedidos. Se cobran cuando el cliente llega.', preparando: 'Nada en cocina.', listo: 'Nada por entregar.' };
-    const hechos = (t) => `<section class="col entera"><h2>${t}</h2><div class="cm-t">${hc.map((k) => `<button class="hc" data-c="ver:${k.id}"><b>${k.numero}</b><span><strong>${esc(k.nombre)}</strong><small>${this.cuando(k)}</small></span><i>${eur(k.total)}</i></button>`).join('') || `<p class="nada">${b ? 'Ningún pedido con eso.' : 'Todavía no hay ninguno.'}</p>`}</div></section>`, nada = b && !hc.length && !C.some((c) => c.l.length), solo = this.hechos || nada;
+    const hechos = (t) => `<section class="col entera"><h2>${t}</h2><div class="cm-t">${hc.map((k) => `<button class="hc" data-c="ver:${k.id}"><b>${k.numero}</b><span><strong>${QUIEN(k)}</strong><small>${this.cuando(k)}</small></span><i>${eur(k.total)}</i></button>`).join('') || `<p class="nada">${b ? 'Ningún pedido con eso.' : 'Todavía no hay ninguno.'}</p>`}</div></section>`, nada = b && !hc.length && !C.some((c) => c.l.length), solo = this.hechos || nada;
     const orden = (q) => (x, y) => (q === 'recibido' ? !!y.aqui - !!x.aqui : 0) || (x.lista_para && y.lista_para ? new Date(x.lista_para) - new Date(y.lista_para) : x.id - y.id);
-    const h = solo ? hechos(nada ? 'Buscar' : 'Hechos en las últimas horas') : C.map((c) => `<section class="col${c.q === this.col ? ' on' : ''}${c.l.length ? '' : ' vacia'}"><h2>${c.t}<b>${c.l.length || ''}</b></h2>${c.l.sort(orden(c.q)).map((k) => this.carta(k)).join('') || `<p class="nada">${b ? 'Ninguno con eso.' : vacio[c.q]}</p>`}</section>`).join('') + (b && hc.length ? hechos('Hechos') : '');
-    if (e._h !== h) { e._h = h; e.innerHTML = h; e.classList.toggle('uno', solo); e.classList.toggle('busca', !!b); } this.franja();
+    const T = solo ? [hechos(nada ? 'Buscar' : 'Hechos en las últimas horas')] : C.map((c) => `<section class="col${c.q === this.col ? ' on' : ''}${c.l.length ? '' : ' vacia'}"><h2>${c.t}<b>${c.l.length || ''}</b></h2>${c.l.sort(orden(c.q)).map((k) => this.carta(k)).join('') || `<p class="nada">${b ? 'Ninguno con eso.' : vacio[c.q]}</p>`}</section>`); if (b && hc.length && !solo) T.push(hechos('Hechos'));
+    if (!e._t || e._t.length !== T.length) e.innerHTML = T.join(''); else T.forEach((t, i) => { if (t !== e._t[i]) e.children[i].outerHTML = t; });
+    e._t = T; e.classList.toggle('uno', solo); e.classList.toggle('busca', !!b); this.horas(); this.franja();
   },
   horas() { $$('[data-hace]').forEach((e) => { const t = `${e.dataset.t} ${HACE(e.dataset.hace)}`; if (e.textContent !== t) e.textContent = t; }); $$('[data-para]').forEach((e) => e.classList.toggle('tarde', new Date(e.dataset.para) < Date.now())); },
   estado() {
@@ -129,17 +134,17 @@ const Comandas = window.Comandas = {
   ficha(k) {
     this.tocados.add(k.id); const de = this.mirando(k, 'ficha'); this.quienes(); this.pinta(); const viva = VIVOS.includes(k.estado), t = (k.telefono || '').replace(/\D/g, '');
     const atras = (k.estado === 'listo' ? 'Aún no está listo' : k.estado === 'entregado' && Date.now() - new Date((k.pasos || {}).entregado || 0) < 1800000 ? 'No se ha entregado' : k.estado === 'preparando' && !k.cobrado ? 'Quitar de cocina' : '');
-    return modal(`<div class="fk" ${de}><header><b>${k.numero}</b><div><h3>${esc(k.nombre)}</h3><p>${this.cuando(k)}</p></div><i class="${k.cobrado ? 'si' : ''}">${k.cobrado ? 'Pagado' : viva ? 'Por pagar' : ''}</i></header>
+    modal(`<div class="fk" ${de}><header><b>${k.numero}</b><div><h3>${QUIEN(k)}</h3><p>${this.cuando(k)}</p></div><i class="${k.cobrado ? 'si' : ''}">${k.cobrado ? 'Pagado' : viva ? 'Por pagar' : ''}</i></header>
       ${this.lineas(k)}${k.nota ? `<p class="cm-n">${esc(k.nota)}</p>` : ''}<div class="fk-t">${k.descuento ? `<p><span>${esc(k.vale || 'Descuento')}</span><b>−${eur(k.descuento)}</b></p>` : ''}<p class="g"><span>Total</span><b>${eur(k.total)}</b></p></div>
       ${k.motivo ? `<p class="info">${esc(AQUI[k.motivo] || k.motivo)}</p>` : ''}${k.plantones && viva ? `<p class="cm-n">Ojo: ${k.plantones === 1 ? 'una vez no vino' : `${k.plantones} veces no vino`} a recoger.</p>` : ''}
       ${viva ? this.botones(k, true) : ''}<div class="fk-b">${k.estado === 'preparando' ? `<button class="boton" data-c="mas:${k.id}">Cambiar la hora</button>${k.cobrado ? '' : `<button class="boton" data-c="cobra:${k.id}">Cobrar ahora</button>`}` : ''}${atras ? `<button class="boton" data-c="atras:${k.id}">${atras}</button>` : ''}<button class="boton" data-c="imp:${k.id}">${ICO.imp}Imprimir</button>${t ? `<a class="boton" href="tel:+34${t}">${ICO.tel}${t.replace(/(\d{3})(?=\d)/g, '$1 ')}</a>` : ''}
       ${k.estado === 'listo' && k.antes && !k.cobrado ? `<button class="boton mal" data-c="novino:${k.id}">No ha venido</button>` : ''}${viva ? `<button class="boton mal" data-c="no:${k.id}">Cancelar el pedido</button>` : ''}</div>
-      <p class="info">Código ${esc(k.codigo)} · ${fechaHora(k.creado)}${k.veces ? ` · ha pedido ${k.veces} ${k.veces === 1 ? 'vez' : 'veces'}` : ' · es su primer pedido'}</p><button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`);
+      <p class="info">Código ${esc(k.codigo)} · ${fechaHora(k.creado)}${k.veces ? ` · ha pedido ${k.veces} ${k.veces === 1 ? 'vez' : 'veces'}` : ' · es su primer pedido'}</p><button class="cta dos" onclick="cerrarModal()">Cerrar</button></div>`); this.horas();
   },
   async busca1(cod) { const k = await Api.rpc('caja_comanda_ver', { p_negocio: this.neg, p_codigo: cod }); if (!k) return toast('No encontramos ese pedido. Mira bien el código.', true); this.cambia(k); this.ficha(k); if (k.estado === 'recibido' && !k.antes) this.cobra(k); },
   cobra(k, aviso) {
     this.tocados.add(k.id); const de = this.mirando(k, 'cobra'), da = k.estado === 'listo'; this.quienes(); this.pinta();
-    const s = modal(`<div class="fk co" ${de}><p class="info">Pedido ${k.numero}, ${esc(k.nombre)}</p><p class="co-t">${eur(k.total)}</p>${aviso ? `<p class="cm-n">${esc(aviso)}</p>` : ''}${k.descuento ? `<p class="info">Ya lleva quitado ${esc(k.vale || 'su descuento')}: −${eur(k.descuento)}</p>` : ''}${this.lineas(k)}<p class="info">Cóbralo en tu caja, como siempre.</p><button class="cta" id="coS">${da ? 'Cobrado y entregado' : k.estado === 'preparando' ? 'Cobrado' : 'Cobrado, a cocina'}</button><button class="cta dos" onclick="cerrarModal()">Todavía no</button></div>`);
+    const s = modal(`<div class="fk co" ${de}><p class="info">Pedido ${k.numero}, ${QUIEN(k)}</p><p class="co-t">${eur(k.total)}</p>${aviso ? `<p class="cm-n">${esc(aviso)}</p>` : ''}${k.descuento ? `<p class="info">Ya lleva quitado ${esc(k.vale || 'su descuento')}: −${eur(k.descuento)}</p>` : ''}${this.lineas(k)}<p class="info">Cóbralo en tu caja, como siempre.</p><button class="cta" id="coS">${da ? 'Cobrado y entregado' : k.estado === 'preparando' ? 'Cobrado' : 'Cobrado, a cocina'}</button><button class="cta dos" onclick="cerrarModal()">Todavía no</button></div>`);
     $('#coS', s).onclick = async (e) => { const r = await this.haz(k.id, da ? 'entregar' : 'cobrar', null, e.currentTarget); if (!r) return; if (r.aviso) return this.cobra(r, r.aviso); cerrarModal(); this.hecho(`Pedido ${k.numero} cobrado${da ? ' y entregado' : k.estado === 'recibido' ? '. A cocina' : ''}`); };
   },
   acepta(k, cambia) {
@@ -159,18 +164,18 @@ const Comandas = window.Comandas = {
   hecho(t, id) { let e = $('#hecho'); if (!e) { e = document.createElement('div'); e.id = 'hecho'; e.setAttribute('role', 'status'); document.body.append(e); } e.innerHTML = `<span>${esc(t)}</span>${id ? `<button data-c="atras:${id}">Deshacer</button>` : ''}`; e.className = 'on'; clearTimeout(e._t); e._t = setTimeout(() => { e.className = ''; }, 7000); },
   papel(k) {
     let e = $('#papel'); if (!e) { e = document.createElement('div'); e.id = 'papel'; document.body.append(e); }
-    e.innerHTML = `<h1>${k.numero}</h1><p class="c">${esc(k.nombre)}</p><p class="c">${fechaHora(k.creado)}${k.lista_para && k.antes ? ` · para las ${HORA(k.lista_para)}` : ''}</p><hr>${k.lineas.map((l) => `<p class="l">${l.n} x ${esc(l.t)}</p>${(l.op || []).map((o) => `<p class="o${o.g === 'sin' ? ' s' : ''}">${o.n > 1 ? o.n + ' x ' : ''}${esc(o.t)}</p>`).join('')}`).join('')}${k.nota ? `<p class="n">${esc(k.nota)}</p>` : ''}<hr><p class="t"><span>${k.cobrado ? 'PAGADO' : 'POR PAGAR'}</span><span>${eur(k.total)}</span></p><p class="c">Kebab Suhail · ${esc(k.codigo)}</p>`; window.print();
+    e.innerHTML = `<h1>${k.numero}</h1><p class="c">${QUIEN(k)}</p><p class="c">${fechaHora(k.creado)}${k.lista_para && k.antes ? ` · para las ${HORA(k.lista_para)}` : ''}</p><hr>${k.lineas.map((l) => `<p class="l">${l.n} x ${esc(l.t)}</p>${(l.op || []).map((o) => `<p class="o${o.g === 'sin' ? ' s' : ''}">${o.n > 1 ? o.n + ' x ' : ''}${esc(o.t)}</p>`).join('')}`).join('')}${k.nota ? `<p class="n">${esc(k.nota)}</p>` : ''}<hr><p class="t"><span>${k.cobrado ? 'PAGADO' : 'POR PAGAR'}</span><span>${eur(k.total)}</span></p><p class="c">Kebab Suhail · ${esc(k.codigo)}</p>`; window.print();
   },
 
   // ---- lo que se ha acabado ----
   async agotado() {
     if (Carta.club !== this.neg) Carta.abre(this.neg); this.pintaAgotado();
-    try { await Carta.trae(); } catch (e) { if (Carta.D) throw e; $('#agL').innerHTML = `<div class="nada"><p>${esc(e.message)}</p><button class="boton" data-c="carta:1">Probar otra vez</button></div>`; return; } this.pintaAgotado();
+    try { await Carta.trae(); } catch (e) { if (Carta.D) throw e; return escribe($('#agL'), `<div class="nada"><p>${esc(e.message)}</p><button class="boton" data-c="carta:1">Probar otra vez</button></div>`); } this.pintaAgotado();
   },
   // qué falta y hasta cuándo. Quien no lleva los pedidos lo sabe por la carta, que no dice hasta cuándo
   get faltan() { return new Map((this.agot || ((Carta.D || {}).agotados || []).map((que) => ({ que }))).map((a) => [a.que, a])); },
   pintaAgotado() {
-    const e = $('#agL'), D = Carta.D; if (!D) { e.innerHTML = '<p class="nada">Cargando la carta…</p>'; return; }
+    const e = $('#agL'), D = Carta.D; if (!D) return escribe(e, '<p class="nada">Cargando la carta…</p>');
     const cosas = new Map(), pon = (id, t, f) => { const c = cosas.get(id); if (!c) cosas.set(id, { t, f }); else { c.t = c.t || t; c.f = c.f || f; } };
     D.productos.forEach((p) => { (p.usa || []).forEach((u) => pon(u, '', '')); });
     const grupos = [...Object.values(D.grupos), ...D.productos.flatMap((p) => (p.opciones || []).filter((g) => g && g.opciones))]; grupos.filter((g) => g.tipo !== 'quita').forEach((g) => g.opciones.forEach((o) => { if (o.foto && o.id !== 'mixto') pon(o.id, o.nombre, o.foto); })); // lo que no tiene foto no es una cosa: «Así está bien», un tamaño…
@@ -179,7 +184,7 @@ const Comandas = window.Comandas = {
     const fila = (id, t, f, s, por) => { const a = fuera.get(id), no = a || por; return `<button class="ag${no ? ' no' : ''}" data-c="ago:${esc(por && !a ? por : id)}" data-t="${esc(por && !a ? cosas.get(por).t : t)}"><img src="${esc(Carta.mini(f || ''))}" alt="" loading="lazy" width="56" height="50"><span><strong>${esc(t)}</strong><small>${a ? (a.hasta === undefined ? 'Agotado' : a.hasta ? 'Agotado por hoy' : 'Agotado hasta que lo pongas') : por ? `No queda ${esc(cosas.get(por).t.toLowerCase())}` : s || ''}</small></span><i>${no ? 'No queda' : 'Hay'}</i></button>`; };
     const ing = [...cosas].filter(([, c]) => va(c.t)).map(([id, c]) => fila(id, c.t, c.f)).join('');
     const h = `${ing ? `<h2>Ingredientes, panes, bebidas y salsas</h2><p class="info">Si se acaba el pollo, se quitan solos todos los platos con pollo.</p><div class="ags">${ing}</div>` : ''}${Carta.familias().map((s) => { const l = Carta.de(s.ref).filter((p) => va(p.nombre)); return l.length ? `<h2>${esc(s.nombre)}</h2><div class="ags">${l.map((p) => fila(p.ref, p.nombre, p.foto, p.precio == null ? '' : eur(p.precio), (p.usa || []).find((u) => fuera.has(u)))).join('')}</div>` : ''; }).join('')}` || '<p class="nada">Nada con ese nombre.</p>';
-    if (e._h !== h || !e.childElementCount) { e._h = h; e.innerHTML = h; }
+    escribe(e, h);
   },
   marcaAgotado(id, t) {
     const a = this.faltan.has(id), pone = (h, x) => async (e) => { const r = await seguro(() => Api.rpc('caja_agotado', { p_negocio: this.neg, p_que: id, p_hasta: h }), e.currentTarget); if (!r) return; this.agot = r; if (this.D) this.D.agotados = r; this.va++; this.marca = null; cerrarModal(); toast(x); this.pintaAgotado(); };

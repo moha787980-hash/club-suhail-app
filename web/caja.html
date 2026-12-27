@@ -110,7 +110,7 @@ $('#bCopiar').onclick=()=>navigator.clipboard.writeText($('#ticket').textContent
 const puede=q=>!!yo&&(yo.rol==='admin'||!yo.permisos||yo.permisos.includes(q));
 const dib=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TABS={ped:['Pedidos',dib('<path d="M5 8h14l-1 12H6z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>')],tar:['Tarjetas',dib('<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18"/>')],ago:['Agotado',dib('<circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/>')]};
-function pintaTabs(){const n=Comandas.D?Comandas.D.vivas.length:0;$('#tabs').hidden=tienen.length<2;$('#tabs').innerHTML=tienen.map(k=>`<button data-tab="${k}"${k===tab?' aria-current="page"':''}>${TABS[k][1]}${TABS[k][0]}${k==='ped'&&n?` <b>${n}</b>`:''}</button>`).join('')}
+function pintaTabs(){const n=Comandas.D?Comandas.D.vivas.length:0;const h=tienen.map(k=>`<button data-tab="${k}"${k===tab?' aria-current="page"':''}>${TABS[k][1]}${TABS[k][0]}${k==='ped'&&n?` <b>${n}</b>`:''}</button>`).join(''),e=$('#tabs');e.hidden=tienen.length<2;if(e._h!==h){e._h=h;e.innerHTML=h}}
 function abreTab(t){tab=t;$('#nada').hidden=true;$('#bVisor').hidden=!tienen.includes('ped')&&!tienen.includes('tar');for(const k of ['ped','tar','ago'])$('#'+k).hidden=k!==t;pintaTabs();$('#bSon').hidden=$('#bImp').hidden=t!=='ped';if(t==='ped'){Comandas.pinta();Comandas.boton()}if(t==='ago')seguro(()=>Comandas.agotado());if(t==='tar'&&matchMedia('(min-width:901px)').matches)$('#code').focus()}
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){abreTab(b.dataset.tab);scrollTo(0,0)}};
 $('#agQ').oninput=()=>Comandas.pintaAgotado();
