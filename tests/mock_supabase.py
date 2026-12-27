@@ -11,6 +11,8 @@ UP = '/tmp/club_uploads' + ('' if BD == 'club' else '_' + BD); os.makedirs(UP, e
 EMBEDS = {('clientes', 'tarjetas'): "(select coalesce(jsonb_agg(jsonb_build_object({cols})),'[]') from tarjetas e where e.cliente_id = m.id)",
           ('movimientos', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)",
           ('tarjetas', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)"}
+# con qué número contesta PostgREST a cada error de la base (lo que no está aquí, 400)
+ESTADO = {'23503': 409, '23505': 409, '42501': 403, '42883': 404, '42P01': 404, '57014': 500, '40001': 500, '40P01': 500, 'P0002': 500, 'P0003': 500}
 OPS = {'eq': '=', 'neq': '<>', 'like': 'like', 'ilike': 'ilike', 'gt': '>', 'gte': '>=', 'lt': '<', 'lte': '<='}
 
 def ident(s):
@@ -36,6 +38,8 @@ class H(BaseHTTPRequestHandler):
     def user(self):
         t = (self.headers.get('Authorization') or '').replace('Bearer ', '')
         return 'servicio' if t == 'servicio' else t[4:] if t.startswith('tok-') else None
+    def caducada(self):   # una sesión que ya no vale no es lo mismo que no tener sesión
+        t = (self.headers.get('Authorization') or '').replace('Bearer ', ''); return t not in ('', 'anon') and not self.user()
     def db(self, uid):
         c = psycopg2.connect(DSN); cur = c.cursor()
         if uid == 'servicio':
@@ -44,7 +48,7 @@ class H(BaseHTTPRequestHandler):
         cur.execute("select set_config('request.jwt.claim.sub', %s, true), set_config('request.jwt.claim.role', %s, true)", (uid or '', 'authenticated' if uid else 'anon'))
         return c, cur
     def sesion(self, uid, email):
-        return {'access_token': 'tok-' + uid, 'refresh_token': 'r', 'expires_at': 4102444800, 'user': {'id': uid, 'email': email}}
+        return {'access_token': 'tok-' + uid, 'refresh_token': 'r-' + uid, 'expires_at': 4102444800, 'user': {'id': uid, 'email': email}}
     def do_OPTIONS(self):
         self.send_response(204); self.send_header('Access-Control-Allow-Origin','*'); self.send_header('Access-Control-Allow-Headers','*'); self.send_header('Access-Control-Allow-Methods','GET,POST,PATCH,DELETE,OPTIONS'); self.end_headers()
     def do_GET(self): self.route('GET')
@@ -55,7 +59,8 @@ class H(BaseHTTPRequestHandler):
     def route(self, method):
         u = urlparse(self.path); p = u.path
         try:
-            if p.startswith('/auth/v1/'): return self.auth(p, u.query)
+            if p.startswith('/auth/v1/'): return self.auth(method, p, u.query)
+            if p.startswith('/rest/v1/') and self.caducada(): self.body(); return self.send(401, {'code': 'PGRST301', 'message': 'JWT expired'})
             if p.startswith('/rest/v1/rpc/'): return self.rpc(p.split('/')[-1])
             if p.startswith('/rest/v1/'): return self.rest(method, p.split('/')[-1], u.query)
             if p.startswith('/storage/v1/object/public/fotos/'):
@@ -71,7 +76,7 @@ class H(BaseHTTPRequestHandler):
             if not f.startswith(os.path.normpath(WEB)) or not os.path.isfile(f): return self.send(404, {'message': 'no existe'})
             return self.send(200, open(f, 'rb').read(), mimetypes.guess_type(f)[0] or 'application/octet-stream')
         except psycopg2.Error as e:
-            return self.send(400, {'message': (e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ', '')})
+            return self.send(401 if e.pgcode == '42501' and not self.user() else ESTADO.get(e.pgcode, 400), {'code': e.pgcode, 'message': (e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ', '')})
         except Exception as e:
             return self.send(400, {'message': str(e)})
 
@@ -88,8 +93,22 @@ class H(BaseHTTPRequestHandler):
             cur.execute('select count(*) from destinatarios_push(%s)', (b['mensaje'],))
         n = cur.fetchone()[0]; c.close(); return self.send(200, {'enviados': n, 'total': n})
 
-    def auth(self, p, query):
+    def auth(self, method, p, query):
         b = json.loads(self.body() or b'{}'); su = psycopg2.connect(DSN); su.autocommit = True; c = su.cursor()
+        if p.endswith('/user'):   # de quién es esta sesión: lo preguntan las funciones del servidor
+            c.execute('select id, email from auth.users where id::text=%s', (self.user() or '',)); r = c.fetchone()
+            return self.send(200, {'id': str(r[0]), 'email': r[1], 'aud': 'authenticated'}) if r else self.send(403, {'code': 403, 'error_code': 'bad_jwt', 'msg': 'invalid JWT: unable to parse or verify signature'})
+        if '/admin/users' in p:
+            if self.user() != 'servicio': return self.send(403, {'code': 403, 'error_code': 'not_admin', 'msg': 'User not allowed'})
+            if method in ('GET', 'DELETE'):
+                uid = p.split('/')[-1]; c.execute('delete from auth.users where id::text=%s returning id' if method == 'DELETE' else 'select id from auth.users where id::text=%s', (uid,))
+                return self.send(200, {'id': uid}) if c.fetchone() else self.send(404, {'code': 404, 'error_code': 'user_not_found', 'msg': 'User not found'})
+            c.execute('select 1 from auth.users where lower(email)=lower(%s)', (b['email'],))
+            if c.fetchone(): return self.send(422, {'code': 422, 'error_code': 'email_exists', 'msg': 'A user with this email address has already been registered'})
+            uid = str(uuid.uuid4()); c.execute('insert into auth.users values (%s,%s)', (uid, b['email'])); return self.send(200, {'id': uid, 'email': b['email'], 'aud': 'authenticated'})
+        if p.endswith('/token') and 'refresh_token' in query:
+            c.execute('select id, email from auth.users where id::text=%s', (str(b.get('refresh_token') or '')[2:],)); r = c.fetchone()
+            return self.send(200, self.sesion(str(r[0]), r[1])) if r else self.send(400, {'code': 400, 'error_code': 'refresh_token_not_found', 'msg': 'Invalid Refresh Token: Refresh Token Not Found'})
         if p.endswith('/otp'): return self.send(200, {})
         if p.endswith('/signup'):
             uid = str(uuid.uuid4()); c.execute('insert into auth.users values (%s,null)', (uid,)); return self.send(200, self.sesion(uid, None))
@@ -107,7 +126,9 @@ class H(BaseHTTPRequestHandler):
 
     def rpc(self, fn):
         args = json.loads(self.body() or b'{}'); uid = self.user(); c, cur = self.db(uid)
-        cur.execute("select proretset, prorettype::regtype::text, coalesce(proargnames,'{}'), array(select format_type(t,null) from unnest(proargtypes) with ordinality z(t,o) order by o) from pg_proc where proname=%s", (ident(fn),)); retset, rtype, nom, tip = cur.fetchone(); tip = dict(zip(nom, tip))
+        cur.execute("select proretset, prorettype::regtype::text, coalesce(proargnames,'{}'), array(select format_type(t,null) from unnest(proargtypes) with ordinality z(t,o) order by o) from pg_proc where proname=%s", (ident(fn),)); f = cur.fetchone()
+        if not f: return self.send(404, {'code': 'PGRST202', 'message': f'Could not find the function public.{fn} in the schema cache'})
+        retset, rtype, nom, tip = f; tip = dict(zip(nom, tip))
         named = ', '.join(f"{ident(k)} => %s" for k in args); vals = [json.dumps(v) if tip.get(k) in ('json', 'jsonb') else v for k, v in args.items()]
         if retset: cur.execute(f"select coalesce(jsonb_agg(x),'[]') from {fn}({named}) x", vals)
         else: cur.execute(f"select to_jsonb({fn}({named}))", vals)
@@ -194,14 +215,16 @@ class H(BaseHTTPRequestHandler):
         except psycopg2.Error as e:
             su.rollback(); return self.send(400,{'error':(e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ','')})
 
-    def personal(self):
-        uid = self.user(); b = json.loads(self.body() or b'{}')
+    def personal(self):   # igual que supabase/functions/personal
+        uid = self.user(); b = json.loads(self.body() or b'{}'); nombre = (b.get('nombre') or '').strip(); email = (b.get('email') or '').strip().lower()
         su = psycopg2.connect(DSN); su.autocommit = True; c = su.cursor()
-        c.execute("select rol from staff where user_id=%s and activo", (uid,)); r = c.fetchone()
+        c.execute("select rol from staff where user_id=%s and activo", (uid,)); r = c.fetchone(); c.execute('select 1 from auth.users where lower(email)=%s', (email,)); usado = c.fetchone()
         if not r or r[0] != 'admin': return self.send(403, {'error': 'solo administrador'})
-        nid = str(uuid.uuid4()); c.execute('insert into auth.users values (%s,%s)', (nid, b['email']))
-        c.execute("insert into staff(user_id,nombre,rol,negocio) values (%s,%s,%s,%s)", (nid, b['nombre'], b['rol'], b.get('negocio') or 'supermercado'))
-        return self.send(200, {'ok': True})
+        mal = 'Escribe su nombre' if not nombre else 'Ese correo no está bien escrito' if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email) else 'La contraseña tiene que tener 8 letras o números, o más' if len(b.get('password') or '') < 8 else 'Ese correo ya está en uso. Si ya trabajaba aquí, está en la lista de arriba. Si no, usa otro correo' if usado else ''
+        if mal: return self.send(400, {'error': mal})
+        nid = str(uuid.uuid4()); c.execute('insert into auth.users values (%s,%s)', (nid, email))
+        c.execute("insert into staff(user_id,nombre,rol,negocio) values (%s,%s,%s,%s)", (nid, nombre, 'admin' if b.get('rol') == 'admin' else 'cajero', 'kebab' if b.get('negocio') == 'kebab' else 'supermercado'))
+        return self.send(200, {'ok': True, 'user_id': nid})
 
 if __name__ == '__main__':
     P = int(os.environ.get('PUERTO') or 8787); print(f'http://localhost:{P}'); ThreadingHTTPServer(('127.0.0.1', P), H).serve_forever()
