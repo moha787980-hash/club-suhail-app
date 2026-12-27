@@ -65,7 +65,7 @@ const Club = {
 
   // ---- datos ----
   async trae(callado) {
-    if (this.trayendo) { await this.trayendo; if (!callado) return; } // tras pedir o activar algo hay que leer otra vez
+    if (this.trayendo) return callado ? this.luego || (this.luego = this.trayendo.then(() => { this.luego = null; return this.trae(true); })) : this.trayendo; // tras pedir o activar algo hay que leer otra vez. Las que esperan se juntan en una, para que una lectura vieja no pise a la nueva
     return this.trayendo = (async () => {
       const antes = this.yo, hay = !!Api.ses, neg = CLUB.club, suyo = CLUB.trae ? CLUB.trae(this).catch(() => ({})) : {}; // la carta y los pedidos
       try {

@@ -88,8 +88,9 @@ const Carta = {
   cierra() { const d = this.ahora(); if (!d || !this.abierto(d)) return ''; for (let i = 1; i <= 60; i++) { const x = new Date(+d + i * 6e4); if (!this.abierto(x)) return this.hora(x.getUTCHours() * 60 + x.getUTCMinutes()); } return ''; },
   // Las horas a las que se puede recoger, de cuarto en cuarto, mientras esté abierto. Salen de la hora de Madrid y no del reloj del móvil, que puede ir mal: así la que se elige sigue siendo la misma aunque se vuelva a leer la carta
   huecos() {
-    const d = this.ahora(), L = []; if (!d) return L; const t0 = Math.ceil((+d + this.pedidos.minutos * 6e4) / 9e5) * 9e5, uno = parseInt(new Date(d - 36e5).toLocaleString('es', { timeZone: 'Europe/Madrid', hour: 'numeric', hourCycle: 'h23' }), 10) % 24 === d.getUTCHours(), va = uno ? 36e5 : 72e5; // en invierno, una hora más que en el UTC; en verano, dos
-    for (let t = t0; t < +d + 14 * 36e5 && L.length < 40; t += 9e5) { const x = new Date(t); if (this.abierto(x) !== false) L.push({ en: t, iso: new Date(t - va).toISOString(), t: `${x.getUTCDate() !== d.getUTCDate() ? 'Mañana, ' : ''}${this.hora(x.getUTCHours() * 60 + x.getUTCMinutes())}` }); }
+    const d = this.ahora(), L = []; if (!d) return L; const t0 = Math.ceil((+d + this.pedidos.minutos * 6e4) / 9e5) * 9e5, M = new Intl.DateTimeFormat('es', { timeZone: 'Europe/Madrid', hour: 'numeric', hourCycle: 'h23' });
+    const real = (t) => { const x = new Date(t - 36e5); return parseInt(M.format(x), 10) % 24 === new Date(t).getUTCHours() ? x : new Date(t - 72e5); }; // en invierno, una hora más que en el UTC; en verano, dos. Se mira con cada hora, por la noche en que cambia
+    for (let t = t0; t < +d + 14 * 36e5 && L.length < 40; t += 9e5) { const x = new Date(t); if (this.abierto(x) !== false) L.push({ en: t, iso: real(t).toISOString(), t: `${x.getUTCDate() !== d.getUTCDate() ? 'Mañana, ' : ''}${this.hora(x.getUTCHours() * 60 + x.getUTCMinutes())}` }); }
     return L;
   }
 };

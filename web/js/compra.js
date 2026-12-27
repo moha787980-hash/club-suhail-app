@@ -24,6 +24,7 @@ const Lista = window.Lista = {
     toast('Lista copiada. Pégala donde quieras');
   },
 };
+addEventListener('storage', (e) => { if (e.key === Lista.K) { Lista.L = lee(Lista.K) || []; Club.pinta(); } }); // abierta en dos sitios a la vez (el navegador y la app instalada): es una sola lista
 const deProd = (p) => ({ i: p.ref, t: p.nombre, d: p.detalle || '', f: p.foto || '' }), deOferta = (o) => ({ i: 'o' + o.id, t: o.titulo, d: o.cantidad || '', f: o.foto_url || '' });
 
 const S = window.Super = {
