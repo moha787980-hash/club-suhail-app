@@ -1,0 +1,60 @@
+/* La página de fuera de la muestra. En el móvil, una pantalla cada vez y las pestañas arriba; en el ordenador, el móvil del cliente y la tienda juntos.
+   La barra de la muestra es oscura a propósito: se tiene que ver que no es parte de la app. */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+html{touch-action:manipulation}
+body{display:flex;flex-direction:column;overflow:hidden;background:#1b1f27;color:#fff;font:500 16px/1.35 Tienda,system-ui,sans-serif;color-scheme:light;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--boton);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ---- arriba: qué pantalla se ve y qué se puede probar ahora ---- */
+header{flex:none}
+.cual{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:4px;padding:6px 8px 0}
+.cual button{position:relative;min-height:44px;padding:0 6px;border-radius:10px;font-weight:700;font-size:15px;white-space:nowrap}
+.cual [aria-selected=true]{background:#fff;color:#1b1f27}
+.cual i{position:absolute;top:-3px;right:2px;padding:1px 6px 2px;border-radius:6px;background:var(--boton);color:#1b1f27;font:700 11px/1.3 Tienda,system-ui,sans-serif}
+#ayuda{padding:0 10px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+#paso{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:60px;padding:8px 12px}
+#paso p{flex:1 1 170px;font-weight:600;text-wrap:pretty}
+#paso button{flex:none;min-height:44px;padding:0 16px;border-radius:10px;font-weight:700;background:var(--boton);color:#1b1f27}
+#paso #haz2{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
+#paso.dos p{flex-basis:100%}#paso.dos button{flex:1 1 auto;padding:0 10px;font-size:15px}
+
+/* ---- las pantallas: todas a la vez, para que ninguna pierda lo que se estaba haciendo ---- */
+main{flex:1;min-height:0;position:relative;background:#fff}
+main section{position:absolute;inset:0;overflow:hidden;overflow:clip;background:#fff;visibility:hidden}   /* clip: que la caja encogida no se pueda correr de sitio ni al escribir en ella */
+main .se-ve{visibility:visible}
+main iframe{display:block;width:100%;height:100%;border:0;background:#fff;transform-origin:0 0}
+
+/* ---- la entrada: mientras carga, y luego la ayuda ---- */
+#entrada{position:fixed;inset:0;z-index:9;display:flex;overflow:auto;padding:18px;background:var(--marca);overscroll-behavior:contain}
+#entrada.abierta{background:rgba(12,14,19,.72)}
+.hoja{width:100%;max-width:440px;margin:auto;padding:22px 20px 18px;border-radius:18px;background:#fff;color:#1b1f27}
+.hoja>img{display:block;width:auto;height:84px;margin:0 auto 14px}
+.hoja h1{font-weight:800;font-size:23px;line-height:1.2;text-align:center}
+.hoja ol{margin:14px 0 18px;padding:0;list-style:none;counter-reset:n}
+.hoja li{position:relative;padding:0 0 0 30px;counter-increment:n;text-wrap:pretty}.hoja li+li{margin-top:12px}
+.hoja li::before{content:counter(n);position:absolute;left:4px;top:-1px;font-weight:800;font-size:19px;line-height:1.25;color:var(--marca)}
+#barra{height:12px;border-radius:6px;overflow:hidden;background:#e4e7ec}
+#barra i{display:block;height:100%;background:var(--marca);transform:scaleX(0);transform-origin:0 0;transition:transform .2s linear}
+#cuanto{margin-top:8px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.b{display:block;width:100%;min-height:54px;border-radius:12px;background:var(--marca);color:#fff;font-weight:700;font-size:18px}.b+.b{margin-top:10px}
+.b.dos{background:none;color:#1b1f27;box-shadow:inset 0 0 0 1.5px #b9c0cb}
+.b:disabled{opacity:.5}
+#seguro{margin-top:14px}#seguro p,#mal p{margin-bottom:12px;font-weight:600;text-align:center}
+#mal small{display:block;margin-top:10px;color:#5a6270;overflow-wrap:anywhere}
+.nota{margin-top:14px;font-size:14px;color:#4d5563;text-align:center;text-wrap:pretty}
+@media(prefers-reduced-motion:reduce){#barra i{transition:none}}
+
+/* ---- ordenador: a la izquierda el móvil del cliente, a la derecha la tienda o Gestión ---- */
+@media(min-width:900px){
+  header{display:grid;grid-template-columns:408px auto auto 1fr auto;column-gap:4px;padding:12px 24px 0}
+  #paso{grid-area:1/1/2/-1;min-height:60px;padding:0 0 12px;flex-wrap:nowrap}#paso p,#paso.dos p{flex:1;font-size:20px}#paso button,#paso.dos button{flex:none;padding:0 22px;min-height:48px;font-size:16px}
+  .cual{display:contents}.cual button{padding:0 22px;border-radius:10px 10px 0 0;font-size:16px}.cual #ayuda{grid-column:5;padding:0 4px}
+  .cual [data-ve=movil]{grid-column:1;justify-self:start;padding:0 8px;background:none;color:#fff;pointer-events:none}
+  main{display:grid;grid-template:minmax(0,1fr)/392px minmax(0,1fr);gap:0 20px;padding:0 24px 20px;background:none}
+  main section{position:relative;inset:auto;grid-area:1/2;min-width:0;min-height:0;border-radius:0 12px 12px 12px}
+  main #movil{grid-area:1/1;border:8px solid #000;border-radius:30px}
+  .hoja{max-width:520px;padding:30px 34px 24px}.hoja>img{height:104px}.hoja h1{font-size:27px}.hoja ol{margin:18px 0 22px}
+}

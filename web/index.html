@@ -1,274 +1,212 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#E8361E"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Club Suhail">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png">
-<title>Club Suhail</title>
-<link rel="stylesheet" href="css/club.css">
-<link rel="stylesheet" href="css/tema.css">
+<meta charset="utf-8"><meta name="format-detection" content="telephone=no"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Súper Suhail">
+<meta name="description" content="La app del Supermercado Suhail de Fuengirola: tu tarjeta, tus puntos, las ofertas, tus tickets y los premios.">
+<script>/* cada app tiene su propia dirección, para que el móvil no confunda una con otra */if(!window.Capacitor&&!/\.html$/.test(location.pathname))history.replaceState(null,'','index.html'+location.hash)</script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="icon" href="img/icon-192.png">
+<script>try{if(!location.hash&&/kebab/.test(localStorage.getItem('clubSuhail.lado')||''))location.replace('kebab.html')}catch(e){}</script>
+<link rel="preload" href="img/mont.woff2" as="font" type="font/woff2" crossorigin>
+<title>Supermercado Suhail</title>
+<link rel="stylesheet" href="css/app.css">
 <style>
-.phone{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);padding-bottom:90px}
-.top{background:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
-.top img{height:38px}.top .sp{flex:1}
-.ptsbtn{background:#FFF1EC;color:var(--red);font-family:Anton;font-size:18px;padding:6px 12px;border-radius:999px}
-.ptsbtn small{font-family:Montserrat;font-weight:800;font-size:10px;color:var(--navy);margin-left:3px}
-.me{width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;font-family:Anton;font-size:17px}
-.scr{display:none;padding:18px 16px}.scr.on{display:block}
-.hello{font-family:Anton;font-size:30px;line-height:1.05}.hello span{color:var(--red)}
-.mini{display:block;margin-top:14px;aspect-ratio:auto;height:140px;cursor:pointer}
-.mini .nm{bottom:14px}.mini .tap{position:absolute;right:16px;bottom:16px;font-size:11px;font-weight:700;opacity:.9}
-.hero{margin-top:16px;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(20,30,60,.10)}
-.hero .img{height:170px;background:var(--navy) center/cover no-repeat;position:relative;display:flex;align-items:center;justify-content:center}
-.hero .tag{position:absolute;left:14px;top:14px;background:var(--red);color:#fff;font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px;letter-spacing:.05em}
-.hero .bd{padding:16px}.hero h3{font-family:Anton;font-weight:400;font-size:25px;line-height:1.05}
-.hero p{color:var(--mut);font-size:14px;margin-top:6px;font-weight:600}
-.pr{display:flex;align-items:baseline;gap:10px;margin-top:8px}.pr .now{font-family:Anton;font-size:36px;color:var(--red)}.pr .old{color:#9aa0a8;text-decoration:line-through;font-weight:700}
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-.kpi{background:#fff;border-radius:16px;padding:14px}.kpi small{font-weight:700;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
-.kpi b{display:block;font-family:Anton;font-weight:400;font-size:28px;color:var(--navy);margin-top:4px}.kpi b.r{color:var(--red)}
-.sec{margin-top:22px;display:flex;justify-content:space-between;align-items:center}.sec h4{font-weight:900;font-size:16px}.sec a{color:var(--blue);font-weight:800;font-size:13px;cursor:pointer}
-.hs{display:flex;gap:12px;overflow-x:auto;margin:12px -16px 0;padding:0 16px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
-.tile{flex:0 0 150px;background:#fff;border-radius:16px;padding:12px;scroll-snap-align:start}
-.ph{height:84px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:Anton;font-size:19px;text-align:center;padding:6px;line-height:1.05;background:var(--blue) center/cover no-repeat}
-.tile .n{font-weight:800;font-size:13px;margin-top:8px;min-height:34px}.tile .p{font-family:Anton;color:var(--red);font-size:20px}
-.big{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:20px;padding:20px}
-.big small{font-weight:700;opacity:.85;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-.big b{display:block;font-family:Anton;font-weight:400;font-size:50px;line-height:1.05}.big .eq{font-weight:800;color:#FFD36B}
-.prog{height:10px;background:rgba(255,255,255,.2);border-radius:9px;margin-top:14px;overflow:hidden}.prog i{display:block;height:100%;background:#FFD36B}
-.big .nx{font-size:13px;font-weight:600;margin-top:8px;opacity:.9}
-.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
-.chip{flex:0 0 auto;background:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line)}.chip.on{background:var(--navy);color:#fff;box-shadow:none}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.rw{background:#fff;border-radius:16px;padding:12px;display:flex;flex-direction:column}
-.rw .n{font-weight:800;font-size:13px;margin-top:9px;flex:1}.rw .p{font-family:Anton;font-size:20px;color:var(--navy);margin-top:4px}
-.rw .p small{font-family:Montserrat;font-weight:700;font-size:11px;color:var(--mut)}
-.rw button{margin-top:8px;background:var(--red);color:#fff;font-weight:800;font-size:13px;padding:10px;border-radius:10px}.rw button[disabled]{background:#E6E8EC;color:#9aa0a8}
-.biz{background:#fff;border-radius:18px;overflow:hidden;margin-bottom:14px}
-.biz .hd{padding:16px;display:flex;gap:14px;align-items:center}.biz .hd img{height:50px}.biz .hd b{font-weight:900;font-size:16px;display:block}.biz .hd small{color:var(--mut);font-weight:600;font-size:12px}
-.biz .foto{height:160px;background:center/cover}.biz .bd{padding:4px 16px 16px}
-.menu{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.menu th{font-family:Anton;font-weight:400;color:#fff;background:var(--red);padding:7px;font-size:16px}
-.menu td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;font-weight:700}.menu td:first-child{text-align:left}.menu .pz{font-family:Anton;color:var(--red);font-size:18px}
-.soon{background:linear-gradient(135deg,#7A1010,#B21A1A);color:#fff;text-align:center;padding:34px 16px}
-.soon b{font-family:Anton;font-weight:400;font-size:30px;display:block;line-height:1}.soon small{font-weight:800;letter-spacing:.2em;font-size:12px;color:#FFD36B}
-.info{font-size:13px;color:var(--mut);font-weight:600;line-height:1.5;margin-top:8px}
-.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:20}
-.nav button{background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:#8b919a;min-height:44px}
-.nav svg{width:24px;height:24px}.nav button.on{color:var(--red)}
-.login{padding:34px 22px}.login img{height:92px;display:block;margin:6px auto 18px}
-.pass{margin-top:12px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#E8361E,#C5240F);color:#fff}
-
-/* ---- diseño ---- */
-.ph.foto{background-color:#fff;background-size:contain;background-repeat:no-repeat;background-position:center;border:1px solid #F0F1F4}
-.ph.foto.cover{background-size:cover;border:0}
-.tile.wide{flex-basis:230px;cursor:pointer}.tile.wide .ph{height:110px;font-size:16px}
-.hero .img.foto{background-color:#fff;background-size:contain}
-.gal .tile{flex-basis:130px;box-shadow:none;background:#F7F8FA}.gal .ph{height:96px}
-body{background:#F4F5F7}
-.lhero{position:relative;overflow:hidden;background:linear-gradient(160deg,#F2502E 0%,#E0301A 50%,#B81C0B 100%);color:#fff;padding:28px 22px 110px;text-align:center}
-.lhero .bigS,.homehead .bigS{position:absolute;left:-30px;top:-40px;font-weight:900;font-size:320px;line-height:1;color:rgba(255,255,255,.07)}
-.lpill{display:inline-block;background:#fff;border-radius:60px;padding:8px 18px;position:relative;box-shadow:0 8px 20px rgba(0,0,0,.15)}.lpill img{height:58px;display:block}
-.ltit{font-family:Montserrat;font-weight:500;font-size:36px;margin-top:16px;position:relative}.ltit b{font-weight:900}
-.lsub{font-weight:800;letter-spacing:.14em;font-size:12px;color:#FFD36B;position:relative;text-transform:uppercase}
-.lcard{position:relative;z-index:2;margin:-92px auto -70px;transform:rotate(-4deg);width:78%;max-width:330px;aspect-ratio:1.586;border-radius:18px;background:linear-gradient(135deg,#FF6A47,#E0301A 60%,#C9230F);box-shadow:0 18px 40px rgba(80,10,0,.45);padding:16px;text-align:left;overflow:hidden}
-.lcard .club{font-size:22px;font-weight:600;position:relative}.lcard .club b{font-weight:900}
-.lcard img{position:absolute;right:12px;top:12px;height:44px}.lcard .nm{position:absolute;left:16px;bottom:44%;font-weight:800;letter-spacing:.12em;font-size:15px}
-.lcard .nm small{display:block;font-size:10px;opacity:.8;letter-spacing:.14em;font-weight:700}
-.lcard .bigS{position:absolute;font-weight:900;line-height:1;color:rgba(255,255,255,.1);font-size:200px;right:-20px;bottom:-70px}
-.lform{background:#fff;border-radius:26px 26px 0 0;position:relative;padding:92px 22px 30px;min-height:50vh}
-.lform h2.t{text-align:center}.pin{letter-spacing:.5em;font-family:Anton;font-size:24px!important;text-align:center}
-.homehead{position:relative;overflow:hidden;background:linear-gradient(160deg,#F2502E 0%,#E0301A 55%,#B81C0B 100%);color:#fff;margin:-18px -16px 0;padding:20px 16px 92px;border-radius:0 0 28px 28px}
-.homehead .hello{color:#fff;position:relative}.homehead .hello span{color:#FFD36B}
-.homehead .sub2{position:relative;font-weight:700;opacity:.9;font-size:14px}
-.mini{margin:-80px 4px 0;position:relative;box-shadow:0 18px 34px rgba(120,20,0,.35);border:2px solid rgba(255,255,255,.25)}
-.top{background:rgba(255,255,255,.96);backdrop-filter:blur(8px)}
-.tile,.rw,.kpi,.list,.biz,.hero{box-shadow:0 4px 16px rgba(20,30,60,.06)}
-.tile{border-radius:18px}.ph{border-radius:14px}
-.kpi b.r{color:var(--red)}
-.nav{border-radius:22px 22px 0 0;box-shadow:0 -6px 20px rgba(20,30,60,.08);border-top:0}
-.nav button{position:relative}.nav button.on{color:var(--red)}
-.nav button.on::before{content:"";position:absolute;top:-2px;width:44px;height:30px;border-radius:12px;background:#FFF1EC;z-index:-1}
-.nav button svg{position:relative}
-.sec h4{font-size:17px}
+/* Aspecto del Supermercado. Los colores y las letras se cambian aquí. */
+@font-face{font-family:Montserrat;font-weight:100 900;src:url(img/mont.woff2) format('woff2');font-display:swap}
+/* todo sobre blanco, con el azul del logo, el precio en amarillo y los botones redondos */
+:root{--red:#D42D16;--blue:#1E4FA8;--navy:#163A80;--gold:#F9C80E;--verde:#0B7F55;
+--fondo:#fff;--ink:#1B2333;--mut:#596173;--line:#E1E5EC;--hueco:#EDF3FB;--acento:var(--gold);--acento-ink:#1B2333;--pri:var(--blue);--pri-ink:#fff;--sec:var(--blue);--foco:#163A80;
+--r:16px;--sombra:0 0 0 1px var(--line);--txt:Montserrat,system-ui,sans-serif;--h1:800 27px/1.15 Montserrat,sans-serif;--h1c:var(--ink);--h2:800 20px/1.2 Montserrat,sans-serif;--h2c:var(--ink);--num:800 17px/1 Montserrat,sans-serif;--precio:800 24px/1 Montserrat,sans-serif;--cifra:800 60px/1 Montserrat,sans-serif;--cifrac:var(--ink);
+--nav:#fff;--nav-ink:#596173;--nav-on:var(--blue);--nav-borde:1px solid var(--line);--cod:var(--blue);--cod-ink:#fff;--fiesta:var(--navy);--fiesta-n:var(--gold)}
+body{font-size:16px;font-weight:500}.info,.fila small,.of .pie{font-size:14.5px}.chk,.aviso,.sin,.cad{font-size:15px}.cta{font-size:16px;font-weight:700;border-radius:99px;min-height:52px}.cta.dos{box-shadow:inset 0 0 0 1.5px var(--blue)}
+/* arriba: el logo, y tus puntos con su moneda */
+.cab{position:sticky;top:0;z-index:15;justify-content:space-between;margin:0 -16px 4px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#fff;min-height:62px}.cab img{height:46px}
+.mon{display:inline-block;flex:none;width:1.15em;height:1.15em;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 .13em #E0A800,inset 0 0 0 .2em #FFE680;vertical-align:-.2em}
+.pill{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 15px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:15px}.sobre{margin-top:26px}.sobre h2{line-height:1.15}
+.seg button{font-size:15px}
+/* abajo: cinco apartados y, en el centro, tu código */
+.app{padding-bottom:calc(92px + env(safe-area-inset-bottom))}#toast{bottom:calc(86px + env(safe-area-inset-bottom))}html{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.nav{grid-template-columns:repeat(5,1fr)!important;padding-inline:4px!important}.nav button{justify-content:flex-end;font-size:clamp(10.5px,3.2vw,12.5px);font-weight:600;letter-spacing:0!important}.nav [data-ve]{position:relative}.nav [aria-current=page]{font-weight:800}.nav [aria-current=page]::before{content:"";position:absolute;top:-7px;left:22%;right:22%;height:3px;background:var(--blue)}
+.nav .cod{position:relative;gap:4px;color:var(--blue);font-size:clamp(10.5px,3.2vw,12.5px);font-weight:800}.nav .cod span{width:58px;height:37px;margin:0;border:0;border-radius:11px}.nav .cod svg{width:26px;height:26px}.nav .cod i{top:-5px;left:calc(50% + 17px);margin:0}
+/* fotos sobre azul claro */
+.foto{background:var(--hueco)}.foto img{mix-blend-mode:multiply;padding:12px}.foto.llena img,.foto.logo img{mix-blend-mode:normal}.foto.eu{background:var(--gold)}.foto.eu i{font-size:13.5px}
+.pvp b{border-radius:5px;font-size:20px;padding:6px 10px}.of .h{font:700 16px/1.25 Montserrat,sans-serif;color:var(--ink)}.pr small,.of small{font-size:14px}.of .cta{min-height:46px;font-size:15px}
+.of .abre{position:relative}.ver{position:relative}.et{position:absolute;left:0;top:10px;background:var(--red);color:#fff;font-size:13px;font-weight:700;line-height:1.2;padding:6px 10px;border-radius:0 6px 6px 0}.of .ca{margin-top:auto}.of .ca+.pvp{margin-top:-1px}.of .b>.pvp:nth-child(2){margin-top:auto}.ver .ca{font-size:17px;color:var(--mut);margin-top:4px}.of .pvp s{font-size:14.5px}
+.cta.sec[data-codigo]{background:var(--verde)}
+/* tu tarjeta: los puntos, el código de barras como en la de plástico y, abajo, lo que ya puedes usar o lo que te falta */
+.ho{font-size:22px;margin:2px 0 10px}
+.tar{border-radius:20px;background:var(--blue);color:#fff;padding:12px 16px 14px;margin-bottom:12px;overflow:hidden}
+.tar .n{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;padding:0 2px}.tar .n b{color:#fff;font:800 44px/1 Montserrat,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.tar .n span{font-weight:700;font-size:17px}.tar .n .vale{margin-left:auto;color:#fff;font-weight:600;font-size:15.5px}
+.tar .k{display:block;width:100%;margin-top:9px;padding:10px 8px 8px;border-radius:12px;background:#fff;color:var(--ink);text-align:center}.tar .k svg{display:block;width:100%;height:70px}.tar .k text{display:none}.tar .k span{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 8px;font-weight:600;font-size:15px}.tar .k u{text-decoration:none;color:var(--blue);font-weight:700}
+.tar .cad{margin:-12px -16px 10px;padding:9px 18px}.tar .aviso{margin:12px 0 0;background:rgba(255,255,255,.14);color:#fff}
+.tar .va{position:relative;display:flex;align-items:center;gap:12px;width:calc(100% + 32px);min-height:50px;margin:13px -16px -14px;padding:9px 18px 8px;background:var(--navy);text-align:left;font-weight:600;font-size:15px;line-height:1.25}.tar .va span{flex:1;text-wrap:balance}.tar .va::after{border-color:currentColor}.tar .va i{position:absolute;left:0;top:0;height:5px;border-radius:0 99px 99px 0;background:var(--gold)}.tar .va.ya{background:var(--gold);color:var(--ink);font-weight:700}
+/* aún sin cuenta: lo que se gana y el botón, sin tapar las ofertas */
+.pre{margin-top:4px;padding:18px}.pre h1{color:#fff;font-size:23px;margin:0}.pre p{margin-top:6px;font-size:15.5px;line-height:1.4}.pre .cta{background:#fff;color:var(--blue);min-height:48px;margin-top:13px}
+/* ofertas: la foto en grande y el precio como en los carteles de la tienda */
+.vitr{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:1px 16px 4px;scroll-padding:0 16px}.vitr::-webkit-scrollbar{display:none}
+.of2{position:relative;display:flex;flex-direction:column;width:100%;border-radius:18px;background:#fff;box-shadow:var(--sombra);overflow:hidden;text-align:left}.vitr .of2{flex:0 0 min(76%,300px);scroll-snap-align:start}.vitr .of2:only-child{flex-basis:100%}
+.of2 .foto{height:176px}.of2 .foto img{padding:16px}.of2 .foto.llena img{padding:0}.of2 .foto.apoya img{object-fit:cover;padding:18px 0 0}.vitr .of2 .foto{height:200px}.of2.g .foto{height:248px}.of2 .et{top:14px;font-style:normal;font-size:15px;padding:7px 12px;z-index:1}
+.o-b{display:flex;flex-direction:column;flex:1;gap:10px;padding:0 14px 16px}.o-b>span:first-child{order:2}.o-b>span:only-child{margin-top:12px}.o-b b{display:block;font-weight:700;font-size:17px;line-height:1.22}.o-b small{display:block;margin-top:3px;color:var(--mut);font-size:15px}.o-b .pz,.ver .pz{color:var(--red);font-weight:600}.o-b .so,.ver .so{color:var(--blue);font-weight:700}
+.pt{align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px;max-width:100%;margin:-22px 0 0 -2px;padding:7px 13px 8px;border-radius:10px;background:var(--gold);color:var(--ink);position:relative}.pt b{display:flex;align-items:flex-start;font:800 38px/.92 Montserrat,sans-serif;letter-spacing:-.05em}.pt sup{font-size:.52em;line-height:1.05;margin-left:2px;letter-spacing:-.03em}.pt u{text-decoration:none;font-size:.52em;line-height:1.05;margin-left:3px}.pt span{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px}.pt s,.pt i{font:600 14.5px/1.1 Montserrat,sans-serif;font-style:normal;white-space:nowrap}.pt.tx b{font-size:26px;letter-spacing:-.02em}
+.ofs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.ofs .g{grid-column:1/-1}.ofs .of2:not(.g) .pt{padding:6px 10px 7px}.ofs .of2:not(.g) .pt b{font-size:29px}.ofs .of2:not(.g) .pt s,.ofs .of2:not(.g) .pt i{font-size:13px}.ofs .of2:not(.g) .et{font-size:13px;padding:6px 9px}.ofs .of2:not(.g) .o-b{padding:0 12px 14px}.ofs .of2:not(.g) .o-b>span:first-child b{font-size:15.5px}.ofs .of2:not(.g) .foto{height:152px}.ofs .of2:last-child:nth-child(even){grid-column:1/-1}.ofs .of2:last-child:nth-child(even) .foto{height:200px}
+.ver .pt{width:max-content;margin:14px 0 4px}.ver .et{font-style:normal;font-size:15px;padding:7px 12px}.ver .foto{height:240px}/* abierta, igual de grande que en su ficha */@media(min-height:500px){.ver .foto.apoya img{object-fit:cover;padding:18px 0 0}}
+/* en los móviles bajitos, todo un poco más junto: que se vea ya el precio de la primera oferta */
+@media(max-height:700px){.ho{font-size:20px;margin-bottom:8px}.tar .k svg{height:54px}.sobre{margin-top:18px}.vitr .of2 .foto{height:126px}.vitr .of2 .et{top:8px;font-size:13.5px;padding:5px 10px}.ver .foto{height:24vh;height:24dvh}}
+/* las pantallas de dentro: título con su flecha de volver */
+.arr2{display:flex;align-items:center;gap:4px;margin:0 0 6px -8px}.arr2 h1{flex:1;margin:0 8px 0 0;font-size:clamp(19px,5.6vw,22px)}.volver:empty{flex:none;justify-content:center;width:46px;margin:0}.volver:empty::before{margin-left:5px}
+[data-en=lista] .cab{display:none}[data-en=lista] .arr2{padding-top:calc(10px + env(safe-area-inset-top))}[data-en=lista] .sin{margin-top:calc(10px + env(safe-area-inset-top))}[data-en=lista] .sin+.arr2{padding-top:0}
+.apunta{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 6px 0 16px;margin:4px 0 20px;border-radius:99px;box-shadow:inset 0 0 0 1.5px #9AA3B5;color:var(--mut)}.apunta:focus-within{box-shadow:inset 0 0 0 2.5px var(--blue)}.apunta input{flex:1;height:50px;border:0;outline:0;background:none;font-size:17px;color:var(--ink)}.apunta button{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff}.apunta svg{width:23px;height:23px}
+/* la lista de la compra */
+.li{display:flex;border-top:1px solid var(--line)}.li:first-child{border-top:0}.li-m{flex:1;display:flex;align-items:center;gap:12px;min-height:66px;padding:8px 0 8px 14px;text-align:left}.li-m i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;box-shadow:inset 0 0 0 2px #7E899E;color:#fff}.li.ok .li-m i{background:var(--verde);box-shadow:none}.li-m i svg{width:20px;height:20px}.li img{flex:none;width:46px;height:46px;object-fit:contain;mix-blend-mode:multiply}.li-m span{flex:1}.li b{display:block;font-weight:600;font-size:16.5px;line-height:1.25;overflow-wrap:anywhere}.li small{color:var(--mut);font-size:14.5px}.li.ok b{color:var(--mut);text-decoration:line-through}.li-x{flex:none;display:grid;place-items:center;width:54px;color:var(--mut)}.li-x svg{width:21px;height:21px}
+.nadal{text-align:center;text-wrap:balance;padding:8px 0}.nadal img{width:100%;height:170px;object-fit:contain;margin-bottom:12px}.nadal .info{margin:6px 0 8px}
+.cab .d{display:flex;align-items:center;gap:8px}.lis{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}.lis svg{width:23px;height:23px}.yo{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}.yo svg{width:24px;height:24px}.yo[aria-current=page]{background:var(--blue);color:#fff;box-shadow:none}.lis.t{display:flex;align-items:center;gap:7px;width:auto;padding:0 15px 0 13px;border-radius:99px;font-weight:700;font-size:15px}@media(max-width:349px){.lis.t span{display:none}.lis.t{width:44px;padding:0;justify-content:center}}.lis i{position:absolute;right:-4px;top:-4px;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:var(--red);color:#fff;font:700 13px/21px Montserrat,sans-serif;text-align:center}
+/* lo que suele llevar: un toque y a la lista */
+.sue{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:22px}.sue button{display:flex;align-items:center;gap:7px;min-height:46px;max-width:100%;padding:8px 16px 8px 11px;border-radius:23px;box-shadow:inset 0 0 0 1px #9AA3B5;font-weight:600;font-size:15.5px;line-height:1.2;text-align:left}.sue svg{flex:none;width:19px;height:19px;color:var(--blue)}
+/* tu tienda */
+.tda{border-radius:20px;overflow:hidden;box-shadow:var(--sombra);margin:28px 0 16px}.tda>img{display:block;width:100%;height:168px;object-fit:cover}.tda .b{padding:16px 18px 18px}.tda .cta{margin-top:14px}
+/* cómo funciona, en tres pasos */
+.mt3{margin-top:26px}.pasos{list-style:none;counter-reset:p;display:grid;gap:15px;margin-top:15px}.pasos li{counter-increment:p;position:relative;padding-left:42px;color:var(--mut);line-height:1.35}.pasos li::before{content:counter(p);position:absolute;left:0;top:3px;width:26px;text-align:center;font:800 32px/1 Montserrat,sans-serif;color:var(--blue)}.pasos b{display:block;color:var(--ink);font-weight:700;font-size:17px}.pasos+.cta{margin-top:18px}
+/* tu última compra: el principio del ticket */
+.uc{display:block;width:100%;padding:15px 18px 16px;text-align:left;color:inherit;font-variant-numeric:tabular-nums}.uc .a{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.uc .a b{font-weight:700;font-size:17px}.uc .a b:first-child::first-letter{text-transform:uppercase}.uc .a b+b{flex:none;font-weight:800;font-size:19px}.uc small{color:var(--mut);font-size:15px;margin-top:3px}.uc .g{flex:none;color:var(--verde);font-weight:700}
+.uc .l{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin-top:13px;padding-top:12px;border-top:1px dashed #9AA3B5;font-size:15.5px;line-height:1.3}.uc .l>:nth-child(2n){text-align:right}.uc .m{grid-column:1/-1;color:var(--mut)}.uc .ah{display:block;margin:14px -18px -16px;padding:9px 18px 10px;background:var(--gold);font-weight:700;font-size:15px}
+/* lo que ha ahorrado en el año, encima de sus tickets */
+.aho{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:13px 18px 14px;margin-bottom:20px;border-radius:16px;background:var(--gold);font-weight:700;font-size:16px;line-height:1.25}.aho b{flex:none;font:800 28px/1 Montserrat,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.aho span{flex:1;min-width:min-content}.aho small{display:block;margin-top:2px;font-weight:500;font-size:14.5px}
+/* las legales, a mano también sin cuenta */
+.leg{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px;margin:4px 0}.leg a{display:grid;place-items:center;min-height:44px;color:var(--mut);font-size:14.5px}
+/* cupones: un tique por línea, foto a un lado y lo demás al otro. La que pone el encargado se ve entera, como la encuadró: este hueco es más estrecho que su marco y le cortaba los lados */
+.cus{display:grid;gap:12px;margin-bottom:18px}.cus .of,.tira .cu{display:grid;grid-template-columns:46% 1fr;margin:0}.tira .cu{flex-basis:calc(100% - 34px)}.cu .abre{display:contents}.cu{grid-template-rows:1fr auto}.cu .foto{grid-row:1/3;position:relative;height:auto;min-height:176px}.cu .foto img{position:absolute;inset:0}.cu .foto.llena img{object-fit:contain;mix-blend-mode:multiply}.cu .foto::after{content:"";position:absolute;right:-1px;top:10px;bottom:10px;border-right:2px dashed #B9C6DA}.cu .abre .b{padding:14px 14px 6px}.cu>.cta{margin:4px 14px 14px;min-height:46px;align-self:end}.cta.luego:disabled{opacity:1;background:var(--hueco);color:var(--mut);font-size:14.5px}
+.act{color:var(--verde);font-weight:700;font-size:15px;margin:-8px 0 14px}
+.pronto{background:var(--hueco);box-shadow:none}.pronto img{mix-blend-mode:multiply}
+/* premios: cabecera azul con tus puntos y, debajo, los descuentos y la rejilla de regalos */
+[data-en=premios] .cab{background:var(--blue);margin-bottom:0}[data-en=premios] .cab .pill{display:none}[data-en=premios] .cab .lis,[data-en=premios] .cab .yo{color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+.tengo{margin:0 -16px;padding:6px 20px 34px;background:var(--blue);color:#fff;text-align:center}.tengo h1{color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;font-size:30px;margin:0 0 4px}.tengo p{font-size:15px}.tengo .cta{background:#fff;color:var(--blue)}
+.hoja{position:relative;margin:-20px -16px 0;padding:16px 16px 0;background:#fff;border-radius:16px 16px 0 0}
+.hoja h2{margin:4px 0 6px}.lista+h2,.dts+h2{margin-top:24px}.lista+.caja{margin-top:20px}
+.dts{list-style:none;margin-bottom:20px}.dts li{display:flex;flex-wrap:wrap;align-items:center;gap:14px;min-height:78px;padding:12px 0;border-top:1px solid var(--line)}.dts li:first-child{border-top:0}.dts .e{flex:none;display:grid;place-items:center;min-width:88px;padding:0 8px;height:52px;border-radius:10px;background:var(--gold);font:800 27px/1 Montserrat,sans-serif;letter-spacing:-.04em;white-space:nowrap}.dts span{flex:1;min-width:min-content}.dts span b{display:block;font-weight:700;font-size:17px}.dts small{color:var(--mut);font-size:15px}.dts .boton{flex:none;margin:0 0 0 auto;padding:0 22px;border-radius:99px;font-size:16px}.dts .poco{max-width:150px}@media(max-width:380px){.dts li{gap:10px}.dts .e{min-width:76px}}
+.filtros{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 14px}.filtros::-webkit-scrollbar{display:none}.filtros button{flex:none;min-height:44px;padding:0 16px;border-radius:99px;box-shadow:inset 0 0 0 1px #9AA3B5;font-weight:600;font-size:15px}.filtros [aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:none}
+.lista{display:grid;grid-template-columns:1fr 1fr;margin:0 -16px;border-top:1px solid var(--line)}.hoja>.lista:first-child{border-top:0}.lista .pr{margin:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);padding:14px 14px 16px}.lista .pr:nth-child(odd){border-right:1px solid var(--line)}.lista .foto{background:none;height:134px;border-radius:10px}.lista .foto.eu{background:var(--gold)}.lista .foto.eu b{font-size:46px}.lista .b{padding:10px 0 0}.lista .nm{font-weight:700;font-size:16px}.pts{font-weight:700;color:var(--mut);margin-top:auto;padding:6px 0 8px;font-size:15.5px}.pr .pts+.falta{margin-top:0;padding-top:0;min-height:46px;display:flex;align-items:center;font-size:15px}.pr .pts+.falta:not(:last-child){min-height:30px}/* con su barra debajo mide lo que el botón: los puntos de los dos de al lado quedan a la misma altura */
+.lista .boton{margin-top:0;background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue);border-radius:99px}.lista .boton.sec{background:var(--verde);color:#fff;box-shadow:none}
+/* si queda uno suelto, ocupa la fila entera */.lista .pr:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center;gap:16px;border-right:0}.lista .pr:last-child:nth-child(odd)>:first-child{flex:none;width:calc(50% - 14px)}.lista .pr:last-child:nth-child(odd) .b{padding:0}.lista .pr:last-child:nth-child(odd) .boton,.lista .pr:last-child:nth-child(odd) .pts{margin-top:0}
+/* lo que aún no alcanza se ve igual de apetecible: solo cambia el botón */.pr.no .foto{filter:none;opacity:1}.pr.no .nm{color:var(--ink)}.pr.no .falta{color:var(--mut)}
+.ver .foto{border-radius:12px}.ver .cta:disabled{opacity:1;background:var(--hueco);color:var(--mut)}
+[data-en=premios] .sin{margin:0 -16px;border-radius:0}[data-en=premios] .sin+.tengo{padding-top:16px}
+/* mi código, como una tarjeta sobre azul */
+#codigo{background:linear-gradient(var(--blue) 250px,#fff 250px)}#codigo .arr h2{color:#fff}#codigo .x{color:#fff}#codigo .qr{margin:4px 0 auto;background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(15,35,80,.22);padding:6px 10px 12px;max-width:448px}#codigo .cuales{margin-bottom:6px}#codigo .cuales [aria-selected=true]{background:var(--gold);color:var(--ink)}
+/* entrada, cuando aún no es socio */
+.hola{box-shadow:none;background:var(--hueco)}.hola .f{padding:18px 18px 0}.hola img{width:100%;height:150px;object-fit:contain;mix-blend-mode:multiply}.hola h2{font-size:25px}
+/* crear la cuenta: arriba, la tarjeta que se llevan; debajo, los datos */
+[data-en=entrar] .cab{position:absolute;left:0;right:0;top:0;margin:0;background:none;justify-content:flex-end;pointer-events:none}[data-en=entrar] .cab img,[data-en=entrar] .nav{display:none}[data-en=entrar] .app{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.ahorano{min-height:44px;padding:0 4px;color:#fff;font-weight:700;font-size:16px;pointer-events:auto}.tengo.alta{padding:calc(14px + env(safe-area-inset-top)) 16px 44px;text-align:left}.tengo.alta h1{display:block;font-size:clamp(21px,6.9vw,29px);line-height:34px;margin:0 88px 8px 0}.tengo.alta p{font-size:16px;line-height:1.4;text-wrap:balance}
+.tj{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 108px;column-gap:14px;margin:16px 0 0;padding:14px;border-radius:14px;background:#fff;color:var(--ink);text-align:left;box-shadow:0 3px 16px rgba(15,35,80,.3)}
+.tj img{height:50px;width:auto}.tj .q{grid-area:1/2/4/3;width:108px;height:108px;display:grid;place-items:center}.tj .q svg{display:block;width:100%;height:auto}.tj b{align-self:end;font:800 19px/1.25 Montserrat,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tj i{white-space:nowrap;font-style:normal;font-size:14.5px;line-height:1.3;color:var(--mut);font-variant-numeric:tabular-nums}
+.alta .tj{grid-template-columns:minmax(0,1fr) 92px;padding:12px 14px}.alta .tj .q{width:92px;height:92px}.alta .tj img{height:42px}.tj.va0 .q{background:var(--hueco);border-radius:8px;color:#8FA6CB}.tj.va0 .q svg{width:58px}
+.sheet .tj{margin:6px auto 16px;box-shadow:0 0 0 1px var(--line),0 3px 14px rgba(15,35,80,.16)}
+.alta+.hoja .seg{margin:0}.alta+.hoja .b{padding:0}
+/* dónde se escribe: con el gris de las líneas casi no se veía */.fld input,.fld select{border-color:#7E899E}
+/* tickets: la lista por meses y, dentro, cada uno como el papel de la caja */
+.mes{margin:22px 0 10px}.mes::first-letter,.va b::first-letter{text-transform:uppercase}.mes:first-of-type{margin-top:0}.va .v{text-align:right}.va .v small{margin-top:3px;font:600 14px/1.2 Montserrat,sans-serif;color:var(--verde)}.va::after{content:"";flex:none;width:8px;height:8px;border:solid #9AA3B5;border-width:2px 2px 0 0;transform:rotate(45deg)}.va>div{flex:1}
+.volver{display:inline-flex;align-items:center;gap:9px;min-height:48px;margin:2px 0 6px;color:var(--blue);font-weight:700;font-size:16px}.volver::before{content:"";width:9px;height:9px;border:solid;border-width:2.5px 0 0 2.5px;transform:rotate(-45deg)}
+.tk{padding:22px 18px 20px;font-variant-numeric:tabular-nums}.tk header{text-align:center;padding-bottom:16px}.tk header img{height:62px}.tk header p{font-size:14.5px;line-height:1.45;margin-top:8px;color:var(--mut)}.tk header p+p{color:var(--ink);font-weight:700}
+.tk ul{list-style:none;margin:0;padding:10px 0;border:dashed #9AA3B5;border-width:1px 0}.tk li{display:grid;grid-template-columns:minmax(20px,auto) 1fr auto;column-gap:8px;padding:7px 0;line-height:1.3}.tk li i{font-style:normal}.tk li b{font-weight:600;overflow-wrap:anywhere}.tk li span{font-weight:600;text-align:right}.tk li small{grid-column:2;color:var(--mut);font-size:14.5px;margin-top:2px}.tk li .o,.tk li .m{color:var(--red);font-weight:600}.tk li .m{grid-column:3;text-align:right}
+.tk .solo{padding:16px 0;border:dashed #9AA3B5;border-width:1px 0;color:var(--mut);text-align:center}
+.tk .t{padding:12px 0 4px}.tk .t p{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.tk .t .g{font:800 23px/1.2 Montserrat,sans-serif;padding:6px 0 8px}
+.tk .ah{margin-top:12px;padding:12px;border-radius:10px;background:var(--gold);text-align:center;font-weight:700}
+.tk table{width:100%;margin-top:16px;border-collapse:collapse;font-size:14px;color:var(--mut)}.tk th,.tk td{padding:3px 0;text-align:right;font-weight:500}.tk th:first-child,.tk td:first-child{text-align:left}
+.tk .gana{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:18px;font-weight:800;font-size:18px}
+.tk footer{margin-top:18px;text-align:center}.tk footer svg{display:block;width:min(340px,100%);height:92px;margin:0 auto -14px}.tk footer text{display:none}.tk footer b{display:block;font-size:14px;font-weight:600;letter-spacing:.18em}.tk footer p{font-size:14px;color:var(--mut);margin-top:6px}
+.dosb{display:flex;flex-wrap:wrap;gap:0 10px}.dosb .cta{flex:1 0 40%;min-width:min-content}
+/* con la letra grande de Android, que amplía la página: las ofertas de una en una, y lo que se montaba baja de línea */
+@media(max-width:299px){.alta .tj{grid-template-columns:minmax(0,1fr) 56px;column-gap:10px}.alta .tj .q{width:56px;height:56px}.tj.va0 .q svg{width:36px}}
+@media(max-width:259px){.alta .tj{grid-template-columns:minmax(0,1fr)}.alta .tj .q,.cab .pill{display:none}.ofs{grid-template-columns:minmax(0,1fr)}.va{flex-wrap:wrap}.va>div:first-child{flex:1 0 100%}.va .v{text-align:left}.uc .a{flex-wrap:wrap}}
+/* la entrada de clubsuhail.com: cada app va por su lado */
+#elige{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:90;display:grid;grid-template-rows:1fr 1fr;background:#fff}#elige[hidden]{display:none}
+.puerta{display:flex;flex-direction:column;text-decoration:none;color:#fff;min-height:0}.puerta .esc{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:16px 16px 0}
+.puerta .lg{flex:none;height:clamp(56px,10vh,84px)}.puerta .fo{flex:0 1 auto;min-height:0;max-width:100%;height:auto;object-fit:contain;object-position:center bottom}
+.puerta .ro{flex:none;padding:14px 20px 16px;font-weight:600;font-size:15px;line-height:1.3}.puerta .ro b{display:block;font:800 27px/1.15 Montserrat,sans-serif;-webkit-text-size-adjust:100%}
+.psup .ro{background:#1E4FA8}.pkeb .esc{background:#f8d056}.pkeb .fo{margin-bottom:-14px;position:relative;z-index:1}.pkeb .ro{background:#e30d19;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 </style></head>
 <body>
-<div class="phone">
-  <!-- Entrar: teléfono + 4 últimas cifras de la tarjeta -->
-  <section id="vLogin" hidden>
-    <div class="lhero"><div class="bigS">S</div>
-      <div class="lpill"><img src="img/logo-super.webp" alt="Supermercado Suhail"></div>
-      <h1 class="ltit">Club <b>SUHAIL</b></h1><p class="lsub">Tu compra tiene recompensa</p>
-    </div>
-    <div class="lcard"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>TARJETA DE SOCIO</small>•••• •••• 0050</div></div>
-    <div class="lform">
-      <h2 class="t">Entra en tu cuenta</h2>
-      <label class="fld"><span>Tu número de teléfono</span><input id="lTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="600 00 00 00"></label>
-      <label class="fld"><span>Las 4 últimas cifras de tu tarjeta</span><input id="lUlt" inputmode="numeric" maxlength="4" placeholder="0000" class="pin"></label>
-      <p class="info">Son las 4 últimas cifras del número que hay debajo del código de barras.</p>
-      <button class="cta red" id="bEntrar">Entrar</button>
-      <p class="info" style="text-align:center">¿Aún no tienes tarjeta? Pídela gratis en la caja del Supermercado Suhail.</p>
-    </div>
-  </section>
-
-  <div id="vApp" hidden>
-    <header class="top"><img src="img/logo-super.webp" alt="Supermercado Suhail"><span class="sp"></span>
-      <button class="ptsbtn" data-go="puntos"><span id="topPts">0</span><small>PTS</small></button><button class="me" data-go="perfil" id="meIni" aria-label="Mi perfil">S</button></header>
-
-    <section class="scr on" id="s-inicio">
-      <div class="homehead"><div class="bigS">S</div><div class="hello">¡Hola, <span id="hiName"></span>!</div><div class="sub2" id="hiSub"></div></div>
-      <div class="card mini" id="miniCard" data-go="tarjeta"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>MIS PUNTOS</small><span class="anton" style="font-size:30px" id="miniPts"></span></div><div class="tap">Toca para ver el código</div></div>
-      <div id="hero"></div>
-      <div class="kpis"><div class="kpi"><small>Puntos</small><b id="kPts"></b></div><div class="kpi"><small>Para canjear</small><b class="r" id="kEur"></b></div></div>
-      <div id="novedades"></div>
-      <div class="sec"><h4>Ofertas</h4><a data-go="ofertas">Ver todas</a></div><div class="hs" id="hOfs"></div>
-      <div class="sec"><h4>Consigue con tus puntos</h4><a data-go="premios">Ver premios</a></div><div class="hs" id="hRws"></div>
-      <div class="sec"><h4>Nuestros negocios</h4><a data-go="negocios">Ver todos</a></div><div class="hs" id="hBiz"></div>
-    </section>
-
-    <section class="scr" id="s-tarjeta">
-      <div class="card" id="card"><div class="bigS">S</div><div class="club">Club <b>SUHAIL</b></div><img src="img/logo-super.webp" alt=""><div class="nm"><small>SOCIO</small><span id="cName"></span></div></div>
-      <div class="bar" style="margin-top:14px"><div id="barcode"></div><p class="sub" style="margin-top:6px">Enséñala en caja para sumar puntos</p></div>
-      <div class="list" style="margin-top:14px"><div class="row"><div><b>¿Has perdido tu tarjeta?</b><small>Pide en caja que la bloqueen y te den otra. Tus puntos pasan a la nueva.</small></div></div></div>
-    </section>
-
-    <section class="scr" id="s-puntos">
-      <h2 class="t">Mis puntos</h2>
-      <div class="big"><small>Tienes</small><b id="pBig"></b><div class="eq" id="pEq"></div><div class="prog"><i id="pBar"></i></div><div class="nx" id="pNext"></div></div>
-      <div id="pend"></div>
-      <div class="sec"><h4>Mis compras y movimientos</h4></div><div class="list" id="movs" style="margin-top:10px"></div>
-      <p class="info" id="reglasTxt"></p>
-    </section>
-
-    <section class="scr" id="s-premios">
-      <h2 class="t">Premios</h2>
-      <div class="list" style="margin-bottom:14px"><div class="row"><div><b>Descuento en tu compra</b><small id="dtoTxt"></small></div></div></div>
-      <div class="chips" id="chips"></div><div class="grid" id="rws"></div>
-    </section>
-
-    <section class="scr" id="s-ofertas"><h2 class="t">Ofertas</h2><div id="ofs"></div></section>
-    <section class="scr" id="s-negocios"><h2 class="t">Nuestros negocios</h2><div id="biz"></div></section>
-
-    <section class="scr" id="s-perfil">
-      <h2 class="t">Mi perfil</h2><div class="list" id="perfil"></div>
-      <div class="list" style="margin-top:12px"><label class="row"><div><b>Quiero recibir ofertas</b><small>Solo si nos das permiso. Puedes quitarlo cuando quieras.</small></div><input type="checkbox" id="optIn" style="width:24px;height:24px"></label></div>
-      <div class="list" style="margin-top:12px"><label class="row"><div><b>Avisos en el móvil</b><small id="pushTxt">Te avisamos de ofertas y novedades. En iPhone, primero añade la app a la pantalla de inicio.</small></div><input type="checkbox" id="pushOn" style="width:24px;height:24px"></label></div>
-      <p class="info">Tus datos solo se usan para el Club Suhail. Para borrarlos, pídelo en caja o escribe al supermercado.</p>
-      <button class="cta ghost" data-salir>Cerrar sesión</button>
-    </section>
-
-    <nav class="nav">
-      <button data-go="inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
-      <button data-go="tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Tarjeta</button>
-      <button data-go="premios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zm0 0s2-5 4.5-3.5S15 8 12 8z"/></svg>Premios</button>
-      <button data-go="ofertas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Ofertas</button>
-      <button data-go="negocios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-5h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/></svg>Negocios</button>
-    </nav>
-  </div>
-</div>
-<script>window.CLUB_CONFIG_APP='cliente'</script>
-<script src="js/config.js"></script>
-<script src="js/api.js"></script>
+<section id="elige" hidden>
+  <a class="puerta psup" href="index.html#entrar"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt="" width="900" height="420"></span><span class="ro"><b>Supermercado</b>Ofertas, puntos y premios</span></a>
+  <a class="puerta pkeb" href="kebab.html"><span class="esc"><img class="lg" data-src="img/logo-kebab.webp" alt=""><img class="fo" data-src="img/k/kebabs.webp" alt="" width="960" height="550"></span><span class="ro"><b>Kebab</b>La carta, menús y ofertas</span></a>
+</section>
+<div class="app"><header class="cab"><img src="img/logo-super.webp" alt="Supermercado Suhail" width="460" height="282"></header></div>
+<script>
+window.CLUB_CONFIG_APP='cliente';
+window.CLUB={tickets:true,rotulo:'Ofertas',unete:'Crear mi cuenta',logo:'img/logo-super.webp',nif:'B93031128',pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',tope:'hasta la mitad de la compra',comoEn:'premios',whatsapp:'34624701719',
+  guarda:['./','img/mont.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp']};
+</script>
+<script src="js/config.js"></script><script src="js/api.js?2"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script><script src="js/cartera.js"></script><script src="js/compra.js"></script>
 <script>
 {
-const LOGOS={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp',carniceria:'img/logo-super.webp'};
-const COLORES=['#1E4FA8','#E8361E','#138A4B','#8A4B12','#9B4DCA','#2A8FBD','#C48A00'];
-let D={yo:null,reglas:null,rws:[],ofs:[],biz:[]},cat='Todos';
-const show=(id)=>['vLogin','vApp'].forEach(v=>$('#'+v).hidden=v!==id);
+// La primera vez se elige app; el móvil lo recuerda. Quien ya usaba la del súper entra directo.
+let lado='';try{lado=localStorage.getItem('clubSuhail.lado')||''}catch(e){}
+const elige=$('#elige'),mira=()=>{const h=location.hash.slice(1);if(h==='super')history.replaceState(null,'','#inicio');
+  if(!window.Capacitor&&(h==='elige'||(!h&&!lado&&!Api.ses))){$$('[data-src]',elige).forEach(i=>i.src=i.dataset.src);elige.hidden=false}else{elige.hidden=true;lado='super';pon('clubSuhail.lado','super')}};
+mira();addEventListener('hashchange',mira);
+$('.psup').onclick=()=>{elige.hidden=true;lado='super';pon('clubSuhail.lado','super')};
+elige.addEventListener('click',e=>{if(e.target.closest('.pkeb'))history.replaceState(null,'','#elige')}); // al dar atrás desde el Kebab se vuelve a elegir
 
-function go(s){$$('.scr').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===s));scrollTo(0,0);
-  if(location.hash!=='#'+s)history.replaceState(null,'','#'+s)}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go)}const o=e.target.closest('[data-salir]');if(o){Api.salir().then(()=>start())}});
+CLUB.pts=true;
+const espera=C=>Api.ses&&!C.D.cuando; // ya es socio (el de la app de antes, la primera vez que abre esta) y sus datos aún no han llegado: no se le pide que se haga una cuenta
+const moneda='<i class="mon" aria-hidden="true"></i>';
+CLUB.arriba=C=>{const alta=C.en==='entrar';$('meta[name=theme-color]').content=alta||C.en==='premios'?'#1E4FA8':'#FFFFFF';
+  const l=$('.ahorano');if(alta&&!l)$('.cab').insertAdjacentHTML('beforeend','<button class="ahorano" data-ve="inicio">Ahora no</button>');if(!alta&&l)l.remove();
+  let d=$('.cab .d');if(alta){if(d)d.remove();return}if(!d){d=document.createElement('div');d.className='d';$('.cab').append(d)}
+  // en el inicio los puntos ya están en la tarjeta: ahí cabe el nombre de la lista
+  const ini=C.en==='inicio',h=C.yo?`${ini?'':`<button class="pill" data-ve="premios" aria-label="${plural(C.yo.puntos,'punto','puntos')}">${moneda}${num(C.yo.puntos)}</button>`}${Super.lis(ini)}<button class="yo" data-ve="cuenta" aria-label="Mi cuenta" aria-current="${C.en==='cuenta'?'page':'false'}">${ico('cuenta')}</button>`:`${Super.lis(true)}${espera(C)?'':'<button class="pill" data-ve="entrar" onclick="Super.ya=true">Entrar</button>'}`;
+  if(d._h!==h)d.innerHTML=d._h=h};
+CLUB.nav=(C,b,cod)=>b('inicio','Inicio')+b('ofertas','Ofertas')+cod('Mi código')+b('tickets','Tickets')+b('premios','Premios');
+// ---- inicio ----
+Club.cajaPuntos=function(){const y=this.yo,x=this.proximo(),n=this.numero,r=this.D.reglas,d=this.descuento(),L=this.listos(),k=L[0],pr=(this.D.premios||[]).filter(z=>z.stock>0&&z.puntos<=y.puntos).length,
+    usa=d&&y.puntos>=d.puntos?d.cent(Math.floor(y.puntos/d.paso)*d.paso):0,va=(q,t,ya)=>`<button class="va${ya==null?' ya':''}" ${q}>${ya==null?'':`<i style="width:${ya}%"></i>`}<span>${t}</span></button>`,
+    // debajo del código, una sola cosa: lo que ya puede usar o, si no, cuánto le falta
+    abajo=k?va(`data-codigo="${esc(k.codigo)}"`,L.length>1?`Tienes ${L.length} por usar. Enséñalos en caja`:`${uni(k.recompensa.replace('Cupón: ',''))}. Enséñalo en caja`):pr?va('data-ve="premios"',pr===1?'Ya puedes pedir un premio':`Ya puedes pedir ${pr} premios`)
+      :usa&&(!x||'desde' in x)?va('data-ve="premios"',`Ya puedes usar ${euros(usa)} de descuento`):x?va('data-ve="premios"',`Te ${x.n-y.puntos===1?'falta':'faltan'} ${plural(x.n-y.puntos,'punto','puntos')} para ${uni(x.t)}`,Math.min(100,Math.max(y.puntos?2:0,Math.round((y.puntos-(x.desde||0))/(x.n-(x.desde||0))*100)))):'';
+  return `<section class="tar puntos">${y.caduca_pronto?`<p class="cad">${r&&r.caducidad_por_punto?`${plural(y.caduca_puntos,'punto caduca','puntos caducan')} el ${dia(y.caduca)}. Úsalos antes.`:`Tus puntos caducan el ${dia(y.caduca)}.`}</p>`:''}<p class="n"><b>${num(y.puntos)}</b><span>${y.puntos===1?'punto':'puntos'}</span><span class="vale">${y.puntos?`Valen ${eur(y.valor_cent)}`:r?`1 punto por cada ${euros(r.centimos_por_tramo)}`:''}</span></p>
+    ${n?`<button class="k" data-codigo aria-label="Ver mi código en grande">${codigoBarrasSVG(n)}<span>Enséñalo al pagar<u>Ampliar</u></span></button>`:''}${y.bienvenida_pendiente?`<p class="aviso">Con tu primera compra te regalamos ${plural(y.bienvenida_pendiente,'punto','puntos')}.</p>`:''}${this.masHoy()}${abajo}</section>`};
+const sobre=Super.sobre;
+// Por este orden: la tarjeta para pagar, las ofertas y los cupones, su última compra (o cómo funciona, si aún no hay ninguna) y, al final, los premios y dónde está la tienda
+Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o.cupon),of=(D.ofertas||[]).filter(o=>!o.cupon),pr=(D.premios||[]).filter(x=>x.stock>0),tira=l=>`<div class="tira">${l.slice(0,8).join('')}</div>`;
+  return (y?`<h1 class="ho">Hola, ${esc(y.nombre.split(' ')[0])}</h1>${this.cajaPuntos()}`:CLUB.bienvenida(this,true))
+    +(y?this.avisos().map(m=>`<section class="caja mt"><div class="b"><p class="info">${dia(m.creado)}</p><h2>${esc(m.titulo)}</h2><p class="mt" style="white-space:pre-line">${esc(m.texto)}</p></div></section>`).join(''):'')
+    +(of.length?sobre('Ofertas','ofertas')+`<div class="vitr">${of.slice(0,8).map(o=>Super.oferta(o)).join('')}</div>`:'')
+    +(cu.length?sobre('Cupones para ti','ofertas')+tira(cu.map(o=>this.oferta(o))):'')
+    +Super.ultima()
+    +(pr.length?sobre('Cambia tus puntos','premios')+tira(pr.map(x=>`<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b">${moneda} <b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)):'')
+    +CLUB.donde(this,true)+(y?'':`${this.instalar?'<button class="cta dos" data-instala>Poner la app en mi móvil</button>':''}<p class="leg">${enlaza('condiciones','Condiciones')}${enlaza('privacidad','Privacidad')}${enlaza('ayuda','Ayuda')}</p>`)};
+// ---- ofertas y cupones ----
+// hasta qué día vale, dicho con el día: «Quedan 5 días» obliga a hacer la cuenta
+Club.plazo=o=>{if(!o.hasta)return '';const d=Math.round((new Date(o.hasta)-new Date(new Date().toLocaleDateString('sv-SE')))/864e5);return d<0?'Ya ha terminado':!d?'Último día':d===1?'Solo hasta mañana':`Hasta el ${dia(o.hasta).slice(0,d<300?5:10)}`};
+Club.P.ofertas=function(){const o=this.D.ofertas;if(!o)return `<h1>Ofertas</h1><p class="caja nada">${this.sinRed?'Necesitas internet para verlas.':'Cargando…'}</p>`;
+  const cu=o.filter(x=>x.cupon),of=o.filter(x=>!x.cupon),a=this.yo?cu.filter(x=>this.yo.canjes.some(k=>k.oferta_id===x.id&&k.estado!=='anulado')).length:0;if(!o.length)return '<h1>Ofertas</h1><p class="caja nada">Ahora no hay ninguna oferta puesta. Cuando la haya, sale aquí.</p>';
+  return `${cu.length?`<h1>Cupones para ti</h1>${a?`<p class="act">${a} de ${cu.length} activados</p>`:''}<div class="cus">${cu.map(x=>this.oferta(x)).join('')}</div>`:''}${of.length?`${cu.length?sobre('Ofertas'):'<h1>Ofertas</h1>'}<div class="ofs">${of.map((x,i)=>Super.oferta(x,!i)).join('')}</div>`:''}`};
+{const cupon=Club.verOferta;Club.verOferta=function(id){const o=(this.D.ofertas||[]).find(x=>x.id===id);return o&&!o.cupon?Super.verOferta(o):cupon.call(this,id)}}
+// ---- premios ----
+let nivel=0;
+Club.P.premios=function(){const y=this.yo,r=this.D.reglas,d=this.descuento(),L=this.D.premios||[],n=[...new Set(L.map(x=>x.puntos))].sort((a,b)=>a-b);if(nivel&&!n.includes(nivel))nivel=0;
+  // de 10 en 10 los admite la caja; aquí, los que mejor se entienden y todo lo que ya puede usar, que es lo que le anuncia el inicio. Con puntos se paga como mucho la mitad: hace falta una compra del doble
+  const tope=d&&y?Math.floor(y.puntos/d.paso)*d.paso:0,linea=p=>{const falta=p-(y?y.puntos:0);return `<li><b class="e">${euros(d.cent(p))}</b><span><b>${plural(p,'punto','puntos')}</b>${y&&falta>0?`<small>Te ${falta===1?'falta':'faltan'} ${num(falta)}</small><i class="poco"><i style="width:${Math.max(4,Math.round(y.puntos/p*100))}%"></i></i>`:y?`<small>Compra desde ${euros(2*d.cent(p))}</small>`:''}</span>${y&&falta<=0?`<button class="boton" data-dto="${p}" aria-label="Usar ${plural(p,'punto','puntos')}">Usar</button>`:''}</li>`};
+  return `<div class="tengo"><h1>${y?`${moneda}${plural(y.puntos,'punto','puntos')}`:'Premios'}</h1><p>${!r?'':y&&y.puntos?`Valen ${eur(y.valor_cent)}`:this.regla()}</p>${y||espera(this)?'':'<button class="cta" data-ve="entrar">Crear mi cuenta</button>'}</div>
+    <div class="hoja">${d?`<h2>Descuentos en tu compra</h2><ul class="dts">${[...new Set([1,2,5,10].map(k=>d.puntos*k).concat(tope>d.puntos?tope:[]))].sort((a,b)=>a-b).map(linea).join('')}</ul>`:''}${L.length?`<h2>Regalos</h2>${n.length>1?`<div class="filtros"><button data-nivel="0" aria-pressed="${!nivel}">Todos</button>${n.map(x=>`<button data-nivel="${x}" aria-pressed="${nivel===x}">${num(x)} puntos</button>`).join('')}</div>`:''}<div class="lista">${L.filter(x=>!nivel||x.puntos===nivel).map(x=>this.ficha(x)).join('')}</div>`:''}${r?this.como():'<p class="nada">Cargando…</p>'}</div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');if(!b)return;nivel=+b.dataset.nivel;const x=$('.filtros').scrollLeft;Club.pinta();$('.filtros').scrollLeft=x;const f=$(`[data-nivel="${nivel}"]`);f&&f.focus({preventScroll:true})});
 
-// ---- Entrar con teléfono + 4 cifras de la tarjeta ----
-$('#lUlt').onkeydown=e=>{if(e.key==='Enter')$('#bEntrar').click()};
-$('#bEntrar').onclick=e=>seguro(async()=>{const t=$('#lTel').value.replace(/\D/g,''),u=$('#lUlt').value.replace(/\D/g,'');
-  if(t.length<9)throw new Error('Escribe tu número de teléfono');if(u.length!==4)throw new Error('Escribe las 4 últimas cifras de tu tarjeta');
-  if(!Api.ses)await Api.entrarAnonimo();
-  const r=await Api.rpc('app_vincular',{p_telefono:t,p_ultimos4:u});if(r&&r.error)throw new Error(r.error);
-  await start()},e.target);
+// Sin cuenta: en el inicio, corto, para que se vean las ofertas; en Tickets y en Mi cuenta, con su foto
+CLUB.bienvenida=(C,corto)=>{if(espera(C))return '<p class="caja nada">Cargando…</p>';const [t,p]=C.en==='tickets'?['Tus tickets, en el móvil','Crea tu cuenta y enseña el código al pagar: aquí sale cada compra con todo lo que llevaste.']:['Suma puntos en cada compra',C.D.reglas?C.regla():'Y cámbialos por descuentos.'],b='<button class="cta" data-ve="entrar">Crear mi cuenta</button>';
+  return corto?`<section class="tar pre"><h1>${t}</h1><p>${p}</p>${b}</section>`:`<section class="caja hola"><div class="f"><img src="img/puerta-super.webp" alt=""></div><div class="b"><h2>${t}</h2><p class="mt">${p}</p>${b}</div></section>`};
 
-async function start(){
-  if(!Api.ses){show('vLogin');return}
-  try{
-    const [yo,reg,rws,ofs,biz,msg]=await Promise.all([Api.rpc('app_yo'),Api.sel('reglas','negocio=eq.supermercado&select=*'),
-      Api.sel('recompensas','activa=eq.true&select=*&order=puntos.asc'),Api.rpc('app_ofertas'),Api.sel('negocios','select=*&order=orden.asc'),Api.rpc('app_mensajes').catch(()=>[])]);
-    if(!yo){show('vLogin');return}
-    const hoy=new Date().toISOString().slice(0,10);
-    D={yo,msg:msg||[],reglas:reg[0],rws:rws.filter(r=>(!r.desde||r.desde<=hoy)&&(!r.hasta||r.hasta>=hoy)),ofs,biz};
-    show('vApp');render();pushEstado();go((location.hash||'#inicio').slice(1)||'inicio');
-  }catch(e){toast(e.message,true);if(!Api.ses)show('vLogin')}
-}
+// ---- crear la cuenta: es lo primero que se ve. La tarjeta se llena con su nombre mientras escribe, y con su código al terminar ----
+CLUB.tarjeta=(nombre,cod)=>`<div class="tj${cod?'':' va0'}"><img src="img/logo-super.webp" alt="" width="340" height="208"><span class="q">${cod?codigoQRSVG(cod):ico('codigo')}</span><b>${esc(nombre||'Tu nombre')}</b><i>${cod?separa(cod):'Tarjeta de socio'}</i></div>`;
+{const alta=Club.P.entrar;Club.P.entrar=function(){if(!this.yo||!Api.ses)return alta.call(this);this.en='inicio';history.replaceState(history.state,'','#inicio');return this.P.inicio.call(this)}} // con la cuenta ya hecha, al volver atrás se queda en el inicio
+CLUB.portada=(C,nueva)=>[`<div class="tengo alta"><h1>${nueva?'Crea tu cuenta':'Entra en tu cuenta'}</h1><p>${nueva?`Es gratis. ${C.regla()||'Suma puntos en cada compra y cámbialos por descuentos.'}`:'Con tu teléfono y las 4 últimas cifras de tu tarjeta.'}</p>${nueva?CLUB.tarjeta():''}</div><div class="hoja"><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`,'</div>'];
+const enTarjeta=()=>{const b=$('#pantalla .tj b'),i=$('#aN');if(b&&i)b.textContent=i.value.trim()||'Tu nombre'};CLUB.alPintar.entrar=enTarjeta;
+document.addEventListener('input',e=>{if(e.target.id==='aN')enTarjeta()});
 
-function render(){
-  const y=D.yo,r=D.reglas,p=y.puntos;
-  $('#topPts').textContent=num(p);$('#meIni').textContent=(y.nombre||'S')[0].toUpperCase();
-  $('#hiName').textContent=y.nombre;{const h=new Date().getHours();$('#hiSub').textContent=(h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches')+'. Tienes '+num(p)+' puntos ('+eur(y.valor_cent)+').'}$('#miniPts').textContent=num(p)+' pts';
-  $('#kPts').textContent=num(p);$('#kEur').textContent=eur(y.canjeable_cent);
-  for(const el of [$('#miniCard'),$('#card')]){el.classList.remove('premium','restaurante','personal');if(y.tipo!=='normal')el.classList.add(y.tipo)}
-  // oferta destacada
-  const h=D.ofs.find(o=>o.destacada);
-  $('#hero').innerHTML=h?`<div class="hero" data-of="${h.id}"><div class="img${h.foto_url&&!/tacos|kebab/.test(h.foto_url)?' foto':''}" style="${h.foto_url?`background-image:url('${esc(h.foto_url)}')`:''}"><span class="tag">OFERTA DESTACADA</span>${h.foto_url?'':`<span class="anton" style="color:#fff;font-size:60px">${esc(h.precio_ahora||'')}</span>`}</div>
-    <div class="bd"><h3>${esc(h.titulo)}</h3>${h.descripcion?`<p>${esc(h.descripcion)}</p>`:''}<div class="pr">${h.precio_ahora?`<span class="now">${esc(h.precio_ahora)}</span>`:''}${h.precio_antes?`<span class="old">${esc(h.precio_antes)}</span>`:''}</div>
-    ${h.hasta?`<p style="font-size:12px">Hasta el ${fecha(h.hasta)}</p>`:''}${h.boton_texto?`<button class="cta" data-clic="${h.id}" data-go="${esc(h.boton_destino||'ofertas')}">${esc(h.boton_texto)}</button>`:''}</div></div>`
-    :`<div class="hero"><div class="bd"><h3>Bienvenido a tu Club Suhail</h3><p>Pasa tu tarjeta en cada compra y suma puntos para descuentos y regalos.</p></div></div>`;
-  if(h)Api.rpc('app_oferta_evento',{p_id:h.id,p_tipo:'vista'}).catch(()=>{});
-  $('#novedades').innerHTML=D.msg.length?`<div class="sec"><h4>Novedades</h4></div><div class="list" style="margin-top:10px">${D.msg.slice(0,3).map(m=>`<div class="row"><div><b>${esc(m.titulo)}</b><small>${esc(m.texto)}</small></div></div>`).join('')}</div>`:'';
-  const ph=(o,i,txt)=>`<div class="ph${o.foto_url?' foto':''}" style="${o.foto_url?`background-image:url('${esc(o.foto_url)}')`:`background-color:${COLORES[i%COLORES.length]}`}">${o.foto_url?'':esc(txt)}</div>`;
-  $('#hOfs').innerHTML=D.ofs.map((o,i)=>`<div class="tile">${ph(o,i,o.precio_ahora||'Oferta')}<div class="n">${esc(o.titulo)}</div></div>`).join('')||'<p class="sub">Pronto habrá ofertas nuevas.</p>';
-  $('#hRws').innerHTML=D.rws.slice(0,8).map((x,i)=>`<div class="tile">${ph(x,i,x.categoria)}<div class="n">${esc(x.nombre)}</div><div class="p">${num(x.puntos)} pts</div></div>`).join('');
-  $('#hBiz').innerHTML=D.biz.map(b=>`<div class="tile wide" data-go="negocios"><div class="ph foto cover" style="${b.foto_url?`background-image:url('${esc(b.foto_url)}')`:'background-color:#7A1010'}">${b.foto_url?'':`<span>${b.estado==='proximamente'?'PRÓXIMAMENTE':''}</span>`}</div><div class="n">${esc(b.nombre)}</div><small class="sub">${b.estado==='proximamente'?'Muy pronto':esc((b.direccion||'').split('·')[0])}</small></div>`).join('');
-  // tarjeta
-  $('#cName').textContent=(y.nombre+' '+(y.apellidos||'')).toUpperCase();$('#barcode').innerHTML=y.tarjeta?codigoBarrasSVG(y.tarjeta):'<p class="sub">Sin tarjeta activa. Pídela en caja.</p>';
-  // puntos
-  const val=Number(r.valor_punto_centimos),paso=r.paso_canje_puntos;
-  $('#pBig').textContent=num(p)+' pts';$('#pEq').textContent='Valen '+eur(y.valor_cent)+' · puedes canjear '+eur(y.canjeable_cent);
-  const sig=Math.max(r.minimo_canje_puntos,(Math.floor(p/paso)+1)*paso);
-  $('#pBar').style.width=Math.min(100,(p%paso)/paso*100)+'%';$('#pNext').textContent='Te faltan '+num(sig-p)+' puntos para tener '+eur(Math.floor(sig*val));
-  const lab={compra:'Compra',descuento:'Descuento en caja',canje:'Premio canjeado',bono:'Regalo',ajuste:'Ajuste',caducidad:'Puntos caducados',devolucion:'Devolución'};
-  $('#movs').innerHTML=y.movimientos.map(m=>`<div class="row"><div><b>${lab[m.tipo]||m.tipo}${m.importe_cent?' · '+eur(m.importe_cent):''}${m.descuento_cent?' · −'+eur(m.descuento_cent):''}</b><small>${fechaHora(m.fecha)}${m.detalle?' · '+esc(m.detalle):''}</small></div><div class="v ${m.puntos>=0?'pos':'neg'}">${m.puntos>0?'+':''}${num(m.puntos)}</div></div>`).join('')||'<div class="empty">Todavía no hay movimientos.</div>';
-  const pen=y.canjes.filter(k=>k.estado==='pendiente');
-  $('#pend').innerHTML=pen.length?`<div class="sec"><h4>Premios para recoger</h4></div><div class="list" style="margin-top:10px">${pen.map(k=>`<div class="row"><div><b>${esc(k.recompensa)}</b><small>Enseña este código en caja</small></div><div class="anton" style="font-size:22px;color:var(--red);letter-spacing:.1em">${esc(k.codigo)}</div></div>`).join('')}</div>`:'';
-  const euroTramo=r.centimos_por_tramo/100;
-  $('#reglasTxt').textContent=`Ganas ${r.puntos_por_tramo} punto${r.puntos_por_tramo>1?'s':''} por cada ${euroTramo.toLocaleString('es-ES')} € de compra; lo que sobra se guarda para la siguiente. ${paso} puntos = ${eur(Math.floor(paso*val))} de descuento.${r.caducidad_meses?` Los puntos caducan si pasas ${r.caducidad_meses} meses sin comprar.`:''}`;
-  $('#dtoTxt').textContent=`Pide en caja usar tus puntos: cada ${paso} puntos = ${eur(Math.floor(paso*val))}. Ahora puedes descontar ${eur(y.canjeable_cent)}.`;
-  const cats=['Todos',...new Set(D.rws.map(x=>x.categoria))];
-  $('#chips').innerHTML=cats.map(k=>`<button class="chip ${k===cat?'on':''}" data-cat="${esc(k)}">${esc(k)}</button>`).join('');
-  $('#rws').innerHTML=D.rws.filter(x=>cat==='Todos'||x.categoria===cat).map((x,i)=>{const ok=p>=x.puntos&&x.stock>0;
-    return `<div class="rw">${ph(x,i,x.categoria)}<div class="n">${esc(x.nombre)}</div><div class="p">${num(x.puntos)} <small>puntos</small></div><button data-rw="${x.id}" ${ok?'':'disabled'}>${x.stock<=0?'Agotado':ok?'Canjear':'Te faltan '+num(x.puntos-p)}</button></div>`}).join('')||'<p class="sub">No hay premios en esta categoría.</p>';
-  $('#ofs').innerHTML=D.ofs.map(o=>`<div class="hero" style="margin:0 0 14px">${o.foto_url?`<div class="img" style="background-image:url('${esc(o.foto_url)}')"></div>`:''}<div class="bd"><h3>${esc(o.titulo)}</h3>${o.descripcion?`<p>${esc(o.descripcion)}</p>`:''}<div class="pr">${o.precio_ahora?`<span class="now">${esc(o.precio_ahora)}</span>`:''}${o.precio_antes?`<span class="old">${esc(o.precio_antes)}</span>`:''}</div>${o.hasta?`<p style="font-size:12px">Hasta el ${fecha(o.hasta)}</p>`:''}</div></div>`).join('')||'<div class="empty">No hay ofertas ahora mismo.</div>';
-  // negocios
-  const etiquetas={glovo:'Pedir en Glovo',ubereats:'Pedir en Uber Eats',justeat:'Pedir en Just Eat',web:'Pedir en nuestra web',whatsapp:'Pedir por WhatsApp',maps:'Cómo llegar'};
-  $('#biz').innerHTML=D.biz.map(b=>{
-    if(b.estado==='proximamente')return `<div class="biz"><div class="soon"><small>PRÓXIMAMENTE</small><b>${esc(b.nombre.toUpperCase())}</b><p class="info" style="color:#fff;opacity:.9">${esc(b.descripcion||'')}</p>${b.direccion?`<p class="info" style="color:#fff;opacity:.8">${esc(b.direccion)}</p>`:''}</div></div>`;
-    const menu=(b.menu||[]).map(m=>m.fotos?`<h4 style="margin:14px 0 8px;font-weight:900">${esc(m.seccion)}</h4><div class="hs gal">${m.fotos.map(f=>`<div class="tile"><div class="ph foto" style="background-image:url('${esc(f.img)}')"></div><div class="n">${esc(f.nombre)}</div></div>`).join('')}</div>`:`<table class="menu"><tr><th>${esc(m.seccion)}</th>${(m.columnas||[]).map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${(m.filas||[]).map(f=>`<tr><td>${esc(f.nombre)}</td>${(f.precios||[]).map(x=>`<td class="pz">${esc(x)}</td>`).join('')}</tr>`).join('')}</table>${m.nota?`<p class="info">${esc(m.nota)}</p>`:''}`).join('');
-    const links=Object.entries(b.enlaces||{}).filter(([k,u])=>/^https:\/\//.test(u)).map(([k,u])=>`<a class="cta ${k==='maps'?'ghost':'red'}" href="${esc(u)}" target="_blank" rel="noopener">${esc(etiquetas[k]||k)}</a>`).join('');
-    return `<div class="biz"><div class="hd"><img src="${esc(b.logo_url||LOGOS[b.id]||LOGOS.supermercado)}" alt=""><div><b>${esc(b.nombre)}</b><small>${esc(b.direccion||'')}</small></div></div>
-      ${b.foto_url||b.id==='kebab'?`<div class="foto" style="background-image:url('${esc(b.foto_url||'img/tacos.jpg')}')"></div>`:''}
-      <div class="bd">${b.descripcion?`<p class="info">${esc(b.descripcion)}</p>`:''}${b.horario?`<p class="info"><b>Horario:</b> ${esc(b.horario)}</p>`:''}${b.telefono?`<p class="info"><b>Tel.</b> ${esc(b.telefono)}</p>`:''}${menu}${links}</div></div>`}).join('');
-  // perfil
-  $('#perfil').innerHTML=`<div class="row"><div><b>${esc(y.nombre)} ${esc(y.apellidos||'')}</b><small>Socio desde ${fecha(y.alta)}</small></div></div><div class="row"><div><b>Teléfono</b><small>*** *** ${esc(y.telefono_fin||'')}</small></div></div><div class="row"><div><b>Tarjeta</b><small>${esc(y.tarjeta||'—')}</small></div></div>`;
-  $('#optIn').checked=!!y.acepta_ofertas;
-}
-$('#chips').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){cat=b.dataset.cat;render()}};
-document.addEventListener('click',e=>{const c=e.target.closest('[data-clic]');if(c)Api.rpc('app_oferta_evento',{p_id:+c.dataset.clic,p_tipo:'clic'}).catch(()=>{})});
-$('#optIn').onchange=e=>seguro(async()=>{await Api.rpc('app_preferencias',{p_acepta_ofertas:e.target.checked});D.yo.acepta_ofertas=e.target.checked;toast(e.target.checked?'Recibirás nuestras ofertas':'Ya no te enviaremos ofertas')});
-$('#rws').onclick=e=>{const b=e.target.closest('[data-rw]');if(!b)return;const x=D.rws.find(r=>r.id==b.dataset.rw);
-  const s=modal(`<h3>Canjear premio</h3><p class="sub" style="margin-top:6px">${esc(x.nombre)} por <b>${num(x.puntos)} puntos</b>. Se descuentan ahora y recoges el producto en caja con un código.</p><button class="cta red" id="ok">Confirmar canje</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
-  $('#ok',s).onclick=ev=>seguro(async()=>{const k=await Api.rpc('app_canjear',{p_recompensa:x.id});
-    modal(`<h3>¡Premio reservado!</h3><p class="sub">Enseña este código en caja para recoger <b>${esc(k.recompensa)}</b>. Solo vale una vez.</p><div class="code">${esc(k.codigo)}</div><button class="cta" onclick="cerrarModal()">Hecho</button>`);await start()},ev.target)};
-// ---- Avisos en el móvil (push) ----
-const b64=(k)=>{const p='='.repeat((4-k.length%4)%4),r=atob((k+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
-const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&CFG.vapidPublic;
-async function pushEstado(){if(!pushOK()){$('#pushOn').disabled=true;$('#pushTxt').textContent=window.Capacitor?'En la app de Android los avisos aún no están activos. Puedes activarlos abriendo el Club Suhail en el navegador.':'Este móvil no permite avisos desde el navegador. En iPhone: Compartir → Añadir a pantalla de inicio y abre la app desde ahí.';return}
-  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();$('#pushOn').checked=!!sub&&Notification.permission==='granted'}catch(e){}}
-$('#pushOn').onchange=e=>seguro(async()=>{const reg=await navigator.serviceWorker.ready;
-  if(e.target.checked){const per=await Notification.requestPermission();if(per!=='granted'){e.target.checked=false;throw new Error('Has bloqueado los avisos. Actívalos en los ajustes del móvil.')}
-    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(CFG.vapidPublic)});const j=sub.toJSON();
-    await Api.rpc('app_push_guardar',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});toast('Avisos activados')}
-  else{const sub=await reg.pushManager.getSubscription();if(sub){await Api.rpc('app_push_borrar',{p_endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}toast('Avisos desactivados')}});
-addEventListener('hashchange',()=>{const s=location.hash.slice(1);if($('#s-'+s))go(s)});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-start();
+// ---- la tienda ----
+CLUB.donde=(C,foto)=>{const b=C.D.negocio||{direccion:'Avenida Conde San Isidro, 47 · 29640 Fuengirola',telefono:'952 58 72 92'},t=(b.telefono||'').replace(/\D/g,'');
+  return `<section class="tda">${foto?'<img src="img/tienda-dentro.webp" alt="" loading="lazy">':''}<div class="b"><h2>Tu tienda</h2><p class="mt">${esc(b.direccion||'').split(' · ').join('<br>')}</p><p class="info mt">${esc(b.horario||'De 10:00 a 20:00')}</p><a class="cta" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Supermercado Suhail, Av. Conde San Isidro 47, 29640 Fuengirola')}" target="_blank" rel="noopener">Cómo llegar</a><div class="dosb">${t?`<a class="cta dos" href="tel:+34${t}">Llamar</a>`:''}<a class="cta dos" href="https://wa.me/${CLUB.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></div></div></section>`};
+Club.empieza();
 }
 </script>
 </body></html>

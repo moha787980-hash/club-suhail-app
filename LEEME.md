@@ -1,89 +1,85 @@
-# Club Suhail · sistema de fidelización
+# Club Suhail · cómo está hecho
 
-App para clientes (se instala en el móvil desde el navegador), caja web y panel de gestión, conectados a una base de datos en Supabase.
+Dos apps para clientes (Supermercado y Kebab), que se abren en el navegador del móvil sin instalar nada; la pantalla de la tienda y la app del encargado. Todo guarda sus datos en Supabase.
+
+Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe algo: `RECUPERAR.md`.
 
 ## Qué hay en esta carpeta
 
-| Carpeta / archivo | Qué es |
+| Carpeta o archivo | Qué es |
 |---|---|
-| `web/index.html` | App del cliente: inicio con «¡Hola, nombre!», oferta destacada, tarjeta digital, puntos, premios, ofertas, negocios con fotos y perfil. El cliente entra con su **teléfono + las 4 últimas cifras de su tarjeta** |
-| `app-movil/` | La **app de Android** (APK instalable). Se crea sola en GitHub con cada cambio |
-| `.github/workflows/` | Automático: publica la web y crea el APK de Android |
-| `web/caja.html` | Caja web: pasar tarjeta, alta de socio, cobrar con o sin puntos, entregar premios y pantalla para el cliente |
-| `web/admin.html` | Gestión (solo encargado): clientes, tarjetas, reglas de puntos, premios, ofertas, negocios, mensajes, personal, estadísticas e historial |
-| `supabase/migrations/` | Base de datos: tablas, seguridad y funciones de puntos |
-| `supabase/seed.sql` | Datos iniciales: 3 negocios, reglas, las 601 tarjetas impresas, premios y ofertas de ejemplo |
-| `supabase/functions/tpv` | API para que tu TPV (Caja Suhail) sume puntos |
-| `supabase/functions/personal` | Alta de trabajadores desde la gestión |
-| `integracion-caja/club-suhail-tpv.js` | Módulo para pegar en Caja Suhail |
-| `tests/` | Pruebas automáticas (base de datos y navegador) |
+| `web/index.html` | App del **Supermercado**: su código, sus puntos, sus tickets con todo lo que se llevó, premios, ofertas y la lista de la compra |
+| `web/kebab.html` | App del **Kebab**: la carta, el pedido preparado con calma para tocarlo en el kiosco, y la tarjeta. No manda el pedido ni cobra. No comparte clientes, puntos ni tarjetas con la del súper |
+| `web/caja.html` | La pantalla de la tienda. En el súper: tarjetas, puntos, premios, altas y devoluciones. En el Kebab, que cobra el kiosco: lo que se acaba y, si la app da la tarjeta, buscar a un cliente y darle el código para volver a entrar. Los pedidos salen aquí solo si un día los manda la app |
+| `web/admin.html` | **Gestión**, la app del encargado: ventas, clientes, ofertas, premios, avisos, tarjetas, personal, copias e historial, con cada tienda por separado. En el Kebab, además, la carta con sus precios y quién da la tarjeta del móvil |
+| `web/js/`, `web/css/` | Lo que hacen y cómo se ven. Los precios y los puntos los calcula siempre el servidor |
+| `web/*-supermercado.html`, `web/*-kebab.html` | Ayuda, condiciones, privacidad y cómo borrar la cuenta de cada tienda |
+| `app-movil/` | Las dos apps de Android. Se crean a mano en GitHub (Actions → Apps Android). Son de prueba y no se reparten: falta la firma fija |
+| `supabase/migrations/` | La base de datos, en orden: tablas, permisos y funciones. `INSTALAR_TODO.sql` las lleva juntas, con las tarjetas impresas (`seed.sql`), para un servidor nuevo |
+| `supabase/publicar/` | Los pasos para publicar, comprobar y volver atrás |
+| `supabase/functions/` | `tpv` (la caja del súper), `personal` (alta de trabajadores), `enviar-push` (avisos al móvil) y `cartera` (la tarjeta en Apple Wallet y Google Wallet: hecha y apagada) |
+| `integracion-caja/` | Lo que une Caja Suhail con la app: socios, tickets, ofertas y copias |
+| `herramientas/catalogo.py` | Hace la carta del Kebab, con sus precios y sus fotos, con la que empieza la base. Después se cambia en Gestión. El súper no tiene productos: se quitaron el 27-12-2026, y están en el commit `b9e97c7` |
+| `herramientas/numeros.py` | Hace números de tarjeta del Kebab para dar en el móvil. Lo que saca no se sube nunca aquí |
+| `herramientas/carteles/` | Los carteles con el QR de cada tienda. `node herramientas/carteles/hacer.cjs <carpeta>` los saca en PDF, en una carpeta de fuera del repositorio |
+| `herramientas/muestra/` | Las apps metidas en una sola página, con datos inventados, para tocarlas antes de publicar |
+| `tests/` | Pruebas automáticas |
 
-## Qué está terminado y probado
+## Cómo funciona
 
-Probado con pruebas automáticas en una base PostgreSQL real con las mismas reglas de seguridad que Supabase (47 pruebas de base de datos + 33 en navegador, todas correctas):
+- **Puntos:** en el súper, 1 punto cada 5 €; en el Kebab, 1 punto por euro. En los dos, 10 puntos son 1 €. Lo que sobra se guarda para la siguiente compra. Un ticket nunca suma dos veces, y el saldo nunca baja de cero.
+- **Entrar en la app:** con el teléfono y un código de 6 cifras que da la caja, o con las 4 últimas cifras de la tarjeta si se la hizo en la app. Con 5 fallos, ese teléfono espera una hora.
+- **Premios y cupones:** el cliente lo pide, sale un código que caduca y se entrega una sola vez.
+- **El kiosco del Kebab:** el cliente pide y paga él solo en un kiosco de HioPOS, que también lleva los puntos. La app no le manda nada y no sabe lo que compra (`negocios.pedidos` = `kiosco`). Con `no` se ve solo la carta. Con `llegar` y `antes` la app manda el pedido y lo cobra una persona: está hecho y apagado. A domicilio, solo por Glovo.
+- **La tarjeta en el móvil:** el cliente apunta al QR del cartel, pone su nombre y su teléfono y guarda una foto de su tarjeta. No instala nada. En el súper la da la app. En el Kebab se elige en Gestión → Tarjetas: solo la de plástico, la da el kiosco (un enlace suyo) o la da la app, que reparte números cargados también en el kiosco y nunca se inventa uno. Da como mucho 120 por hora y 500 al día, para que nadie vacíe la lista.
+- **Avisos:** un aviso para todos aguanta unos 800 móviles de una vez, porque Supabase corta la función a los 2 segundos de cálculo. Antes de llegar ahí hay que mandarlo por partes. En las apps de Android falta además Firebase.
+- **Quién ve qué:** cada cliente, solo lo suyo. Cada trabajador, solo su tienda y lo que le dejes en Gestión → Personal. Precios, ofertas, reglas y ventas, solo el encargado.
+- **Las reglas de los puntos** se cambian en Gestión → Puntos y valen desde la siguiente compra.
 
-- Puntos: 40 € → 8 puntos (1 punto cada 5 €). Lo que sobra se guarda para la siguiente compra (7 € → 1 punto y quedan 2 €).
-- Un mismo ticket nunca suma dos veces.
-- Dos cajas a la vez no pueden gastar los mismos puntos y el saldo nunca queda en negativo.
-- Descuento en caja: 10 puntos = 1 €, de 10 en 10.
-- Premios: se descuentan puntos y stock a la vez. El código del premio solo se entrega una vez.
-- Tarjetas: alta (solo con el permiso del cliente), bloquear, sustituir (los puntos pasan a la nueva), importar códigos y detectar los que no valen.
-- Permisos: el cajero solo usa la caja. Solo el encargado entra en la gestión y cambia puntos, reglas y ofertas. Cada cliente solo ve sus datos.
-- La app del cliente: entrar con teléfono + 4 últimas cifras de la tarjeta (con +34 o espacios también vale; 5 fallos bloquean ese teléfono una hora), canjear y ver la oferta destacada, las novedades y las fotos de premios y negocios.
-- La gestión: ajustar puntos, crear ofertas con foto, cambiar reglas (viernes x2), mensajes, crear un cajero y buscar tarjetas.
+## Montarlo desde cero
 
-## Qué depende de ti (no se puede probar sin tus cuentas)
+Solo si hay que montar otro servidor. El de ahora ya está montado.
 
-| Pendiente | Por qué |
-|---|---|
-| Crear el proyecto en Supabase y publicar la web | Necesita tu cuenta (gratis). Pasos abajo. |
-| Correo con el código de acceso | Supabase lo envía. En el plan gratis hay pocos correos por hora. Para muchos clientes, conecta un servicio de correo (por ejemplo Resend) en *Authentication → SMTP*. |
-| API del TPV y alta de trabajadores (`functions/`) | Están escritas, pero no probadas en vivo: se prueban al subirlas a Supabase. |
-| Conexión con Caja Suhail | No tengo el código actual de tu caja aquí. El módulo `club-suhail-tpv.js` está listo para añadirlo a la próxima versión. Mientras tanto, usa `caja.html` como caja del club. |
-| Glovo / Uber Eats | El botón solo sale cuando pegas el enlace real en Gestión → Negocios. No hay pedidos dentro de la app. |
-| App de Android | El proyecto y la creación automática del APK están hechos, pero **no he podido crear el APK aquí** (no tengo las herramientas de Android). Se crea en GitHub al subirlo (paso 7). |
-| Avisos en el móvil | Hechos (en la web y en el iPhone con la app añadida a inicio; en la app de Android necesitan Firebase, pendiente): el cliente los activa en Mi perfil y tú los mandas desde Gestión → Mensajes, solo a quien ha dado permiso. Se prueban en vivo cuando las funciones estén subidas. En iPhone solo funcionan con la app añadida a la pantalla de inicio (iOS 16.4 o más nuevo). |
-| Fotos de los premios | Se suben desde Gestión → Premios. Mientras no tengan foto, salen con su color y su categoría. |
-| Apple Wallet | Necesita la cuenta de desarrollador de Apple (99 €/año). |
-
-## Cómo ponerlo en marcha (una vez, unos 30 minutos)
-
-1. **Supabase**: entra en supabase.com con tu Gmail → *New project* → nombre `club-suhail`, región *Frankfurt (EU)*. Guarda la contraseña de la base de datos.
-2. **Base de datos**: abre *SQL Editor*, pega todo el archivo `supabase/INSTALAR_TODO.sql` y pulsa *Run*. Crea las tablas, la seguridad, los avisos, los 3 negocios, las 601 tarjetas, los premios y las ofertas.
-3. **Tu usuario de encargado**: en *Authentication → Users → Add user*, crea tu correo con una contraseña. Copia su *UID* y ejecuta en el SQL Editor:
+1. **Supabase:** entra en supabase.com → *New project*, región *Frankfurt (EU)*. Guarda la contraseña de la base de datos.
+2. **Base de datos:** en *SQL Editor*, pega todo `supabase/INSTALAR_TODO.sql` y pulsa *Run*. Después, lo mismo con `007_tarea_diaria.sql` y `010_cada_hora.sql`, de `supabase/migrations`. Si es para la tienda de verdad y no traes una copia, también `supabase/publicar/3_ajustes.sql` y `4_ofertas.sql`.
+3. **Tu usuario:** en *Authentication → Users → Add user*, pon tu correo y una contraseña. Copia su *UID* y ejecuta:
    `insert into staff(user_id,nombre,rol) values ('PEGA-EL-UID','Encargado','admin');`
-4. **Acceso de clientes con teléfono**: en *Authentication → Sign In / Providers*, activa **Allow anonymous sign-ins**. El cliente no necesita correo ni contraseña: entra con su teléfono y las 4 últimas cifras de su tarjeta (máximo 5 intentos por hora por teléfono).
-5. **Funciones** (3: `tpv`, `personal` y `enviar-push`). Hay dos formas de subirlas:
-   - **Sin instalar nada:** en *Edge Functions → Deploy a new function → Via Editor*, crea cada una con su nombre y pega el contenido de su `index.ts`. En `tpv`, desactiva *Verify JWT*.
-   - **Con el ordenador:** instala Supabase CLI (`npm i -g supabase`) y en esta carpeta ejecuta:
-   `supabase login`, después `supabase link --project-ref TU-REF` y por último `supabase functions deploy tpv --no-verify-jwt` `supabase functions deploy personal` y `supabase functions deploy enviar-push`. La de la caja va sin sesión de usuario porque usa su propia clave de caja.
-   Después, en *Edge Functions → Secrets*, añade las 3 claves de avisos que van en el archivo aparte `CLAVES-AVISOS-NO-PUBLICAR.txt` (`VAPID_PUBLIC`, `VAPID_PRIVATE` y `VAPID_EMAIL`). La clave pública ya está puesta en `web/js/config.js`.
-6. **Conectar la web**: en *Project Settings → API* copia la *Project URL* y la *anon key* en `web/js/config.js`. **Nunca pongas ahí la service_role.**
-7. **Subir a GitHub** (gratis): crea en tu GitHub (`moha787980-hash`) un repositorio nuevo `club-suhail` y sube **todo el contenido de esta carpeta** (incluida `.github`). En *Settings → Pages → Source* elige **GitHub Actions**. A partir de ahí, cada vez que subas algo:
-   - la web se publica sola en `https://moha787980-hash.github.io/club-suhail/` (la caja está en `/caja.html` y la gestión en `/admin.html`);
-   - la **app de Android** se crea sola. Descárgala en la pestaña *Releases*: archivo `ClubSuhail.apk`.
-8. **Instalar en el móvil**:
-   - **Android**: abre `ClubSuhail.apk` en el móvil y acepta «instalar apps de origen desconocido». Para que salga en Google Play hace falta una cuenta de desarrollador de Google (25 €, un solo pago).
-   - **iPhone**: abre la dirección web en Safari → Compartir → *Añadir a pantalla de inicio*. Queda con su icono, como una app. Para tenerla en la App Store hace falta la cuenta de desarrollador de Apple (99 €/año), lo mismo que para Wallet.
-9. **Trabajadores**: en Gestión → Personal, crea a Hakim, Bilal y Said como *Cajero*.
-10. **Caducidad automática** (opcional): en *Database → Extensions* activa `pg_cron` y ejecuta:
-    `select cron.schedule('caducar', '0 4 * * *', 'select caducar_puntos()');`
+4. **Clientes con teléfono:** en *Authentication → Sign In / Providers*, activa **Allow anonymous sign-ins**. En *Authentication → Rate Limits*, sube **Rate limit for anonymous users** de 30 a 300: todos los de la wifi de la tienda cuentan como uno.
+5. **Funciones:** en *Edge Functions → Deploy a new function → Via Editor*, crea `tpv`, `personal` y `enviar-push` con su `index.ts`. En `tpv`, y solo en esa, quita *Verify JWT*: la caja usa su propia clave. En *Edge Functions → Secrets* pon las tres claves de los avisos, que están en el archivo aparte `CLAVES-AVISOS-NO-PUBLICAR.txt`: `VAPID_PUBLIC`, `VAPID_PRIVATE` y `VAPID_EMAIL`. La pública es la misma que hay en `web/js/config.js`.
+6. **La web:** en *Project Settings → API*, copia la *Project URL* y la *anon key* en `web/js/config.js`. **Nunca pongas ahí la service_role.**
+7. **Publicarla:** al pasar los cambios a `main`, GitHub la publica sola (*Settings → Pages → Source*: **GitHub Actions**).
+8. **Trabajadores:** en Gestión → Personal, uno por persona.
 
-## API para el TPV
+## La caja y el servidor
 
 `POST https://TU-PROYECTO.supabase.co/functions/v1/tpv`, con las cabeceras `x-caja-id` y `x-caja-clave`.
 
-Para dar de alta una caja, ejecuta en el SQL Editor (cambia la clave por una tuya y larga):
-`insert into cajas(id,negocio,clave_hash) values ('super-caja-1','supermercado', encode(digest('MI-CLAVE-LARGA','sha256'),'hex'));`
+Para dar de alta una caja, en el SQL Editor (con una clave tuya y larga):
+`insert into cajas(id,negocio,clave_hash) values ('super-caja-1','supermercado', encode(sha256('MI-CLAVE-LARGA'),'hex'));`
 
 | accion | envías | recibes |
 |---|---|---|
 | `identificar` | `codigo` | `tipo` (cliente / nueva / bloqueada / canje / desconocido) y los datos del cliente con sus puntos |
 | `compra` | `codigo`, `importe_cent`, `ticket`, `usar_puntos` | `ganados`, `descuento_cent`, `total_cent` y el cliente con sus puntos actualizados |
 | `alta` | `codigo`, `nombre`, `apellidos`, `telefono`, `acepta_datos`, `acepta_ofertas` | el cliente nuevo |
-| `entregar` | `codigo` del premio | `ok` |
+| `entregar` | `codigo` del premio o cupón | `ok` |
+| `devolucion` | `ticket` de la compra, `referencia` de la devolución, `importe_cent` (sin él, todo) | `puntos` restados y el cliente |
+| `socios` | `desde` (lo que devolvió la vez anterior; vacío, todos) | los `socios` que han cambiado, `hasta` y si hay `mas`. Quien se dio de baja llega solo con sus códigos, para borrarlo |
+| `ticket` | `ticket` de la compra y `detalle` (también se puede mandar dentro de `compra`) | `ok`, o `falta` si esa compra aún no ha llegado |
+| `ofertas` | la lista entera de `ofertas` de la caja | cuántas salen, `manda_foto` (a cuáles les falta) y `sin_foto` |
+| `oferta_foto` | `ref`, `hash`, `foto` (data:image/…;base64) y `llena` | la dirección de la foto |
+| `codigo_app` | `codigo` de la tarjeta | 6 cifras para entrar en la app: una vez, 15 minutos |
+| `premios`, `reglas` | nada | los premios de ahora; las reglas de los puntos |
+| `reglas_guardar` | `reglas`. Solo la caja con `puede_reglas` | las reglas guardadas |
+| `copia` | nada. Solo la caja con `puede_reglas` | todo lo del Club, para guardarlo fuera |
 
-Si el TPV repite un `ticket` (por ejemplo, al reintentar tras un corte de internet), la API devuelve `repetido: true` y no suma otra vez.
+Con `alta` sin `codigo` se crea un socio sin tarjeta de plástico: hace falta el teléfono, y entra en la app con él y las 4 últimas cifras del código.
+
+`detalle` va en céntimos: `{ n, codigo, l: [{ n, q, kg, p, i, o }], cupon, con_puntos, total, ahorro, pago, entrega, cambio, iva: [{ t, b, c }] }`. Si no cuadra con lo que pagó, no se guarda; la compra y los puntos ya están.
+
+Si la caja repite un `ticket` (por ejemplo, tras un corte de internet), contesta `repetido: true` y no suma otra vez.
+
+Un 400 es un no: esa compra no se repite. Con un 5xx, un 401 o un 429, la caja la guarda y la manda otra vez con el mismo `ticket`: no se apunta dos veces.
 
 ## Tarjetas
 
@@ -93,27 +89,35 @@ Si el TPV repite un `ticket` (por ejemplo, al reintentar tras un corte de intern
 | Restaurantes | 0000000000001 → 0000000000049 | Blanca |
 | Supermercado | 0000000000050 → 0000000000549 | Roja |
 | Premium | 1000000000001 → 1000000000050 | Dorada |
+| Kebab | 963 + 9 cifras al azar + la de control, en un QR | Roja o azul, con el logo del Kebab |
+| Kebab, en el móvil | Como las de plástico, pero de otra lista: 963 + 9 cifras al azar + la de control | En la app y en la foto que guarda el cliente |
 
-Para tarjetas nuevas, usa Gestión → Tarjetas → Añadir tarjetas.
+Las del Kebab no se mezclan con las del supermercado. Sus números no están aquí, porque este repositorio lo puede ver cualquiera: los del móvil se cargan en el kiosco y en Gestión → Tarjetas; los de plástico, solo en el kiosco mientras los puntos los lleve él.
+
+Antes de encargar las de plástico: pide 5 o 10 a la imprenta y pásalas por el lector. Las del súper, en `/caja.html`: haz el alta de una, cobra 40 € y mira que da 8 puntos. Las del Kebab, en el kiosco.
+
+## La cartera del móvil, el día que haya cuenta
+
+La función `cartera` mete la tarjeta en Apple Wallet o en Google Wallet. Está hecha y apagada: sin sus claves contesta que todavía no se puede. Qué hacer ese día, paso a paso, en `supabase/functions/cartera/LEEME.md`.
 
 ## Seguridad y datos (RGPD)
 
-- Solo se guardan el nombre, el teléfono, el correo (si usa la app) y las compras con tarjeta. No se guardan DNI, dirección ni datos bancarios.
-- El permiso para guardar datos y el permiso para recibir ofertas son dos casillas distintas, y queda guardada la fecha.
-- Baja de un cliente: se borran sus datos personales y su historial queda sin nombre (Gestión → Clientes → Baja).
-- Todo cambio en la gestión queda en el Historial y no se puede borrar desde la app.
-- Copias de seguridad: Supabase guarda copia diaria en los planes de pago. En el plan gratis, haz copia una vez por semana con `supabase db dump -f copia.sql`, o desde *Database → Backups*.
+- Se guardan el nombre, el teléfono, el cumpleaños si lo da, las compras con tarjeta con sus productos y, si un día la app los manda, los pedidos del Kebab. Nunca DNI, dirección ni datos del banco.
+- El permiso para guardar datos y el de recibir ofertas son dos casillas distintas, y queda apuntada la fecha.
+- **Borrar la cuenta:** la borra el cliente en la app o el encargado en Gestión → Clientes. Se quitan al momento sus datos, sus puntos y sus tickets. Sus compras y sus pedidos quedan sin nombre. Un pedido sin empezar se cancela; si ya está en la cocina, sale sin nombre.
+- **El kiosco del Kebab guarda por su cuenta** las tarjetas, las compras y los puntos. La app no le da nombres ni teléfonos. Si un cliente pide que se borre también eso, se borra en el programa del kiosco con el número de su tarjeta, en un mes como máximo.
+- **Lo viejo se borra solo cada noche:** a los 24 meses, los productos de los tickets y el nombre y la nota de los pedidos; a los 6 años, las compras de quien borró la cuenta y los pedidos.
+- Lo que se cambia en Gestión queda en el Historial 24 meses.
+- **Copias:** una cada hora en la base (30 días), y la caja se lleva otra cada día.
 - Pon un cartel en la caja que diga que los datos son solo para el Club Suhail y cómo pedir que se borren. Enséñaselo a tu gestor.
 
-## Cambiar las reglas de puntos
+## Para quien programe
 
-En Gestión → Reglas: cada cuántos € se gana, cuántos puntos, el valor de cada punto, la compra mínima, de cuánto en cuánto se canjea, los puntos de bienvenida, la caducidad y los días con puntos dobles. Los cambios valen desde la siguiente compra.
+Hace falta PostgreSQL 16 en el puerto 5499, Python con psycopg2, y Playwright. La prueba de la función `cartera` necesita además Deno y openssl.
 
-## Volver a pasar las pruebas (para quien programe)
-
-Hace falta PostgreSQL 16, Python, psycopg2 y Playwright:
-
-```
-sh tests/reset_db.sh && python3 tests/test_db.py
-sh tests/reset_db.sh && python3 tests/mock_supabase.py &  python3 tests/test_web.py
-```
+- Los colores y las letras de cada app están arriba del todo de `web/index.html` y `web/kebab.html`; los de la caja y la gestión, en `web/css/tema.css`. Los logos y las imágenes fijas, en `web/img`.
+- La caja: `node integracion-caja/actualizar-caja.mjs <caja 14.5> <caja nueva>` mete `enlace-app.js` y se para sin escribir nada si el archivo no es el que espera. La siguiente versión sale de la 14.6. Está probada con la caja y su servidor en un navegador, no en la tienda. Ese archivo lleva la clave de la caja: nunca se sube aquí.
+- `sh tests/todo.sh` pasa todas las pruebas, cada una con su base; `sh tests/todo.sh db pedidos seguridad`, solo esas.
+- Si cambias o añades una migración: `sh supabase/instalar_todo.sh`, y se prueba con `sh tests/todo.sh db club pedidos seguridad caja migracion`.
+- Antes de publicar: `sh tests/todo.sh publicar publicar_solo vuelta_atras servidor_nuevo`.
+- `BD=club sh tests/reset_db.sh` hace una base de prueba vacía. Con `tests/demo.sql` y `python3 tests/mock_supabase.py` se ve todo en el navegador, con datos inventados.

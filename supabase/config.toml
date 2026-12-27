@@ -6,3 +6,6 @@ verify_jwt = true
 
 [functions.enviar-push]
 verify_jwt = true
+
+[functions.cartera]
+verify_jwt = false
