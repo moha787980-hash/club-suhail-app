@@ -128,7 +128,7 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 <div class="app"><header class="cab"><img src="img/logo-super.webp" alt="Supermercado Suhail" width="460" height="282"></header></div>
 <script>
 window.CLUB_CONFIG_APP='cliente';
-window.CLUB={tickets:true,rotulo:'Ofertas',unete:'Crear mi cuenta',logo:'img/logo-super.webp',nif:'B93031128',pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',whatsapp:'34624701719',
+window.CLUB={tickets:true,rotulo:'Ofertas',unete:'Crear mi cuenta',logo:'img/logo-super.webp',nif:'B93031128',pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',tope:'hasta la mitad de la compra',whatsapp:'34624701719',
   guarda:['./','img/mont.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp']};
 </script>
 <script src="js/config.js"></script><script src="js/api.js"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script><script src="js/catalogo.js"></script><script src="js/compra.js"></script>
@@ -163,7 +163,7 @@ const sobre=Super.sobre;
 // Por este orden: la tarjeta para pagar, las ofertas y los cupones, lo que hay en la tienda y, al final, los premios y dónde está
 Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o.cupon),of=(D.ofertas||[]).filter(o=>!o.cupon),pr=(D.premios||[]).filter(x=>x.stock>0),tira=l=>`<div class="tira">${l.slice(0,8).join('')}</div>`;
   return (y?`<h1 class="ho">Hola, ${esc(y.nombre.split(' ')[0])}</h1>${this.cajaPuntos()}`:CLUB.bienvenida(this,true))
-    +(y?(D.mensajes||[]).slice(0,2).map(m=>`<section class="caja mt"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'')
+    +(y?this.avisos().map(m=>`<section class="caja mt"><div class="b"><p class="info">${dia(m.creado)}</p><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'')
     +(of.length?sobre('Ofertas','ofertas')+`<div class="vitr">${of.slice(0,8).map(o=>Super.oferta(o)).join('')}</div>`:'')
     +(cu.length?sobre('Cupones para ti','ofertas')+tira(cu.map(o=>this.oferta(o))):'')
     +Super.apartados()+(y?Super.sueles():'')+Super.recomienda()+Super.novedades()+Super.paraCocinar()
@@ -171,7 +171,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o
     +CLUB.donde(this,true)};
 // ---- ofertas y cupones ----
 // hasta qué día vale, dicho con el día: «Quedan 5 días» obliga a hacer la cuenta
-Club.plazo=o=>{if(!o.hasta)return '';const d=Math.round((new Date(o.hasta)-new Date(new Date().toLocaleDateString('sv-SE')))/864e5);return d<=0?'Último día':d===1?'Solo hasta mañana':`Hasta el ${dia(o.hasta).slice(0,d<300?5:10)}`};
+Club.plazo=o=>{if(!o.hasta)return '';const d=Math.round((new Date(o.hasta)-new Date(new Date().toLocaleDateString('sv-SE')))/864e5);return d<0?'Ya ha terminado':!d?'Último día':d===1?'Solo hasta mañana':`Hasta el ${dia(o.hasta).slice(0,d<300?5:10)}`};
 Club.P.ofertas=function(){const o=this.D.ofertas;if(!o)return `<h1>Ofertas</h1><p class="caja nada">${this.sinRed?'Necesitas internet para verlas.':'Cargando…'}</p>`;
   const cu=o.filter(x=>x.cupon),of=o.filter(x=>!x.cupon),a=this.yo?cu.filter(x=>this.yo.canjes.some(k=>k.oferta_id===x.id&&k.estado!=='anulado')).length:0;if(!o.length)return '<h1>Ofertas</h1><p class="caja nada">Ahora no hay ninguna oferta puesta. Cuando la haya, sale aquí.</p>';
   return `${cu.length?`<h1>Cupones para ti</h1>${a?`<p class="act">${a} de ${cu.length} activados</p>`:''}<div class="cus">${cu.map(x=>this.oferta(x)).join('')}</div>`:''}${of.length?`${cu.length?sobre('Ofertas'):'<h1>Ofertas</h1>'}<div class="ofs">${of.map((x,i)=>Super.oferta(x,!i)).join('')}</div>`:''}`};

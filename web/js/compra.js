@@ -72,9 +72,10 @@ const S = window.Super = {
   },
   // por como empieza cada palabra, sin acentos y en singular: primero, los que lo llevan en el nombre; luego, los de ese apartado
   resultados(q) {
-    const plano = (t) => ' ' + sinTilde(t).replace(/[^a-z0-9]+/g, ' ').trim(), k = (plano(q).trim() || q).split(/\s+/).map((x) => ' ' + (x.length > 4 ? x.replace(/s$/, '') : x)), suyo = (p) => plano(`${p.nombre} ${p.detalle || ''}`), con = (f) => (Carta.D ? Carta.D.productos : []).filter((p) => { const t = f(p); return k.every((x) => t.includes(x)); });
+    const plano = (t) => ' ' + sinTilde(t).replace(/[^a-z0-9]+/g, ' ').replace(/\bcous ?cous/g, 'cuscus').trim(), k = (plano(q).trim() || q).split(/\s+/).map((x) => ' ' + (x.length > 4 ? x.replace(/s$/, '') : x)), suyo = (p) => plano(`${p.nombre} ${p.detalle || ''}`), con = (f) => (Carta.D ? Carta.D.productos : []).filter((p) => { const t = f(p); return k.every((x) => t.includes(x)); });
     const l = [...new Set([...con(suyo), ...con((p) => suyo(p) + plano((Carta.seccion(p.seccion) || {}).nombre))])];
-    return l.length ? this.rejilla(l.slice(0, 40)) : `<p class="nada">No sale aquí, pero puede que lo tengamos. Pregúntanos por <a href="https://wa.me/${CLUB.whatsapp}?text=${encodeURIComponent('Hola, ¿tenéis ' + q + '?')}" target="_blank" rel="noopener">WhatsApp</a>.</p>`;
+    const of = (Club.D.ofertas || []).filter((o) => { const t = plano(`${o.titulo} ${o.cantidad || ''}`); return !o.cupon && k.every((x) => t.includes(x)); }), son = l.filter((p) => !of.some((o) => o.titulo === p.nombre)); // lo que está en oferta, lo primero y con su precio
+    return of.length + l.length ? (of.length ? `<div class="ofs">${of.map((o) => this.oferta(o)).join('')}</div>` : '') + (son.length ? this.rejilla(son.slice(0, 40)) : '') : `<p class="nada">No sale aquí, pero puede que lo tengamos. Pregúntanos por <a href="https://wa.me/${CLUB.whatsapp}?text=${encodeURIComponent('Hola, ¿tenéis ' + q + '?')}" target="_blank" rel="noopener">WhatsApp</a>.</p>`;
   },
   busca() { return this.q.length > 1 ? this.resultados(this.q) : `<div class="cats3">${this.familias().map((s) => this.cat(s)).join('')}</div>`; },
 };

@@ -52,9 +52,9 @@ SECCIONES = [
 # destacado = sale en la portada; recomendado = en «Te recomendamos»; novedad = en «Novedades». Todo se cambia en Gestión.
 # ---------- Platos: sección, ref, nombre en la carta de la web, opciones y lo demás ----------
 P = [
-    ('packs', 'pack-pollo', 'Pack Suhail Pollo', [{'de': 'pan', 'nombre': 'El kebab, ¿cómo lo quieres?'}, TODO, 'bebida'], {'usa': ['pollo'], 'etiquetas': ['recomendado']}),
-    ('packs', 'pack-ternera', 'Pack Suhail Ternera', [{'de': 'pan', 'nombre': 'El kebab, ¿cómo lo quieres?'}, TODO, {'de': 'bebida', 'nombre': 'Las 2 latas', 'min': 2, 'max': 2, 'repite': True}], {'usa': ['ternera', 'pollo']}),
-    ('packs', 'pack-mix', 'Pack Suhail Mix', [{'de': 'pan', 'nombre': 'Los 2 kebabs, ¿cómo los quieres?', 'min': 2, 'max': 2, 'repite': True}, TODO, {'de': 'bebida', 'nombre': 'Las 3 latas', 'min': 3, 'max': 3, 'repite': True}], {'usa': ['pollo', 'patatas'], 'etiquetas': ['destacado']}),
+    ('packs', 'pack-pollo', 'Pack Suhail Pollo', [{'de': 'pan', 'nombre': 'El kebab, ¿cómo lo quieres?'}, TODO, 'bebida'], {'usa': ['pollo', 'alitas'], 'etiquetas': ['recomendado']}),
+    ('packs', 'pack-ternera', 'Pack Suhail Ternera', [{'de': 'pan', 'nombre': 'El kebab, ¿cómo lo quieres?'}, TODO, {'de': 'bebida', 'nombre': 'Las 2 latas', 'min': 2, 'max': 2, 'repite': True}], {'usa': ['ternera', 'alitas']}),
+    ('packs', 'pack-mix', 'Pack Suhail Mix', [{'de': 'pan', 'nombre': 'Los 2 kebabs, ¿cómo los quieres?', 'min': 2, 'max': 2, 'repite': True}, TODO, {'de': 'bebida', 'nombre': 'Las 3 latas', 'min': 3, 'max': 3, 'repite': True}], {'usa': ['pollo', 'patatas', 'alitas'], 'etiquetas': ['destacado']}),
     ('menus', 'menu-kebab', 'Menú kebab', [carne(pollo=0, ternera=100, kebda=0, mixto=100), 'pan', 'bebida', TODO, 'extras', 'salsas'], {'usa': ['patatas'], 'etiquetas': ['destacado'], 'foto': 'menu-kebab-pollo-rollo',
         'fotos': {'carne:pollo': 'menu-kebab-pollo', 'carne:pollo+pan:rollo': 'menu-kebab-pollo-rollo', 'carne:ternera': 'menu-kebab-ternera', 'carne:ternera+pan:pita': 'menu-kebab-ternera-pita', 'carne:kebda': 'menu-kebab-kebda', 'carne:mixto': 'menu-kebab-mixto'}}),
     ('menus', 'menu-plato', 'Menú plato kebab', [carne(pollo=0, ternera=100, kebda=0, mixto=100), 'bebida', SIN('ensalada'), 'extras', 'salsas'], {'usa': ['patatas']}),

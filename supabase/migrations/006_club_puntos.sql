@@ -116,9 +116,9 @@ create or replace function caduca_el(c clientes, r reglas) returns date language
     else ((coalesce(c.ultima_compra, c.alta) + make_interval(months => r.caducidad_meses)) at time zone 'Europe/Madrid')::date end end;
 $$;
 
--- Estado real de un código: uno sin entregar que ha pasado de hora está caducado
+-- Estado real de un código: uno sin entregar que ha pasado de hora está caducado. El que ya va dentro de un pedido no caduca al cobrarlo: se cobra lo que se le dijo al cliente
 create or replace function estado_canje(k canjes) returns text language sql stable set search_path = public as $$
-  select case when k.estado = 'pendiente' and (k.expira <= now() or exists(select 1 from ofertas o where o.id = k.oferta_id and (not o.activa or o.hasta < hoy()))) then 'caducado' else k.estado end; -- un cupón retirado deja de valer
+  select case when k.estado = 'pendiente' and coalesce(current_setting('club.comanda', true), '') <> 'si' and (k.expira <= now() or exists(select 1 from ofertas o where o.id = k.oferta_id and (not o.activa or o.hasta < hoy()))) then 'caducado' else k.estado end; -- un cupón retirado deja de valer
 $$;
 create or replace function nombre_canje(k canjes) returns text language sql stable set search_path = public as $$
   select coalesce((select nombre from recompensas where id = k.recompensa_id),
@@ -394,14 +394,16 @@ end $$;
 -- =====================================================================
 -- Tope por hora, día y mes. Los candados hacen que las peticiones a la vez se cuenten de una en una.
 -- Sin teléfono (hacerse socio) solo cuentan los del propio móvil: así nadie puede bloquear el alta de otra persona.
-create or replace function frena_intentos(p_tel text) returns text
+-- p_caja: entra con el código que le acaban de dar en caja. Solo cuentan los fallos de ese teléfono, que la caja borra al dar el código: los que hizo antes en su móvil no lo dejan fuera.
+drop function if exists frena_intentos(text);
+create or replace function frena_intentos(p_tel text, p_caja boolean default false) returns text
 language plpgsql security definer set search_path = public as $$
 declare h int; d int; m int;
 begin
   perform pg_advisory_xact_lock(hashtextextended('intentos:' || auth.uid()::text, 0));
   if p_tel is not null then perform pg_advisory_xact_lock(hashtextextended('intentos:' || p_tel, 0)); end if;
   select count(*) filter (where fecha > now() - interval '1 hour'), count(*) filter (where fecha > now() - interval '1 day'), count(*) filter (where telefono = p_tel)
-    into h, d, m from intentos_vincular where (telefono = p_tel or user_id = auth.uid()) and fecha > now() - interval '30 days';
+    into h, d, m from intentos_vincular where (telefono = p_tel or (not p_caja and user_id = auth.uid())) and fecha > now() - interval '30 days';
   if m >= 20 then return 'Demasiados intentos. Pide en caja un código para entrar.'; end if;
   if d >= 10 then return 'Demasiados intentos. Prueba mañana o pide en caja un código.'; end if;
   if h >= 5 then return 'Demasiados intentos. Prueba dentro de una hora o pide en caja un código.'; end if;
@@ -440,7 +442,7 @@ declare tel text := normalizar_tel(p_telefono); cif text := coalesce(p_ultimos4,
 begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
   if tel !~ '^[0-9]{9,12}$' or cif !~ '^([0-9]{4}|[0-9]{6})$' then raise exception 'revisa el teléfono y las cifras'; end if;
-  freno := frena_intentos(tel);
+  freno := frena_intentos(tel, length(cif) = 6);
   if freno is not null then return jsonb_build_object('error', freno); end if;
   select * into c from clientes where telefono = tel and club = p_club and baja is null;
   if found and length(cif) = 6 then
@@ -476,7 +478,7 @@ begin
   if freno is not null then return jsonb_build_object('error', freno); end if;
   if exists(select 1 from clientes where telefono = tel and club = p_club) then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
-    return jsonb_build_object('error', 'Ese teléfono ya tiene tarjeta. Entra con «Ya tengo tarjeta».');
+    return jsonb_build_object('error', 'Ese teléfono ya tiene ' || case p_club when 'kebab' then 'cuenta. Toca «Ya tengo cuenta».' else 'tarjeta. Toca «Ya soy socio».' end);
   end if;
   if p_codigo is not null then
     perform 1 from tarjetas where codigo = p_codigo and serie = 'kebab' and p_club = 'kebab' and estado = 'disponible' for update;
@@ -745,7 +747,8 @@ language sql stable security definer set search_path = public as $$
        (select codigo from tarjetas t where t.cliente_id = c.id and t.estado = 'activa' order by asignada desc limit 1) tarjeta,
        (select count(*) from movimientos m where m.cliente_id = c.id and m.tipo = 'compra') compras
      from clientes c where c.baja is null and c.club = p_negocio
-       and (coalesce(p_texto,'') = '' or c.nombre || ' ' || coalesce(c.apellidos,'') ilike '%' || p_texto || '%' or c.telefono like '%' || p_texto || '%'
+       and (coalesce(p_texto,'') = '' or translate(lower(c.nombre || ' ' || coalesce(c.apellidos,'')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc') -- «fatima» encuentra a Fátima
+              like '%' || translate(lower(p_texto), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc') || '%' or c.telefono like '%' || p_texto || '%'
             or exists(select 1 from tarjetas t where t.cliente_id = c.id and t.codigo like '%' || p_texto || '%'))
      order by c.alta desc limit 200) x), '[]'::jsonb) end;
 $$;
@@ -863,7 +866,7 @@ do $$ declare f regprocedure; begin
     execute format('revoke execute on function %s from public', f); end loop;
 end $$;
 revoke execute on function hoy(), mult_hoy(reglas), codigo_canje(), codigo_digital(text), caduca_el(clientes,reglas), estado_canje(canjes), nombre_canje(canjes),
-  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text), lote_caduca(uuid,int,date)
+  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text,boolean), lote_caduca(uuid,int,date)
   from anon, authenticated;
 revoke execute on function app_vincular(text,text,text), app_alta(text,text,boolean,boolean,text,text,text), app_pulso(), app_yo(), app_canjear(bigint), app_anular(text),
   app_activar(bigint), app_datos(text,text), app_borrar_cuenta(), app_mensajes(), app_push_guardar(text,text,text), app_push_borrar(text), app_push_activo(),

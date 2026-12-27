@@ -27,7 +27,7 @@ const Api = {
   // Una petición. No lanza nada: dice qué han contestado, o que no ha llegado (estado 0)
   async pide(method, path, body, extra) {
     try {
-      const r = await fetch(CFG.url + path, { method, headers: this.headers(extra), body: body == null ? undefined : JSON.stringify(body), signal: plazo(path.startsWith('/functions/') ? 45000 : 15000) }), txt = await r.text();
+      const r = await fetch(CFG.url + path, { method, headers: this.headers(extra), body: body == null ? undefined : JSON.stringify(body), signal: plazo(/\/admin_(recuperar|copia_ahora|meter_copia)$/.test(path) ? 300000 : path.startsWith('/functions/') ? 45000 : 15000) }), txt = await r.text();
       let d = null; try { d = txt ? JSON.parse(txt) : null; } catch (e) { if (r.ok) return { estado: 0 }; } // un wifi que pide entrar contesta con su página
       return { ok: r.ok, estado: r.status, d };
     } catch (e) { return { estado: 0 }; }
@@ -86,11 +86,24 @@ const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (cent) => ((cent || 0) / 100).toFixed(2).replace('.', ',') + '\u00a0€'; // pegado: el precio nunca se parte en dos líneas
 const num = (n) => Number(n || 0).toLocaleString('es-ES');
-const fecha = (f) => f ? new Date(f).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
-const fechaHora = (f) => f ? new Date(f).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+const fecha = (f) => f ? new Date(f).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; // la hora de la tienda, esté el móvil donde esté
+const fechaHora = (f) => f ? new Date(f).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 function toast(t, mal) { let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.appendChild(e); } e.textContent = t; e.className = mal ? 'mal on' : 'on'; clearTimeout(e._t); e._t = setTimeout(() => e.className = '', Math.max(3200, String(t).length * 75)); } // lo largo, más rato: hay quien lee despacio
-function modal(html) { let m = $('#mod'); if (!m) { m = document.createElement('div'); m.id = 'mod'; m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m) cerrarModal(); }); } if (!m.classList.contains('on')) m.antes = document.activeElement; $('.sheet', m).innerHTML = html; const h = $('h2,h3', m); if (h) $('.sheet', m).setAttribute('aria-label', h.textContent); m.classList.add('on'); $('.sheet', m).focus({ preventScroll: true }); m.scrollTop = $('.sheet', m).scrollTop = 0; return $('.sheet', m); }
-function cerrarModal() { const m = $('#mod'); if (m) { m.classList.remove('on'); $('.sheet', m).innerHTML = ''; const a = m.antes; m.antes = null; if (a && a.isConnected && a !== document.body) a.focus({ preventScroll: true }); } }
+function modal(html) { let m = $('#mod'); if (!m) { m = document.createElement('div'); m.id = 'mod'; m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m) cerrarModal(); }); } if (!m.classList.contains('on')) m.antes = document.activeElement; $('.sheet', m).innerHTML = html; const h = $('h2,h3', m); if (h) $('.sheet', m).setAttribute('aria-label', h.textContent); m.classList.add('on'); Capas.abre(); $('.sheet', m).focus({ preventScroll: true }); m.scrollTop = $('.sheet', m).scrollTop = 0; return $('.sheet', m); }
+function cerrarModal() { const m = $('#mod'); if (m) { m.classList.remove('on'); $('.sheet', m).innerHTML = ''; const a = m.antes; m.antes = null; if (a && a.isConnected && a !== document.body) a.focus({ preventScroll: true }); Capas.cierra(); } }
+/* Lo que se abre encima (una ventana, el código, la cámara) deja una marca en el historial. Así el botón de atrás del móvil cierra eso y nada más: sin la marca, se llevaba al cliente a otra pantalla o lo echaba de la app. Solo en las apps de los clientes: Gestión lleva su propia cuenta de las pantallas. */
+const Capas = {
+  L: [['#cam:not([hidden])', () => Camara.cierra()], ['#codigo:not([hidden])', () => Club.cierraCodigo()], ['#mod.on', () => cerrarModal()]], yendo: 0, luego: null, // de arriba abajo: atrás cierra la primera
+  arriba() { return this.L.find(([s]) => $(s)); }, marca: () => !!(history.state || {}).capa,
+  abre() { if (typeof Club !== 'undefined' && !this.yendo && !this.marca()) history.pushState({ ...history.state, capa: 1 }, ''); },
+  cierra() { setTimeout(() => { if (!this.yendo && this.marca() && !this.arriba()) this.atras(); }); }, // un momento después: puede que se abra otra o que se cambie de pantalla
+  atras() { this.yendo = setTimeout(() => this.llega(), 600); history.back(); },
+  llega() { clearTimeout(this.yendo); this.yendo = 0; const f = this.luego; this.luego = null; if (f) f(); if (this.arriba()) this.abre(); },
+  tras(f) { if (this.yendo) this.luego = f; else f(); }, // cambiar de pantalla mientras el historial vuelve dejaría al cliente en la de antes
+  vuelta() { if (this.yendo) return this.llega(); const c = this.arriba(); if (this.marca()) { if (!c) this.atras(); } else if (c) { c[1](); if (this.arriba()) this.abre(); } }
+};
+if (Capas.marca()) history.replaceState({ ...history.state, capa: 0 }, ''); // se ha recargado con algo abierto: ya no lo está
+addEventListener('popstate', () => Capas.vuelta());
 async function seguro(fn, btn) { if (btn) btn.disabled = true; try { return await fn(); } catch (e) { const nuestro = e.name === 'Error'; if (!nuestro) console.error(e); toast(nuestro ? e.message : 'Algo ha fallado. Prueba otra vez.', true); } finally { if (btn) btn.disabled = false; } }
 
 /* ---- Código de barras Code 128 (mismo formato que las tarjetas de plástico) ---- */
