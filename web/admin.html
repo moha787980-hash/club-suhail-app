@@ -229,7 +229,7 @@ V.tarjetas=async()=>{const cifras=async()=>{const t=(await Api.rpc('admin_resume
     const pill={disponible:'p-av',activa:'p-ok',bloqueada:'p-bl'};$('#tM').hidden=ts.length<21;
     $('#tt').innerHTML=!ts.length?'<tr hidden></tr><tr><td class="empty">No hay ninguna tarjeta así.</td></tr>':'<tr><th>Número</th><th>Tipo</th><th>Estado</th><th>Cliente</th><th></th></tr>'+ts.slice(0,20).map(x=>`<tr><td>${esc(x.codigo)}</td><td>${mayus(x.serie)}</td><td><span class="pill ${pill[x.estado]}">${mayus(x.estado)}</span>${x.motivo?`<br><small>${esc(x.motivo)}</small>`:''}</td><td>${x.clientes?esc(x.clientes.nombre+' '+(x.clientes.apellidos||'')):''}</td>
      <td style="white-space:nowrap">${x.estado==='activa'?`<button class="sm" data-a="sustituir" data-c="${x.codigo}">Cambiar por otra</button> <button class="sm r" data-a="bloquear" data-c="${x.codigo}">Bloquear</button>`:''}${x.estado==='bloqueada'?`<button class="sm" data-a="desbloquear" data-c="${x.codigo}">Desbloquear</button>`:''}</td></tr>`).join('')};
-  const cambia=()=>seguro(async()=>{await draw();const t=await cifras();$$('.stats b').forEach((b,i)=>{b.textContent=t[i]})});
+  const cambia=()=>$('#tt')?seguro(async()=>{await draw();const t=await cifras();$$('.stats b').forEach((b,i)=>{b.textContent=t[i]})}):pinta();
   $('#bq').onclick=()=>seguro(draw);$('#q').onkeydown=e=>{if(e.key==='Enter')seguro(draw)};$('#fs').onchange=()=>seguro(draw);await draw();
   $('#tt').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=b.dataset.c,a=b.dataset.a;
     if(a==='sustituir'){const s=modal(`<h3>Cambiar por otra tarjeta</h3><p class="sub">Pasa la tarjeta nueva. El cliente sigue con sus puntos y la vieja deja de valer.</p><label class="fld"><span>Número de la tarjeta nueva</span><input id="n" inputmode="numeric"></label><button class="cta" id="ok">Cambiarla</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
@@ -383,7 +383,7 @@ V.negocios=async()=>{const ns=(await Api.sel('negocios','select=*&order=orden.as
 const cortado={},manda=async id=>{const dice=n=>`Enviado a ${num(n)} ${n===1?'móvil':'móviles'}`,mira=async()=>((await Api.sel('mensajes','select=enviados&id=eq.'+id))[0]||{}).enviados,ya=await mira();if(ya)return dice(ya);
   if(Date.now()-cortado[id]<60000)throw new Error('Puede que todavía esté saliendo. Espera un minuto y toca otra vez.');
   try{const r=await Api.req('POST','/functions/v1/enviar-push',{mensaje:id});return r.enviados?dice(r.enviados):'Nadie de los que lo pueden recibir tiene los avisos activados'}
-  catch(e){if(!e.red)throw e;cortado[id]=Date.now();const n=await mira().catch(()=>0);if(n)return dice(n);throw new Error('Se ha cortado y puede que ya esté saliendo. Espera un minuto y toca otra vez: a nadie le llega dos veces.')}};
+  catch(e){if(!e.red)throw e;cortado[id]=Date.now();const n=await mira().catch(()=>0);if(n)return dice(n);throw new Error('Se ha cortado y puede que ya esté saliendo. Espera un minuto y toca otra vez: antes se mira si ya salió.')}};
 V.mensajes=async()=>{const ms=await Api.sel('mensajes','select=*&negocio=eq.'+neg+'&cliente_id=is.null&order=creado.desc&limit=50'),QUIEN={con_ofertas:'Solo a los que aceptan ofertas',todos:'A todos',premium:'Premium que aceptan ofertas',restaurante:'Restaurantes que aceptan ofertas'};
   // el que se está escribiendo sigue ahí después de borrar o de enviar otro
   const F=['#ti','#tx','#sg'],escrito=()=>!!($('#ti').value+$('#tx').value).trim(),va=B().dataset.k===neg+tab&&$('#tx')&&escrito()?F.map(x=>$(x).value):[];
