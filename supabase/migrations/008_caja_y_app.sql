@@ -47,6 +47,7 @@ begin
 end $$;
 
 -- Alta en caja. Sin tarjeta de plástico (p_codigo vacío) se le da un código como los de la app: luego entra en la app con su teléfono.
+-- En el Kebab, si los puntos los lleva el kiosco, solo valen los números que el kiosco conoce: uno inventado no le sumaría nada.
 create or replace function caja_alta(p_codigo text, p_nombre text, p_apellidos text, p_telefono text,
                                      p_acepta_datos boolean, p_acepta_ofertas boolean,
                                      p_negocio text default 'supermercado') returns jsonb
@@ -56,13 +57,16 @@ begin
   if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
   if not coalesce(p_acepta_datos,false) then raise exception 'falta el consentimiento del cliente'; end if;
   if coalesce(trim(p_nombre),'') = '' then raise exception 'falta el nombre'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('alta:' || p_negocio || ':' || tel, 0));   -- a la vez que él en su móvil: el segundo se encuentra con el primero ya apuntado
   if tel is not null and exists(select 1 from clientes where club = p_negocio and telefono = tel) then
     raise exception 'ese teléfono ya tiene tarjeta. Para darle esta, cámbiala en Gestión, Tarjetas'; end if;
   if cod is null then
     if tel is null then raise exception 'sin tarjeta hace falta el teléfono'; end if;
-    if p_negocio = 'kebab' and exists(select 1 from negocios where id = 'kebab' and tarjeta_movil) then   -- de los que también conoce el kiosco
-      select codigo into cod from tarjetas where serie = 'kebab' and movil and estado = 'disponible' order by codigo limit 1 for update skip locked;
-      if not found then raise exception 'no quedan números para el móvil. Se cargan en Gestión, Tarjetas'; end if;
+    if p_negocio = 'kebab' and exists(select 1 from negocios where id = 'kebab' and tarjeta_movil) then
+      cod := numero_movil();
+      if cod is null then raise exception 'no quedan números para el móvil. Se cargan en Gestión, Tarjetas'; end if;
+    elsif p_negocio = 'kebab' and not exists(select 1 from negocios where id = 'kebab' and (suma_puntos or pedidos in ('llegar', 'antes'))) then
+      raise exception 'pasa la tarjeta del cliente: ahora no se dan tarjetas para el móvil';
     else loop
       cod := codigo_digital(p_negocio);
       insert into tarjetas(codigo, serie, estado) values (cod, p_negocio, 'disponible') on conflict do nothing;

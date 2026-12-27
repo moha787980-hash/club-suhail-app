@@ -93,16 +93,26 @@ begin
   return r;
 end $$;
 
+-- La última cifra de un código EAN-13: con ella se ve si un número está mal copiado
+create or replace function cifra_control(p_doce text) returns text language sql immutable as $$
+  select ((10 - sum(substr(p_doce, i, 1)::int * case when i % 2 = 0 then 3 else 1 end) % 10) % 10)::text from generate_series(1, 12) i;
+$$;
+
 -- Tarjeta del móvil: 962 (súper) o 963 (Kebab), 9 cifras y la de control EAN-13.
 -- En el súper la cuarta cifra va del 5 al 9 para no coincidir nunca con las de plástico, que empiezan por 9620.
 create or replace function codigo_digital(p_club text) returns text language plpgsql volatile as $$
-declare h text := replace(gen_random_uuid()::text, '-', ''); n bigint := ('x' || substr(h, 1, 11))::bit(44)::bigint; d text; s int := 0;
+declare h text := replace(gen_random_uuid()::text, '-', ''); n bigint := ('x' || substr(h, 1, 11))::bit(44)::bigint; d text;
 begin
   d := case when p_club = 'kebab' then '963' || lpad((n % 1000000000)::text, 9, '0')
             else '962' || (500000000 + n % 500000000)::text end;
-  for i in 1..12 loop s := s + substr(d, i, 1)::int * case when i % 2 = 0 then 3 else 1 end; end loop;
-  return d || ((10 - s % 10) % 10)::text;
+  return d || cifra_control(d);
 end $$;
+
+-- Uno de los números que el encargado ha cargado para el móvil, aquí y en el kiosco. Vacío si no quedan.
+-- Al azar: por orden, quien se apunta detrás de otro sabría el suyo, y con el número basta para gastarle los puntos en el kiosco
+create or replace function numero_movil() returns text language sql volatile set search_path = public as $$
+  select codigo from tarjetas where serie = 'kebab' and movil and estado = 'disponible' order by gen_random_uuid() limit 1 for update skip locked;
+$$;
 
 -- Con caducidad por punto se gastan primero los más antiguos: la siguiente fecha y cuántos caducan ese día
 create or replace function lote_caduca(p_cliente uuid, p_meses int, p_hasta date default null, out dia date, out n int, out ultimo date)
@@ -287,7 +297,7 @@ begin
     if rol_jwt() = 'service_role' and usar % r.paso_canje_puntos <> 0 and round(p_importe_cent / 2.0 / r.valor_punto_centimos) = usar then dto := round(p_importe_cent / 2.0); end if;
     update clientes set puntos = puntos - usar where id = c.id returning * into c;
     insert into movimientos(cliente_id, negocio, tipo, puntos, importe_cent, descuento_cent, ticket, detalle, usuario)
-    values (c.id, p_negocio, 'descuento', -usar, 0, dto, p_ticket, 'Descuento en caja', auth.uid());
+    values (c.id, p_negocio, 'descuento', -usar, 0, dto, p_ticket, case p_negocio when 'kebab' then 'Descuento con puntos' else 'Descuento en caja' end, auth.uid());
   end if;
 
   base := p_importe_cent - dto;
@@ -401,18 +411,20 @@ end $$;
 -- Tope por hora, día y mes. Los candados hacen que las peticiones a la vez se cuenten de una en una.
 -- Sin teléfono (hacerse socio) solo cuentan los del propio móvil: así nadie puede bloquear el alta de otra persona.
 -- p_caja: entra con el código que le acaban de dar en caja. Solo cuentan los fallos de ese teléfono, que la caja borra al dar el código: los que hizo antes en su móvil no lo dejan fuera.
+-- En el Kebab se paga en un kiosco: no hay caja a la que mandar a nadie. El código se lo da quien esté allí, desde la pantalla de la tienda.
 drop function if exists frena_intentos(text);
-create or replace function frena_intentos(p_tel text, p_caja boolean default false) returns text
+drop function if exists frena_intentos(text, boolean);
+create or replace function frena_intentos(p_tel text, p_caja boolean default false, p_club text default 'supermercado') returns text
 language plpgsql security definer set search_path = public as $$
-declare h int; d int; m int;
+declare h int; d int; m int; a text := case p_club when 'kebab' then 'al personal' else 'en caja' end;
 begin
   perform pg_advisory_xact_lock(hashtextextended('intentos:' || auth.uid()::text, 0));
   if p_tel is not null then perform pg_advisory_xact_lock(hashtextextended('intentos:' || p_tel, 0)); end if;
   select count(*) filter (where fecha > now() - interval '1 hour'), count(*) filter (where fecha > now() - interval '1 day'), count(*) filter (where telefono = p_tel)
     into h, d, m from intentos_vincular where (telefono = p_tel or (not p_caja and user_id = auth.uid())) and fecha > now() - interval '30 days';
-  if m >= 20 then return 'Demasiados intentos. Pide en caja un código para entrar.'; end if;
-  if d >= 10 then return 'Demasiados intentos. Prueba mañana o pide en caja un código.'; end if;
-  if h >= 5 then return 'Demasiados intentos. Prueba dentro de una hora o pide en caja un código.'; end if;
+  if m >= 20 then return 'Demasiados intentos. Pide ' || a || ' un código para entrar.'; end if;
+  if d >= 10 then return 'Demasiados intentos. Prueba mañana o pide ' || a || ' un código.'; end if;
+  if h >= 5 then return 'Demasiados intentos. Prueba dentro de una hora o pide ' || a || ' un código.'; end if;
   return null;
 end $$;
 
@@ -448,7 +460,7 @@ declare tel text := normalizar_tel(p_telefono); cif text := coalesce(p_ultimos4,
 begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
   if tel !~ '^[0-9]{9,12}$' or cif !~ '^([0-9]{4}|[0-9]{6})$' then raise exception 'revisa el teléfono y las cifras'; end if;
-  freno := frena_intentos(tel, length(cif) = 6);
+  freno := frena_intentos(tel, length(cif) = 6, p_club);
   if freno is not null then return jsonb_build_object('error', freno); end if;
   select * into c from clientes where telefono = tel and club = p_club and baja is null;
   if found and length(cif) = 6 then
@@ -458,7 +470,7 @@ begin
   end if;
   if not vale then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
-    return jsonb_build_object('error', 'Los datos no coinciden. Pide en caja un código para entrar.');
+    return jsonb_build_object('error', 'Los datos no coinciden. Pide ' || case p_club when 'kebab' then 'al personal' else 'en caja' end || ' un código para entrar.');
   end if;
   insert into accesos(user_id, cliente_id) values (auth.uid(), c.id)
   on conflict (user_id) do update set cliente_id = excluded.cliente_id, creado = now();
@@ -614,7 +626,8 @@ begin
   select * into c from clientes where id = mi_cliente() for update;
   if not found then raise exception 'vincula primero tu tarjeta'; end if;
   if p_cumple is not null and p_cumple !~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' then raise exception 'revisa el cumpleaños'; end if;
-  if p_cumple is not null and c.cumple is not null and c.cumple <> p_cumple then raise exception 'el cumpleaños solo se puede cambiar en caja'; end if;
+  if p_cumple is not null and c.cumple is not null and c.cumple <> p_cumple then
+    raise exception '%', case c.club when 'kebab' then 'el cumpleaños ya está puesto. Para cambiarlo, pregunta al personal' else 'el cumpleaños solo se puede cambiar en caja' end; end if;
   if p_nombre is not null and length(trim(p_nombre)) not between 2 and 60 then raise exception 'escribe tu nombre'; end if;
   update clientes set nombre = coalesce(trim(p_nombre), nombre), cumple = coalesce(cumple, p_cumple) where id = c.id returning * into c;
   return resumen_cliente(c);
@@ -811,12 +824,15 @@ begin
     update tarjetas set estado='bloqueada', bloqueada=now(), motivo=coalesce(p_motivo,'perdida') where codigo=p_codigo;
   elsif p_accion = 'sustituir' then
     if t.cliente_id is null then raise exception 'la tarjeta no tiene cliente'; end if;
+    if exists(select 1 from clientes where id = t.cliente_id and baja is not null) then raise exception 'el cliente de esa tarjeta se dio de baja'; end if;
     select * into n from tarjetas where codigo = p_nuevo for update;
     if not found or n.estado <> 'disponible' or (n.serie = 'kebab') <> (t.serie = 'kebab') then raise exception 'la tarjeta nueva no está disponible'; end if;
     update tarjetas set estado='activa', cliente_id=t.cliente_id, asignada=now() where codigo=p_nuevo;
     update tarjetas set estado='bloqueada', bloqueada=coalesce(bloqueada,now()), motivo='sustituida por '||p_nuevo where codigo=p_codigo;
   elsif p_accion = 'desbloquear' then
     if exists(select 1 from clientes where id = t.cliente_id and baja is not null) then raise exception 'el cliente de esa tarjeta se dio de baja'; end if;
+    -- los puntos del Kebab los guarda el kiosco con el número: si vuelve a estar libre, quien la reciba se lleva los de la persona de antes
+    if t.serie = 'kebab' and t.cliente_id is null and t.asignada is not null then raise exception 'esa tarjeta ya fue de otra persona, y el kiosco puede tener sus puntos: da otra'; end if;
     if t.cliente_id is not null and exists(select 1 from tarjetas where cliente_id = t.cliente_id and estado = 'activa' and codigo <> p_codigo) then
       raise exception 'ese cliente ya tiene otra tarjeta activa'; end if;
     update tarjetas set estado = case when cliente_id is null then 'disponible' else 'activa' end, bloqueada=null, motivo=null where codigo=p_codigo;
@@ -874,8 +890,8 @@ do $$ declare f regprocedure; begin
       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
     execute format('revoke execute on function %s from public', f); end loop;
 end $$;
-revoke execute on function hoy(), mult_hoy(reglas), codigo_canje(), codigo_digital(text), caduca_el(clientes,reglas), estado_canje(canjes), nombre_canje(canjes),
-  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text,boolean), lote_caduca(uuid,int,date)
+revoke execute on function hoy(), mult_hoy(reglas), codigo_canje(), cifra_control(text), codigo_digital(text), numero_movil(), caduca_el(clientes,reglas), estado_canje(canjes), nombre_canje(canjes),
+  resumen_cliente(clientes,text), regalo_cumple(uuid), puede_caja(), puede_caja_en(text), auditar(text,jsonb), dar_de_baja(uuid), es_tarea(), rol_jwt(), trg_auditar(), destinatarios_push(bigint), frena_intentos(text,boolean,text), lote_caduca(uuid,int,date)
   from anon, authenticated;
 revoke execute on function app_vincular(text,text,text), app_alta(text,text,boolean,boolean,text,text,text), app_pulso(), app_yo(), app_canjear(bigint), app_anular(text),
   app_activar(bigint), app_datos(text,text), app_borrar_cuenta(), app_mensajes(), app_push_guardar(text,text,text), app_push_borrar(text), app_push_activo(),

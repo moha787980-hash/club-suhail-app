@@ -190,13 +190,13 @@ check('y se lo avisa', '20 puntos caducan' in S("select texto from mensajes wher
 
 print('Más seguridad')
 S("delete from intentos_vincular"); S("update negocios set suma_puntos=true where id='kebab'")
-def entra(i, out):
-    u = uuid.uuid4(); S("insert into auth.users values (%s,null)", str(u)); c = conn(u); out.append(q(c, "select app_vincular('655555555',%s,'kebab')", f'{i:04d}')); c.close()
+def entra(i, out, club='kebab'):
+    u = uuid.uuid4(); S("insert into auth.users values (%s,null)", str(u)); c = conn(u); out.append(q(c, "select app_vincular('655555555',%s,%s)", f'{i:04d}', club)); c.close()
 out = []; th = [threading.Thread(target=entra, args=(i, out)) for i in range(40)]; [t.start() for t in th]; [t.join() for t in th]
 check('40 intentos a la vez desde 40 móviles: solo se miran 5', sum('no coinciden' in x['error'] for x in out) == 5, len(out))
 S("update intentos_vincular set fecha=now()-interval '2 hours'"); out = []; [entra(i, out) for i in range(8)]; check('como mucho 10 al día', sum('no coinciden' in x['error'] for x in out) == 5 and 'mañana' in out[-1]['error'], out[-1])
 S("insert into intentos_vincular(telefono,user_id,fecha) select '655555555',gen_random_uuid(),now()-interval '3 days' from generate_series(1,20)"); S("delete from intentos_vincular where fecha>now()-interval '1 day'")
-out = []; entra(1, out); check('y 20 al mes', 'Pide en caja' in out[0]['error'], out)
+out = []; entra(1, out); entra(1, out, 'supermercado'); check('y 20 al mes. En el Kebab no hay caja: el código se pide al personal', [x['error'] for x in out] == [f'Demasiados intentos. Pide {a} un código para entrar.' for a in ('al personal', 'en caja')], out)
 S("insert into intentos_vincular(telefono,user_id,fecha) select '656565656',gen_random_uuid(),now()-interval '3 days' from generate_series(1,20)")
 Z = uuid.uuid4(); S("insert into auth.users values (%s,null)", str(Z)); z = conn(Z); r = q(z, alta, 'Zoe', '656565656', True, None, 'kebab', None)
 check('los intentos de otro no impiden hacerse socio', 'tarjeta' in r, r); tz = r['tarjeta']
