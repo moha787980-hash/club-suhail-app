@@ -215,6 +215,10 @@ const Club = {
   },
   masHoy() { const r = this.D.reglas || {}, h = hoyES(), n = Math.max(+(r.multiplicador_dias || {})[new Date(h).getUTCDay()] || 1, +(r.fechas_dobles || {})[h] || 1); return n > 1 ? `<p class="aviso">Hoy, puntos ${n > 2 ? 'triples' : 'dobles'}.</p>` : ''; },
   regla(dias) { const d = this.descuento(); return !d ? '' : `${this.gana(dias)} Con ${num(d.puntos)}\u00a0puntos tienes ${euros(d.cent(d.puntos))} de descuento.`; },
+  // lo que hay que comprar para tener el primer descuento: 50 €. Si el encargado pone una compra mínima no se dice, porque ya no es verdad siempre
+  compraPara() { const r = this.D.reglas, d = this.descuento(); return d && !r.minimo_compra_cent && r.puntos_por_tramo > 0 ? euros(Math.ceil(d.puntos / r.puntos_por_tramo) * r.centimos_por_tramo) : ''; },
+  // la regla contada en euros, que es como la dice la tienda
+  trato() { const d = this.descuento(), x = this.compraPara(); return x ? `Por cada ${x} de compra, ${euros(d.cent(d.puntos))} de descuento.` : this.regla(); },
   como() { const r = this.D.reglas; return `<section class="caja"><div class="b"><h2>Cómo funciona</h2><p class="mt">Enseña tu código al pagar. ${this.regla(true)}${CLUB.tope ? ` Se puede pagar con puntos ${CLUB.tope}.` : ''}</p>${r && r.caducidad_meses ? `<p class="mt info">${r.caducidad_por_punto ? `Cada punto caduca a los ${r.caducidad_meses} meses de ganarlo.` : `Los puntos caducan si pasas ${r.caducidad_meses} meses sin comprar.`}</p>` : ''}</div></section>`; },
   proximo() { // el siguiente premio que aún no alcanza; si no hay premios, el siguiente descuento
     const p = this.yo.puntos, x = (this.D.premios || []).find((y) => y.puntos > p && y.stock > 0); if (x) return { n: x.puntos, t: x.nombre, f: x.foto_url };

@@ -197,7 +197,7 @@ Club.P.premios=function(){const y=this.yo,r=this.D.reglas,d=this.descuento(),L=t
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');if(!b)return;nivel=+b.dataset.nivel;const x=$('.filtros').scrollLeft;Club.pinta();$('.filtros').scrollLeft=x;const f=$(`[data-nivel="${nivel}"]`);f&&f.focus({preventScroll:true})});
 
 // Sin cuenta: en el inicio, corto, para que se vean las ofertas; en Tickets y en Mi cuenta, con su foto
-CLUB.bienvenida=(C,corto)=>{if(espera(C))return '<p class="caja nada">Cargando…</p>';const [t,p]=C.en==='tickets'?['Tus tickets, en el móvil','Crea tu cuenta y enseña el código al pagar: aquí sale cada compra con todo lo que llevaste.']:['Suma puntos en cada compra',C.D.reglas?C.regla():'Y cámbialos por descuentos.'],b='<button class="cta" data-ve="entrar">Crear mi cuenta</button>';
+CLUB.bienvenida=(C,corto)=>{if(espera(C))return '<p class="caja nada">Cargando…</p>';const [t,p]=C.en==='tickets'?['Tus tickets, en el móvil','Crea tu cuenta y enseña el código al pagar: aquí sale cada compra con todo lo que llevaste.']:['Suma puntos en cada compra',C.D.reglas?C.trato():'Y cámbialos por descuentos.'],b='<button class="cta" data-ve="entrar">Crear mi cuenta</button>';
   return corto?`<section class="tar pre"><h1>${t}</h1><p>${p}</p>${b}</section>`:`<section class="caja hola"><div class="f"><img src="img/puerta-super.webp" alt=""></div><div class="b"><h2>${t}</h2><p class="mt">${p}</p>${b}</div></section>`};
 
 // y en la foto que se guarda en el móvil, el mismo diseño en una franja: el rojo, la S, las letras y el logo
@@ -207,7 +207,7 @@ CLUB.cabeza=(x,W,logo)=>{const H=288,k=W/2022,g=x.createLinearGradient(0,0,W,H),
 // ---- crear la cuenta. La tarjeta de arriba se llena con su nombre mientras escribe; al terminar sale ya con su código ----
 CLUB.tarjeta=(nombre,cod)=>`<div class="tj">${CLUB.letras}<span class="q">${codigoQRSVG(cod)}</span><b>${esc(nombre)}</b><i>${separa(cod)}</i></div>`;
 {const alta=Club.P.entrar;Club.P.entrar=function(){if(!this.yo||!Api.ses)return alta.call(this);this.en='inicio';history.replaceState(history.state,'','#inicio');return this.P.inicio.call(this)}} // con la cuenta ya hecha, al volver atrás se queda en el inicio
-CLUB.alta=(C,nueva)=>[`${CLUB.roja('alta',nueva?'<b class="nom">Tu nombre</b>':'')}<div class="hoja"><h1>${nueva?'Crea tu cuenta':'Entra en tu cuenta'}</h1><p>${nueva?`Es gratis. ${C.regla()||'Suma puntos en cada compra y cámbialos por descuentos.'}`:'Con tu teléfono y las 4 últimas cifras de tu tarjeta.'}</p><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`,'</div>'];
+CLUB.alta=(C,nueva)=>[`${CLUB.roja('alta',nueva?'<b class="nom">Tu nombre</b>':'')}<div class="hoja"><h1>${nueva?'Crea tu cuenta':'Entra en tu cuenta'}</h1><p>${nueva?`Es gratis. ${C.trato()||'Suma puntos en cada compra y cámbialos por descuentos.'}`:'Con tu teléfono y las 4 últimas cifras de tu tarjeta.'}</p><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`,'</div>'];
 const enTarjeta=()=>{const b=$('.alta .nom'),i=$('#aN');if(b&&i)b.textContent=i.value.trim()||'Tu nombre'};CLUB.alPintar.entrar=enTarjeta;
 document.addEventListener('input',e=>{if(e.target.id==='aN')enTarjeta()});
 
