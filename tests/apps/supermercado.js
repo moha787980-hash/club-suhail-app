@@ -135,7 +135,7 @@ async function lista() {
 async function compras() {
   sql("update recompensas set activa=false where negocio='supermercado'"); // sin premios de por medio, lo que se anuncia es el descuento
   const p = await movil(), t = tel(), llano = async (q, s) => (await texto(q, s)).replace(/\s+/g, ' ').trim(); let n = 0; await alta(p, '', 'Marta', t); const cod = tarjetaDe(t, 'supermercado');
-  const paga = async (cent, usa = 0) => { caja(`caja_compra('${cod}',${cent},'CP${n++}-${t}',${usa})`); if (!await p.waitForSelector('#fiesta', { timeout: 14000 }).then(() => true, () => false)) return 'nada'; const x = await llano(p, '#fiesta'); await p.click('#fiesta'); await p.waitForSelector('#fiesta', { state: 'detached' }); return x; };
+  const paga = async (cent, usa = 0, q = p, c = cod) => { caja(`caja_compra('${c}',${cent},'CP${n++}-${t}',${usa})`); if (!await q.waitForSelector('#fiesta', { timeout: 14000 }).then(() => true, () => false)) return 'nada'; const x = await llano(q, '#fiesta'); await q.click('#fiesta'); await q.waitForSelector('#fiesta', { state: 'detached' }); return x; };
   await p.evaluate(() => cerrarModal()); await p.click('.nav [data-codigo]'); await p.waitForSelector('#codigo .bar svg'); const poco = [await paga(450), await paga(49), await paga(1)];
   check('Compras: la que no llega a un punto dice lo que falta, y falta justo eso', poco.join('|') === 'Compra apuntada Con 0,50 € más ganas 1 punto|Compra apuntada Con 0,01 € más ganas 1 punto|+1 punto Ahora tienes 1', poco);
   const llega = [await paga(4000), await paga(500), await paga(500)]; check('Compras: al llegar a los puntos que hacen falta, dice el descuento que ya puede usar; después, los que tiene', llega.join('|') === '+8 puntos Ahora tienes 9|+1 punto Ya puedes usar 1 € de descuento|+1 punto Ahora tienes 11', llega);
@@ -149,6 +149,9 @@ async function compras() {
   check('Compras: devuelta entera, no queda en ningún sitio que diera puntos ni que ahorrara', son(nada) === '0,0,0' && ah(nada) === '||' && /devuelto 60,00 €/.test(nada[0]), nada);
   // con muchas, Mi cuenta enseña las últimas y deja a mano lo demás
   for (let i = 0; i < 14; i++) caja(`caja_compra('${cr}',500,'RM${i}-${u}')`); await q.evaluate(() => Club.trae(true)); await q.goto(W + '#cuenta'); await q.waitForFunction(() => !document.querySelector('#fiesta'), null, { timeout: 8000 }); const filas = () => q.locator('.caja:has(.seg) div.fila:visible').count(), pocas = await filas(); await q.focus('summary:has-text("Ver más")'); await q.keyboard.press('Enter'); check('Mi cuenta: salen los diez últimos movimientos, y con «Ver más» todos, sin perder el sitio', pocas === 10 && await filas() === 18 && await q.evaluate(() => { const a = document.activeElement; return a.innerText.trim() === 'Ver más' && a.offsetHeight < 2; }), [pocas, await filas()]);
+  // si el encargado pone una compra mínima, con menos no se gana nada: lo que se dice que falta es al menos esa compra
+  { sql("update reglas set minimo_compra_cent=300 where negocio='supermercado'"); const z = await movil(), tz = tel(); await alta(z, '', 'Vera', tz); const cz = tarjetaDe(tz, 'supermercado'); await z.evaluate(() => cerrarModal()); await z.click('.nav [data-codigo]'); await z.waitForSelector('#codigo .bar svg'); const min = [await paga(450, 0, z, cz), await paga(300, 0, z, cz)];
+    check('Compras: con una compra mínima, lo que dice que falta también se cumple', min.join('|') === 'Compra apuntada Con 3 € más ganas 1 punto|+1 punto Ahora tienes 1', min); sql("update reglas set minimo_compra_cent=0 where negocio='supermercado'"); }
   sql("update recompensas set activa=true where negocio='supermercado'");
 }
 
