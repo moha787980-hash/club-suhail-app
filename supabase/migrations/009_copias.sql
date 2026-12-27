@@ -114,6 +114,11 @@ begin
       select y.codigo, y.serie, true, case when y.asignada is null then y.estado else 'bloqueada' end, y.asignada, case when y.asignada is null then y.bloqueada else now() end, case when y.asignada is null then y.motivo else 'se dio después de la copia que se recuperó' end
       from copias.trozo x cross join lateral jsonb_populate_recordset(null::public.tarjetas, x.datos::jsonb) y where x.id = any(antes.datos) and x.tabla = 'tarjetas' and y.movil
     on conflict (codigo) do update set estado = excluded.estado, asignada = excluded.asignada, bloqueada = excluded.bloqueada, motivo = excluded.motivo where tarjetas.estado = 'disponible' and excluded.asignada is not null;
+  else   -- «lo que falte» sirve también para arrepentirse de un «todo como estaba»: quien vuelve tiene que volver con su tarjeta, que se había quedado sin dueño
+    update tarjetas t set cliente_id = y.cliente_id, estado = y.estado, asignada = y.asignada, bloqueada = y.bloqueada, motivo = y.motivo
+      from copias.trozo x cross join lateral jsonb_populate_recordset(null::public.tarjetas, x.datos::jsonb) y join clientes c on c.id = y.cliente_id and c.baja is null
+      where x.id = any(k.datos) and x.tabla = 'tarjetas' and t.codigo = y.codigo and t.cliente_id is null and (t.estado = 'disponible' or t.motivo = 'se dio después de la copia que se recuperó')
+        and (y.estado <> 'activa' or not exists (select 1 from tarjetas o where o.cliente_id = c.id and o.estado = 'activa'));
   end if;
   -- las fotos subidas no van en la copia. Si una no está en este servidor se quita, y la caja la vuelve a mandar
   begin

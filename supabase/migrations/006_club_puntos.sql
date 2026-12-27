@@ -463,7 +463,7 @@ begin
   if tel !~ '^[0-9]{9,12}$' or cif !~ '^([0-9]{4}|[0-9]{6})$' then raise exception 'revisa el teléfono y las cifras'; end if;
   freno := frena_intentos(tel, length(cif) = 6, p_club);
   if freno is not null then return jsonb_build_object('error', freno); end if;
-  select * into c from clientes where telefono = tel and club = p_club and baja is null;
+  select * into c from clientes where telefono = tel and club = p_club and baja is null for update;   -- si la está borrando en ese momento, se espera y ya no la encuentra
   if found and length(cif) = 6 then
     delete from codigos_app where cliente_id = c.id and codigo = cif and expira > now(); vale := found;
   elsif found then
