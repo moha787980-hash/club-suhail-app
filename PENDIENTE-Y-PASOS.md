@@ -74,7 +74,7 @@ Si Mosaico te dio un enlace, los pasos 2 y 3 son los de su página. **Cuando el 
 **Si la tarjeta del Kebab la da la app, y un cliente…**
 
 - **ha cambiado de móvil:** entra con su teléfono y las 4 últimas cifras de su tarjeta. Si no las sabe, el personal lo busca en `caja.html` → «Tarjetas» y le da un código.
-- **ha perdido la tarjeta:** Gestión → Clientes → su nombre → «Cambiar o bloquear» → «Cambiar por otra». Los puntos se pasan en el kiosco.
+- **ha perdido la tarjeta:** Gestión → Más → Clientes → su nombre → «Cambiar o bloquear» → «Cambiar por otra». Los puntos se pasan en el kiosco.
 - **se equivocó de teléfono:** en su ficha, «Corregir sus datos».
 - **quiere borrarse:** lo hace él en la app, o tú en su ficha con «Dar de baja». En el kiosco se borra aparte, con el número de su tarjeta: apúntalo antes.
 - **lee «Ahora mismo se está apuntando mucha gente»:** la app da como mucho 120 tarjetas en una hora y 500 en un día. Que pruebe más tarde.
@@ -103,7 +103,7 @@ No se publica nada hasta que el encargado lo dice. Lo nuevo está en la rama `cl
 4. **Ajustes:** `supabase/publicar/3_ajustes.sql` (los puntos del súper) y `supabase/publicar/4_ofertas.sql` (las cinco ofertas que eligió el encargado). Y en el panel de Supabase, **Authentication → Rate Limits → Rate limit for anonymous users: 300**. Viene en 30 cuentas por hora desde la misma conexión, y todos los de la wifi de la tienda cuentan como uno: [el tope](https://supabase.com/docs/guides/auth/auth-anonymous#abuse-prevention-and-rate-limits) y [cómo se cambia](https://supabase.com/docs/guides/auth/rate-limits/change).
 5. **Funciones:** guardar antes las que hay puestas. Desplegar `tpv` **sin «Verify JWT»**, y `personal` y `enviar-push` con él. Los avisos al móvil necesitan además sus tres claves (LEEME.md, paso 5). Después, pasar una tarjeta en la caja y ver que responde. La función `cartera` no se despliega todavía.
 6. **Cada noche y cada hora:** `007_tarea_diaria.sql` (caducidad y cumpleaños) y `010_cada_hora.sql` (copias, y borrar lo viejo).
-7. **Web:** pasar la rama a `main`. GitHub la publica sola en un par de minutos. Mirar en la pestaña Actions que acaba bien.
+7. **Web:** pasar la rama a `main` en una sola unión, para poder deshacerla de una vez: `git merge --no-ff claude/super-familias-con-fotos`. GitHub la publica sola en un par de minutos. Mirar en la pestaña Actions que acaba bien.
 8. **Mirar en clubsuhail.com:** la entrada, el Supermercado, el Kebab, `/caja.html` y `/admin.html`. En el iPhone del encargado: abrir `clubsuhail.com/admin.html` en Safari, Compartir → Añadir a pantalla de inicio, y entrar una vez.
 9. **A los 30 días:** borrar la copia del paso 1 con `supabase/publicar/8_borrar_copia.sql`, con permiso del encargado.
 
@@ -113,9 +113,9 @@ Está ensayado en una base de prueba, también la vuelta atrás. En el servidor 
 
 ## Si algo falla
 
-- **La web:** deshacer el cambio en `main` (`git revert`). La web de antes funciona con la base nueva.
+- **La web:** deshacer esa unión en `main` con `git revert -m 1 <la unión>` y subirlo. La web de antes funciona con la base nueva. Para publicarla otro día se deshace ese `revert`: volver a unir la rama no hace nada.
 - **La caja del súper, los trabajadores o los avisos:** volver a desplegar la función guardada en el paso 5.
-- **La base:** primero la web, porque la nueva no funciona con la base de antes. Después, `supabase/publicar/9_vuelta_atras.sql`: no se borra ningún cliente, compra, punto, ticket ni pedido. Para publicar otro día, `8_borrar_copia.sql`, otra vez desde el paso 1, y en Gestión → Tarjetas se elige de nuevo quién da la del Kebab.
+- **La base:** primero la web, porque la nueva no funciona con la base de antes. Después, `supabase/publicar/9_vuelta_atras.sql`: no se borra ningún cliente, compra, punto, ticket ni pedido. Para publicar otro día, `8_borrar_copia.sql`, otra vez desde el paso 1, y en Gestión → Tarjetas se elige de nuevo quién da la del Kebab. Mientras, la caja del súper sigue cobrando y sumando; las devoluciones, el código de la app y la copia diaria no van hasta publicar otra vez.
 - **Se ha borrado algo:** `RECUPERAR.md`.
 - **Una lista de números del Kebab se cargó donde no era:** en el SQL Editor, con los números de esa lista y de ninguna otra. Solo cambia los que todavía no tiene nadie. Si era la de plástico y entró para el móvil, `movil = false`.
 

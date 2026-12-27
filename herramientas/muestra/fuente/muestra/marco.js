@@ -17,7 +17,7 @@
   const memoria = {
     getItem: (k) => (cosas.has(String(k)) ? cosas.get(String(k)) : null),
     setItem: (k, v) => { cosas.set(String(k), String(v)); apunta(); },
-    removeItem: (k) => { cosas.delete(String(k)); apunta(); },
+    removeItem: (k) => { if (YO.sesion && k === YO.sesion.clave && cosas.has(k)) aviso('En la muestra se vuelve a entrar solo, sin contraseña.'); cosas.delete(String(k)); apunta(); },
     clear: () => { cosas.clear(); apunta(); },
     key: (i) => [...cosas.keys()][i] ?? null,
     get length() { return cosas.size; },
@@ -168,7 +168,7 @@
           mal: sale(uno('.li.mal')), quedan: todos('.kl[aria-checked=false]').length, acaba: sale(uno('#kB')), prueba: deHoy() }) };
     },
     tienda: () => ({ en: ['ped', 'tar', 'ago'].find((k) => sale(uno('#' + k))) || '', ventana: sale(uno('#aHoy')) }),
-    gestion: () => ({ en: Gestion.tab, sucio: Gestion.sucio, precio: sale(uno('#pP')) ? uno('#pP').value : '', ventana: sale(uno('#mod.on [name=tm]')) }),
+    gestion: () => ({ en: Gestion.tab, sucio: Gestion.sucio, precio: sale(uno('#pP')) ? uno('#pP').value : '', ventana: sale(uno('#mod.on [name=tm]')), pregunta: sale(uno('#mod.on')) }),
   };
   let dicho = '', pronto = 0;
   const cuenta = () => { pronto ||= setTimeout(() => { pronto = 0; try { const c = COMO[cual](), t = JSON.stringify(c); if (t !== dicho) { dicho = t; di('como', { como: c }); } } catch (e) { /* aún no ha arrancado */ } }, 60); };
@@ -204,7 +204,7 @@
   const ORDENES = {
     mira,
     // Los botones de la guía hacen lo que haría el dedo, a la vista: buscan el botón de la app y lo tocan
-    async toca(m) { const yo = ++turno, e = await llega(m.s, yo); if (e) { e.scrollIntoView({ block: 'nearest' }); e.click(); } },
+    async toca(m) { const yo = ++turno, b = uno('#agQ'); if (b && b.value) escribe(b, ''); const e = await llega(m.s, yo); if (e) { e.scrollIntoView({ block: 'nearest' }); e.click(); } },
     async elige() {                                                                 // en un plato, la primera opción de cada cosa que falte
       const yo = ++turno; for (let i = 0; i < 12 && yo === turno; i++) {
         const g = todos('.gr').find((x) => x.querySelector('.ped:not(.ya)')), o = g && (g.querySelector('.op-c:not(.on) .op:not([disabled])') || g.querySelector('.op:not([disabled])')); if (!o) return; await pulsa(o, yo);
@@ -229,6 +229,7 @@
     async ve(m) {
       ++turno; quita(); if (typeof cerrarModal === 'function') cerrarModal();
       if (m.nuevo && Club.numero) { await Api.salir(); Tarjeta.numero = ''; Club.olvida(); }                       // lo que vería un cliente nuevo: quien ya tiene su tarjeta la sigue viendo igual
+      if (m.prueba) { for (let i = 0; i < 60 && refrescando; i++) await espera(50); const d = deHoy(); if (d) m.p = 'plato-' + d.ref; }   // el plato de prueba lo dice el móvil cuando ya está al día: el de antes se puede haber acabado o escondido
       if (cual !== 'gestion') { if (m.p === 'codigo') Club.abreCodigo?.(); else { Club.cierraCodigo?.(); Club.ve(m.p); } return; }
       Gestion.ir(m.p); for (let i = 0; m.hasta && i < 30; i++) { const e = document.querySelector(m.hasta); if (e) return e.scrollIntoView({ block: 'center' }); await new Promise((si) => setTimeout(si, 100)); }
     },
