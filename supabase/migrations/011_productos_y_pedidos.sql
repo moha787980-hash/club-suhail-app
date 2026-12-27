@@ -583,7 +583,9 @@ begin
       end if;
     end if;
     perform set_config('club.comanda', 'si', true);
-    if v.cobrado is not null and exists (select 1 from movimientos where negocio = k.negocio and ticket = 'app:' || k.codigo and tipo = 'compra') then perform caja_devolucion('app:' || k.codigo, null, 'app:' || k.codigo || ':dev', k.negocio); end if;
+    if v.cobrado is not null and exists (select 1 from movimientos m where m.negocio = k.negocio and m.ticket = 'app:' || k.codigo and m.tipo = 'compra'
+        and m.importe_cent > (select coalesce(-sum(d.importe_cent), 0) from movimientos d where d.origen = m.id and d.tipo = 'devolucion')) then      -- lo que quede por devolver: puede que en Tarjetas ya se haya devuelto una parte, o todo
+      perform caja_devolucion('app:' || k.codigo, null, 'app:' || k.codigo || ':dev', k.negocio); end if;
     perform set_config('club.comanda', '', true);
     perform auditar('comanda_' || k.estado, jsonb_build_object('comanda', k.id, 'numero', k.numero, 'total', k.total_cent, 'cobrado', v.cobrado is not null, 'motivo', k.motivo));
   end if;
@@ -756,6 +758,24 @@ begin
   return jsonb_build_object('tipo','cliente','codigo',t.codigo,'cliente',resumen_cliente(c,p_negocio));
 end $$;
 
+-- Quien no trae el código: por su nombre (desde el principio de una palabra) o por su teléfono, entero o las 4 últimas cifras. Ocho como mucho, primero los últimos en apuntarse, y del teléfono solo se ve el final.
+-- Con tope, 60 veces por hora y 200 al día cada trabajador: nadie se va a llevar la lista de clientes a base de probar
+create or replace function caja_buscar(p_texto text, p_negocio text default 'supermercado') returns jsonb language plpgsql security definer set search_path = public as $$
+declare t text := trim(left(coalesce(p_texto, ''), 60)); q text := translate(lower(t), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc'); tel text := normalizar_tel(t); es_tel boolean := t ~ '^[0-9 +().-]+$'; yo text := 'buscar:' || auth.uid(); hora int; dia int;
+begin
+  if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
+  if (es_tel and length(tel) < 4) or length(q) < 3 then return '[]'; end if;
+  select count(*) filter (where fecha > now() - interval '1 hour'), count(*) into hora, dia from intentos_vincular where telefono = yo and fecha > now() - interval '1 day';
+  if hora >= 60 or dia >= 200 then raise exception 'has buscado muchas veces: pide su código o prueba más tarde'; end if;
+  insert into intentos_vincular(telefono) values (yo);
+  return coalesce((select jsonb_agg(x) from (
+    select j.codigo, trim(c.nombre || ' ' || coalesce(c.apellidos, '')) nombre, coalesce(right(c.telefono, 3), '') fin
+    from clientes c join lateral (select codigo from tarjetas where cliente_id = c.id and estado = 'activa' order by asignada desc limit 1) j on true
+    where c.club = p_negocio and c.baja is null and case when es_tel then right(c.telefono, length(tel)) = tel
+      else position(' ' || q in ' ' || translate(lower(c.nombre || ' ' || coalesce(c.apellidos, '')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc')) > 0 end
+    order by c.alta desc limit 8) x), '[]'::jsonb);
+end $$;
+
 -- «Lo que sueles llevar»: sale solo de los tickets de ese cliente. Con el código de barras de cada línea (lo mandará la caja) lleva también su foto
 create or replace function app_habituales() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('n', z.n, 'veces', z.veces, 'p', z.p, 'ref', p.ref, 'foto', p.foto_url)) order by z.veces desc, z.ultima desc), '[]'::jsonb)
@@ -835,10 +855,10 @@ revoke execute on function trg_cumple(), normalizar_tel(text) from public, anon,
 revoke execute on function trg_cat_version(), trg_cat_opciones(), trg_cat_precio(), trg_cat_foto(), trg_horas(), trg_comanda(), trg_baja_comandas(), cat_mira_opciones(jsonb), cat_precio(cat_productos), cat_grupos_de(cat_productos), puede(text,text), abierto(jsonb,timestamptz),
   comanda_linea(text,jsonb), comanda_descuento(text,text,int,int,text,jsonb,int), ver_comanda(comandas,boolean), cierra_comandas(text), comandas_como(negocios), comanda_cobra(comandas), cat_mira_vendidos(text), destinatarios_comanda(bigint),
   app_catalogo(text,text), app_comanda(text,jsonb,uuid,int,text,timestamptz,bigint,bigint), app_comandas(), app_comanda_ver(bigint), app_comanda_cancela(bigint), app_comanda_aqui(bigint), app_habituales(),
-  caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), admin_ventas(text,int), admin_comandas(text,date,bigint) from public, anon, authenticated;
+  caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), caja_buscar(text,text), admin_ventas(text,int), admin_comandas(text,date,bigint) from public, anon, authenticated;
 grant execute on function app_catalogo(text,text) to anon, authenticated;                             -- la carta se ve sin cuenta
 grant execute on function app_comanda(text,jsonb,uuid,int,text,timestamptz,bigint,bigint), app_comandas(), app_comanda_ver(bigint), app_comanda_cancela(bigint), app_comanda_aqui(bigint), app_habituales(),
-  caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), admin_ventas(text,int), admin_comandas(text,date,bigint) to authenticated;
+  caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), caja_buscar(text,text), admin_ventas(text,int), admin_comandas(text,date,bigint) to authenticated;
 do $$ declare f regprocedure; begin                                                                   -- el servidor, todas las del Club (las de la web de la carnicería no son nuestras)
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname !~ '^(web_|admin_pedido)' and p.proowner = current_user::regrole and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
     execute format('grant execute on function %s to service_role', f); end loop; end $$;
