@@ -13,7 +13,7 @@ async function movil(op = {}) {
   p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => errores.push(p.url() + ' ' + e.message)); return p;
 }
-const texto = (p, s = 'body') => p.innerText(s);
+const texto = async (p, s = 'body') => (await p.innerText(s)).replace(/\u00a0/g, ' '); // «6,50 €» va pegado para que no se parta: aquí se lee como un espacio normal
 const ve = async (p, s) => { try { await p.waitForSelector(s, { timeout: 7000 }); return true; } catch (e) { return false; } };
 const foto = async (p, s) => (await p.locator(s).screenshot()).toString('base64');
 // Lee los códigos de una captura con el mismo lector que lleva la app

@@ -84,7 +84,7 @@ Api.load();
 /* ---- utilidades de pantalla comunes ---- */
 const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const eur = (cent) => ((cent || 0) / 100).toFixed(2).replace('.', ',') + ' €';
+const eur = (cent) => ((cent || 0) / 100).toFixed(2).replace('.', ',') + '\u00a0€'; // pegado: el precio nunca se parte en dos líneas
 const num = (n) => Number(n || 0).toLocaleString('es-ES');
 const fecha = (f) => f ? new Date(f).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
 const fechaHora = (f) => f ? new Date(f).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
