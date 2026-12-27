@@ -24,6 +24,8 @@ La función recibe el número y el nombre, y contesta la tarjeta. No mira la bas
 openssl req -new -newkey rsa:2048 -nodes -keyout suhail.key -out suhail.certSigningRequest -subj "/CN=Suhail/C=ES"
 ```
 
+`suhail.key` se pega en Supabase en ese momento. Si se pierde, hay que empezar por otra solicitud.
+
 Después, con `pass.cer` y con el intermedio **Worldwide Developer Relations - G4** (`AppleWWDRCAG4.cer`, en [apple.com/certificateauthority](https://www.apple.com/certificateauthority/)):
 
 ```
@@ -39,7 +41,7 @@ openssl x509 -inform DER -in AppleWWDRCAG4.cer
 | `APPLE_WWDR` | Lo que escribe la segunda |
 | `APPLE_CLAVE` | `suhail.key` entero |
 
-**El certificado caduca:** la fecha sale en la web de Apple, y suele ser al año. Las tarjetas guardadas siguen valiendo, pero no se pueden hacer nuevas. Unos días antes se repiten la solicitud y el paso 4, con el mismo identificador, y se cambian `APPLE_CERTIFICADO` y `APPLE_CLAVE`.
+**El certificado caduca:** la fecha sale en la web de Apple, y suele ser al año. Apúntala en el calendario. Las tarjetas guardadas siguen valiendo, pero no se pueden hacer nuevas. Unos días antes se repiten la solicitud y el paso 4, con el mismo identificador, y se cambian a la vez `APPLE_CERTIFICADO` y `APPLE_CLAVE`.
 
 ## Google (gratis, pero la revisa)
 
@@ -64,16 +66,16 @@ La primera tarjeta que se guarda de cada tienda crea su modelo en Google. Desde 
 2. **Pon los secretos** de esa cartera.
 3. **Pruébala antes de que la vea nadie.** Abre en el móvil `https://TU-PROYECTO.supabase.co/functions/v1/cartera?en=apple&n=NUMERO&de=Ana` (o `en=google`), con el número de una tarjeta de verdad.
    - Sale «Añadir», con el logo, el nombre y el QR. Guárdala.
-   - Pásala por el lector del kiosco (Kebab) y de la caja (súper). Es lo que importa.
+   - Pásala por el lector del kiosco (Kebab) y de la caja (súper). Es lo que importa. Si el de la caja no lee el QR, en `comun.ts`, en la línea del súper, cambia `codigo: "qr"` por `codigo: "barras"`: son las de sus tarjetas de plástico.
    - Guárdala otra vez: no sale repetida.
-4. **Baja los botones oficiales**, en español. No se dibujan, ni se pintan, ni se estiran:
+4. **Baja los botones oficiales**, en español. Sin ellos el botón no se ve. No se dibujan, ni se pintan, ni se estiran:
    - Apple: [su guía](https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/), *Download badge files*. Se guarda como `web/img/wallet-apple.svg`. Solo se puede usar con la cuenta en regla.
    - Google: [la suya](https://developers.google.com/wallet/generic/resources/brand-guidelines). Se guarda como `web/img/wallet-google.svg`.
 5. **Enciéndela** en `web/js/config.js`, con `true` solo en la que esté lista: `wallet: { apple: true, google: false }`. Y publica la web. El botón oficial sale en el iPhone o en Android, y el de la foto se queda debajo.
 
 Para apagarla, `false` otra vez. Las tarjetas guardadas siguen en los móviles.
 
-**Si algo falla,** el cliente lee «Ahora no se puede» y sigue con la tarjeta de la app. La causa sale en Supabase, en *Edge Functions → cartera → Logs*: qué secreto falta, si la clave no es la de ese certificado o si ha caducado.
+**Si algo falla,** el cliente lee «Ahora no se puede» y a los 8 segundos vuelve a su tarjeta, en la app. La causa sale en Supabase, en *Edge Functions → cartera → Logs*: qué secreto falta, si la clave no es la de ese certificado o si ha caducado.
 
 ## Qué está probado y qué no
 

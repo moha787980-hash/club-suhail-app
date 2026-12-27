@@ -42,7 +42,8 @@ const Club = {
   get kiosco() { return this.cerrado && !this.manda; },
   /* ¿Se puede tener cuenta? Con los puntos encendidos o, en el Kebab, para tener la tarjeta en el móvil o para mandar pedidos */
   get cuentas() { return !this.cerrado || this.movil || this.manda; },
-  get numero() { const suya = this.yo && this.yo.tarjeta, n = this.cerrado ? Tarjeta.numero || (this.movil && suya) : suya; return n || ''; },
+  /* Con los puntos en el kiosco, la de su cuenta solo se enseña si el kiosco la conoce (yo.movil): quien ya la tiene la sigue viendo aunque las nuevas se den ya de otra manera */
+  get numero() { const y = this.yo || {}; return (this.cerrado ? Tarjeta.numero || (y.movil && y.tarjeta) : y.tarjeta) || ''; },
   /* Con su teléfono y estas 4 cifras vuelve a entrar. Las de plástico del súper no valen para eso: a esas se les da un código en caja */
   get llave() { const t = (this.yo && this.yo.tarjeta) || ''; return /^(962[5-9]|963)/.test(t) ? t.slice(-4) : ''; },
 
@@ -297,7 +298,7 @@ const Club = {
       const cum = y.cumple && y.cumple.split('-').reverse().join('/');
       const puntos = this.cerrado ? Tarjeta.cuenta() : `<section class="caja"><div class="seg" role="tablist">${[['puntos', 'Puntos'], ...(CLUB.tickets ? [] : [['compras', 'Compras']]), ['premios', 'Premios']].map(([k, t]) => `<button role="tab" data-seg="${k}" aria-selected="${this.seg === k}">${t}</button>`).join('')}</div>${lista}</section>`;
       return `<h1>${esc(y.nombre)}</h1>${suyo}${puntos}
-        <section class="caja">${this.cerrado ? '' : `<div class="fila"><div><b>Mi tarjeta</b><small>${esc(y.tarjeta ? separa(y.tarjeta) : 'Sin tarjeta. Pídela en caja.')}</small></div></div>${Cartera.boton(y.tarjeta, y.nombre)}`}<div class="fila"><div><b>Teléfono</b><small>Acaba en ${esc(y.telefono_fin || '')}</small></div></div>${this.llave && this.cerrado ? `<div class="fila"><div><b>Para entrar desde otro móvil</b><small>Tu teléfono y ${this.movil ? 'estas 4 cifras:' : 'el código'} ${this.llave}</small></div></div>` : ''}
+        <section class="caja">${this.cerrado ? '' : `<div class="fila"><div><b>Mi tarjeta</b><small>${esc(y.tarjeta ? separa(y.tarjeta) : 'Sin tarjeta. Pídela en caja.')}</small></div></div>${Cartera.boton(y.tarjeta, y.nombre)}`}<div class="fila"><div><b>Teléfono</b><small>Acaba en ${esc(y.telefono_fin || '')}</small></div></div>${this.llave && this.cerrado ? `<div class="fila"><div><b>Para entrar desde otro móvil</b><small>Tu teléfono y estas 4 cifras: ${this.llave}</small></div></div>` : ''}
         ${cum ? `<div class="fila"><div><b>Cumpleaños</b><small>${esc(cum)}</small></div></div>` : this.cerrado || !(this.D.reglas && this.D.reglas.puntos_cumple) ? '' : `<button class="fila" data-cumple><div><b>Añadir mi cumpleaños</b><small>${this.D.reglas && this.D.reglas.puntos_cumple ? `Te regalamos ${plural(this.D.reglas.puntos_cumple, 'punto', 'puntos')} ese día` : 'Día y mes'}</small></div></button>`}
         <label class="fila"><div><b>Quiero recibir ofertas</b><small>En la app, con avisos y por WhatsApp. Lo puedes quitar cuando quieras</small></div><input type="checkbox" class="inter" id="optIn" ${y.acepta_ofertas ? 'checked' : ''}></label>
         ${window.Capacitor || !this.push.vale() ? '' : `<label class="fila"><div><b>Avisos en el móvil</b><small id="pushTxt">${this.cerrado ? `${this.manda ? 'De tus pedidos' : 'De la tienda'}. Las ofertas, solo si las quieres` : CLUB.avisos || 'De tus puntos y premios. Las ofertas, solo si las quieres'}</small></div><input type="checkbox" class="inter" id="pushOn"></label>`}</section>
@@ -468,8 +469,7 @@ const Tarjeta = {
     throw new Error('Ese número no es de una tarjeta del Kebab. Míralo debajo del QR.');
   },
   guarda(t) { this.numero = this.comprueba(t); if (document.activeElement) document.activeElement.blur(); Club.pinta(); scrollTo(0, 0); toast('Tarjeta guardada'); },
-  inicio() { return CLUB.sinClub(this.numero); },
-  cuenta() { const n = Club.numero, y = Club.yo; return n ? `<section class="caja"><div class="fila"><div><b>Mi tarjeta</b><small>${esc(separa(n))}</small></div></div>${Cartera.boton(n, y && y.nombre)}${this.numero ? '<button class="fila" data-kb="quitar"><b>Quitar esta tarjeta</b></button>' : ''}</section>` : `<section class="caja"><button class="fila va" data-ve="tarjeta"><div><b>Tarjeta de plástico del Kebab</b><small>Guárdala en el móvil</small></div>${ico('va')}</button></section>`; }
+  cuenta() { const n = Club.numero, y = Club.yo; return n ? `<section class="caja"><div class="fila"><div><b>Mi tarjeta</b><small>${esc(separa(n))}</small></div></div>${Cartera.boton(n, y && y.nombre)}${this.numero ? '<button class="fila" data-kb="quitar"><b>Quitar esta tarjeta</b></button>' : ''}</section>` : `<section class="caja"><button class="fila va" data-ve="tarjeta-plastico"><div><b>Tarjeta de plástico del Kebab</b><small>Guárdala en el móvil</small></div>${ico('va')}</button></section>`; }
 };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-kb]'); if (!b) return; const q = b.dataset.kb;

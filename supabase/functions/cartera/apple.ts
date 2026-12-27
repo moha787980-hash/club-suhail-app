@@ -10,11 +10,11 @@ const huella = async (como: string, d: Bytes) => new Uint8Array(await crypto.sub
 const entrar = (n: string) => /^(962[5-9]|963)/.test(n) ? `Si tienes cuenta: tu teléfono y estas 4 cifras, ${n.slice(-4)}.` : "Pide un código en caja.";
 
 export async function pase(t: Tienda, n: string, de: string): Promise<Bytes> {
-  const tipo = secreto("APPLE_PASS_TIPO"), equipo = secreto("APPLE_EQUIPO");
+  const tipo = secreto("APPLE_PASS_TIPO"), equipo = secreto("APPLE_EQUIPO"), codigo = (cual: string) => ({ format: "PKBarcodeFormat" + cual, message: n, messageEncoding: "iso-8859-1", altText: partido(n) });
   const pass = {
     formatVersion: 1, passTypeIdentifier: tipo, teamIdentifier: equipo, serialNumber: n, organizationName: t.nombre, description: `Tarjeta de ${t.nombre}`,
     backgroundColor: t.fondo, foregroundColor: t.letra, labelColor: t.letra,
-    barcodes: [{ format: "PKBarcodeFormatQR", message: n, messageEncoding: "iso-8859-1", altText: partido(n) }],
+    barcodes: [...(t.codigo === "barras" ? [codigo("Code128")] : []), codigo("QR")],   // sale el primero que sepa pintar: el reloj de Apple no sabe hacer barras
     storeCard: {
       primaryFields: [de ? { key: "nombre", label: "Nombre", value: de } : { key: "nombre", value: "Tu tarjeta" }],   // la de plástico que se lleva en el móvil no tiene nombre
       secondaryFields: [{ key: "uso", label: "Cómo se usa", value: t.uso }],
@@ -41,15 +41,15 @@ const UNO = [2, 1, 1], NADA = [5, 0], SHA256 = lista(oid("608648016503040201"), 
 // Del certificado: su número, quién lo firma, hasta cuándo vale, de quién es y su clave pública. Lo primero puede ser la versión, que no se usa
 const mira = (cert: Bytes) => { const p = piezas(piezas(cert)[0] ?? cert); if (p[0]?.[0] === 0xa0) p.shift(); const [serie, , emisor, vale, sujeto, publica] = p; return { serie, emisor, vale, sujeto, publica }; };
 const letras = (x: Bytes) => String.fromCharCode(...x);
-// Un nombre, sin mirar con qué tipo de letra está guardado por dentro: el mismo puede venir de dos maneras
-const dice = (x?: Bytes) => x && piezas(x).map((g) => piezas(g).map((p) => piezas(p).map((v) => letras(v.slice(2))).join("=")).join("+")).join(",");
+// Un nombre, escrito para leerlo y sin mirar con qué tipo de letra está guardado por dentro: el mismo puede venir de dos maneras
+const dice = (x?: Bytes) => x && piezas(x).flatMap((g) => piezas(g)).flatMap((p) => piezas(p).slice(1)).map((v) => letras(v.slice(2))).join(", ");
 
 async function sello(datos: Bytes, tipo: string, equipo: string): Promise<Bytes> {
   const cert = abre("APPLE_CERTIFICADO"), wwdr = abre("APPLE_WWDR"), clave = abre("APPLE_CLAVE"), c = mira(cert);
   if (!c.publica) throw new Error("APPLE_CERTIFICADO no es un certificado");
   // Con algo cambiado el iPhone solo dice que no puede abrir la tarjeta. Aquí se mira antes, y queda escrito en el registro qué hay que arreglar
   if (![tipo, equipo].every((x) => letras(c.sujeto).includes(x))) throw new Error("APPLE_CERTIFICADO es de otro pase o de otro equipo: no lleva APPLE_PASS_TIPO y APPLE_EQUIPO");
-  if (dice(c.emisor) !== dice(mira(wwdr).sujeto)) throw new Error("APPLE_WWDR no es el que firma nuestro certificado. Tiene que ser el G4");
+  if (dice(c.emisor) !== dice(mira(wwdr).sujeto)) throw new Error(`APPLE_WWDR no es el que firma nuestro certificado. Hace falta el de «${dice(c.emisor)}»`);
   const h = letras(piezas(c.vale)[1].slice(2)).padStart(15, "20"), hasta = `${h.slice(0, 4)}-${h.slice(4, 6)}-${h.slice(6, 8)}`; // viene con dos cifras de año (261231…) o con cuatro
   if (hasta < new Date().toISOString().slice(0, 10)) throw new Error(`El certificado de Apple caducó el ${hasta}: hay que pedir otro (LEEME.md)`);
   const hora = new Date().toISOString().replace(/\.\d+|[-:T]/g, "").slice(2);

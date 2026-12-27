@@ -3,12 +3,13 @@ export type Bytes = Uint8Array<ArrayBuffer>;
 export const texto = (s: string) => new TextEncoder().encode(s) as Bytes;
 
 const WEB = "https://clubsuhail.com/";
-export type Tienda = { ref: "kebab" | "super"; nombre: string; tarjeta: string; uso: string; fondo: string; letra: string; app: string; legal: string[]; icono: string; tono: string };
+export type Tienda = { ref: "kebab" | "super"; nombre: string; tarjeta: string; uso: string; codigo: "qr" | "barras"; fondo: string; letra: string; app: string; vuelve: string; legal: string[]; icono: string; tono: string };
 // La tienda sale del número: lo que empieza por 963 es del Kebab y por 962, del súper. Colores: los de la tarjeta en cada app (web/kebab.html y web/index.html).
+// Las tarjetas de plástico del súper llevan barras (Code 128) y no se ha probado si el lector de su caja lee un QR: si no lo lee, se cambia aquí por «barras».
 // En Google el logo va dentro de un círculo: el color del Kebab es el de su icono (img/icon-kebab-512.png), y así el círculo no se nota
 export const TIENDAS: Record<string, Tienda> = {
-  963: { ref: "kebab", nombre: "Kebab Suhail", tarjeta: "Tarjeta del Kebab", uso: "Pásala por el lector del kiosco", fondo: "rgb(248, 208, 86)", letra: "rgb(22, 24, 29)", app: WEB + "kebab.html", legal: [WEB + "condiciones-kebab.html", WEB + "privacidad-kebab.html"], icono: WEB + "img/icon-kebab-512.png", tono: "#fbbf1e" },
-  962: { ref: "super", nombre: "Supermercado Suhail", tarjeta: "Tarjeta del súper", uso: "Enséñala al pagar", fondo: "rgb(30, 79, 168)", letra: "rgb(255, 255, 255)", app: WEB + "#super", legal: [WEB + "condiciones-supermercado.html", WEB + "privacidad-supermercado.html"], icono: WEB + "img/icon-512.png", tono: "#1e4fa8" },
+  963: { ref: "kebab", nombre: "Kebab Suhail", tarjeta: "Tarjeta del Kebab", uso: "Pásala por el lector del kiosco", codigo: "qr", fondo: "rgb(248, 208, 86)", letra: "rgb(22, 24, 29)", app: WEB + "kebab.html", vuelve: WEB + "kebab.html#tarjeta", legal: [WEB + "condiciones-kebab.html", WEB + "privacidad-kebab.html"], icono: WEB + "img/icon-kebab-512.png", tono: "#fbbf1e" },
+  962: { ref: "super", nombre: "Supermercado Suhail", tarjeta: "Tarjeta del súper", uso: "Enséñala al pagar", codigo: "qr", fondo: "rgb(30, 79, 168)", letra: "rgb(255, 255, 255)", app: WEB + "#super", vuelve: WEB + "#super", legal: [WEB + "condiciones-supermercado.html", WEB + "privacidad-supermercado.html"], icono: WEB + "img/icon-512.png", tono: "#1e4fa8" },
 };
 // El número, partido como en la app y en la foto de la tarjeta: así se copia sin perderse
 export const partido = (n: string) => `${n[0]} ${n.slice(1, 7)} ${n.slice(7)}`;
