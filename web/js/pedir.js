@@ -75,7 +75,7 @@ const Pedir = {
   ALERGENOS: { gluten: 'Gluten', crustaceos: 'Crustáceos', huevo: 'Huevo', pescado: 'Pescado', cacahuetes: 'Cacahuetes', soja: 'Soja', lacteos: 'Lácteos', frutos: 'Frutos secos', apio: 'Apio', mostaza: 'Mostaza', sesamo: 'Sésamo', sulfitos: 'Sulfitos', altramuces: 'Altramuces', moluscos: 'Moluscos' },
   alergias(p) { const a = p.alergenos; return `<p class="info aler">${a ? (a.length ? `<b>Alérgenos:</b> ${a.map((x) => esc(this.ALERGENOS[x] || x)).join(', ').toLowerCase()}. ¿Dudas? Pregunta en el mostrador.` : 'No lleva ninguno de los 14 alérgenos que hay que declarar. ¿Dudas? Pregunta en el mostrador.') : '¿Tienes alguna alergia? Pregunta en el mostrador antes de pedir.'}</p>`; },
   plato(ref) {
-    const p = Carta.plato(ref), P = Pedir; if (!p) return `<button class="redondo suelto" data-vuelve aria-label="Volver">${ico('volver')}</button><p class="caja nada">${Carta.D ? 'Ese plato ya no está en la carta.' : 'Cargando…'}</p><button class="cta" data-ve="carta">Ver la carta</button>`;
+    const p = Carta.plato(ref), P = Pedir; if (p && P.P.ref !== ref) P.empiezaPlato(ref); if (!p) return `<button class="redondo suelto" data-vuelve aria-label="Volver">${ico('volver')}</button><p class="caja nada">${Carta.D ? 'Ese plato ya no está en la carta.' : 'Cargando…'}</p><button class="cta" data-ve="carta">Ver la carta</button>`;
     const fuera = Carta.agotado(p), pide = Carta.enciende && !fuera && p.precio != null, s = Carta.seccion(p.seccion);
     return `<div class="fi"><div class="fi-f${P.llena(p.foto)}"><img id="fiF" src="${esc(p.foto || '')}" alt="${esc(p.nombre)}" width="960" height="768"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button></div>
       <h1>${uni(p.nombre)}</h1>${p.descripcion || p.texto ? `<p class="fi-q">${uni(p.texto)}</p>` : ''}${p.lleva && !p.texto ? `<p class="fi-q">${p.lleva.map(uni).join(', ')}.</p>` : ''}
@@ -104,7 +104,7 @@ const Pedir = {
     $('[data-p="n:-1"]').disabled = S.n <= 1; $('[data-p="n:1"]').disabled = S.n >= 20; S.antes.set(S.ref, { ref: S.ref, sel: structuredClone(S.sel), n: S.n, en: S.en, de: S.de });
   },
   elige(gr, id, quita) {
-    const S = this.P, g = Carta.grupos(Carta.plato(S.ref)).find((x) => x.ref === gr), l = [...(S.sel[gr] || [])], i = l.lastIndexOf(id); if (!g) return;
+    const S = this.P, p = Carta.plato(S.ref); if (!p) return Club.pinta(); const g = Carta.grupos(p).find((x) => x.ref === gr), l = [...(S.sel[gr] || [])], i = l.lastIndexOf(id); if (!g) return;
     if (quita) { if (i >= 0) l.splice(i, 1); }
     else if (g.max === 1) { l.length = 0; if (i < 0 || g.min) l.push(id); }
     else if (!g.repite && i >= 0) l.splice(i, 1);
@@ -230,7 +230,7 @@ const Pedir = {
       ${viva && !k.aqui && !k.antes && k.estado === 'recibido' ? `<button class="cta sec" data-p="aqui:${k.id}">Ya estoy aquí</button>` : k.aqui && k.estado === 'recibido' ? '<p class="estado">Ya saben que has llegado.</p>' : ''}
       ${qr ? `<section class="caja cqr">${codigoQRSVG(k.codigo)}<p class="num letras">${esc(k.codigo)}</p><p class="info">O enseña este código.</p></section>` : ''}
       ${viva && P.avisa() ? '<button class="cta dos" data-p="avisame">Avísame cuando esté listo</button>' : ''}
-      <section class="caja det"><div class="b"><h2>Lo que has pedido</h2>${k.lineas.map((l) => `<div class="dl"><span>${l.n}</span><div><b>${uni(l.t)}</b>${l.op ? `<small>${esc(Carta.resumen(l.op))}</small>` : ''}</div><b>${eur(l.i)}</b></div>`).join('')}${k.nota ? `<p class="info">«${esc(k.nota)}»</p>` : ''}${k.descuento ? `<div class="dl dto"><span></span><div>${esc((k.vale || 'Descuento').replace('Cupón: ', ''))}</div><b>−${eur(k.descuento)}</b></div>` : ''}<div class="dl tot"><span></span><div><b>Total</b></div><b>${eur(k.total)}</b></div></div></section>
+      <section class="caja det"><div class="b"><h2>Lo que has pedido</h2>${k.lineas.map((l) => `<div class="dl"><span>${l.n}</span><div><b>${uni(l.t)}</b>${l.op ? `<small>${esc(Carta.resumen(l.op))}</small>` : ''}</div><b>${eur(l.i)}</b></div>`).join('')}${k.nota ? `<p class="info">«${esc(k.nota)}»</p>` : ''}${k.descuento ? `<div class="dl dto"><span></span><div>${esc((k.vale || 'Descuento').replace('Cupón: ', '').replace(/ · -[\d.,]+\s?€$/, ''))}</div><b>−${eur(k.descuento)}</b></div>` : ''}<div class="dl tot"><span></span><div><b>Total</b></div><b>${eur(k.total)}</b></div></div></section>
       ${viva && /^34\d{9}$/.test(wa) ? `<a class="cta dos" href="https://wa.me/${wa}?text=${encodeURIComponent(P.mensaje(k))}" target="_blank" rel="noopener">Enviarlo también por WhatsApp</a>` : ''}
       ${viva ? CLUB.llegar ? CLUB.llegar(this) : '' : `<button class="cta" data-p="repite:${k.id}">Pedir lo mismo</button>`}${k.estado === 'recibido' ? `<p class="centro"><button class="enlace" data-p="cancela:${k.id}">Cancelar el pedido</button></p>` : ''}<p class="info centro hecho">Hecho el ${fechaHora(k.creado).replace(',', ' a las')}</p>`;
   },
