@@ -47,7 +47,7 @@ async function socios() {
     await c.click('#bApp'); await c.waitForSelector('#cApp'); await q.fill('#aU', (await texto(c, '#cApp')).trim()); await c.click('#mod .cta'); await q.click('#fEntrar .cta'); check(`${app}: con el código que da la caja entra en otro móvil`, await ve(q, 'text=Hola, Zoraida'));
     { const z = await movil(); await z.goto(W + pag + '#entrar'); await z.click('[data-alta=ya]'); await z.fill('#aT', t); await z.locator('#aU').pressSequentially(`${cod[0]} ${cod.slice(1, 7)} ${cod.slice(7)}`); await z.click('#fEntrar .cta'); check(`${app}: y también con el número entero que se ve en «Mi código», con sus espacios`, await ve(z, 'text=Hola, Zoraida'), await z.inputValue('#aU').catch(() => '')); await z.context().close(); }
     // y se borra
-    sql(`update clientes set puntos=23 where id='${id}'`); await trae(q); await va(q, 'cuenta'); await q.click('[data-borrar]'); const av = await texto(q, '.sheet'); await q.click('#si');
+    sql(`update clientes set puntos=23 where id='${id}'`); await trae(q); await va(q, 'cuenta'); const cuantas = (await texto(q, '#pantalla')).match(/borrar mi cuenta/gi) || []; check(`${app}: en Mi cuenta, borrar la cuenta sale una sola vez`, cuantas.length === 1, cuantas); await q.click('[data-borrar]'); const av = await texto(q, '.sheet'); await q.click('#si');
     check(`${app}: al borrar la cuenta avisa de los puntos que se pierden y quita sus datos`, await ve(q, 'text=Cuenta borrada') && /pierdes tus 23 puntos/.test(av) && !cliente(t, club) && sql(`select nombre from clientes where id='${id}'`) !== 'Zoraida Núñez', av); check(`Caja ${app}: su tarjeta deja de valer`, /bloqueada/i.test(await pasa(cod)));
     for (const x of [p, q, c]) await x.context().close();
   }
