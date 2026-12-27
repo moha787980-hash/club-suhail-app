@@ -1,6 +1,6 @@
 # Club Suhail · cómo está hecho
 
-Dos apps para clientes (Supermercado y Kebab), que se instalan en el móvil desde el navegador; la pantalla de la caja y la app del encargado. Todo guarda sus datos en Supabase.
+Dos apps para clientes (Supermercado y Kebab), que se abren en el navegador del móvil sin instalar nada; la pantalla de la tienda y la app del encargado. Todo guarda sus datos en Supabase.
 
 Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe algo: `RECUPERAR.md`.
 
@@ -9,9 +9,9 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 | Carpeta o archivo | Qué es |
 |---|---|
 | `web/index.html` | App del **Supermercado**: su código, sus puntos, sus tickets con todo lo que se llevó, premios, ofertas y la lista de la compra |
-| `web/kebab.html` | App del **Kebab**: la carta, pedir para recoger, sus pedidos y, si se encienden, los puntos. No comparte clientes, puntos ni tarjetas con la del súper |
-| `web/caja.html` | La pantalla de las dos tiendas: tarjetas, puntos, premios, altas y devoluciones. En el Kebab, además, los pedidos, lo que se acaba y pausarlos |
-| `web/admin.html` | **Gestión**, la app del encargado: ventas, clientes, ofertas, premios, avisos, tarjetas, personal, copias e historial, con cada tienda por separado. En el Kebab, además, los pedidos y la carta con sus precios |
+| `web/kebab.html` | App del **Kebab**: la carta, el pedido preparado con calma para tocarlo en el kiosco, y la tarjeta. No manda el pedido ni cobra. No comparte clientes, puntos ni tarjetas con la del súper |
+| `web/caja.html` | La pantalla de las dos tiendas: tarjetas, puntos, premios, altas y devoluciones. En el Kebab, además, lo que se acaba, y los pedidos si un día los manda la app |
+| `web/admin.html` | **Gestión**, la app del encargado: ventas, clientes, ofertas, premios, avisos, tarjetas, personal, copias e historial, con cada tienda por separado. En el Kebab, además, la carta con sus precios y quién da la tarjeta del móvil |
 | `web/js/`, `web/css/` | Lo que hacen y cómo se ven. Los precios y los puntos los calcula siempre el servidor |
 | `web/*-supermercado.html`, `web/*-kebab.html` | Ayuda, condiciones, privacidad y cómo borrar la cuenta de cada tienda |
 | `app-movil/` | Las dos apps de Android. Se crean a mano en GitHub (Actions → Apps Android). Son de prueba y no se reparten: falta la firma fija |
@@ -19,7 +19,8 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 | `supabase/publicar/` | Los pasos para publicar, comprobar y volver atrás |
 | `supabase/functions/` | `tpv` (la caja del súper), `personal` (alta de trabajadores) y `enviar-push` (avisos al móvil) |
 | `integracion-caja/` | Lo que une Caja Suhail con la app: socios, tickets, ofertas y copias |
-| `herramientas/catalogo.py` | Hace la carta del Kebab, con sus precios y sus fotos, con la que empieza la base. Después se cambia en Gestión. El súper no tiene productos |
+| `herramientas/catalogo.py` | Hace la carta del Kebab, con sus precios y sus fotos, con la que empieza la base. Después se cambia en Gestión. El súper no tiene productos: se quitaron el 27-12-2026, y están en el commit `b9e97c7` |
+| `herramientas/numeros.py` | Hace números de tarjeta del Kebab para dar en el móvil. Lo que saca no se sube nunca aquí |
 | `tests/` | Pruebas automáticas |
 
 ## Cómo funciona
@@ -27,7 +28,9 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 - **Puntos:** en el súper, 1 punto cada 5 €; en el Kebab, 1 punto por euro. En los dos, 10 puntos son 1 €. Lo que sobra se guarda para la siguiente compra. Un ticket nunca suma dos veces, y el saldo nunca baja de cero.
 - **Entrar en la app:** con el teléfono y un código de 6 cifras que da la caja, o con las 4 últimas cifras de la tarjeta si se la hizo en la app. Con 5 fallos, ese teléfono espera una hora.
 - **Premios y cupones:** el cliente lo pide, sale un código que caduca y se entrega una sola vez.
-- **Pedidos del Kebab:** se eligen en la app y se pagan en la tienda. El precio lo pone el servidor, no el móvil. A domicilio, solo por Glovo.
+- **El kiosco del Kebab:** el cliente pide y paga él solo en un kiosco de HioPOS, que también lleva los puntos. La app no le manda nada y no sabe lo que compra (`negocios.pedidos` = `kiosco`). Con `no` se ve solo la carta. Con `llegar` y `antes` la app manda el pedido y lo cobra una persona: está hecho y apagado. A domicilio, solo por Glovo.
+- **La tarjeta en el móvil:** el cliente apunta al QR del cartel, pone su nombre y su teléfono y guarda una foto de su tarjeta. No instala nada. En el súper la da la app. En el Kebab se elige en Gestión → Tarjetas: solo la de plástico, la da el kiosco (un enlace suyo) o la da la app, que reparte números cargados también en el kiosco y nunca se inventa uno.
+- **Avisos:** un aviso para todos aguanta unos 800 móviles de una vez, porque Supabase corta la función a los 2 segundos de cálculo. Antes de llegar ahí hay que mandarlo por partes. En las apps de Android falta además Firebase.
 - **Quién ve qué:** cada cliente, solo lo suyo. Cada trabajador, solo su tienda y lo que le dejes en Gestión → Personal. Precios, ofertas, reglas y ventas, solo el encargado.
 - **Las reglas de los puntos** se cambian en Gestión → Puntos y valen desde la siguiente compra.
 
@@ -39,7 +42,7 @@ Solo si hay que montar otro servidor. El de ahora ya está montado.
 2. **Base de datos:** en *SQL Editor*, pega todo `supabase/INSTALAR_TODO.sql` y pulsa *Run*. Después, lo mismo con `007_tarea_diaria.sql` y `010_cada_hora.sql`, de `supabase/migrations`. Si es para la tienda de verdad y no traes una copia, también `supabase/publicar/3_ajustes.sql` y `4_ofertas.sql`.
 3. **Tu usuario:** en *Authentication → Users → Add user*, pon tu correo y una contraseña. Copia su *UID* y ejecuta:
    `insert into staff(user_id,nombre,rol) values ('PEGA-EL-UID','Encargado','admin');`
-4. **Clientes con teléfono:** en *Authentication → Sign In / Providers*, activa **Allow anonymous sign-ins**.
+4. **Clientes con teléfono:** en *Authentication → Sign In / Providers*, activa **Allow anonymous sign-ins**. En *Authentication → Rate Limits*, sube **Rate limit for anonymous users** de 30 a 300: todos los de la wifi de la tienda cuentan como uno.
 5. **Funciones:** en *Edge Functions → Deploy a new function → Via Editor*, crea `tpv`, `personal` y `enviar-push` con su `index.ts`. En `tpv`, y solo en esa, quita *Verify JWT*: la caja usa su propia clave. En *Edge Functions → Secrets* pon las tres claves de los avisos, que están en el archivo aparte `CLAVES-AVISOS-NO-PUBLICAR.txt`: `VAPID_PUBLIC`, `VAPID_PRIVATE` y `VAPID_EMAIL`. La pública es la misma que hay en `web/js/config.js`.
 6. **La web:** en *Project Settings → API*, copia la *Project URL* y la *anon key* en `web/js/config.js`. **Nunca pongas ahí la service_role.**
 7. **Publicarla:** al pasar los cambios a `main`, GitHub la publica sola (*Settings → Pages → Source*: **GitHub Actions**).
@@ -85,14 +88,18 @@ Un 400 es un no: esa compra no se repite. Con un 5xx, un 401 o un 429, la caja l
 | Supermercado | 0000000000050 → 0000000000549 | Roja |
 | Premium | 1000000000001 → 1000000000050 | Dorada |
 | Kebab | 963 + 9 cifras al azar + la de control, en un QR | Roja o azul, con el logo del Kebab |
+| Kebab, en el móvil | Como las de plástico, pero de otra lista: 963 + 9 cifras al azar + la de control | En la app y en la foto que guarda el cliente |
 
-Las del Kebab no se mezclan con las del supermercado. Sus números no están aquí, porque este repositorio lo puede ver cualquiera: se añaden en Gestión → Tarjetas, como cualquier tarjeta nueva.
+Las del Kebab no se mezclan con las del supermercado. Sus números no están aquí, porque este repositorio lo puede ver cualquiera: se añaden en Gestión → Tarjetas, y los mismos en el kiosco.
+
+Antes de encargar las de plástico: pide 5 o 10 a la imprenta y pásalas por el lector. Las del súper, en `/caja.html`: haz el alta de una, cobra 40 € y mira que da 8 puntos. Las del Kebab, en el kiosco.
 
 ## Seguridad y datos (RGPD)
 
-- Se guardan el nombre, el teléfono, el cumpleaños si lo da, las compras con tarjeta con sus productos y los pedidos del Kebab. Nunca DNI, dirección ni datos del banco.
+- Se guardan el nombre, el teléfono, el cumpleaños si lo da, las compras con tarjeta con sus productos y, si un día la app los manda, los pedidos del Kebab. Nunca DNI, dirección ni datos del banco.
 - El permiso para guardar datos y el de recibir ofertas son dos casillas distintas, y queda apuntada la fecha.
 - **Borrar la cuenta:** la borra el cliente en la app o el encargado en Gestión → Clientes. Se quitan al momento sus datos, sus puntos y sus tickets. Sus compras y sus pedidos quedan sin nombre. Un pedido sin empezar se cancela; si ya está en la cocina, sale sin nombre.
+- **El kiosco del Kebab guarda por su cuenta** las tarjetas, las compras y los puntos. La app no le da nombres ni teléfonos. Si un cliente pide que se borre también eso, se borra en el programa del kiosco con el número de su tarjeta, en un mes como máximo.
 - **Lo viejo se borra solo cada noche:** a los 24 meses, los productos de los tickets y el nombre y la nota de los pedidos; a los 6 años, las compras de quien borró la cuenta y los pedidos.
 - Lo que se cambia en Gestión queda en el Historial 24 meses.
 - **Copias:** una cada hora en la base (30 días), y la caja se lleva otra cada día.
@@ -102,6 +109,8 @@ Las del Kebab no se mezclan con las del supermercado. Sus números no están aqu
 
 Hace falta PostgreSQL 16 en el puerto 5499, Python con psycopg2, y Playwright.
 
+- Los colores y las letras de cada app están arriba del todo de `web/index.html` y `web/kebab.html`; los de la caja y la gestión, en `web/css/tema.css`. Los logos y las imágenes fijas, en `web/img`.
+- La caja: `node integracion-caja/actualizar-caja.mjs <caja 14.5> <caja nueva>` mete `enlace-app.js` y se para sin escribir nada si el archivo no es el que espera. La siguiente versión sale de la 14.6. Está probada con la caja y su servidor en un navegador, no en la tienda. Ese archivo lleva la clave de la caja: nunca se sube aquí.
 - `sh tests/todo.sh` pasa todas las pruebas, cada una con su base; `sh tests/todo.sh db pedidos seguridad`, solo esas.
 - Si cambias o añades una migración: `sh supabase/instalar_todo.sh`, y se prueba con `sh tests/todo.sh db club pedidos seguridad caja migracion`.
 - Antes de publicar: `sh tests/todo.sh publicar publicar_solo vuelta_atras servidor_nuevo`.
