@@ -104,7 +104,7 @@ const Club = {
     if (usa) { this.nota = ''; this.fiesta('', 'Descuento usado', `${euros(usa.descuento_cent)} menos. Ahora tienes ${plural(b.puntos, 'punto', 'puntos')}`); } // y el código deja de pedir que se usen
     else if (gana > 0) { const nuevo = this.D.premios.filter((x) => x.stock > 0 && x.puntos > a.puntos && x.puntos <= b.puntos).pop(); this.fiesta(`+${num(gana)}`, gana === 1 ? 'punto' : 'puntos', nuevo ? `Ya puedes pedir: ${nuevo.nombre}` : vale(b.puntos) > vale(a.puntos) ? `Ya puedes usar ${euros(vale(b.puntos))} de descuento` : `Ahora tienes ${num(b.puntos)}`, nuevo && nuevo.foto_url); }
     else if (dado) { this.cierraCodigo(); this.fiesta('', dado.oferta_id ? 'Cupón usado' : '¡Que lo disfrutes!', dado.recompensa.replace('Cupón: ', '')); }
-    else if (r && !this.cerrado && hay.some((m) => m.tipo === 'compra' && m.importe_cent >= r.minimo_compra_cent)) this.fiesta('', 'Compra apuntada', `Con ${euros(r.centimos_por_tramo - b.resto_cent)} más ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')}`); // no llega para un punto, pero no se pierde: se guarda para la siguiente
+    else if (r && !this.cerrado && hay.some((m) => m.tipo === 'compra' && m.importe_cent >= r.minimo_compra_cent)) this.fiesta('', 'Compra apuntada', `Con ${euros(Math.max(r.centimos_por_tramo - b.resto_cent, r.minimo_compra_cent))} más ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')}`); // no llega para un punto, pero no se pierde: se guarda para la siguiente
   },
   fiesta(n, t, abajo, foto) {
     const v = $('#fiesta'); if (v) v.remove();
