@@ -55,7 +55,7 @@ const Club = {
     addEventListener('hashchange', () => { if (this.abierto) this.cierraCodigo(); this.ve(location.hash.slice(1), true); });
     addEventListener('online', () => this.trae()); addEventListener('offline', () => { this.sinRed = true; this.pinta(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.trae(); if (this.abierto) this.despierta(); } });
-    const pone = (e) => { this.instalar = e; this.pinta(); Cartera.cambia(); }; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); if (Cartera.android) pone(e); }); addEventListener('appinstalled', () => pone(null)); // en un ordenador no se ofrece: la tarjeta se lleva en el móvil
+    const pone = (e) => { this.instalar = e; this.pinta(); Cartera.cambia(); }; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); if (Cartera.android) pone(e); }); addEventListener('appinstalled', () => { Cartera.puso = true; pone(null); }); // en un ordenador no se ofrece: la tarjeta se lleva en el móvil
     document.addEventListener('click', (e) => this.toca(e));
     const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; // el botón de volver de Android
     if (A) A.addListener('backButton', () => { const m = $('#mod'), c = $('#cam'); if (m && m.classList.contains('on')) cerrarModal(); else if (c && !c.hidden) Camara.cierra(); else if (this.abierto) this.cierraCodigo(); else if (this.en !== 'inicio') this.vuelve(); else A.exitApp(); });
@@ -378,7 +378,7 @@ const Club = {
     if (d.plastico === 'qr') return leerQR('Pon el QR de la tarjeta dentro del cuadro', (t) => Tarjeta.comprueba(t), (por) => this.plasticoAMano(por)).then((n) => { if (n) this.conPlastico(n); });
     if (d.plastico === 'mano') return this.plasticoAMano();
     if (d.plastico === 'no') return this.conPlastico(null);
-    if ('instala' in d) { const i = this.instalar; this.instalar = null; if (i) i.prompt(); this.pinta(); return Cartera.cambia(); }
+    if ('instala' in d) { const i = this.instalar; this.instalar = null; return seguro(async () => { if (i) await i.prompt(); if (i && ((await i.userChoice) || {}).outcome === 'accepted') Cartera.puso = true; }).then(() => { this.pinta(); Cartera.cambia(); }); } // si dice que no, el navegador lo vuelve a ofrecer
     if ('cumple' in d) return this.cumple();
     if ('salir' in d) return this.pregunta('¿Cerrar sesión?', this.llave ? `Para volver a entrar necesitas tu teléfono y ${this.cerrado && !this.movil ? 'este código' : 'las 4 últimas cifras de tu tarjeta'}: ${this.llave}.` : `Para volver a entrar, ${this.kiosco ? 'pregunta al personal del Kebab' : 'pide un código en caja con tu tarjeta'}.`, 'Cerrar sesión', async () => { await Api.salir(); this.olvida(); });
     if ('borrar' in d) return this.pregunta('¿Borrar tu cuenta?', `Se borran tus datos${this.kiosco ? ' y tu tarjeta se quita de la app' : this.cerrado || !(this.yo.puntos > 0) ? '' : this.yo.puntos === 1 ? ' y pierdes tu punto' : ` y pierdes tus ${num(this.yo.puntos)}\u00a0puntos`}.${this.kiosco ? '' : ' Guardamos las compras sin tu nombre hasta 6 años.'} No se puede deshacer.`, 'Borrar mi cuenta', async () => { await Api.rpc('app_borrar_cuenta'); await Api.salir(); this.olvida(); toast('Cuenta borrada'); });
