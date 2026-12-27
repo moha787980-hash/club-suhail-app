@@ -21,10 +21,15 @@ let mal = 0; const check = (n, ok, x) => { console.log(ok ? '  OK  ' : '  FALLO'
   await q.fill('#code', cod); await q.click('#bBuscar'); await q.waitForSelector('#cli >> text=Lucía'); await q.fill('#amt', '100'); await q.click('#bCobrar'); await q.waitForSelector('text=puntos!'); const p1 = +sql("select puntos from clientes where telefono='600123123'");
   check('la caja de antes cobra y suma con la base nueva', p1 > p0, [p0, p1]); await q.fill('#code', k.codigo); await q.click('#bBuscar'); await q.click('#bEnt'); await q.waitForFunction(() => /entregado/i.test(document.body.innerText)); check('la caja de antes entrega el premio', sql(`select estado from canjes where codigo='${k.codigo}'`) === 'entregado');
   await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForTimeout(800);
+  const x = await nav.newContext({ viewport: { width: 390, height: 760 } }), o = await x.newPage(); o.setDefaultTimeout(8000); o.on('pageerror', (e) => err.push(e.message)); await o.goto(W); await o.waitForTimeout(800);
   // ---- se publica la web nueva ----
   pon(NUEVA); let veces = 0, ok = false; while (veces < 3 && !ok) { veces++; await p.goto('about:blank'); await p.goto(W); await p.waitForTimeout(1500); ok = await p.evaluate(() => !!document.querySelector('.nav [data-codigo]') && /Hola, Lucía/.test(document.body.innerText)); }
   check('quien ya tenía la app ve la nueva sin volver a entrar', ok, await p.innerText('body')); console.log(`        la ve a la ${veces}ª vez que la abre`);
   check('con sus mismos puntos', (await p.innerText('.puntos .n b')).trim() === sql("select puntos from clientes where telefono='600123123'"));
+  // quien la tenía abierta y recarga en ese momento: su navegador guarda aún el código de antes, y con él la página nueva no arranca
+  const van = []; for (const dir of process.env.SOLO === 'solo' ? [''] : ['', 'kebab.html']) { await (dir ? o.goto(W + dir) : o.reload()); await o.waitForTimeout(1200);
+    for (const s of ['.psup', '.ahorano', '.nav [data-ve=ofertas]']) if (await o.locator(s + ':visible').count()) { await o.locator(s).first().click(); await o.waitForTimeout(500); } van.push(await o.locator('.nav [data-ve=ofertas][aria-current=page]').count()); }
+  check('a quien la recarga justo al publicarla le funcionan los botones', van.every(Boolean), van); await x.close();
   // quien abre clubsuhail.com por primera vez, y quien un día entró en la del Kebab
   const otro = async (lado, dir = '') => { const x = await nav.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block' }), o = await x.newPage(); o.setDefaultTimeout(8000); o.on('pageerror', (e) => err.push(e.message)); if (lado) await x.addInitScript((l) => localStorage.getItem('clubSuhail.lado') || localStorage.setItem('clubSuhail.lado', l), lado);
     const r = await o.goto(W + dir); await o.waitForTimeout(1200); const v = { http: r.status(), url: o.url().replace(W, ''), texto: await o.innerText('body'), puertas: await o.locator('.puerta:visible').count() }; await x.close(); return v; };

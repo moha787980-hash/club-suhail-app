@@ -1,4 +1,4 @@
-/* Club Suhail · conexión con Supabase (REST directo, sin librerías) */
+/* Club Suhail · conexión con Supabase (REST directo, sin librerías). Las páginas lo piden como «js/api.js?2»: con el nombre a secas, el navegador de quien acaba de abrir la app de antes les daría la suya, que guarda 10 minutos, y no arrancan */
 const CFG = window.CLUB_CONFIG;
 const SKEY = 'clubSuhail.sesion.' + (CFG.app || 'app');
 
