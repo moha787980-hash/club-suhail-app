@@ -33,16 +33,16 @@
       <div class="avisa" id="pend" role="alert" hidden></div>
       <div class="dos-c">
         <div>
-          <div class="panel"><h3>1. Pasar tarjeta, móvil o código de premio</h3>
+          <div class="panel"><h3 id="tPasa"></h3>
             <div class="scan"><input id="code" placeholder="Tarjeta o código" aria-label="Tarjeta o código" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bBuscar">Buscar</button><button id="bCam">Cámara</button></div>
             <div class="err" id="cErr" role="alert"></div><div id="cli"></div></div>
-          <div class="panel"><h3>2. Cobrar</h3>
+          <div class="panel conp"><h3>2. Cobrar</h3>
             <div class="f2"><label class="fld"><span>Total del ticket (€)</span><input id="amt" inputmode="decimal" autocomplete="off"></label>
               <label class="fld"><span>Usar puntos del cliente</span><select id="usar"></select></label></div>
             <label class="fld"><span>Nº de ticket del TPV (opcional)</span><input id="tk" autocomplete="off" placeholder="Si lo dejas vacío se crea uno"></label>
             <button class="cta" id="bCobrar" disabled>Cobrar y sumar puntos</button></div>
         </div>
-        <div>
+        <div class="conp">
           <div class="panel"><h3 id="tUlt"></h3><div id="ult"></div></div>
           <div class="panel soloancho"><h3>Pantalla del cliente</h3><div class="visor" id="visor"></div></div>
           <div class="panel soloancho"><h3>Texto para el ticket</h3><div class="ticket" id="ticket"></div><button class="boton" id="bCopiar" style="margin-top:10px">Copiar texto</button></div>
@@ -118,7 +118,7 @@ $('#agQ').oninput=()=>Comandas.pintaAgotado();
 // El encargado elige tienda; cada trabajador entra directo en la suya. Los clientes de una no existen en la otra.
 async function tienda(n){
   const x=(await Api.sel('negocios','select=*&id=eq.'+n))[0]||{},puntos=n!=='kebab'||!!x.suma_puntos,pide=!!x.pedidos&&x.pedidos!=='no';como=firma(yo,x);
-  neg=n;try{localStorage.setItem('clubSuhail.caja',n)}catch(e){}viste(n);$('#sNeg').value=n;limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';$('#apagado').hidden=puntos;
+  neg=n;try{localStorage.setItem('clubSuhail.caja',n)}catch(e){}viste(n);$('#sNeg').value=n;limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';$('#apagado').hidden=puntos;$('#tar').classList.toggle('sinp',!puntos);$('#tPasa').textContent=puntos?'1. Pasar tarjeta, móvil o código de premio':'Tarjeta o móvil del cliente';
   tienen=[pide&&puede('pedidos')&&'ped',(puntos||!pide)&&puede('puntos')&&'tar',n==='kebab'&&x.pedidos&&puede('agotar')&&'ago'].filter(Boolean);visor('Pase su tarjeta','¡Gracias!');
   if(!tienen.length)return nada('Todavía no tienes permiso para usar la caja. Pídeselo al encargado.',30);
   const abre=Comandas.abre(n,{mira:tienen.includes('ped'),puede,puntos:!!x.suma_puntos,al:()=>{pintaTabs();numeros()},echa:()=>{if(Api.ses)init()}});
@@ -177,14 +177,14 @@ async function buscar(){
 function ponerCliente(codigo,c){
   if(!ref||!actual||actual.codigo!==codigo)ref=nuevaRef('WEB');
   actual={codigo,c};
-  $('#cli').innerHTML=`<div class="cli"><div class="av">${esc((c.nombre||'?')[0])}</div><div><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b><small>Tarjeta ${esc(codigo)}${c.tipo!=='normal'?' · '+esc(c.tipo):''}</small></div><div class="s"><small>Puntos</small><b>${num(c.puntos)}</b><small>${eur(c.canjeable_cent)} para usar</small></div></div><p style="margin-top:10px"><button class="sm" id="bApp">Código para entrar en la app</button></p>`+
+  $('#cli').innerHTML=`<div class="cli"><div class="av">${esc((c.nombre||'?')[0])}</div><div><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b><small>Tarjeta ${esc(codigo)}${c.tipo!=='normal'?' · '+esc(c.tipo):''}</small></div><div class="s conp"><small>Puntos</small><b>${num(c.puntos)}</b><small>${eur(c.canjeable_cent)} para usar</small></div></div><p style="margin-top:10px"><button class="sm" id="bApp">Código para entrar en la app</button></p>`+
     (c.listos||[]).map(k=>`<div class="listo"><span>${k.cupon?'Cupón':'Premio'}: ${esc(k.nombre)}</span><button class="sm" data-listo="${esc(k.codigo)}">${k.cupon?'Usar':'Entregar'}</button></div>`).join('');
   $('#bApp').onclick=ev=>seguro(async()=>{const x=await Api.rpc('caja_codigo_app',{p_codigo:codigo,p_negocio:neg});
-    modal(`<h3>Código para ${esc(c.nombre)}</h3><p class="sub">En la app: «Ya soy socio», su teléfono y este código. Vale una vez y dura ${x.minutos} minutos. Dáselo solo a la persona de la tarjeta.</p><p id="cApp" style="font-weight:800;font-size:54px;letter-spacing:.08em;text-align:center;margin:14px 0">${esc(x.codigo)}</p><button class="cta" onclick="cerrarModal()">Hecho</button>`)},ev.target);
+    modal(`<h3>Código para ${esc(c.nombre)}</h3><p class="sub">En la app: «${neg==='kebab'?'Ya tengo cuenta':'Ya soy socio'}», su teléfono y este código. Vale una vez y dura ${x.minutos} minutos. Dáselo solo a la persona de la tarjeta.</p><p id="cApp" style="font-weight:800;font-size:54px;letter-spacing:.08em;text-align:center;margin:14px 0">${esc(x.codigo)}</p><button class="cta" onclick="cerrarModal()">Hecho</button>`)},ev.target);
   $$('[data-listo]').forEach(b=>b.onclick=()=>entregar(b.dataset.listo,codigo,b));
   const o=['<option value="0">No usar puntos</option>'];
   for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${num(k)} puntos = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
-  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;pendiente();visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();ultimas();
+  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;pendiente();if($('#apagado').hidden)visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();ultimas();
 }
 $('#bBuscar').onclick=buscar;$('#code').onkeydown=e=>{if(e.key==='Enter')buscar()};
 $('#bCam').onclick=$('#pdCam').onclick=async()=>{const x=await leerQR('Enfoca el código del cliente',t=>{const v=t.trim().toUpperCase();if(!/^(\d{13}|[A-Z0-9]{6,7})$/.test(v))throw new Error('Ese código no es del Club');return v});if(x)leido(x)};
