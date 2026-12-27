@@ -12,7 +12,8 @@ const ICO = {
   codigo: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM19 13v2M13 19v2"/>', ofertas: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
   tickets: '<path d="M5.5 3h13v18l-2.6-1.8L13.3 21 12 20.1 10.7 21l-2.6-1.8L5.5 21zM9 8.5h6M9 12.5h6"/>', cuenta: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.5 3.5-7 8-7s7.5 2.5 8 7"/>', carta: '<path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 12.5V21M18 21v-7h-3V7c0-2.5 1.2-4 3-4z"/>',
   pedir: '<path d="M5.5 8h13l1.2 12.5H4.3zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/>', volver: '<path d="M15 5l-7 7 7 7" stroke-linecap="round"/>', mas: '<path d="M12 5v14M5 12h14" stroke-linecap="round"/>', menos: '<path d="M5 12h14" stroke-linecap="round"/>',
-  sitio: '<path d="M12 21.5s7-6.2 7-11.8a7 7 0 0 0-14 0c0 5.6 7 11.8 7 11.8z"/><circle cx="12" cy="9.5" r="2.5"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round"/>', borra: '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13.5h8L17 7" stroke-linecap="round"/>', va: '<path d="M9 5l7 7-7 7" stroke-linecap="round"/>'
+  sitio: '<path d="M12 21.5s7-6.2 7-11.8a7 7 0 0 0-14 0c0 5.6 7 11.8 7 11.8z"/><circle cx="12" cy="9.5" r="2.5"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round"/>', borra: '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13.5h8L17 7" stroke-linecap="round"/>', va: '<path d="M9 5l7 7-7 7" stroke-linecap="round"/>',
+  busca: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500" stroke-linecap="round"/>', lista: '<path d="M9.500 6.500H20M9.500 12H20M9.500 17.500H20M4 6.500l1 1 1.800-2M4 12l1 1 1.800-2M4 17.500l1 1 1.800-2" stroke-linecap="round"/>'
 };
 const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 

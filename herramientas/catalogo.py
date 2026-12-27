@@ -158,7 +158,9 @@ def main():
         if len(t) < 3: continue
         (IDEAS / f"{j['id']}-ll.webp").write_bytes(grande); (IDEAS / f"{j['id']}-ll-t.webp").write_bytes(chica)
         ssecs.append({'ref': 'idea-' + j['id'], 'nombre': j['titulo'], 'corto': None, 'nota': None, 'foto_url': f"img/ideas/{j['id']}-ll.webp", 'tipo': 'conjunto', 'refs': t, 'combina': []})
-    sprods = [{'seccion': f['id'], 'ref': c, 'nombre': n, 'detalle': d or None, 'foto_url': f'img/productos/{c}.webp'} for f in fam for c, n, d in f['productos']]
+    TE = set('6111094000013 6009880127726 022644006354 6251136032067 6281016210124 6194055500272 3664887000118 8436579820053'.split())      # «Te recomendamos», de principio: cuscús, dátiles, café, hummus, maamoul, harissa, té y pan. Se cambia en Gestión
+    sprods = [{'seccion': f['id'], 'ref': c, 'nombre': n, 'detalle': d or None, 'foto_url': f'img/productos/{c}.webp', 'etiquetas': ['recomendado'] if c in TE else []} for f in fam for c, n, d in f['productos']]
+    if sum(1 for p in sprods if p['etiquetas']) != len(TE): raise SystemExit('Falta un recomendado')
     for n in subprocess.run(['git', '-C', str(RAIZ), 'ls-tree', '--name-only', 'd1cdb64', 'web/img/productos/'], capture_output=True, text=True, check=True).stdout.split():
         o = RAIZ / n; o.parent.mkdir(parents=True, exist_ok=True); o.write_bytes(subprocess.run(['git', '-C', str(RAIZ), 'show', f'd1cdb64:{n}'], capture_output=True, check=True).stdout)
 
