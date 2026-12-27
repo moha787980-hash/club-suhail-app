@@ -298,7 +298,7 @@ const Club = {
       const cum = y.cumple && y.cumple.split('-').reverse().join('/');
       const puntos = this.cerrado ? Tarjeta.cuenta() : `<section class="caja"><div class="seg" role="tablist">${[['puntos', 'Puntos'], ...(CLUB.tickets ? [] : [['compras', 'Compras']]), ['premios', 'Premios']].map(([k, t]) => `<button role="tab" data-seg="${k}" aria-selected="${this.seg === k}">${t}</button>`).join('')}</div>${lista}</section>`;
       return `<h1>${esc(y.nombre)}</h1>${suyo}${puntos}
-        <section class="caja">${this.cerrado ? '' : `<div class="fila"><div><b>Mi tarjeta</b><small>${esc(y.tarjeta ? separa(y.tarjeta) : 'Sin tarjeta. Pídela en caja.')}</small></div></div>${Cartera.boton(y.tarjeta, y.nombre)}`}<div class="fila"><div><b>Teléfono</b><small>Acaba en ${esc(y.telefono_fin || '')}</small></div></div>${this.llave && this.cerrado ? `<div class="fila"><div><b>Para entrar desde otro móvil</b><small>Tu teléfono y estas 4 cifras: ${this.llave}</small></div></div>` : ''}
+        <section class="caja">${this.cerrado ? '' : `<div class="fila"><div><b>Mi tarjeta</b><small>${esc(y.tarjeta ? separa(y.tarjeta) : `Sin tarjeta. ${CLUB.club === 'kebab' ? 'Pregunta al personal' : 'Pídela en caja'}.`)}</small></div></div>${Cartera.boton(y.tarjeta, y.nombre)}`}<div class="fila"><div><b>Teléfono</b><small>Acaba en ${esc(y.telefono_fin || '')}</small></div></div>${this.llave && this.cerrado ? `<div class="fila"><div><b>Para entrar desde otro móvil</b><small>Tu teléfono y estas 4 cifras: ${this.llave}</small></div></div>` : ''}
         ${cum ? `<div class="fila"><div><b>Cumpleaños</b><small>${esc(cum)}</small></div></div>` : this.cerrado || !(this.D.reglas && this.D.reglas.puntos_cumple) ? '' : `<button class="fila" data-cumple><div><b>Añadir mi cumpleaños</b><small>${this.D.reglas && this.D.reglas.puntos_cumple ? `Te regalamos ${plural(this.D.reglas.puntos_cumple, 'punto', 'puntos')} ese día` : 'Día y mes'}</small></div></button>`}
         <label class="fila"><div><b>Quiero recibir ofertas</b><small>En la app, con avisos y por WhatsApp. Lo puedes quitar cuando quieras</small></div><input type="checkbox" class="inter" id="optIn" ${y.acepta_ofertas ? 'checked' : ''}></label>
         ${window.Capacitor || !this.push.vale() ? '' : `<label class="fila"><div><b>Avisos en el móvil</b><small id="pushTxt">${this.cerrado ? `${this.manda ? 'De tus pedidos' : 'De la tienda'}. Las ofertas, solo si las quieres` : CLUB.avisos || 'De tus puntos y premios. Las ofertas, solo si las quieres'}</small></div><input type="checkbox" class="inter" id="pushOn"></label>`}</section>
@@ -323,7 +323,7 @@ const Club = {
 
   // ---- Mi código ----
   abreCodigo(cual) {
-    if (!this.numero) return this.yo && !this.cerrado ? toast('No tienes ninguna tarjeta activa. Pídela en caja.', true) : this.ve(this.cerrado ? 'tarjeta' : 'entrar');
+    if (!this.numero) return this.yo && !this.cerrado ? toast(`No tienes ninguna tarjeta activa. ${CLUB.club === 'kebab' ? 'Pregunta al personal' : 'Pídela en caja'}.`, true) : this.ve(this.cerrado ? 'tarjeta' : 'entrar');
     if (!this.abierto) this.vino = senas(document.activeElement) || (cual ? `#pantalla [data-codigo="${cual}"]` : ''); $('.app').inert = true; // lo de detrás no se toca con el teclado
     this.abierto = true; this.cual = cual || 'tarjeta'; this.visto = null; $('#codigo').hidden = false; Capas.abre(); document.body.style.overflow = 'hidden'; this.pintaCodigo(); this.despierta();
     clearInterval(this.reloj); this.reloj = setInterval(() => this.tic(), 1000);
@@ -385,7 +385,7 @@ const Club = {
   olvida() { this.T.clear(); this.D.yo = null; this.D.mensajes = []; for (const k of CLUB.suyo || []) this.D[k] = null; this.guarda(); this.ve('inicio'); this.trae(true); },
   pregunta(t, p, si, hace) { const s = modal(`<h3>${esc(t)}</h3><p>${esc(p)}</p><button class="cta" id="si">${esc(si)}</button><button class="cta dos" onclick="cerrarModal()">Volver</button>`); $('#si', s).onclick = (e) => seguro(async () => { await hace(); cerrarModal(); }, e.target); }, // «Volver» y no «Cancelar»: al cancelar un pedido, ese era el botón equivocado
   cumple() {
-    const s = modal('<h3>Tu cumpleaños</h3><p class="info">Míralo bien: luego solo se cambia en caja.</p><div class="fld dos2"><input id="cD" inputmode="numeric" maxlength="2" placeholder="Día" aria-label="Día"><input id="cM" inputmode="numeric" maxlength="2" placeholder="Mes" aria-label="Mes"></div><button class="cta" id="si">Guardar</button>');
+    const s = modal(`<h3>Tu cumpleaños</h3><p class="info">Míralo bien: ${CLUB.club === 'kebab' ? 'para cambiarlo después, pregunta al personal' : 'luego solo se cambia en caja'}.</p><div class="fld dos2"><input id="cD" inputmode="numeric" maxlength="2" placeholder="Día" aria-label="Día"><input id="cM" inputmode="numeric" maxlength="2" placeholder="Mes" aria-label="Mes"></div><button class="cta" id="si">Guardar</button>`);
     $('#si', s).onclick = (e) => seguro(async () => { await Api.rpc('app_datos', { p_cumple: this.mmdd($('#cD', s).value, $('#cM', s).value) }); cerrarModal(); await this.trae(true); }, e.target);
   },
   // La tarjeta de plástico con la que se abre la cuenta: la que acaba de leer o la que ya tenía guardada en el móvil, si no ha dicho que no

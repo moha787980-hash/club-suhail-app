@@ -15,7 +15,7 @@ const Cartera = {
   // Vacío si no hay número o si la app ya está puesta en el móvil. La foto se empieza a hacer aquí: Safari solo deja compartir justo al tocar, sin esperar a nada
   boton(numero, nombre) { if (!numero || this.puesta) return ''; this.hace(numero, nombre || ''); return `<div class="guarda" data-n="${esc(numero)}" data-de="${esc(nombre || '')}">${this.botones(numero, nombre || '')}</div>`; },
   botones(n, de) {
-    const W = CFG.wallet || {}, cual = W.apple && /iP(hone|od)/.test(navigator.userAgent) ? 'apple' : W.google && this.android ? 'google' : ''; // el botón oficial, el día que haya cuenta en Apple o en Google (config.js)
+    const W = (/^96[23]/.test(n) && CFG.wallet) || {}, cual = W.apple && /iP(hone|od)/.test(navigator.userAgent) ? 'apple' : W.google && this.android ? 'google' : ''; // el botón oficial, el día que haya cuenta en Apple o en Google (config.js)
     const quien = de.normalize('NFC').replace(/[^\p{L}\p{M} .'’-]/gu, '').replace(/\.(?=\p{L}{2})/gu, '. ').replace(/^[^\p{L}]+/u, '').trim().slice(0, 60); // en la cartera el nombre solo puede llevar letras (supabase/functions/cartera): con un número o un dibujo no la daría
     const antes = cual ? `<a class="oficial" href="${esc(`${CFG.url}/functions/v1/cartera?en=${cual}&n=${n}&de=${encodeURIComponent(quien)}`)}"><img src="img/wallet-${cual}.svg" alt="${cual === 'apple' ? 'Añadir a Cartera de Apple' : 'Añadir a la Cartera de Google'}"></a>`
       : this.android && Club.instalar ? '<button class="cta" data-instala>Poner la app en mi móvil</button>' : '';
