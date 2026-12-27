@@ -70,7 +70,7 @@ async function monta() {
   const sesion = (n, id, email) => { const s = de(n); return { clave: s.clave, valor: s.valor(`00000000-0000-4000-8000-00000000000${id}`, email) }; }, precio = (o) => Math.round(parseFloat(o.precio.replace(',', '.')) * 100);
   if (T.negocio === 'supermercado') {
     caja = montaCaja({ caja: CAJA, letras: sitios.letras, proyecto: P, destino: D + '/app' });
-    if (base.datos.ofertas.length !== 5 || base.datos.ofertas.some((o) => !/^\d+(,\d+)? €$/.test(o.precio || ''))) para('Esperaba las cinco ofertas del encargado, con su precio, y hay: ' + JSON.stringify(base.datos.ofertas));
+    if (base.datos.ofertas.length !== 5 || base.datos.ofertas.some((o) => !/^\d+(,\d+)?\s*€$/.test(o.precio || ''))) para('Esperaba las cinco ofertas del encargado, con su precio, y hay: ' + JSON.stringify(base.datos.ofertas));
   }
   const productos = base.datos.ofertas.map((o, i) => ({ code: ean('84000000100' + (i + 1)), name: `${o.titulo} ${o.cantidad || ''}`.trim(), price: precio(o) / 100, iva: /ml$/.test(o.cantidad || '') ? 21 : 10 }));
   const lista = productos.map((p) => [p.code, 1]), total = () => lista.reduce((n, [, x], i) => n + x * productos[i].price, 0);     // la compra que se mete de golpe: una de cada, y alguna más hasta los 50 €, que ya da para un premio
@@ -130,16 +130,17 @@ function repasa(caja, legales) {
     ['js/club.js', 'pushTxt', 'decir que aquí no llegan avisos'], ['js/gestion.js', 'sucio', 'no recargar Gestión mientras se edita'], ...(caja ? [] : [['js/pedir.js', 'vivas(', 'el «¡Está listo!» del móvil'], ['js/pedir.js', 'cambia(', 'el «¡Está listo!» del móvil']])];
   for (const [f, n, que] of AYUDA) if (!app(f).includes(n)) avisos.push(`en web/${f} ya no está «${n}»: puede no ir ${que}. Se arregla en muestra/marco.js`);
   const DICE = caja ? [] : [['js/comandas.js', 'Está listo', 'Entregado', "'Cobrar'", "'Cocina'", "'Entregar'"], ['caja.html', "'Entregar'"]]; for (const [f, ...frases] of DICE) for (const x of frases) if (!app(f).includes(x)) avisos.push(`la guía dice «${x}» y en web/${f} ya no pone eso`);
+  const servidor = lee(F + '/muestra/servidor.js'); for (const [f, t] of texto) if (/^app\//.test(f)) for (const x of new Set([...t.matchAll(/\/functions\/v1\/([\w-]+)/g)].map((m) => m[1]))) if (!servidor.includes(`/functions/v1/${x}'`)) avisos.push(`${f} llama a «${x}» y la muestra no sabe contestarle: hay que ponerlo en muestra/servidor.js`);
   // nada que no pueda ir: claves, la dirección de la base de verdad, nombres, teléfonos o correos de personas
   const config = lee(WEB + '/js/config.js'), prohibido = [...config.matchAll(/['"]([^'"\s]{20,})['"]/g)].map((m) => m[1]), deVerdad = /https:\/\/([a-z0-9]{15,})\.supabase/.exec(config); if (deVerdad) prohibido.push(deVerdad[1]);
-  if (caja) prohibido.push(...secretos(lee(CAJA)));
+  const gente = caja ? [...nombres(lee(CAJA)), 'supabase\\.co'] : []; if (caja) prohibido.push(...secretos(lee(CAJA)));
   const publico = legales.map((f) => lee(`${WEB}/${f}`)).join() + lee(WEB + '/index.html') + lee(WEB + '/kebab.html'), malos = [];   // lo que ya está a la vista de todos en las páginas de la tienda
   for (const [f, t] of texto) {
     for (const x of prohibido) if (t.includes(x)) malos.push(`${f}: una clave o la dirección de la base de verdad (${x.slice(0, 4)}…)`);
     if (/pglite\//.test(f)) continue;
     for (const m of t.matchAll(/[\w.+-]+@[\w-]+\.[a-z]{2,}(?:\.[a-z]{2,})?/gi)) if (!/@(example\.com|x\.es)$/i.test(m[0]) && !publico.includes(m[0])) malos.push(`${f}: un correo (${m[0].slice(0, 3)}…)`);
     if (/caja-suhail\.html/.test(f)) for (const m of t.matchAll(/(?<![\d.])(?:\+?34)?[67]\d{8}(?![\d.])/g)) if (!publico.includes(m[0])) malos.push(`${f}: un teléfono (${m[0].slice(0, 3)}…)`);
-    if (caja) for (const x of [...nombres(lee(CAJA)), 'supabase\\.co']) if (new RegExp(`\\b${x}\\b`, 'i').test(t)) malos.push(`${f}: un nombre que no puede salir (${x.slice(0, 2)}…)`);
+    for (const x of gente) if (new RegExp(`\\b${x}\\b`, 'i').test(t)) malos.push(`${f}: un nombre que no puede salir (${x.slice(0, 2)}…)`);
   }
   if (malos.length) para('Se ha colado algo que no puede ir:\n  ' + [...new Set(malos)].slice(0, 20).join('\n  '));
   // y las reglas del marco

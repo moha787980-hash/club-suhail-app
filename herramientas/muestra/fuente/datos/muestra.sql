@@ -77,8 +77,8 @@ end $$;
 -- ---------- Un mes de compras del súper, con su ticket: lo que llevan son las ofertas del proyecto, a su precio ----------
 create function muestra.compra_super() returns jsonb language sql volatile as $$
   select jsonb_agg(jsonb_build_object('n', titulo || coalesce(' ' || cantidad, ''), 'q', 1, 'p', cent, 'i', cent))
-  from (select titulo, cantidad, round(replace(split_part(precio_ahora, ' ', 1), ',', '.')::numeric * 100)::int cent from ofertas
-        where negocio = 'supermercado' and not cupon and precio_ahora ~ '^\d+(,\d+)? €$' and coalesce(cantidad, '') not in ('Desde', 'Llevando 5 o más') and orden is not null
+  from (select titulo, cantidad, round(replace(substring(precio_ahora from '^[\d,]+'), ',', '.')::numeric * 100)::int cent from ofertas
+        where negocio = 'supermercado' and not cupon and precio_ahora ~ '^\d+(,\d+)?[\s\u00a0]*€$' and coalesce(cantidad, '') not in ('Desde', 'Llevando 5 o más') and orden is not null
         order by random() * case when cantidad = '2 perfumes' then 6 when titulo = 'Manta Colorado' then 4 else 1 end limit 2 + floor(random() * 4)::int) z;
 $$;
 do $$
