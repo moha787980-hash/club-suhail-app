@@ -57,7 +57,6 @@ create table if not exists cat_productos (
   unique (negocio, ref),
   foreign key (negocio, seccion) references cat_secciones(negocio, ref) on update cascade,
   check (rebaja_cent is null or (precio_cent is not null and rebaja_cent < precio_cent and rebaja_hasta is not null and rebaja_hasta >= coalesce(rebaja_desde, rebaja_hasta))));
-create index if not exists cat_productos_orden on cat_productos(negocio, seccion, orden);
 
 -- Qué ha costado cada cosa y cuándo. El precio tachado sale de aquí solo: por ley es el más bajo de los 30 días antes de la rebaja
 create table if not exists cat_precios (
@@ -197,7 +196,7 @@ create or replace function puede(neg text, que text) returns boolean language sq
 $$;
 -- La caja de los puntos: quien no la tiene permitida no la usa, pero sí puede cobrar un pedido (la compra se apunta por dentro)
 create or replace function puede_caja_en(neg text) returns boolean language sql stable security definer set search_path = public as $$
-  select puede(neg, 'puntos') or (current_setting('club.comanda', true) = 'si' and puede(neg, 'pedidos'));
+  select puede(neg, 'puntos') or (coalesce(current_setting('club.comanda', true), '') = 'si' and puede(neg, 'pedidos'));   -- sin el coalesce daba «no se sabe», y «no se sabe» dejaba pasar
 $$;
 
 -- ¿Está abierto a esa hora? Vacío si el encargado no ha puesto las horas
@@ -247,11 +246,12 @@ create table if not exists comandas (
   pasos       jsonb not null default '{}',                             -- a qué hora pasó cada cosa
   usuario     uuid,
   creado      timestamptz not null default now(),
-  cambio      timestamptz not null default clock_timestamp(),
-  unique (negocio, dia, numero));
+  cambio      timestamptz not null default clock_timestamp());
+create index if not exists comandas_dia on comandas(negocio, dia, numero);         -- sin «unique»: al recuperar una copia puede volver un pedido con un número que hoy ya se ha dado otra vez, y es peor perderlo que verlo repetido
 create index if not exists comandas_vivas on comandas(negocio, estado) where estado in ('recibido','preparando','listo');
 create index if not exists comandas_cliente on comandas(cliente_id, id desc);
 create index if not exists comandas_cambio on comandas(negocio, cambio desc);
+create index if not exists comandas_canje on comandas(canje) where canje is not null;
 
 create or replace function trg_comanda() returns trigger language plpgsql set search_path = public as $$
 begin
@@ -261,10 +261,16 @@ begin
 end $$;
 create or replace trigger b_comanda before insert or update on comandas for each row execute function trg_comanda();
 
--- Al darse de baja, sus pedidos se quedan sin nombre (la venta sigue contando)
+-- Al borrar la cuenta, sus pedidos se quedan sin nombre (la venta sigue contando). El que no se ha empezado se cancela; el que ya está en cocina se termina, que puede estar pagado.
+-- Se van también el cupón que era solo para esa persona y la cuenta con correo que tenían los primeros socios
 create or replace function trg_baja_comandas() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  update comandas set cliente_id = null, nombre = null, nota = null, estado = case when estado in ('recibido','preparando','listo') then 'cancelado' else estado end where cliente_id = new.id;
+  update comandas set cliente_id = null, nombre = null, nota = null, motivo = case when estado = 'recibido' then 'Ha borrado su cuenta' else motivo end, estado = case when estado = 'recibido' then 'cancelado' else estado end where cliente_id = new.id;
+  update ofertas set activa = false, titulo = 'Cupón de una cuenta borrada', descripcion = null, condiciones = null where cliente_id = new.id;       -- el encargado pudo escribir su nombre: ni en el cupón ni en el historial
+  delete from auditoria where accion like '% ofertas' and detalle->>'cliente_id' = new.id::text;
+  delete from codigos_app where cliente_id = new.id;
+  begin delete from auth.users u where u.id = old.user_id and not exists (select 1 from staff s where s.user_id = u.id);
+  exception when others then perform auditar('baja_sesion_sin_borrar', jsonb_build_object('cliente', new.id, 'error', sqlerrm)); end;
   return null;
 end $$;
 create or replace trigger z_baja_comandas after update of baja on clientes for each row when (new.baja is not null and old.baja is null) execute function trg_baja_comandas();
@@ -313,6 +319,7 @@ begin
   select * into p from cat_productos z where z.negocio = p_negocio and z.ref = l->>'ref' and z.activo and exists (select 1 from cat_secciones s where s.negocio = z.negocio and s.ref = z.seccion and s.activa);
   if not found then raise exception 'ese producto ya no está en la carta'; end if;
   fuera := array(select a.que from cat_agotados a where a.negocio = p_negocio and (a.hasta is null or a.hasta >= hoy()));
+  if fuera && array['pollo', 'ternera'] then fuera := fuera || 'mixto'::text; end if;                           -- el mixto lleva las dos (igual que en catalogo.js)
   if p.ref = any(fuera) or p.usa && fuera then raise exception 'se ha agotado: %', p.nombre; end if;
   select z.cent into pu from cat_precio(p) z;
   if pu is null then raise exception 'ese producto no se puede pedir desde la app'; end if;
@@ -445,12 +452,12 @@ begin
     if p_cupon is not null then vale := app_activar(p_cupon)->>'codigo'; elsif p_premio is not null then vale := app_canjear(p_premio)->>'codigo'; end if;
   exception when raise_exception then return jsonb_build_object('error', upper(left(sqlerrm, 1)) || substr(sqlerrm, 2) || '.', 'por', 'cupon'); end;
   if vale is not null and exists (select 1 from comandas where canje = vale and estado in ('recibido', 'preparando', 'listo')) then return jsonb_build_object('error', 'Eso ya lo llevas en otro pedido.', 'por', 'cupon'); end if;
-  if p_premio is not null then update canjes set expira = now() + interval '14 hours' where codigo = vale; end if;
+  if p_premio is not null and p_cupon is null then update canjes set expira = now() + interval '14 hours' where codigo = vale; end if;
   perform pg_advisory_xact_lock(hashtextextended('comanda:' || p_club, 0));
   loop cod := 'P' || codigo_canje(); exit when not exists (select 1 from comandas where codigo = cod); end loop;
   insert into comandas(negocio, numero, codigo, cliente_id, nombre, antes, lineas, articulos, suma_cent, descuento_cent, total_cent, canje, nota, para, clave)
   values (p_club, coalesce((select max(numero) from comandas where negocio = p_club and dia = hoy()), 0) + 1, cod, c.id, c.nombre, va_antes, ls, arts, suma, dto, suma - dto, vale,
-          nullif(left(trim(regexp_replace(coalesce(p_nota, ''), '\s+', ' ', 'g')), 200), ''), case when va_antes then p_para end, p_clave) returning * into k;
+          nullif(left(trim(regexp_replace(left(coalesce(p_nota, ''), 1000), '\s+', ' ', 'g')), 200), ''), case when va_antes then p_para end, p_clave) returning * into k;
   return ver_comanda(k);
 end $$;
 
@@ -758,28 +765,54 @@ create or replace function app_habituales() returns jsonb language sql stable se
   left join lateral (select x.ref, x.foto_url from cat_productos x where x.negocio = 'supermercado' and x.activo and (x.ref = z.e or lower(x.nombre) = lower(z.n)) order by (x.ref = z.e) desc nulls last limit 1) p on true;
 $$;
 
--- Cada noche: los tickets de más de 24 meses fuera, los pedidos sin terminar cerrados, y los de hace más de 24 meses sin nombre
+-- Cada noche, lo que ya no hay que guardar (es lo que dicen las páginas de privacidad): el detalle de los tickets, el nombre de los pedidos y el historial de Gestión, 24 meses;
+-- los pedidos sin nombre y las compras de quien borró su cuenta, 6 años; los avisos a una sola persona, 60 días, que es lo que se ven en la app. Y se cierran los pedidos sin terminar
 create or replace function limpia_tickets() returns int language plpgsql security definer set search_path = public as $$
-declare n int;
+declare n int; viejos uuid[];
 begin
   if not (es_staff('admin') or es_tarea()) then raise exception 'solo administrador'; end if;
   delete from tickets where creado < now() - interval '24 months'; get diagnostics n = row_count;
   perform cierra_comandas(id) from negocios;
   update comandas set cliente_id = null, nombre = null, nota = null where creado < now() - interval '24 months' and (cliente_id is not null or nombre is not null or nota is not null);
+  delete from comandas where creado < now() - interval '6 years';
+  delete from auditoria where fecha < now() - interval '24 months';
+  delete from mensajes where cliente_id is not null and creado < now() - interval '60 days';
   delete from cat_agotados where hasta < hoy() - 7;
+  viejos := array(select id from clientes where baja < now() - interval '6 years');
+  if cardinality(viejos) > 0 then
+    delete from canjes where cliente_id = any(viejos); delete from movimientos where cliente_id = any(viejos); update tarjetas set cliente_id = null where cliente_id = any(viejos); delete from clientes where id = any(viejos); end if;
   return n;
 end $$;
 
--- Al recuperar una copia, una foto subida que ya no esté en el servidor se quita, también en los productos
+-- Al recuperar una copia: el número de la carta sube (si volviera a uno ya usado, un móvil creería que la suya está al día), y la foto subida que ya no esté en el servidor se quita
 create or replace function trg_cat_foto() returns trigger language plpgsql security definer set search_path = public as $$
+declare t text;
 begin
-  if new.accion = 'recuperar_copia' then
-    begin update cat_productos o set foto_url = null where o.foto_url like '%/object/public/fotos/%' and not exists (select 1 from storage.objects s where s.bucket_id = 'fotos' and s.name = split_part(o.foto_url, '/object/public/fotos/', 2));
-    exception when others then raise warning 'fotos: %', sqlerrm; end;
-  end if;
+  begin foreach t in array array['cat_productos', 'cat_secciones'] loop
+    execute format('update %I o set foto_url = null where o.foto_url like ''%%/object/public/fotos/%%'' and not exists (select 1 from storage.objects s where s.bucket_id = ''fotos'' and s.name = split_part(o.foto_url, ''/object/public/fotos/'', 2))', t); end loop;
+  exception when others then raise warning 'fotos: %', sqlerrm; end;
+  update cat_versiones set version = greatest(version + 1, extract(epoch from now())::bigint);
   return null;
 end $$;
-create or replace trigger z_cat_foto after insert on auditoria for each row execute function trg_cat_foto();
+create or replace trigger z_cat_foto after insert on auditoria for each row when (new.accion = 'recuperar_copia') execute function trg_cat_foto();
+
+-- El encargado puede corregir un cumpleaños: la regla de «quien lo pone hoy no cobra hoy» miraba el día con los permisos de quien lo cambia, y no le dejaba
+create or replace function trg_cumple() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.cumple = to_char(hoy(), 'MM-DD') and (tg_op = 'INSERT' or old.cumple is distinct from new.cumple) then new.cumple_premiado := extract(year from hoy())::int; end if;
+  return new;
+end $$;
+
+-- Textos enormes, no: cualquiera con cuenta podría llenar la base. «not valid»: solo se mira en lo nuevo
+do $$ begin
+  alter table push_subs drop constraint if exists push_subs_largo; alter table push_subs add constraint push_subs_largo check (length(p256dh) <= 200 and length(auth) <= 100) not valid;
+  alter table clientes drop constraint if exists clientes_largo; alter table clientes add constraint clientes_largo check (length(nombre) <= 120 and length(apellidos) <= 120 and length(telefono) <= 30 and length(email) <= 200) not valid;
+end $$;
+-- Buscar por cliente al avisarle, al cambiarle la tarjeta y al borrar su cuenta
+create index if not exists accesos_cliente on accesos(cliente_id);
+create index if not exists push_subs_cliente on push_subs(cliente_id);
+create index if not exists mensajes_cliente on mensajes(cliente_id) where cliente_id is not null;
+create index if not exists canjes_oferta on canjes(oferta_id) where oferta_id is not null;
 
 -- =====================================================================
 -- Permisos
@@ -797,6 +830,8 @@ do $$ declare t text; begin
   drop policy if exists ad_ve on cat_agotados; create policy ad_ve on cat_agotados for select using (es_staff('admin'));
   drop policy if exists cli_comandas on comandas; create policy cli_comandas on comandas for select using (cliente_id = mi_cliente() or es_staff('admin'));
 end $$;
+drop policy if exists staff_ofertas_sel on ofertas;                                                    -- un trabajador no tiene por qué ver las que no han salido ni los cupones de una sola persona (en caja se ven por el código)
+revoke execute on function trg_cumple(), normalizar_tel(text) from public, anon, authenticated;
 revoke execute on function trg_cat_version(), trg_cat_opciones(), trg_cat_precio(), trg_cat_foto(), trg_horas(), trg_comanda(), trg_baja_comandas(), cat_mira_opciones(jsonb), cat_precio(cat_productos), cat_grupos_de(cat_productos), puede(text,text), abierto(jsonb,timestamptz),
   comanda_linea(text,jsonb), comanda_descuento(text,text,int,int,text,jsonb,int), ver_comanda(comandas,boolean), cierra_comandas(text), comandas_como(negocios), comanda_cobra(comandas), cat_mira_vendidos(text), destinatarios_comanda(bigint),
   app_catalogo(text,text), app_comanda(text,jsonb,uuid,int,text,timestamptz,bigint,bigint), app_comandas(), app_comanda_ver(bigint), app_comanda_cancela(bigint), app_comanda_aqui(bigint), app_habituales(),
@@ -804,6 +839,8 @@ revoke execute on function trg_cat_version(), trg_cat_opciones(), trg_cat_precio
 grant execute on function app_catalogo(text,text) to anon, authenticated;                             -- la carta se ve sin cuenta
 grant execute on function app_comanda(text,jsonb,uuid,int,text,timestamptz,bigint,bigint), app_comandas(), app_comanda_ver(bigint), app_comanda_cancela(bigint), app_comanda_aqui(bigint), app_habituales(),
   caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), admin_ventas(text,int), admin_comandas(text,date,bigint) to authenticated;
-grant execute on all functions in schema public to service_role;
+do $$ declare f regprocedure; begin                                                                   -- el servidor, todas las del Club (las de la web de la carnicería no son nuestras)
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname !~ '^(web_|admin_pedido)' and p.proowner = current_user::regrole and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
+    execute format('grant execute on function %s to service_role', f); end loop; end $$;
 
 commit;
