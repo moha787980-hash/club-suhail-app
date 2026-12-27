@@ -19,7 +19,7 @@ Del 1 al 6 es para ti. Lo técnico va al final, para quien publica.
    - **A.** «Se la hace en este enlace». Que te manden el enlace.
    - **B.** «Cargamos vuestros números». Dales la lista del móvil.
    - **C.** Ninguna de las dos cosas. Solo habrá de plástico.
-5. **Prueba antes de que se vayan:** pasa una tarjeta, paga 10 €, mira que salgan 10 puntos, devuélvelo y mira que se quiten. Primero con una de plástico y después con una del móvil:
+5. **Prueba antes de que pongan la fecha del 1 de enero:** hasta ese día no suma. Pasa una tarjeta, paga 10 € y mira que salgan 10 puntos. Gástalos en otra compra, devuélvela y mira que vuelvan. Devuelve la primera y mira que se quiten. Primero con una de plástico y después con una del móvil:
    - Si es la A, hazte una con su enlace.
    - Si es la B, usa la de prueba que tienes en el chat. Después bórrala: la app le dará ese número a un cliente.
 6. **Que te enseñen dos cosas** que la app promete al cliente: pasar los puntos de una tarjeta perdida a otra, y borrar una tarjeta con sus compras.
