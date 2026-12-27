@@ -16,7 +16,7 @@ fs.cpSync(path.join(aqui, '../web'), www, { recursive: true });
 if (a.pagina !== 'index.html') fs.renameSync(path.join(www, a.pagina), path.join(www, 'index.html'));
 // la caja y la gestión no van en la app de los clientes; el service worker tampoco, porque la app ya lo lleva todo dentro. Las páginas legales se abren en clubsuhail.com
 for (const f of [...fs.readdirSync(www).filter((x) => /^(ayuda|privacidad|condiciones|borrar-cuenta)-/.test(x)), 'admin.html', 'caja.html', 'css/caja.css', 'css/gestion.css', 'js/comandas.js', 'js/gestion.js', 'sw.js', 'manifest.webmanifest', 'kebab.webmanifest', 'gestion.webmanifest', 'css/club.css', 'css/tema.css', ...a.sobra,
-  ...fs.readdirSync(path.join(www, 'img')).filter((x) => a.fotos.test(x) || /^(icon-gestion|anton|barlow|lobster)/.test(x)).map((x) => 'img/' + x)]) fs.rmSync(path.join(www, f), { recursive: true, force: true });
+  ...fs.readdirSync(path.join(www, 'img')).filter((x) => a.fotos.test(x) || /^icon-gestion/.test(x)).map((x) => 'img/' + x)]) fs.rmSync(path.join(www, f), { recursive: true, force: true });
 const cambia = (f, fn) => { const p = path.join(dir, f), t = fs.readFileSync(p, 'utf8'), n = fn(t); if (n === t) throw new Error('No se ha podido cambiar ' + f); fs.writeFileSync(p, n); };
 cambia('www/index.html', (t) => t.replace(/<link rel="manifest"[^>]*>/, ''));
 // en Android la página no se mete debajo de la hora ni de los botones del móvil: cada versión lo hace a su manera y se taparían

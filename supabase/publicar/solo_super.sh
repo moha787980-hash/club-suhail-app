@@ -26,7 +26,7 @@ P
 cat > "$D/kebab.html" <<'H'
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Kebab Suhail</title>
-<style>@font-face{font-family:Anton;src:url(img/anton.woff2)}body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;box-sizing:border-box;background:#D4201A;color:#fff;text-align:center;font:18px/1.4 system-ui,sans-serif}img{width:200px;max-width:60vw}h1{font:400 34px/1.15 Anton,sans-serif;margin:0}p{margin:0}a{background:#F5B81C;color:#2a1a00;font-weight:700;text-decoration:none;padding:16px 28px;border-radius:14px}</style></head>
+<style>@font-face{font-family:Rubik;src:url(img/rubik.woff2);font-weight:300 900}body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;box-sizing:border-box;background:#e30d19;color:#fff;text-align:center;font:18px/1.4 Rubik,system-ui,sans-serif}img{width:200px;max-width:60vw}h1{font-weight:800;font-size:32px;line-height:1.1;letter-spacing:-.03em;margin:0}p{margin:0}a{background:#fcce06;color:#16181d;font-weight:700;text-decoration:none;padding:16px 28px;border-radius:99px}</style></head>
 <body><img src="img/logo-kebab.webp" alt="Kebab Suhail"><h1>La app del Kebab llega pronto</h1><p>Mientras, puedes pedir por Glovo.</p><a href="https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola">Pedir por Glovo</a></body></html>
 H
 echo 'Solo el Supermercado.'

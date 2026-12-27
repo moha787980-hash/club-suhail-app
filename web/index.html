@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="format-detection" content="telephone=no"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Súper Suhail">
 <meta name="description" content="La app del Supermercado Suhail de Fuengirola: tu tarjeta, tus puntos, las ofertas, tus tickets y los premios.">
@@ -73,7 +73,7 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 /* tu tienda */
 .tda{border-radius:20px;overflow:hidden;box-shadow:var(--sombra);margin:28px 0 16px}.tda>img{display:block;width:100%;height:168px;object-fit:cover}.tda .b{padding:16px 18px 18px}.tda .cta{margin-top:14px}
 /* con la tarjeta delante, o sin tarjeta todavía, no hace falta el botón que flota */
-.nav .cod{transition:opacity .2s,transform .2s,visibility .2s}.con-tarjeta .nav .cod,.sin-cuenta .nav .cod{opacity:0;visibility:hidden;transform:translateY(16px)}
+.nav .cod{transition:opacity .2s,transform .2s,visibility .2s}.con-tarjeta .nav .cod,.sin-cuenta .nav .cod{opacity:0;visibility:hidden;transform:translateY(16px)}/* en «Mi lista», encima de «Compartir la lista» no */body:has([data-l=comparte]) .nav .cod{opacity:0;visibility:hidden}
 /* cupones: un tique por línea, foto a un lado y lo demás al otro */
 .cus{display:grid;gap:12px;margin-bottom:18px}.cus .of,.tira .cu{display:grid;grid-template-columns:46% 1fr;margin:0}.tira .cu{flex-basis:calc(100% - 34px)}.cu .abre{display:contents}.cu{grid-template-rows:1fr auto}.cu .foto{grid-row:1/3;position:relative;height:auto;min-height:176px}.cu .foto img{position:absolute;inset:0}.cu .foto::after{content:"";position:absolute;right:-1px;top:10px;bottom:10px;border-right:2px dashed #B9C6DA}.cu .abre .b{padding:14px 14px 6px}.cu>.cta{margin:4px 14px 14px;min-height:46px;align-self:end}.cta.luego:disabled{opacity:1;background:var(--hueco);color:var(--mut);font-size:14.5px}
 .act{color:var(--verde);font-weight:700;font-size:15px;margin:-8px 0 14px}
