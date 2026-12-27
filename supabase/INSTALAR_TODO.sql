@@ -2515,66 +2515,76 @@ commit;
 
 -- ===== supabase/migrations/009_copias.sql =====
 -- CLUB SUHAIL - 009: copias de seguridad y recuperación en un paso. Solo añade.
--- La copia es de TODAS las tablas del Club y se queda en «copias», donde no llega la app. Además, la caja se lleva una al día a su propio servidor.
+-- La copia es de todas las tablas del Club y se queda en «copias», donde no llega la app. Además, la caja se lleva una al día a su propio servidor.
 begin;
 create schema if not exists copias;
 revoke all on schema copias from public;
+-- Cada tabla se guarda en trozos de unas 250 filas. El trozo que no ha cambiado no se guarda otra vez: vale para todas las copias. Así caben muchas en el plan gratis y hacer una gasta poca memoria
+create table if not exists copias.trozo (
+  id bigint generated always as identity primary key,
+  tabla text not null, parte int not null, filas int not null,
+  huella text not null,                -- el md5 de los datos: dice si ha cambiado y si está entero
+  datos text not null,                 -- las filas en JSON (la base lo guarda comprimido)
+  unique (tabla, parte, huella)
+);
 create table if not exists copias.copia (
   id bigint generated always as identity primary key,
   hecha timestamptz not null default now(),
   motivo text not null,
   huella text not null,                -- para no guardar dos iguales
   filas jsonb not null,                -- cuántas hay de cada cosa
-  datos text not null                  -- las tablas en JSON (la base lo guarda comprimido)
+  datos bigint[] not null              -- los trozos que la forman
 );
--- El detalle de los tickets es lo que más ocupa y nunca cambia: se guarda una sola vez, aparte, y vale para todas las copias
-create table if not exists copias.ticket (movimiento_id bigint primary key, cliente_id uuid not null, articulos int not null, detalle jsonb not null, creado timestamptz not null);
-create index if not exists ticket_cliente on copias.ticket(cliente_id);
 -- Quien se da de baja no vuelve aunque se recupere una copia de antes
 create table if not exists copias.baja (cliente_id uuid primary key, fecha timestamptz not null default now());
 create or replace function copias.trg_baja() returns trigger language plpgsql security definer set search_path = copias as $$
-begin insert into copias.baja(cliente_id) values (new.id) on conflict do nothing; delete from copias.ticket where cliente_id = new.id; return null; end $$;
+begin insert into copias.baja(cliente_id) values (new.id) on conflict do nothing; return null; end $$;
 create or replace trigger z_baja_copias after update of baja on public.clientes for each row when (new.baja is not null and old.baja is null) execute function copias.trg_baja();
 
--- Las tablas, en el orden en que se pueden volver a meter: primero las que no dependen de otras. Las nuevas entran solas.
-create or replace function copias.tablas() returns text[] language plpgsql stable set search_path = public as $$
-declare todas text[]; hechas text[] := '{}'; t text; alguna boolean;
+-- Las tablas del Club, en el orden en que se pueden volver a meter: primero las que no dependen de otras.
+-- Van por su nombre porque en esta misma base están los pedidos de la web de la carnicería: ni se guardan ni, sobre todo, se tocan al recuperar. Una tabla nueva del Club se apunta aquí (tests/test_seguridad.py avisa si falta)
+create or replace function copias.tablas() returns text[] language sql stable set search_path = public as $$
+  select array_agg(t order by n) from unnest(array['negocios','reglas','staff','cajas','recompensas','clientes','ofertas','tarjetas','accesos','push_subs','mensajes','movimientos','tickets','canjes','auditoria',
+    'cat_secciones','cat_grupos','cat_productos','cat_precios','cat_agotados','cat_versiones','comandas']) with ordinality x(t, n) where to_regclass('public.' || t) is not null;
+$$;
+
+-- Todas las filas, en trozos: las de la base o las de una copia traída de fuera. Es «stable» para mirarlas todas en el mismo instante: si alguien está comprando, sale la compra entera o no sale
+create or replace function copias.foto(p_fuera json default null) returns table(tabla text, parte int, filas int, datos text) language plpgsql stable set search_path = public set timezone = 'UTC' as $$
+declare t text; k text[]; num boolean;
 begin
-  select array_agg(c.relname::text order by c.relname) into todas from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
-    and c.relname not in ('tickets', 'intentos_vincular', 'codigos_app') and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e'); -- las dos últimas duran minutos
-  loop alguna := false;
-    foreach t in array todas loop
-      continue when t = any(hechas) or exists (select 1 from pg_constraint k join pg_class r on r.oid = k.confrelid where k.contype = 'f' and k.conrelid = format('public.%I', t)::regclass
-        and r.relname <> t and r.relname::text = any(todas) and r.relname::text <> all(hechas));
-      hechas := hechas || t; alguna := true;
-    end loop;
-    exit when not alguna;
+  if p_fuera is not null then
+    return query select j.key, ((e.n - 1) / 250)::int, count(*)::int, json_agg(e.v order by e.n)::text from json_each(p_fuera) j cross join lateral json_array_elements(case when json_typeof(j.value) = 'array' then j.value else '[]' end) with ordinality e(v, n)
+      where j.key = any(copias.tablas()) group by 1, 2;
+    return; end if;
+  foreach t in array copias.tablas() loop                                                                      -- seguidas si la clave es un número; si no, repartidas siempre igual en 64
+    select array_agg(quote_ident(x.attname) order by u.n), (array_agg(x.atttypid = any('{int4,int8}'::regtype[]) order by u.n))[1] into k, num
+      from pg_index i cross join unnest(i.indkey::int2[]) with ordinality u(a, n) join pg_attribute x on x.attrelid = i.indrelid and x.attnum = u.a where i.indisprimary and i.indrelid = format('public.%I', t)::regclass;
+    return query execute format('select %L::text, (%s)::int, count(*)::int, json_agg(z order by %s)::text from public.%I z group by 2', t, case when num then k[1] || ' / 250' else 'hashtext(' || k[1] || '::text) & 63' end, array_to_string(k, ', '), t);
   end loop;
-  return hechas || array(select x from unnest(todas) x where x <> all(hechas));
 end $$;
 
 -- Hacer una copia. Se guardan todas las de las últimas 24 horas y la última de cada día durante 30 días. Las demás se borran solas.
-create or replace function copias.hacer(p_motivo text default 'cada hora') returns bigint
+create or replace function copias.hacer(p_motivo text default 'cada hora', p_fuera json default null) returns bigint
 language plpgsql security definer set search_path = public, copias as $$
-declare t text; d jsonb := '{}'; f jsonb := '{}'; x jsonb; n int; h text; k copias.copia; nueva bigint;
+declare d bigint[]; f jsonb; k copias.copia; nueva bigint;
 begin
   perform pg_advisory_xact_lock(hashtextextended('copias', 0));
-  insert into copias.ticket select z.movimiento_id, z.cliente_id, z.articulos, z.detalle, z.creado from public.tickets z where not exists (select 1 from copias.ticket c where c.movimiento_id = z.movimiento_id);
-  delete from copias.ticket where creado < now() - interval '24 months';
-  foreach t in array copias.tablas() loop
-    execute format('select coalesce(jsonb_agg(to_jsonb(z)), ''[]''), count(*) from public.%I z', t) into x, n;
-    d := d || jsonb_build_object(t, x); f := f || jsonb_build_object(t, n);
-  end loop;
-  h := md5(d::text);
+  with x as materialized (select *, md5(datos) huella from copias.foto(p_fuera)),
+    n as (insert into copias.trozo(tabla, parte, filas, huella, datos) select tabla, parte, filas, huella, datos from x on conflict do nothing returning id, tabla, parte),
+    y as (select x.tabla, x.parte, x.filas, coalesce(n.id, z.id) id from x left join n using (tabla, parte) left join copias.trozo z on z.tabla = x.tabla and z.parte = x.parte and z.huella = x.huella)
+  select coalesce((select array_agg(id order by tabla, parte) from y), '{}'),
+    (select jsonb_object_agg(t, coalesce((select sum(filas) from y where tabla = t), 0)) from unnest(copias.tablas()) t where p_fuera is null or t = any(array(select json_object_keys(p_fuera)))) into d, f;
   select * into k from copias.copia order by id desc limit 1;
-  if found and k.huella = h then return k.id; end if;                                                          -- nada ha cambiado
-  f := f || jsonb_build_object('tickets', (select count(*) from public.tickets));
-  insert into copias.copia(motivo, huella, filas, datos) values (left(p_motivo, 60), h, f, d::text) returning id into nueva;
+  if found and k.datos = d then return k.id; end if;                                                           -- nada ha cambiado
+  insert into copias.copia(motivo, huella, filas, datos) values (left(p_motivo, 60), md5(d::text), f, d) returning id into nueva;
+  if p_motivo = 'antes de recuperar' then return nueva; end if;                                                -- ahora no se quita ninguna: puede ser la que se va a recuperar
   delete from copias.copia c where c.hecha < now() - interval '24 hours' and (c.hecha < now() - interval '30 days'
     or exists (select 1 from copias.copia s where s.id > c.id and (s.hecha at time zone 'Europe/Madrid')::date = (c.hecha at time zone 'Europe/Madrid')::date));
-  -- nunca ocupan más de 120 MB: si hace falta se quitan las más antiguas, y siempre quedan tres
-  delete from copias.copia c using (select id, sum(pg_column_size(datos)) over (order by id desc) ocupa, row_number() over (order by id desc) puesto from copias.copia) s
+  -- nunca ocupan más de 120 MB: si hace falta se quitan las más antiguas, y siempre quedan tres. Cada trozo se le cuenta a la copia más nueva que lo lleva
+  delete from copias.copia c using (select v.id, sum(coalesce(m.ocupa, 0)) over (order by v.id desc) ocupa, row_number() over (order by v.id desc) puesto from copias.copia v
+      left join (select copia, sum(ocupa) ocupa from (select max(v.id) copia, max(pg_column_size(z.datos)) ocupa from copias.copia v cross join unnest(v.datos) u join copias.trozo z on z.id = u group by z.id) g group by 1) m on m.copia = v.id) s
     where c.id = s.id and s.ocupa > 120 * 1024 * 1024 and s.puesto > 3;
+  delete from copias.trozo z where not exists (select 1 from copias.copia v cross join unnest(v.datos) u where u = z.id);
   return nueva;
 end $$;
 
@@ -2583,60 +2593,62 @@ end $$;
 --   p_todo = true:  lo deja todo como estaba en esa copia. Lo de después desaparece.
 create or replace function copias.recuperar(p_id bigint default null, p_todo boolean default false) returns jsonb
 language plpgsql security definer set search_path = public, copias as $$
-declare k copias.copia; d jsonb; t text; cols text; q text; n int; r jsonb := '{}'; fila jsonb; orden text[]; a record; b record; yo jsonb; ini timestamptz := clock_timestamp();
+declare k copias.copia; antes copias.copia; orden text[] := copias.tablas(); lista text; z record; d jsonb; t text; c text; cols text; q text; n int; m int; r jsonb := '{}'; fila jsonb; ini timestamptz := clock_timestamp();
 begin
-  select to_jsonb(z) into yo from staff z where z.user_id = auth.uid() and z.activo;
+  select string_agg(format('public.%I', x), ', ') into lista from unnest(orden) x;
+  execute format('lock table %s in %s mode', lista, case when p_todo then 'access exclusive' else 'share row exclusive' end);       -- nadie escribe mientras tanto
   select * into k from copias.copia where p_id is null or id = p_id order by id desc limit 1;
   if not found then raise exception 'no hay ninguna copia'; end if;
-  perform copias.hacer('antes de recuperar');
-  d := k.datos::jsonb; orden := copias.tablas();
-  foreach t in array orden || 'tickets'::text loop execute format('alter table public.%I disable trigger user', t); end loop;     -- nadie escribe mientras tanto
-  if p_todo then for i in reverse array_length(orden, 1)..1 loop
-    if d ? orden[i] then execute format('delete from public.%I', orden[i]); end if; end loop; end if;
+  if exists (select 1 from unnest(k.datos) u left join copias.trozo x on x.id = u where x.id is null or md5(x.datos) <> x.huella) then raise exception 'esa copia está dañada: elige otra'; end if;
+  n := copias.hacer('antes de recuperar'); select * into antes from copias.copia where id = n;
+  foreach t in array orden loop execute format('alter table public.%I disable trigger user', t); end loop;
+  if p_todo then execute 'truncate ' || lista || ', public.codigos_app'; end if;                               -- vaciar de golpe deja libre el sitio en el momento; con «delete» habría que contar con el doble
   foreach t in array orden loop
-    continue when not d ? t or jsonb_array_length(d->t) = 0;
-    select string_agg(quote_ident(x.attname), ', ' order by x.attnum) into cols from pg_attribute x                -- si la tabla tiene columnas más nuevas que la copia, se quedan con su valor normal
-      where x.attrelid = format('public.%I', t)::regclass and x.attnum > 0 and not x.attisdropped and x.attgenerated = '' and d->t->0 ? x.attname;
-    q := format('insert into public.%I (%s) overriding system value select %s from jsonb_populate_recordset(null::public.%I, $1) on conflict do nothing', t, cols, cols, t);
-    begin execute q using d->t; get diagnostics n = row_count;
-    exception when foreign_key_violation then n := 0;                                                          -- alguna fila ya no encaja: una a una, y esa se salta
-      for fila in select value from jsonb_array_elements(d->t) loop
-        begin execute q using jsonb_build_array(fila); n := n + 1; exception when foreign_key_violation then null; end; end loop;
-    end;
+    n := 0;
+    -- con «todo como estaba», los trabajadores y las cajas se quedan como están ahora (quien ya no trabaja no vuelve a entrar), y también las tablas que esa copia no llevaba
+    for z in select x.datos from unnest(case when not p_todo then k.datos when t in ('staff', 'cajas') then antes.datos || k.datos when k.filas ? t then k.datos else antes.datos end) with ordinality u(id, puesto)
+        join copias.trozo x on x.id = u.id where x.tabla = t order by u.puesto loop
+      d := z.datos::jsonb;
+      select string_agg(quote_ident(x.attname), ', ' order by x.attnum) into cols from pg_attribute x              -- si la tabla tiene columnas más nuevas que la copia, se quedan con su valor normal
+        where x.attrelid = format('public.%I', t)::regclass and x.attnum > 0 and not x.attisdropped and x.attgenerated = '' and d->0 ? x.attname;
+      q := format('insert into public.%I (%s) overriding system value select %s from jsonb_populate_recordset(null::public.%I, $1) on conflict do nothing', t, cols, cols, t);
+      begin execute q using d; get diagnostics m = row_count; n := n + m;
+      exception when foreign_key_violation then                                                                -- alguna fila ya no encaja: una a una, y esa se salta
+        for fila in select value from jsonb_array_elements(d) loop
+          begin execute q using jsonb_build_array(fila); get diagnostics m = row_count; n := n + m; exception when foreign_key_violation then null; end; end loop;
+      end;
+    end loop;
+    if p_todo and k.filas ? t and t in ('tickets', 'comandas') then                                            -- la copia de la caja solo lleva los últimos: los de antes de esos se quedan los que hay
+      c := case t when 'tickets' then 'movimiento_id' else 'id' end;
+      execute format('insert into public.%1$I overriding system value select y.* from copias.trozo x cross join lateral jsonb_populate_recordset(null::public.%1$I, x.datos::jsonb) y where x.id = any($1) and x.tabla = %1$L and y.%2$I < (select min(%2$I) from public.%1$I) on conflict do nothing', t, c) using antes.datos;
+    end if;
     r := r || jsonb_build_object(t, n);
   end loop;
-  insert into public.tickets(movimiento_id, cliente_id, articulos, detalle, creado) select c.movimiento_id, c.cliente_id, c.articulos, c.detalle, c.creado from copias.ticket c
-    join public.movimientos m on m.id = c.movimiento_id and m.cliente_id = c.cliente_id on conflict do nothing;
-  get diagnostics n = row_count; r := r || jsonb_build_object('tickets', n);
-  -- quien está recuperando sigue siendo encargado: en un servidor nuevo su usuario no está en la copia, y se quedaría fuera
-  if yo is not null then insert into staff select * from jsonb_populate_record(null::staff, yo) on conflict (user_id) do update set rol = excluded.rol, activo = true; end if;
   -- las fotos subidas no van en la copia. Si una no está en este servidor se quita, y la caja la vuelve a mandar
   begin
     update ofertas o set foto_url = null, foto_hash = null where o.foto_url like '%/object/public/fotos/%' and not exists (select 1 from storage.objects s where s.bucket_id = 'fotos' and s.name = split_part(o.foto_url, '/object/public/fotos/', 2));
     update recompensas o set foto_url = null where o.foto_url like '%/object/public/fotos/%' and not exists (select 1 from storage.objects s where s.bucket_id = 'fotos' and s.name = split_part(o.foto_url, '/object/public/fotos/', 2));
   exception when others then raise warning 'fotos: %', sqlerrm; end;
   -- los números de compra, oferta… siguen después del último
-  for a in select c.relname t, x.attname c, pg_get_serial_sequence(format('public.%I', c.relname), x.attname) s from pg_class c join pg_attribute x on x.attrelid = c.oid
-           where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and x.attnum > 0 and not x.attisdropped and (x.attidentity <> '' or x.atthasdef) loop
-    continue when a.s is null;
-    execute format('select setval(%L, greatest(coalesce((select max(%I) from public.%I), 0), coalesce(pg_sequence_last_value(%L::regclass), 0), 1))', a.s, a.c, a.t, a.s);
+  for z in select t.t, x.attname c, pg_get_serial_sequence(format('public.%I', t.t), x.attname) s from unnest(orden) t(t) join pg_attribute x on x.attrelid = format('public.%I', t.t)::regclass and x.attnum > 0 and not x.attisdropped and (x.attidentity <> '' or x.atthasdef) loop
+    continue when z.s is null;
+    execute format('select setval(%L, greatest(coalesce((select max(%I) from public.%I), 0), coalesce(pg_sequence_last_value(%L::regclass), 0), 1))', z.s, z.c, z.t, z.s);
   end loop;
   update clientes set cambio = clock_timestamp();                                                              -- la caja vuelve a recibir a todos
-  foreach t in array orden || 'tickets'::text loop execute format('alter table public.%I enable trigger user', t); end loop;
-  for b in select c.id from clientes c join copias.baja z on z.cliente_id = c.id where c.baja is null loop perform dar_de_baja(b.id); end loop;
+  foreach t in array orden loop execute format('alter table public.%I enable trigger user', t); end loop;
+  -- a quien se dio de baja después de esa copia se le quita otra vez todo: su ficha, sus avisos, sus tickets y el nombre de sus pedidos
+  for z in select c.id, b.fecha from clientes c join copias.baja b on b.cliente_id = c.id loop
+    update clientes set baja = null where id = z.id; perform dar_de_baja(z.id); update clientes set baja = z.fecha where id = z.id; end loop;
   perform auditar('recuperar_copia', jsonb_build_object('copia', k.id, 'hecha', k.hecha, 'todo', p_todo));
   return jsonb_build_object('copia', k.id, 'hecha', k.hecha, 'vuelve', r, 'segundos', round(extract(epoch from clock_timestamp() - ini)::numeric, 1));
 end $$;
 
 -- Meter una copia guardada fuera (la que deja la caja en Descargas y en su servidor) para recuperarla, por ejemplo, en un servidor nuevo
-create or replace function copias.meter(p_copia jsonb) returns bigint language plpgsql security definer set search_path = public, copias as $$
-declare d jsonb := coalesce(p_copia->'club'->'datos', p_copia->'datos', p_copia); dia text := coalesce(p_copia->'club'->>'hecha', p_copia->>'hecha'); tk jsonb := coalesce(d->'tickets', '[]'); f jsonb; n bigint;
+create or replace function copias.meter(p_copia json) returns bigint language plpgsql security definer set search_path = public, copias as $$
+declare d json := coalesce(p_copia->'club'->'datos', p_copia->'datos', p_copia); dia text := coalesce(p_copia->'club'->>'hecha', p_copia->>'hecha');
 begin
-  if jsonb_typeof(d->'clientes') is distinct from 'array' or jsonb_typeof(d->'movimientos') is distinct from 'array' or jsonb_typeof(d->'tarjetas') is distinct from 'array' then raise exception 'eso no es una copia del Club'; end if;
-  select jsonb_object_agg(key, jsonb_array_length(value)) into f from jsonb_each(d) where jsonb_typeof(value) = 'array';
-  insert into copias.ticket select x.* from jsonb_populate_recordset(null::copias.ticket, tk) x where not exists (select 1 from copias.baja b where b.cliente_id = x.cliente_id) on conflict do nothing;
-  d := d - 'tickets';
-  insert into copias.copia(motivo, huella, filas, datos) values ('traída de fuera' || coalesce(', es del ' || to_char(dia::timestamptz at time zone 'Europe/Madrid', 'DD/MM HH24:MI'), ''), md5(d::text), f, d::text) returning id into n; return n;
+  if json_typeof(d->'clientes') is distinct from 'array' or json_typeof(d->'movimientos') is distinct from 'array' or json_typeof(d->'tarjetas') is distinct from 'array' then raise exception 'eso no es una copia del Club'; end if;
+  return copias.hacer('traída de fuera' || coalesce(', es del ' || to_char(dia::timestamptz at time zone 'Europe/Madrid', 'DD/MM HH24:MI'), ''), d);
 end $$;
 
 -- ---------- Para Gestión (solo el encargado) y para la caja (con su clave) ----------
@@ -2657,27 +2669,31 @@ begin
   if p_id is null then raise exception 'elige una copia'; end if;
   return copias.recuperar(p_id, p_todo);
 end $$;
-create or replace function admin_meter_copia(p_copia jsonb) returns bigint language plpgsql security definer set search_path = public, copias set statement_timeout = '55s' as $$
+create or replace function admin_meter_copia(p_copia json) returns bigint language plpgsql security definer set search_path = public, copias set statement_timeout = '55s' as $$
 begin
   if not es_staff('admin') then raise exception 'solo administrador'; end if;
   return copias.meter(p_copia);
 end $$;
 -- La caja se lleva la copia del día y la guarda en su servidor, que es de otra empresa: aunque desapareciera este, está allí.
--- Va todo; de los tickets, los 6.000 últimos (los de antes los tiene la caja en sus ventas).
-create or replace function caja_copia(p_negocio text default 'supermercado') returns jsonb language plpgsql security definer set search_path = public, copias set statement_timeout = '55s' as $$
+-- Va todo; de los tickets y los pedidos, los 6.000 últimos (los tickets de antes los tiene la caja en sus ventas). Se junta como texto y de una vez: montarla pieza a pieza gasta seis veces más memoria
+create or replace function caja_copia(p_negocio text default 'supermercado') returns json language plpgsql security definer set search_path = public, copias set statement_timeout = '55s' as $$
 declare k copias.copia; n bigint;
 begin
   if rol_jwt() <> 'service_role' then raise exception 'sin permiso'; end if;
   n := copias.hacer('la de la caja'); select * into k from copias.copia where id = n;
-  return jsonb_build_object('hecha', k.hecha, 'filas', k.filas, 'datos', k.datos::jsonb || jsonb_build_object('tickets',
-    coalesce((select jsonb_agg(to_jsonb(z)) from (select * from copias.ticket order by movimiento_id desc limit 6000) z), '[]'::jsonb)));
+  return (with t as (select * from jsonb_object_keys(k.filas) with ordinality z(t, o)),
+      x as (select t.t, t.o, z.parte, z.datos, sum(z.filas) over w - z.filas detras, row_number() over w puesto from t join copias.trozo z on z.tabla = t.t where z.id = any(k.datos) window w as (partition by t.t order by z.parte desc))
+    select string_agg(s, '' order by o, p)::json from (select 0 o, 0 p, '{"hecha":' || to_json(k.hecha) || ',"filas":' || k.filas || ',"datos":{' s
+      union all select o, 0, case when o > 1 then ',' else '' end || '"' || t || '":[' from t
+      union all select o, parte + 1, substr(datos, 2, length(datos) - 2) || case when puesto > 1 then ',' else '' end from x where t not in ('tickets', 'comandas') or detras < 6000
+      union all select o, 2000000000, ']' from t union all select 1000000, 0, '}}') z);
 end $$;
 
 revoke execute on all functions in schema copias from public, anon, authenticated;
-revoke execute on function admin_copias(), admin_copia_ahora(), admin_recuperar(bigint,boolean), admin_meter_copia(jsonb), caja_copia(text) from public, anon;
+revoke execute on function admin_copias(), admin_copia_ahora(), admin_recuperar(bigint,boolean), admin_meter_copia(json), caja_copia(text) from public, anon;
 revoke execute on function caja_copia(text) from authenticated;
-grant execute on function admin_copias(), admin_copia_ahora(), admin_recuperar(bigint,boolean), admin_meter_copia(jsonb) to authenticated;
-grant execute on function admin_copias(), admin_copia_ahora(), admin_recuperar(bigint,boolean), admin_meter_copia(jsonb), caja_copia(text) to service_role;
+grant execute on function admin_copias(), admin_copia_ahora(), admin_recuperar(bigint,boolean), admin_meter_copia(json) to authenticated;
+grant execute on function admin_copias(), admin_copia_ahora(), admin_recuperar(bigint,boolean), admin_meter_copia(json), caja_copia(text) to service_role;
 commit;
 
 -- ===== supabase/migrations/011_productos_y_pedidos.sql =====
@@ -2740,7 +2756,6 @@ create table if not exists cat_productos (
   unique (negocio, ref),
   foreign key (negocio, seccion) references cat_secciones(negocio, ref) on update cascade,
   check (rebaja_cent is null or (precio_cent is not null and rebaja_cent < precio_cent and rebaja_hasta is not null and rebaja_hasta >= coalesce(rebaja_desde, rebaja_hasta))));
-create index if not exists cat_productos_orden on cat_productos(negocio, seccion, orden);
 
 -- Qué ha costado cada cosa y cuándo. El precio tachado sale de aquí solo: por ley es el más bajo de los 30 días antes de la rebaja
 create table if not exists cat_precios (
@@ -2880,7 +2895,7 @@ create or replace function puede(neg text, que text) returns boolean language sq
 $$;
 -- La caja de los puntos: quien no la tiene permitida no la usa, pero sí puede cobrar un pedido (la compra se apunta por dentro)
 create or replace function puede_caja_en(neg text) returns boolean language sql stable security definer set search_path = public as $$
-  select puede(neg, 'puntos') or (current_setting('club.comanda', true) = 'si' and puede(neg, 'pedidos'));
+  select puede(neg, 'puntos') or (coalesce(current_setting('club.comanda', true), '') = 'si' and puede(neg, 'pedidos'));   -- sin el coalesce daba «no se sabe», y «no se sabe» dejaba pasar
 $$;
 
 -- ¿Está abierto a esa hora? Vacío si el encargado no ha puesto las horas
@@ -2930,11 +2945,12 @@ create table if not exists comandas (
   pasos       jsonb not null default '{}',                             -- a qué hora pasó cada cosa
   usuario     uuid,
   creado      timestamptz not null default now(),
-  cambio      timestamptz not null default clock_timestamp(),
-  unique (negocio, dia, numero));
+  cambio      timestamptz not null default clock_timestamp());
+create index if not exists comandas_dia on comandas(negocio, dia, numero);         -- sin «unique»: al recuperar una copia puede volver un pedido con un número que hoy ya se ha dado otra vez, y es peor perderlo que verlo repetido
 create index if not exists comandas_vivas on comandas(negocio, estado) where estado in ('recibido','preparando','listo');
 create index if not exists comandas_cliente on comandas(cliente_id, id desc);
 create index if not exists comandas_cambio on comandas(negocio, cambio desc);
+create index if not exists comandas_canje on comandas(canje) where canje is not null;
 
 create or replace function trg_comanda() returns trigger language plpgsql set search_path = public as $$
 begin
@@ -2944,10 +2960,16 @@ begin
 end $$;
 create or replace trigger b_comanda before insert or update on comandas for each row execute function trg_comanda();
 
--- Al darse de baja, sus pedidos se quedan sin nombre (la venta sigue contando)
+-- Al borrar la cuenta, sus pedidos se quedan sin nombre (la venta sigue contando). El que no se ha empezado se cancela; el que ya está en cocina se termina, que puede estar pagado.
+-- Se van también el cupón que era solo para esa persona y la cuenta con correo que tenían los primeros socios
 create or replace function trg_baja_comandas() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  update comandas set cliente_id = null, nombre = null, nota = null, estado = case when estado in ('recibido','preparando','listo') then 'cancelado' else estado end where cliente_id = new.id;
+  update comandas set cliente_id = null, nombre = null, nota = null, motivo = case when estado = 'recibido' then 'Ha borrado su cuenta' else motivo end, estado = case when estado = 'recibido' then 'cancelado' else estado end where cliente_id = new.id;
+  update ofertas set activa = false, titulo = 'Cupón de una cuenta borrada', descripcion = null, condiciones = null where cliente_id = new.id;       -- el encargado pudo escribir su nombre: ni en el cupón ni en el historial
+  delete from auditoria where accion like '% ofertas' and detalle->>'cliente_id' = new.id::text;
+  delete from codigos_app where cliente_id = new.id;
+  begin delete from auth.users u where u.id = old.user_id and not exists (select 1 from staff s where s.user_id = u.id);
+  exception when others then perform auditar('baja_sesion_sin_borrar', jsonb_build_object('cliente', new.id, 'error', sqlerrm)); end;
   return null;
 end $$;
 create or replace trigger z_baja_comandas after update of baja on clientes for each row when (new.baja is not null and old.baja is null) execute function trg_baja_comandas();
@@ -2996,6 +3018,7 @@ begin
   select * into p from cat_productos z where z.negocio = p_negocio and z.ref = l->>'ref' and z.activo and exists (select 1 from cat_secciones s where s.negocio = z.negocio and s.ref = z.seccion and s.activa);
   if not found then raise exception 'ese producto ya no está en la carta'; end if;
   fuera := array(select a.que from cat_agotados a where a.negocio = p_negocio and (a.hasta is null or a.hasta >= hoy()));
+  if fuera && array['pollo', 'ternera'] then fuera := fuera || 'mixto'::text; end if;                           -- el mixto lleva las dos (igual que en catalogo.js)
   if p.ref = any(fuera) or p.usa && fuera then raise exception 'se ha agotado: %', p.nombre; end if;
   select z.cent into pu from cat_precio(p) z;
   if pu is null then raise exception 'ese producto no se puede pedir desde la app'; end if;
@@ -3128,12 +3151,12 @@ begin
     if p_cupon is not null then vale := app_activar(p_cupon)->>'codigo'; elsif p_premio is not null then vale := app_canjear(p_premio)->>'codigo'; end if;
   exception when raise_exception then return jsonb_build_object('error', upper(left(sqlerrm, 1)) || substr(sqlerrm, 2) || '.', 'por', 'cupon'); end;
   if vale is not null and exists (select 1 from comandas where canje = vale and estado in ('recibido', 'preparando', 'listo')) then return jsonb_build_object('error', 'Eso ya lo llevas en otro pedido.', 'por', 'cupon'); end if;
-  if p_premio is not null then update canjes set expira = now() + interval '14 hours' where codigo = vale; end if;
+  if p_premio is not null and p_cupon is null then update canjes set expira = now() + interval '14 hours' where codigo = vale; end if;
   perform pg_advisory_xact_lock(hashtextextended('comanda:' || p_club, 0));
   loop cod := 'P' || codigo_canje(); exit when not exists (select 1 from comandas where codigo = cod); end loop;
   insert into comandas(negocio, numero, codigo, cliente_id, nombre, antes, lineas, articulos, suma_cent, descuento_cent, total_cent, canje, nota, para, clave)
   values (p_club, coalesce((select max(numero) from comandas where negocio = p_club and dia = hoy()), 0) + 1, cod, c.id, c.nombre, va_antes, ls, arts, suma, dto, suma - dto, vale,
-          nullif(left(trim(regexp_replace(coalesce(p_nota, ''), '\s+', ' ', 'g')), 200), ''), case when va_antes then p_para end, p_clave) returning * into k;
+          nullif(left(trim(regexp_replace(left(coalesce(p_nota, ''), 1000), '\s+', ' ', 'g')), 200), ''), case when va_antes then p_para end, p_clave) returning * into k;
   return ver_comanda(k);
 end $$;
 
@@ -3259,7 +3282,9 @@ begin
       end if;
     end if;
     perform set_config('club.comanda', 'si', true);
-    if v.cobrado is not null and exists (select 1 from movimientos where negocio = k.negocio and ticket = 'app:' || k.codigo and tipo = 'compra') then perform caja_devolucion('app:' || k.codigo, null, 'app:' || k.codigo || ':dev', k.negocio); end if;
+    if v.cobrado is not null and exists (select 1 from movimientos m where m.negocio = k.negocio and m.ticket = 'app:' || k.codigo and m.tipo = 'compra'
+        and m.importe_cent > (select coalesce(-sum(d.importe_cent), 0) from movimientos d where d.origen = m.id and d.tipo = 'devolucion')) then      -- lo que quede por devolver: puede que en Tarjetas ya se haya devuelto una parte, o todo
+      perform caja_devolucion('app:' || k.codigo, null, 'app:' || k.codigo || ':dev', k.negocio); end if;
     perform set_config('club.comanda', '', true);
     perform auditar('comanda_' || k.estado, jsonb_build_object('comanda', k.id, 'numero', k.numero, 'total', k.total_cent, 'cobrado', v.cobrado is not null, 'motivo', k.motivo));
   end if;
@@ -3302,13 +3327,23 @@ create or replace function admin_ventas(p_negocio text, p_dias int default 30) r
 declare d date := hoy() - least(greatest(coalesce(p_dias, 30), 1), 730) + 1;
 begin
   if not es_staff('admin') then raise exception 'solo administrador'; end if;
+  if p_negocio <> 'kebab' then   -- el súper no tiene pedidos: son las compras de sus socios, con el detalle que manda la caja
+    return (with v as (select m.id, m.tipo, m.cliente_id, m.importe_cent, m.fecha at time zone 'Europe/Madrid' f from movimientos m where m.negocio = p_negocio and m.tipo in ('compra', 'devolucion') and m.fecha >= d::timestamp at time zone 'Europe/Madrid'), c as (select * from v where tipo = 'compra')
+      select jsonb_build_object('desde', d, 'cobrados', (select count(*) from c), 'vendido', (select coalesce(sum(importe_cent), 0) from v), 'medio', (select coalesce(round(avg(importe_cent)), 0) from c), 'clientes', (select count(distinct cliente_id) from c),
+        'repiten', (select count(*) from (select cliente_id from c group by 1 having count(distinct f::date) > 1) z),
+        'dias', coalesce((select jsonb_agg(jsonb_build_object('d', dia, 'n', n, 'c', cent) order by dia) from (select f::date dia, count(*) filter (where tipo = 'compra') n, sum(importe_cent) cent from v group by 1) z), '[]'::jsonb),
+        'horas', coalesce((select jsonb_agg(jsonb_build_object('h', h, 'n', n) order by h) from (select extract(hour from f)::int h, count(*) n from c group by 1) z), '[]'::jsonb),
+        'productos', coalesce((select jsonb_agg(jsonb_build_object('ref', ref, 't', t, 'n', n, 'c', cent, 'f', (select foto_url from cat_productos p where p.negocio = p_negocio and p.ref = z.ref)) order by n desc, cent desc) from (
+            select coalesce(nullif(x->>'e', ''), x->>'n') ref, min(x->>'n') t, sum(case when x->>'kg' = 'true' then 1 else greatest(1, round((x->>'q')::numeric)) end)::int n, sum((x->>'i')::int - coalesce((x->>'o')::int, 0)) cent
+            from c join tickets t on t.movimiento_id = c.id cross join lateral jsonb_array_elements(t.detalle->'l') x group by 1 order by 3 desc, 4 desc limit 30) z), '[]'::jsonb)));
+  end if;
   return (with c as (select * from comandas where negocio = p_negocio and dia >= d), v as (select * from c where cobrado is not null and estado not in ('cancelado', 'no_recogido'))
     select jsonb_build_object('desde', d, 'pedidos', (select count(*) from c), 'cobrados', (select count(*) from v), 'cancelados', (select count(*) from c where estado = 'cancelado'), 'no_recogidos', (select count(*) from c where estado = 'no_recogido'),
       'vendido', (select coalesce(sum(total_cent), 0) from v), 'medio', (select coalesce(round(avg(total_cent)), 0) from v), 'clientes', (select count(distinct cliente_id) from v),
       'repiten', (select count(*) from (select cliente_id from v where cliente_id is not null group by 1 having count(*) > 1) z), 'con_cupon', (select count(*) from v where canje is not null), 'descontado', (select coalesce(sum(descuento_cent), 0) from v),
       'dias', coalesce((select jsonb_agg(jsonb_build_object('d', dia, 'n', n, 'c', cent) order by dia) from (select dia, count(*) n, sum(total_cent) cent from v group by 1) z), '[]'::jsonb),
       'horas', coalesce((select jsonb_agg(jsonb_build_object('h', h, 'n', n) order by h) from (select extract(hour from creado at time zone 'Europe/Madrid')::int h, count(*) n from v group by 1) z), '[]'::jsonb),
-      'productos', coalesce((select jsonb_agg(jsonb_build_object('ref', ref, 't', t, 'n', n, 'c', cent) order by n desc) from (select x->>'ref' ref, min(x->>'t') t, sum((x->>'n')::int) n, sum((x->>'i')::int) cent from v cross join lateral jsonb_array_elements(v.lineas) x group by 1 order by 3 desc limit 30) z), '[]'::jsonb)));
+      'productos', coalesce((select jsonb_agg(jsonb_build_object('ref', ref, 't', t, 'n', n, 'c', cent, 'f', (select foto_url from cat_productos p where p.negocio = p_negocio and p.ref = z.ref)) order by n desc, cent desc) from (select x->>'ref' ref, min(x->>'t') t, sum((x->>'n')::int) n, sum((x->>'i')::int) cent from v cross join lateral jsonb_array_elements(v.lineas) x group by 1 order by 3 desc limit 30) z), '[]'::jsonb)));
 end $$;
 create or replace function admin_comandas(p_negocio text, p_dia date default null, p_antes bigint default null) returns jsonb language plpgsql security definer set search_path = public as $$
 begin
@@ -3422,6 +3457,24 @@ begin
   return jsonb_build_object('tipo','cliente','codigo',t.codigo,'cliente',resumen_cliente(c,p_negocio));
 end $$;
 
+-- Quien no trae el código: por su nombre (desde el principio de una palabra) o por su teléfono, entero o las 4 últimas cifras. Ocho como mucho, primero los últimos en apuntarse, y del teléfono solo se ve el final.
+-- Con tope, 60 veces por hora y 200 al día cada trabajador: nadie se va a llevar la lista de clientes a base de probar
+create or replace function caja_buscar(p_texto text, p_negocio text default 'supermercado') returns jsonb language plpgsql security definer set search_path = public as $$
+declare t text := trim(left(coalesce(p_texto, ''), 60)); q text := translate(lower(t), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc'); tel text := normalizar_tel(t); es_tel boolean := t ~ '^[0-9 +().-]+$'; yo text := 'buscar:' || auth.uid(); hora int; dia int;
+begin
+  if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
+  if (es_tel and length(tel) < 4) or length(q) < 3 then return '[]'; end if;
+  select count(*) filter (where fecha > now() - interval '1 hour'), count(*) into hora, dia from intentos_vincular where telefono = yo and fecha > now() - interval '1 day';
+  if hora >= 60 or dia >= 200 then raise exception 'has buscado muchas veces: pide su código o prueba más tarde'; end if;
+  insert into intentos_vincular(telefono) values (yo);
+  return coalesce((select jsonb_agg(x) from (
+    select j.codigo, trim(c.nombre || ' ' || coalesce(c.apellidos, '')) nombre, coalesce(right(c.telefono, 3), '') fin
+    from clientes c join lateral (select codigo from tarjetas where cliente_id = c.id and estado = 'activa' order by asignada desc limit 1) j on true
+    where c.club = p_negocio and c.baja is null and case when es_tel then right(c.telefono, length(tel)) = tel
+      else position(' ' || q in ' ' || translate(lower(c.nombre || ' ' || coalesce(c.apellidos, '')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc')) > 0 end
+    order by c.alta desc limit 8) x), '[]'::jsonb);
+end $$;
+
 -- «Lo que sueles llevar»: sale solo de los tickets de ese cliente. Con el código de barras de cada línea (lo mandará la caja) lleva también su foto
 create or replace function app_habituales() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('n', z.n, 'veces', z.veces, 'p', z.p, 'ref', p.ref, 'foto', p.foto_url)) order by z.veces desc, z.ultima desc), '[]'::jsonb)
@@ -3431,28 +3484,54 @@ create or replace function app_habituales() returns jsonb language sql stable se
   left join lateral (select x.ref, x.foto_url from cat_productos x where x.negocio = 'supermercado' and x.activo and (x.ref = z.e or lower(x.nombre) = lower(z.n)) order by (x.ref = z.e) desc nulls last limit 1) p on true;
 $$;
 
--- Cada noche: los tickets de más de 24 meses fuera, los pedidos sin terminar cerrados, y los de hace más de 24 meses sin nombre
+-- Cada noche, lo que ya no hay que guardar (es lo que dicen las páginas de privacidad): el detalle de los tickets, el nombre de los pedidos y el historial de Gestión, 24 meses;
+-- los pedidos sin nombre y las compras de quien borró su cuenta, 6 años; los avisos a una sola persona, 60 días, que es lo que se ven en la app. Y se cierran los pedidos sin terminar
 create or replace function limpia_tickets() returns int language plpgsql security definer set search_path = public as $$
-declare n int;
+declare n int; viejos uuid[];
 begin
   if not (es_staff('admin') or es_tarea()) then raise exception 'solo administrador'; end if;
   delete from tickets where creado < now() - interval '24 months'; get diagnostics n = row_count;
   perform cierra_comandas(id) from negocios;
   update comandas set cliente_id = null, nombre = null, nota = null where creado < now() - interval '24 months' and (cliente_id is not null or nombre is not null or nota is not null);
+  delete from comandas where creado < now() - interval '6 years';
+  delete from auditoria where fecha < now() - interval '24 months';
+  delete from mensajes where cliente_id is not null and creado < now() - interval '60 days';
   delete from cat_agotados where hasta < hoy() - 7;
+  viejos := array(select id from clientes where baja < now() - interval '6 years');
+  if cardinality(viejos) > 0 then
+    delete from canjes where cliente_id = any(viejos); delete from movimientos where cliente_id = any(viejos); update tarjetas set cliente_id = null where cliente_id = any(viejos); delete from clientes where id = any(viejos); end if;
   return n;
 end $$;
 
--- Al recuperar una copia, una foto subida que ya no esté en el servidor se quita, también en los productos
+-- Al recuperar una copia: el número de la carta sube (si volviera a uno ya usado, un móvil creería que la suya está al día), y la foto subida que ya no esté en el servidor se quita
 create or replace function trg_cat_foto() returns trigger language plpgsql security definer set search_path = public as $$
+declare t text;
 begin
-  if new.accion = 'recuperar_copia' then
-    begin update cat_productos o set foto_url = null where o.foto_url like '%/object/public/fotos/%' and not exists (select 1 from storage.objects s where s.bucket_id = 'fotos' and s.name = split_part(o.foto_url, '/object/public/fotos/', 2));
-    exception when others then raise warning 'fotos: %', sqlerrm; end;
-  end if;
+  begin foreach t in array array['cat_productos', 'cat_secciones'] loop
+    execute format('update %I o set foto_url = null where o.foto_url like ''%%/object/public/fotos/%%'' and not exists (select 1 from storage.objects s where s.bucket_id = ''fotos'' and s.name = split_part(o.foto_url, ''/object/public/fotos/'', 2))', t); end loop;
+  exception when others then raise warning 'fotos: %', sqlerrm; end;
+  update cat_versiones set version = greatest(version + 1, extract(epoch from now())::bigint);
   return null;
 end $$;
-create or replace trigger z_cat_foto after insert on auditoria for each row execute function trg_cat_foto();
+create or replace trigger z_cat_foto after insert on auditoria for each row when (new.accion = 'recuperar_copia') execute function trg_cat_foto();
+
+-- El encargado puede corregir un cumpleaños: la regla de «quien lo pone hoy no cobra hoy» miraba el día con los permisos de quien lo cambia, y no le dejaba
+create or replace function trg_cumple() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.cumple = to_char(hoy(), 'MM-DD') and (tg_op = 'INSERT' or old.cumple is distinct from new.cumple) then new.cumple_premiado := extract(year from hoy())::int; end if;
+  return new;
+end $$;
+
+-- Textos enormes, no: cualquiera con cuenta podría llenar la base. «not valid»: solo se mira en lo nuevo
+do $$ begin
+  alter table push_subs drop constraint if exists push_subs_largo; alter table push_subs add constraint push_subs_largo check (length(p256dh) <= 200 and length(auth) <= 100) not valid;
+  alter table clientes drop constraint if exists clientes_largo; alter table clientes add constraint clientes_largo check (length(nombre) <= 120 and length(apellidos) <= 120 and length(telefono) <= 30 and length(email) <= 200) not valid;
+end $$;
+-- Buscar por cliente al avisarle, al cambiarle la tarjeta y al borrar su cuenta
+create index if not exists accesos_cliente on accesos(cliente_id);
+create index if not exists push_subs_cliente on push_subs(cliente_id);
+create index if not exists mensajes_cliente on mensajes(cliente_id) where cliente_id is not null;
+create index if not exists canjes_oferta on canjes(oferta_id) where oferta_id is not null;
 
 -- =====================================================================
 -- Permisos
@@ -3461,27 +3540,32 @@ alter table cat_secciones enable row level security; alter table cat_grupos enab
 alter table cat_precios enable row level security;   alter table cat_agotados enable row level security; alter table cat_versiones enable row level security; alter table comandas enable row level security;
 revoke all on cat_secciones, cat_grupos, cat_productos, cat_precios, cat_agotados, cat_versiones, comandas from public, anon, authenticated;
 grant select, insert, update, delete on cat_secciones, cat_grupos, cat_productos to authenticated;   -- lo demás, por sus funciones
-grant select on cat_precios, comandas to authenticated;
+grant select on cat_precios, cat_agotados, comandas to authenticated;
 grant all on cat_secciones, cat_grupos, cat_productos, cat_precios, cat_agotados, cat_versiones, comandas to service_role;
 do $$ declare t text; begin
   foreach t in array array['cat_secciones','cat_grupos','cat_productos'] loop
     execute format('drop policy if exists ad_todo on %I', t); execute format('create policy ad_todo on %I for all using (es_staff(''admin'')) with check (es_staff(''admin''))', t); end loop;
   drop policy if exists ad_ve on cat_precios; create policy ad_ve on cat_precios for select using (es_staff('admin'));
+  drop policy if exists ad_ve on cat_agotados; create policy ad_ve on cat_agotados for select using (es_staff('admin'));
   drop policy if exists cli_comandas on comandas; create policy cli_comandas on comandas for select using (cliente_id = mi_cliente() or es_staff('admin'));
 end $$;
+drop policy if exists staff_ofertas_sel on ofertas;                                                    -- un trabajador no tiene por qué ver las que no han salido ni los cupones de una sola persona (en caja se ven por el código)
+revoke execute on function trg_cumple(), normalizar_tel(text) from public, anon, authenticated;
 revoke execute on function trg_cat_version(), trg_cat_opciones(), trg_cat_precio(), trg_cat_foto(), trg_horas(), trg_comanda(), trg_baja_comandas(), cat_mira_opciones(jsonb), cat_precio(cat_productos), cat_grupos_de(cat_productos), puede(text,text), abierto(jsonb,timestamptz),
   comanda_linea(text,jsonb), comanda_descuento(text,text,int,int,text,jsonb,int), ver_comanda(comandas,boolean), cierra_comandas(text), comandas_como(negocios), comanda_cobra(comandas), cat_mira_vendidos(text), destinatarios_comanda(bigint),
   app_catalogo(text,text), app_comanda(text,jsonb,uuid,int,text,timestamptz,bigint,bigint), app_comandas(), app_comanda_ver(bigint), app_comanda_cancela(bigint), app_comanda_aqui(bigint), app_habituales(),
-  caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), admin_ventas(text,int), admin_comandas(text,date,bigint) from public, anon, authenticated;
+  caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), caja_buscar(text,text), admin_ventas(text,int), admin_comandas(text,date,bigint) from public, anon, authenticated;
 grant execute on function app_catalogo(text,text) to anon, authenticated;                             -- la carta se ve sin cuenta
 grant execute on function app_comanda(text,jsonb,uuid,int,text,timestamptz,bigint,bigint), app_comandas(), app_comanda_ver(bigint), app_comanda_cancela(bigint), app_comanda_aqui(bigint), app_habituales(),
-  caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), admin_ventas(text,int), admin_comandas(text,date,bigint) to authenticated;
-grant execute on all functions in schema public to service_role;
+  caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), caja_buscar(text,text), admin_ventas(text,int), admin_comandas(text,date,bigint) to authenticated;
+do $$ declare f regprocedure; begin                                                                   -- el servidor, todas las del Club (las de la web de la carnicería no son nuestras)
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname !~ '^(web_|admin_pedido)' and p.proowner = current_user::regrole and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
+    execute format('grant execute on function %s to service_role', f); end loop; end $$;
 
 commit;
 
 -- ===== supabase/migrations/012_catalogo.sql =====
--- CLUB SUHAIL - 012: el catálogo. La carta del Kebab (53 platos, con sus opciones) y las familias del Supermercado (194 productos, sin precio: el encargado no los ha dado).
+-- CLUB SUHAIL - 012: el catálogo. La carta del Kebab (53 platos, con sus opciones) y las familias del Supermercado (190 productos, sin precio: el encargado no los ha dado).
 -- La escribe herramientas/catalogo.py. Solo pone lo que falta: si se vuelve a aplicar, lo que el encargado haya cambiado en Gestión se queda como está.
 -- Los precios son los del local (carta impresa). El kebab de pollo va sin bebida (encargado, 24-12-2026). Alérgenos: sin poner hasta que él los dé.
 begin;
@@ -3498,7 +3582,7 @@ insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, tipo, ref
 select 'kebab', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url', coalesce(x->>'tipo', 'familia'),
   array(select jsonb_array_elements_text(coalesce(x->'refs', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10
 from jsonb_array_elements($cat$[
-  {"ref": "packs", "nombre": "Packs Suhail", "corto": "Packs", "nota": "Para comer bien por menos", "foto_url": "img/k/pack-mix.webp", "tipo": "familia", "combina": ["dulces", "batido-zaza", "patatas-fritas"]},
+  {"ref": "packs", "nombre": "Packs Suhail", "corto": "Packs", "nota": "Kebab, hamburguesa, alitas y bebida, todo junto", "foto_url": "img/k/pack-mix.webp", "tipo": "familia", "combina": ["dulces", "batido-zaza", "patatas-fritas"]},
   {"ref": "menus", "nombre": "Menús", "nota": "Con patatas y bebida", "foto_url": "img/k/menu-kebab-ternera.webp", "tipo": "familia", "combina": ["alitas-5", "dulces", "batido-zaza"]},
   {"ref": "kebabs", "nombre": "Kebabs", "nota": "En pita o en rollo", "foto_url": "img/k/kebabs.webp", "tipo": "familia", "combina": ["patatas-fritas", "lata", "alitas-5", "dulces"]},
   {"ref": "box", "nombre": "Kebab Box", "corto": "Box", "nota": "La carne sobre patatas, con su bebida", "foto_url": "img/k/box-pollo.webp", "tipo": "familia", "combina": ["alitas-5", "dulces", "batido-zaza"]},
@@ -3514,22 +3598,22 @@ insert into cat_productos(negocio, seccion, ref, nombre, detalle, descripcion, f
 select 'kebab', x->>'seccion', x->>'ref', x->>'nombre', x->>'detalle', x->>'descripcion', x->>'foto_url', coalesce(x->'fotos', '{}'), (x->>'precio_cent')::int, coalesce(x->'opciones', '[]'),
   array(select jsonb_array_elements_text(coalesce(x->'lleva', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'usa', '[]'))), x->'saber', array(select jsonb_array_elements_text(coalesce(x->'etiquetas', '[]'))), x->'menu', k * 10
 from jsonb_array_elements($cat$[
-  {"seccion": "packs", "ref": "pack-pollo", "nombre": "Pack Suhail Pollo", "descripcion": "Un kebab de pollo, una hamburguesa de pollo, 2 alitas y una lata.", "foto_url": "img/k/pack-pollo.webp", "precio_cent": 999, "opciones": [{"de": "pan", "nombre": "El kebab, ¿cómo lo quieres?"}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "bebida"], "lleva": ["Kebab de pollo", "Hamburguesa de pollo", "2 alitas", "1 lata"], "usa": ["pollo"], "etiquetas": ["destacado"]},
+  {"seccion": "packs", "ref": "pack-pollo", "nombre": "Pack Suhail Pollo", "descripcion": "Un kebab de pollo, una hamburguesa de pollo, 2 alitas y una lata.", "foto_url": "img/k/pack-pollo.webp", "precio_cent": 999, "opciones": [{"de": "pan", "nombre": "El kebab, ¿cómo lo quieres?"}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "bebida"], "lleva": ["Kebab de pollo", "Hamburguesa de pollo", "2 alitas", "1 lata"], "usa": ["pollo"], "etiquetas": ["recomendado"]},
   {"seccion": "packs", "ref": "pack-ternera", "nombre": "Pack Suhail Ternera", "descripcion": "Un kebab de ternera, una hamburguesa de ternera, 3 alitas y 2 latas.", "foto_url": "img/k/pack-ternera.webp", "precio_cent": 1499, "opciones": [{"de": "pan", "nombre": "El kebab, ¿cómo lo quieres?"}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, {"de": "bebida", "nombre": "Las 2 latas", "min": 2, "max": 2, "repite": true}], "lleva": ["Kebab de ternera", "Hamburguesa de ternera", "3 alitas", "2 latas"], "usa": ["ternera", "pollo"]},
-  {"seccion": "packs", "ref": "pack-mix", "nombre": "Pack Suhail Mix", "descripcion": "Dos kebabs de pollo, una hamburguesa de pollo, 5 alitas, patatas y 3 latas. Para compartir.", "foto_url": "img/k/pack-mix.webp", "precio_cent": 1999, "opciones": [{"de": "pan", "nombre": "Los 2 kebabs, ¿cómo los quieres?", "min": 2, "max": 2, "repite": true}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, {"de": "bebida", "nombre": "Las 3 latas", "min": 3, "max": 3, "repite": true}], "lleva": ["2 kebabs de pollo", "Hamburguesa de pollo", "5 alitas", "Patatas", "3 latas"], "usa": ["pollo", "patatas"]},
-  {"seccion": "menus", "ref": "menu-kebab", "nombre": "Menú kebab", "descripcion": "Elige pollo, ternera, kebda o mixto, en pita o en rollo. Va con patatas y bebida.", "foto_url": "img/k/menu-kebab-ternera.webp", "fotos": {"carne:pollo": "img/k/menu-kebab-pollo.webp", "carne:pollo+pan:rollo": "img/k/menu-kebab-pollo-rollo.webp", "carne:ternera": "img/k/menu-kebab-ternera.webp", "carne:ternera+pan:pita": "img/k/menu-kebab-ternera-pita.webp", "carne:kebda": "img/k/menu-kebab-kebda.webp", "carne:mixto": "img/k/menu-kebab-mixto.webp"}, "precio_cent": 600, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}, {"id": "kebda", "nombre": "Kebda", "suma": 0, "foto": "img/k/i-kebda.webp", "nota": "Hígado salteado con especias"}, {"id": "mixto", "nombre": "Mixto", "suma": 100, "foto": "img/k/carne-extra.webp", "nota": "Pollo y ternera"}]}, "pan", "bebida", {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "extras", "salsas"], "usa": ["patatas"], "etiquetas": ["destacado"]},
+  {"seccion": "packs", "ref": "pack-mix", "nombre": "Pack Suhail Mix", "descripcion": "Dos kebabs de pollo, una hamburguesa de pollo, 5 alitas, patatas y 3 latas. Para compartir.", "foto_url": "img/k/pack-mix.webp", "precio_cent": 1999, "opciones": [{"de": "pan", "nombre": "Los 2 kebabs, ¿cómo los quieres?", "min": 2, "max": 2, "repite": true}, {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, {"de": "bebida", "nombre": "Las 3 latas", "min": 3, "max": 3, "repite": true}], "lleva": ["2 kebabs de pollo", "Hamburguesa de pollo", "5 alitas", "Patatas", "3 latas"], "usa": ["pollo", "patatas"], "etiquetas": ["destacado"]},
+  {"seccion": "menus", "ref": "menu-kebab", "nombre": "Menú kebab", "descripcion": "Elige pollo, ternera, kebda o mixto, en pita o en rollo. Va con patatas y bebida.", "foto_url": "img/k/menu-kebab-pollo-rollo.webp", "fotos": {"carne:pollo": "img/k/menu-kebab-pollo.webp", "carne:pollo+pan:rollo": "img/k/menu-kebab-pollo-rollo.webp", "carne:ternera": "img/k/menu-kebab-ternera.webp", "carne:ternera+pan:pita": "img/k/menu-kebab-ternera-pita.webp", "carne:kebda": "img/k/menu-kebab-kebda.webp", "carne:mixto": "img/k/menu-kebab-mixto.webp"}, "precio_cent": 600, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}, {"id": "kebda", "nombre": "Kebda", "suma": 0, "foto": "img/k/i-kebda.webp", "nota": "Hígado salteado con especias"}, {"id": "mixto", "nombre": "Mixto", "suma": 100, "foto": "img/k/carne-extra.webp", "nota": "Pollo y ternera"}]}, "pan", "bebida", {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "extras", "salsas"], "usa": ["patatas"], "etiquetas": ["destacado"]},
   {"seccion": "menus", "ref": "menu-plato", "nombre": "Menú plato kebab", "descripcion": "La carne en el plato, con ensalada y patatas. La bebida va incluida.", "foto_url": "img/k/menu-plato.webp", "precio_cent": 800, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}, {"id": "kebda", "nombre": "Kebda", "suma": 0, "foto": "img/k/i-kebda.webp", "nota": "Hígado salteado con especias"}, {"id": "mixto", "nombre": "Mixto", "suma": 100, "foto": "img/k/carne-extra.webp", "nota": "Pollo y ternera"}]}, "bebida", {"de": "sin", "solo": ["ensalada"]}, "extras", "salsas"], "usa": ["patatas"]},
   {"seccion": "menus", "ref": "menu-box", "nombre": "Menú kebab box", "descripcion": "La caja con su carne, unas patatas aparte y la bebida.", "foto_url": "img/k/menu-box.webp", "precio_cent": 700, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}]}, "bebida", {"de": "sin", "solo": ["ensalada", "salsa-blanca", "ketchup", "salsa-picante"]}, "extras", "salsas"], "usa": ["patatas"]},
   {"seccion": "menus", "ref": "menu-hamburguesa", "nombre": "Menú hamburguesa", "descripcion": "La hamburguesa de pollo o de ternera, con patatas y bebida.", "foto_url": "img/k/menu-hamburguesa-ternera.webp", "fotos": {"carne:pollo": "img/k/menu-hamburguesa-pollo.webp", "carne:ternera": "img/k/menu-hamburguesa-ternera.webp"}, "precio_cent": 600, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}]}, "bebida", {"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["patatas"]},
   {"seccion": "menus", "ref": "menu-hamburguesa-doble", "nombre": "Menú hamburguesa doble", "descripcion": "La hamburguesa doble, de pollo o de ternera, con patatas y bebida.", "foto_url": "img/k/menu-doble-ternera.webp", "fotos": {"carne:pollo": "img/k/menu-doble-pollo.webp", "carne:ternera": "img/k/menu-doble-ternera.webp"}, "precio_cent": 900, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 200, "foto": "img/k/i-ternera.webp"}]}, "bebida", {"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["patatas"]},
-  {"seccion": "menus", "ref": "menu-alitas", "nombre": "Menú alitas de pollo (5 und.)", "descripcion": "Cinco alitas crujientes, con patatas y bebida.", "foto_url": "img/k/menu-alitas.webp", "precio_cent": 500, "opciones": ["bebida", "salsas"], "usa": ["patatas", "alitas"], "etiquetas": ["destacado"]},
+  {"seccion": "menus", "ref": "menu-alitas", "nombre": "Menú alitas de pollo (5 und.)", "descripcion": "Cinco alitas crujientes, con patatas y bebida.", "foto_url": "img/k/menu-alitas.webp", "precio_cent": 500, "opciones": ["bebida", "salsas"], "usa": ["patatas", "alitas"], "etiquetas": ["recomendado"]},
   {"seccion": "menus", "ref": "menu-falafel", "nombre": "Menú falafel", "descripcion": "Falafel en pita o en rollo, con patatas y bebida.", "foto_url": "img/k/menu-falafel.webp", "precio_cent": 600, "opciones": ["pan", "bebida", {"de": "sin", "solo": ["lechuga", "tomate", "lombarda"]}, {"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["patatas", "falafel"], "saber": {"t": "Qué es el falafel", "x": "Croquetas de legumbres con especias, muy típicas de Oriente Medio. No llevan carne."}},
   {"seccion": "menus", "ref": "menu-salchicha", "nombre": "Menú salchicha (3 und.)", "descripcion": "Tres salchichas a la parrilla, con patatas y bebida.", "foto_url": "img/k/menu-salchicha-ternera.webp", "fotos": {"carne:pollo": "img/k/menu-salchicha-pollo.webp", "carne:ternera": "img/k/menu-salchicha-ternera.webp"}, "precio_cent": 600, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}]}, "bebida", "salsas"], "usa": ["patatas"]},
   {"seccion": "menus", "ref": "menu-pinchito", "nombre": "Menú pinchito", "descripcion": "Pinchito a la parrilla, de pollo o de ternera, con patatas y bebida.", "foto_url": "img/k/menu-pinchito-pollo.webp", "fotos": {"carne:pollo": "img/k/menu-pinchito-pollo.webp", "carne:ternera": "img/k/menu-pinchito-ternera.webp"}, "precio_cent": 600, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}]}, "bebida", "salsas"], "usa": ["patatas"]},
   {"seccion": "menus", "ref": "menu-chuletas", "nombre": "Menú chuletas de cordero (3 und.)", "descripcion": "Tres chuletas de cordero a la parrilla, con patatas y bebida.", "foto_url": "img/k/menu-chuletas.webp", "precio_cent": 1500, "opciones": ["bebida", "salsas"], "usa": ["patatas", "cordero"]},
   {"seccion": "kebabs", "ref": "kebab-pollo", "nombre": "Kebab pollo", "descripcion": "Pollo recién cortado del asador, con lechuga, tomate, cebolla y lombarda. Lleva salsa blanca, kétchup y picante.", "foto_url": "img/k/kebab-pollo.webp", "fotos": {"pan:rollo": "img/k/kebab-pollo-rollo.webp"}, "precio_cent": 500, "opciones": ["pan", {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "extras", "salsas"], "usa": ["pollo"], "menu": {"ref": "menu-kebab", "op": {"carne": ["pollo"]}}},
   {"seccion": "kebabs", "ref": "kebab-ternera", "nombre": "Kebab ternera", "descripcion": "Ternera recién cortada del asador, con lechuga, tomate, cebolla y lombarda. Lleva salsa blanca, kétchup y picante, y una lata de 330 ml.", "foto_url": "img/k/kebab-ternera.webp", "fotos": {"pan:pita": "img/k/kebab-ternera-pita.webp"}, "precio_cent": 600, "opciones": ["pan", "bebida", {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "extras", "salsas"], "usa": ["ternera"], "menu": {"ref": "menu-kebab", "op": {"carne": ["ternera"]}}},
-  {"seccion": "kebabs", "ref": "kebab-mixto", "nombre": "Kebab mixto", "detalle": "Pollo y ternera", "descripcion": "Pollo y ternera en el mismo kebab, con lechuga, tomate, cebolla y lombarda. Lleva salsa blanca, kétchup y picante, y una lata de 330 ml.", "foto_url": "img/k/kebab-mixto.webp", "precio_cent": 600, "opciones": ["pan", "bebida", {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "extras", "salsas"], "usa": ["pollo", "ternera"], "menu": {"ref": "menu-kebab", "op": {"carne": ["mixto"]}}},
+  {"seccion": "kebabs", "ref": "kebab-mixto", "nombre": "Kebab mixto", "detalle": "Pollo y ternera", "descripcion": "Pollo y ternera en el mismo kebab, con lechuga, tomate, cebolla y lombarda. Lleva salsa blanca, kétchup y picante, y una lata de 330 ml.", "foto_url": "img/k/kebab-mixto.webp", "precio_cent": 600, "opciones": ["pan", "bebida", {"de": "sin", "solo": ["lechuga", "tomate", "cebolla", "lombarda", "salsa-blanca", "ketchup", "salsa-picante"]}, "extras", "salsas"], "usa": ["pollo", "ternera"], "etiquetas": ["recomendado"], "menu": {"ref": "menu-kebab", "op": {"carne": ["mixto"]}}},
   {"seccion": "kebabs", "ref": "kebab-kebda", "nombre": "Kebab kebda", "detalle": "Hígado salteado con especias", "descripcion": "Hígado salteado con especias, con lechuga, tomate y lombarda. En pita o en rollo, y con una lata de 330 ml.", "foto_url": "img/k/kebab-kebda.webp", "precio_cent": 600, "opciones": ["pan", "bebida", {"de": "sin", "solo": ["lechuga", "tomate", "lombarda"]}, "extras", "salsas"], "usa": ["kebda"], "saber": {"t": "Qué es el kebda", "x": "Kebda es hígado en árabe. Se saltea con especias, como en Marruecos, y tiene un sabor intenso."}, "menu": {"ref": "menu-kebab", "op": {"carne": ["kebda"]}}},
   {"seccion": "kebabs", "ref": "kebab-solo-pollo", "nombre": "Pollo solo carne", "detalle": "Sin verduras", "descripcion": "Todo pollo del asador, sin verdura. En pita o en rollo.", "foto_url": "img/k/kebab-solo-pollo.webp", "precio_cent": 600, "opciones": ["pan", "extras", "salsas"], "usa": ["pollo"]},
   {"seccion": "kebabs", "ref": "kebab-solo-ternera", "nombre": "Ternera solo carne", "detalle": "Sin verduras", "descripcion": "Todo ternera del asador, sin verdura. En pita o en rollo, y con una lata de 330 ml.", "foto_url": "img/k/kebab-solo-ternera.webp", "precio_cent": 700, "opciones": ["pan", "bebida", "extras", "salsas"], "usa": ["ternera"]},
@@ -3538,20 +3622,20 @@ from jsonb_array_elements($cat$[
   {"seccion": "box", "ref": "box-ternera", "nombre": "Box kebab ternera", "descripcion": "Ternera sobre patatas y con ensalada, en su caja para llevar. Lleva salsa blanca y kétchup, y una lata de 330 ml.", "foto_url": "img/k/box-ternera.webp", "precio_cent": 700, "opciones": ["bebida", {"de": "sin", "solo": ["ensalada", "salsa-blanca", "ketchup"]}, "extras", "salsas"], "usa": ["ternera", "patatas"], "etiquetas": ["novedad"], "menu": {"ref": "menu-box", "op": {"carne": ["ternera"]}}},
   {"seccion": "box", "ref": "box-mixto", "nombre": "Box kebab mixto", "detalle": "Pollo y ternera", "descripcion": "Pollo y ternera sobre patatas y con ensalada, en su caja para llevar. Lleva salsa blanca y kétchup, y una lata de 330 ml.", "foto_url": "img/k/box-mixto.webp", "precio_cent": 700, "opciones": ["bebida", {"de": "sin", "solo": ["ensalada", "salsa-blanca", "ketchup"]}, "extras", "salsas"], "usa": ["pollo", "ternera", "patatas"], "etiquetas": ["novedad"]},
   {"seccion": "box", "ref": "box-kebda", "nombre": "Box kebab kebda", "detalle": "Hígado salteado con especias", "descripcion": "Hígado salteado con especias sobre patatas y con ensalada, en su caja para llevar. Con una lata de 330 ml.", "foto_url": "img/k/box-kebda.webp", "precio_cent": 600, "opciones": ["bebida", {"de": "sin", "solo": ["ensalada"]}, "extras", "salsas"], "usa": ["kebda", "patatas"], "saber": {"t": "Qué es el kebda", "x": "Kebda es hígado en árabe. Se saltea con especias, como en Marruecos, y tiene un sabor intenso."}, "etiquetas": ["novedad"]},
-  {"seccion": "tacos", "ref": "taco-frances", "nombre": "Taco francés", "descripcion": "De pollo o de ternera, en tres tamaños. De M a L, por solo 1 € más.", "foto_url": "img/k/tacos-ll.webp", "precio_cent": 500, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}]}, {"ref": "tamano", "nombre": "¿Qué tamaño?", "opciones": [{"id": "m", "nombre": "M", "nota": "Con bebida"}, {"id": "l", "nombre": "L", "suma": 100, "nota": "Con patatas"}, {"id": "xl", "nombre": "XL", "suma": 300, "segun": {"carne:ternera": 400}}]}, {"ref": "en-menu", "nombre": "¿Lo hacemos menú?", "opciones": [{"id": "solo", "nombre": "Así está bien"}, {"id": "menu", "nombre": "En menú", "suma": 100, "segun": {"tamano:xl": 200}, "nota": "Con patatas y bebida"}]}]},
+  {"seccion": "tacos", "ref": "taco-frances", "nombre": "Taco francés", "descripcion": "De pollo o de ternera, en tres tamaños. De M a L, por solo 1 € más. Si lleva bebida, la eliges en el mostrador.", "foto_url": "img/k/tacos-ll.webp", "precio_cent": 500, "opciones": [{"ref": "carne", "nombre": "¿De qué?", "opciones": [{"id": "pollo", "nombre": "Pollo", "suma": 0, "foto": "img/k/i-pollo.webp"}, {"id": "ternera", "nombre": "Ternera", "suma": 100, "foto": "img/k/i-ternera.webp"}]}, {"ref": "tamano", "nombre": "¿Qué tamaño?", "opciones": [{"id": "m", "nombre": "M", "nota": "Con bebida"}, {"id": "l", "nombre": "L", "suma": 100, "nota": "Con patatas"}, {"id": "xl", "nombre": "XL", "suma": 300, "segun": {"carne:ternera": 400}}]}, {"ref": "en-menu", "nombre": "¿Lo hacemos menú?", "opciones": [{"id": "solo", "nombre": "Así está bien"}, {"id": "menu", "nombre": "En menú", "suma": 100, "segun": {"tamano:xl": 200}, "nota": "Con patatas y bebida"}]}]},
   {"seccion": "hamburguesas", "ref": "hamburguesa-pollo", "nombre": "Hamburguesa pollo", "descripcion": "Hamburguesa de pollo crujiente. Sola, o en menú con patatas y bebida.", "foto_url": "img/k/hamburguesa-pollo.webp", "precio_cent": 400, "opciones": [{"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["pollo"], "menu": {"ref": "menu-hamburguesa", "op": {"carne": ["pollo"]}}},
   {"seccion": "hamburguesas", "ref": "hamburguesa-pollo-doble", "nombre": "Hamburguesa pollo doble", "descripcion": "Dos hamburguesas de pollo crujiente en el mismo pan. Sola, o en menú con patatas y bebida.", "foto_url": "img/k/hamburguesa-pollo-doble.webp", "precio_cent": 700, "opciones": [{"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["pollo"], "menu": {"ref": "menu-hamburguesa-doble", "op": {"carne": ["pollo"]}}},
   {"seccion": "hamburguesas", "ref": "hamburguesa-ternera", "nombre": "Hamburguesa ternera", "descripcion": "Hamburguesa de ternera. Sola, o en menú con patatas y bebida.", "foto_url": "img/k/hamburguesa-ternera.webp", "precio_cent": 500, "opciones": [{"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["ternera"], "menu": {"ref": "menu-hamburguesa", "op": {"carne": ["ternera"]}}},
   {"seccion": "hamburguesas", "ref": "hamburguesa-ternera-doble", "nombre": "Hamburguesa ternera doble", "descripcion": "Dos hamburguesas de ternera en el mismo pan. Sola, o en menú con patatas y bebida.", "foto_url": "img/k/hamburguesa-ternera-doble.webp", "precio_cent": 900, "opciones": [{"de": "extras", "solo": ["queso"]}, "salsas"], "usa": ["ternera"], "etiquetas": ["destacado"], "menu": {"ref": "menu-hamburguesa-doble", "op": {"carne": ["ternera"]}}},
   {"seccion": "alitas", "ref": "alitas-5", "nombre": "Alitas, 5 und.", "descripcion": "Cinco alitas de pollo crujientes, en su cubo.", "foto_url": "img/k/alitas-5.webp", "precio_cent": 300, "opciones": ["salsas"], "usa": ["alitas"], "menu": {"ref": "menu-alitas"}},
   {"seccion": "alitas", "ref": "alitas-15", "nombre": "Alitas, 15 und. con bebida", "descripcion": "Quince alitas crujientes para compartir, con bebida.", "foto_url": "img/k/alitas-15.webp", "precio_cent": 1000, "opciones": ["bebida", "salsas"], "usa": ["alitas"]},
-  {"seccion": "barbacoa", "ref": "pinchitos-pollo", "nombre": "Pinchitos de pollo", "descripcion": "Pinchitos de pollo hechos a la parrilla.", "foto_url": "img/k/pinchitos-pollo.webp", "precio_cent": 500, "opciones": ["salsas"], "usa": ["pollo"], "etiquetas": ["destacado"]},
+  {"seccion": "barbacoa", "ref": "pinchitos-pollo", "nombre": "Pinchitos de pollo", "descripcion": "Pinchitos de pollo hechos a la parrilla.", "foto_url": "img/k/pinchitos-pollo.webp", "precio_cent": 500, "opciones": ["salsas"], "usa": ["pollo"], "etiquetas": ["recomendado"]},
   {"seccion": "barbacoa", "ref": "pinchitos-ternera", "nombre": "Pinchitos de ternera", "descripcion": "Pinchitos de ternera hechos a la parrilla.", "foto_url": "img/k/pinchitos-ternera.webp", "precio_cent": 700, "opciones": ["salsas"], "usa": ["ternera"]},
   {"seccion": "barbacoa", "ref": "salchichas-pollo", "nombre": "Salchicha pollo (3 und.)", "descripcion": "Tres salchichas de pollo a la parrilla.", "foto_url": "img/k/salchichas-pollo.webp", "precio_cent": 600, "opciones": ["salsas"], "usa": ["pollo"], "menu": {"ref": "menu-salchicha", "op": {"carne": ["pollo"]}}},
   {"seccion": "barbacoa", "ref": "salchichas-ternera", "nombre": "Salchicha ternera (3 und.)", "descripcion": "Tres salchichas de ternera a la parrilla.", "foto_url": "img/k/salchichas-ternera.webp", "precio_cent": 700, "opciones": ["salsas"], "usa": ["ternera"], "menu": {"ref": "menu-salchicha", "op": {"carne": ["ternera"]}}},
   {"seccion": "barbacoa", "ref": "chuletas", "nombre": "Chuletas de cordero (3 und.)", "descripcion": "Tres chuletas de cordero a la parrilla.", "foto_url": "img/k/chuletas.webp", "precio_cent": 1400, "opciones": ["salsas"], "usa": ["cordero"], "menu": {"ref": "menu-chuletas"}},
   {"seccion": "barbacoa", "ref": "perrito", "nombre": "Perrito caliente", "descripcion": "Perrito caliente, con la salsa que tú digas.", "foto_url": "img/k/perrito.webp", "precio_cent": 500, "opciones": [{"ref": "salsa", "nombre": "¿Qué salsa le ponemos?", "opciones": [{"id": "ketchup", "nombre": "Kétchup", "foto": "img/k/ketchup.webp"}, {"id": "mayonesa", "nombre": "Mayonesa", "foto": "img/k/mayonesa.webp"}, {"id": "salsa-blanca", "nombre": "Salsa blanca", "foto": "img/k/salsa-blanca.webp"}, {"id": "salsa-picante", "nombre": "Salsa picante", "foto": "img/k/salsa-picante.webp"}, {"id": "ninguna", "nombre": "Sin salsa"}]}, {"de": "extras", "solo": ["queso"]}]},
-  {"seccion": "marroqui", "ref": "harira", "nombre": "Harira", "detalle": "Sopa marroquí", "descripcion": "La sopa marroquí de toda la vida, bien caliente.", "foto_url": "img/k/harira.webp", "precio_cent": 300, "saber": {"t": "Qué es la harira", "x": "La sopa más conocida de Marruecos. En Ramadán se toma al romper el ayuno, y el resto del año, siempre que apetece algo caliente."}, "etiquetas": ["destacado"]},
+  {"seccion": "marroqui", "ref": "harira", "nombre": "Harira", "detalle": "Sopa marroquí", "descripcion": "La sopa marroquí de toda la vida, bien caliente.", "foto_url": "img/k/harira.webp", "precio_cent": 300, "saber": {"t": "Qué es la harira", "x": "La sopa más conocida de Marruecos. En Ramadán se toma al romper el ayuno, y el resto del año, siempre que apetece algo caliente."}, "etiquetas": ["recomendado"]},
   {"seccion": "marroqui", "ref": "bisara", "nombre": "Bisara", "detalle": "Crema marroquí", "descripcion": "Crema marroquí, bien caliente.", "foto_url": "img/k/bisara.webp", "precio_cent": 300, "saber": {"t": "Qué es la bisara", "x": "Una crema espesa de legumbres. En Marruecos se toma sobre todo en los meses de frío, a cucharadas o mojando pan."}},
   {"seccion": "marroqui", "ref": "pastela", "nombre": "Pastela", "detalle": "Hojaldre relleno de carne y frutos secos", "descripcion": "Hojaldre marroquí relleno de carne sazonada y frutos secos.", "foto_url": "img/k/pastela.webp", "precio_cent": 500, "saber": {"t": "Qué es la pastela", "x": "Un pastel de hojaldre muy fino que junta lo dulce y lo salado. En Marruecos se sirve en las comidas especiales."}},
   {"seccion": "marroqui", "ref": "dulces", "nombre": "Dulces", "detalle": "Repostería marroquí", "descripcion": "Dulces tradicionales marroquíes, para acabar bien.", "foto_url": "img/k/dulces.webp", "precio_cent": 200, "saber": {"t": "Cómo se toman", "x": "En Marruecos, con un té a la menta. Y en Ramadán no faltan en la mesa al caer el sol."}},
@@ -3604,9 +3688,9 @@ from jsonb_array_elements($cat$[
   {"seccion": "te", "ref": "6217000144021", "nombre": "Yerba mate Kharta", "foto_url": "img/productos/6217000144021.webp"},
   {"seccion": "te", "ref": "8050880510283", "nombre": "Té verde con jazmín Al Mouhajir", "detalle": "170 g", "foto_url": "img/productos/8050880510283.webp"},
   {"seccion": "te", "ref": "5420038401467", "nombre": "Té de jazmín Jasmin Chay", "detalle": "170 g", "foto_url": "img/productos/5420038401467.webp"},
-  {"seccion": "te", "ref": "022644006354", "nombre": "Café Najjar Selection", "detalle": "200 g", "foto_url": "img/productos/022644006354.webp"},
+  {"seccion": "te", "ref": "022644006354", "nombre": "Café Najjar Selection", "detalle": "200 g", "foto_url": "img/productos/022644006354.webp", "etiquetas": ["recomendado"]},
   {"seccion": "te", "ref": "6923818812082", "nombre": "Té verde El León 4011", "detalle": "200 g", "foto_url": "img/productos/6923818812082.webp"},
-  {"seccion": "te", "ref": "3664887000118", "nombre": "Té verde Las Palmas", "detalle": "200 g", "foto_url": "img/productos/3664887000118.webp"},
+  {"seccion": "te", "ref": "3664887000118", "nombre": "Té verde Las Palmas", "detalle": "200 g", "foto_url": "img/productos/3664887000118.webp", "etiquetas": ["recomendado"]},
   {"seccion": "te", "ref": "054881005982", "nombre": "Té negro Ahmad English Tea No. 1", "detalle": "100 bolsitas", "foto_url": "img/productos/054881005982.webp"},
   {"seccion": "te", "ref": "054881009683", "nombre": "Té negro Ahmad English Breakfast", "detalle": "500 g", "foto_url": "img/productos/054881009683.webp"},
   {"seccion": "te", "ref": "8720608019779", "nombre": "Té Lipton Yellow Label", "detalle": "25 bolsitas", "foto_url": "img/productos/8720608019779.webp"},
@@ -3618,7 +3702,7 @@ from jsonb_array_elements($cat$[
   {"seccion": "datiles", "ref": "8410564015013", "nombre": "Pasas rubias Frinuts", "detalle": "400 g", "foto_url": "img/productos/8410564015013.webp"},
   {"seccion": "datiles", "ref": "8410564018007", "nombre": "Ciruelas pasas Frinuts", "detalle": "400 g", "foto_url": "img/productos/8410564018007.webp"},
   {"seccion": "datiles", "ref": "8410564027085", "nombre": "Coco rallado Frinuts", "detalle": "400 g", "foto_url": "img/productos/8410564027085.webp"},
-  {"seccion": "datiles", "ref": "6009880127726", "nombre": "Dátiles Medjoul SunCrest", "detalle": "1 kg", "foto_url": "img/productos/6009880127726.webp"},
+  {"seccion": "datiles", "ref": "6009880127726", "nombre": "Dátiles Medjoul SunCrest", "detalle": "1 kg", "foto_url": "img/productos/6009880127726.webp", "etiquetas": ["recomendado"]},
   {"seccion": "datiles", "ref": "6213088525042", "nombre": "Sirope de dátil Dana", "detalle": "500 g", "foto_url": "img/productos/6213088525042.webp"},
   {"seccion": "datiles", "ref": "8410564012883", "nombre": "Revuelto tropical Frinuts", "foto_url": "img/productos/8410564012883.webp"},
   {"seccion": "datiles", "ref": "8410564014993", "nombre": "Pasas rubias Frinuts", "detalle": "700 g", "foto_url": "img/productos/8410564014993.webp"},
@@ -3632,9 +3716,9 @@ from jsonb_array_elements($cat$[
   {"seccion": "especias", "ref": "6194055550789", "nombre": "Harissa Sicam en tubo", "detalle": "70 g", "foto_url": "img/productos/6194055550789.webp"},
   {"seccion": "especias", "ref": "6251136006976", "nombre": "Zaatar rojo Durra", "detalle": "400 g", "foto_url": "img/productos/6251136006976.webp"},
   {"seccion": "especias", "ref": "5425021580235", "nombre": "Salsa argelina Nawhal's", "foto_url": "img/productos/5425021580235.webp"},
-  {"seccion": "especias", "ref": "6194055500272", "nombre": "Harissa Sicam en lata", "detalle": "380 g", "foto_url": "img/productos/6194055500272.webp"},
+  {"seccion": "especias", "ref": "6194055500272", "nombre": "Harissa Sicam en lata", "detalle": "380 g", "foto_url": "img/productos/6194055500272.webp", "etiquetas": ["recomendado"]},
   {"seccion": "especias", "ref": "6210921024014", "nombre": "Molokhia seca Al Ghouta", "detalle": "200 g", "foto_url": "img/productos/6210921024014.webp"},
-  {"seccion": "cuscus", "ref": "6111094000013", "nombre": "Cuscús Dari medio", "detalle": "1 kg", "foto_url": "img/productos/6111094000013.webp"},
+  {"seccion": "cuscus", "ref": "6111094000013", "nombre": "Cuscús Dari medio", "detalle": "1 kg", "foto_url": "img/productos/6111094000013.webp", "etiquetas": ["recomendado"]},
   {"seccion": "cuscus", "ref": "6111094000228", "nombre": "Cuscús Dari fino", "detalle": "1 kg", "foto_url": "img/productos/6111094000228.webp"},
   {"seccion": "cuscus", "ref": "6111012201027", "nombre": "Cuscús Tria fino", "detalle": "1 kg", "foto_url": "img/productos/6111012201027.webp"},
   {"seccion": "cuscus", "ref": "6111094002352", "nombre": "Cuscús Salam medio", "detalle": "1 kg", "foto_url": "img/productos/6111094002352.webp"},
@@ -3663,7 +3747,7 @@ from jsonb_array_elements($cat$[
   {"seccion": "dulces", "ref": "8425197712024", "nombre": "Chocolate con almendras Maruja", "detalle": "150 g", "foto_url": "img/productos/8425197712024.webp"},
   {"seccion": "dulces", "ref": "6111242600577", "nombre": "Mini Gala blanco", "foto_url": "img/productos/6111242600577.webp"},
   {"seccion": "dulces", "ref": "80310891", "nombre": "Kinder Joy", "detalle": "20 g", "foto_url": "img/productos/80310891.webp"},
-  {"seccion": "dulces", "ref": "6281016210124", "nombre": "Maamoul de dátil Teashop", "foto_url": "img/productos/6281016210124.webp"},
+  {"seccion": "dulces", "ref": "6281016210124", "nombre": "Maamoul de dátil Teashop", "foto_url": "img/productos/6281016210124.webp", "etiquetas": ["recomendado"]},
   {"seccion": "dulces", "ref": "4260639070706", "nombre": "Halva con pistacho Baladna", "detalle": "350 g", "foto_url": "img/productos/4260639070706.webp"},
   {"seccion": "dulces", "ref": "4009900537445", "nombre": "Chicles Orbit Bubblemint", "detalle": "46 chicles", "foto_url": "img/productos/4009900537445.webp"},
   {"seccion": "dulces", "ref": "4009900552028", "nombre": "Chicles Orbit sandía y frambuesa", "foto_url": "img/productos/4009900552028.webp"},
@@ -3672,7 +3756,7 @@ from jsonb_array_elements($cat$[
   {"seccion": "dulces", "ref": "8414606865840", "nombre": "Crema con avellanas Afnan", "foto_url": "img/productos/8414606865840.webp"},
   {"seccion": "dulces", "ref": "8436602110694", "nombre": "Crema de chocolate con avellanas Joyrachoc", "foto_url": "img/productos/8436602110694.webp"},
   {"seccion": "hummus", "ref": "6251136006945", "nombre": "Mezcla para falafel Durra", "detalle": "350 g", "foto_url": "img/productos/6251136006945.webp"},
-  {"seccion": "hummus", "ref": "6251136032067", "nombre": "Hummus Durra Special", "foto_url": "img/productos/6251136032067.webp"},
+  {"seccion": "hummus", "ref": "6251136032067", "nombre": "Hummus Durra Special", "foto_url": "img/productos/6251136032067.webp", "etiquetas": ["recomendado"]},
   {"seccion": "hummus", "ref": "6210241395139", "nombre": "Hummus con tahini Durra", "detalle": "370 g", "foto_url": "img/productos/6210241395139.webp"},
   {"seccion": "hummus", "ref": "8410599023106", "nombre": "Atún en aceite de girasol Pescamar", "detalle": "3 x 80 g", "foto_url": "img/productos/8410599023106.webp"},
   {"seccion": "hummus", "ref": "8428653323802", "nombre": "Atún El Puerto El Barco", "detalle": "pack de 3", "foto_url": "img/productos/8428653323802.webp"},
@@ -3716,7 +3800,7 @@ from jsonb_array_elements($cat$[
   {"seccion": "pan", "ref": "8437007863093", "nombre": "Endulzante Domínguez Roncero", "foto_url": "img/productos/8437007863093.webp"},
   {"seccion": "pan", "ref": "8410175050823", "nombre": "Verduritas Hero Baby", "foto_url": "img/productos/8410175050823.webp"},
   {"seccion": "pan", "ref": "8710411045263", "nombre": "Crema de cacahuete PCD", "detalle": "500 g", "foto_url": "img/productos/8710411045263.webp"},
-  {"seccion": "pan", "ref": "8436579820053", "nombre": "Pan libanés La Espiga de Marbella", "foto_url": "img/productos/8436579820053.webp"},
+  {"seccion": "pan", "ref": "8436579820053", "nombre": "Pan libanés La Espiga de Marbella", "foto_url": "img/productos/8436579820053.webp", "etiquetas": ["recomendado"]},
   {"seccion": "pan", "ref": "5902808785712", "nombre": "Tortillas de trigo Tortil Love de 30 cm", "foto_url": "img/productos/5902808785712.webp"},
   {"seccion": "pan", "ref": "8437013281102", "nombre": "Huevos camperos Salvi", "detalle": "6 huevos", "foto_url": "img/productos/8437013281102.webp"},
   {"seccion": "pan", "ref": "8715000998630", "nombre": "Leche en polvo Nido", "detalle": "400 g", "foto_url": "img/productos/8715000998630.webp"},
