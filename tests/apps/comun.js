@@ -9,7 +9,7 @@ const tel = () => '6' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0')
 let nav, lector;
 
 async function movil(op = {}) {
-  const c = await nav.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', ...op }), p = await c.newPage();
+  const c = await nav.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block', timezoneId: 'Europe/Madrid', ...op }), p = await c.newPage();
   p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => errores.push(p.url() + ' ' + e.message));
   // al cerrar una ventana, el historial tarda un momento en quedarse como estaba. Una persona no cambia la dirección en ese momento; la prueba, sí
@@ -26,7 +26,7 @@ const leer = async (p, s, tipos) => lector.evaluate(async ([b, formats]) => {
 }, [await foto(p, s), tipos]);
 
 async function alta(p, pag, nombre, t) {
-  await p.goto(W + pag + '#entrar'); await p.fill('#aN', nombre); await p.fill('#aT', t); await p.check('#aC'); await p.evaluate(() => Club.trae()); await p.click('text=Crear mi cuenta'); // aunque lleguen datos a mitad, no se borra lo escrito
+  await p.goto(W + pag + '#entrar'); await p.fill('#aN', nombre); await p.fill('#aT', t); await p.check('#aC'); await p.evaluate(() => Club.trae()); await p.click('#fEntrar .cta'); // aunque lleguen datos a mitad, no se borra lo escrito
   if (!await ve(p, 'text=Ya eres socio')) throw new Error('no se ha podido dar de alta: ' + await texto(p, '#aE'));
 }
 const tarjetaDe = (t, club) => sql(`select t.codigo from tarjetas t join clientes c on c.id=t.cliente_id where c.telefono='${t}' and c.club='${club}'`);

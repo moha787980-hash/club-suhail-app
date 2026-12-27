@@ -1,5 +1,7 @@
 # Club Suhail · qué falta y cómo se publica
 
+**La app del Supermercado ya está puesta en clubsuhail.com desde el 27-12-2026.** Falta la del Kebab.
+
 Del 1 al 6 es para ti. Lo técnico va al final, para quien publica.
 
 ## 1. Lo que falta de ti
@@ -91,7 +93,9 @@ Nada de esto hace falta para empezar.
 
 # Para quien publica
 
-No se publica nada hasta que el encargado lo dice. Lo nuevo está en la rama `claude/super-familias-con-fotos`. Hay dos caminos, con los mismos pasos:
+No se publica nada hasta que el encargado lo dice. **El 27-12-2026 se hicieron los pasos 1 a 7 con solo el Supermercado:** la base, las funciones y las tareas ya están puestas, y no se repiten. **Para sacar el Kebab:** poner los datos del titular en sus cuatro páginas, borrar `SOLO_SUPER` y hacer los pasos 0, 7 y 8.
+
+Lo nuevo está en la rama `claude/super-familias-con-fotos`. Hay dos caminos, con los mismos pasos:
 
 - **Solo el Supermercado** (mientras falte el titular del Kebab): crear en la raíz un archivo vacío `SOLO_SUPER`. En `kebab.html` sale «La app del Kebab llega pronto».
 - **Las dos:** sin ese archivo y con los datos puestos. Si antes salió solo el súper, basta con borrar `SOLO_SUPER` y pasar el cambio a `main`: la base ya está lista.
@@ -109,7 +113,7 @@ No se publica nada hasta que el encargado lo dice. Lo nuevo está en la rama `cl
 
 Los pasos 2 a 7 van seguidos, sin dejar uno para otro día: entre la base y la web, quien no esté dentro no puede entrar.
 
-Está ensayado en una base de prueba, también la vuelta atrás. En el servidor de verdad, no.
+Está ensayado en una base de prueba, también la vuelta atrás. En el servidor de verdad se hizo el 27-12-2026 y salió bien; la vuelta atrás no ha hecho falta.
 
 ## Si algo falla
 

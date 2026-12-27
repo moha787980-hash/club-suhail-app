@@ -71,7 +71,7 @@ window.CLUB_CONFIG_APP='kebab';
 window.CLUB={pronto:'img/k/alitas-5.webp',edad:15,club:'kebab',nombre:'Kebab Suhail',barras:false,get ensena(){return Club.cerrado?'Pásala por el lector del kiosco':'Pásalo por el lector al pedir'},condiciones:'Condiciones',avisos:'De tus pedidos y tus puntos. Las ofertas, solo si las quieres',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
   guarda:['img/rubik.woff2','img/icon-kebab-192.png','kebab.webmanifest','js/lector/zxing.js','img/k/kebabs.webp','img/k/box-pollo.webp']};
 </script>
-<script src="js/config.js"></script><script src="js/api.js?2"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script><script src="js/cartera.js"></script><script src="js/catalogo.js"></script><script src="js/pedir.js"></script>
+<script src="js/config.js"></script><script src="js/api.js?2"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js?2"></script><script src="js/cartera.js"></script><script src="js/catalogo.js"></script><script src="js/pedir.js"></script>
 <script>
 {
 pon('clubSuhail.lado','kebab'); // clubsuhail.com abre aquí la próxima vez en este móvil
@@ -154,7 +154,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,hola=`<h1>${y?`Hola, ${esc(y.n
   const hay=Carta.familias().length,l=enPortada(),vistos=new Set(l.map(p=>p.ref)),como=Pedir.como(),top=(Carta.D&&Carta.D.vendidos||[]).map(r=>Carta.plato(r)).filter(Boolean),cu=cupones(this),of=[...cu,...promos(this)].slice(0,8);
   const fila=(t,l)=>{l=l.filter(p=>!vistos.has(p.ref)&&!Carta.agotado(p)).slice(0,8);if(l.length<2)return '';l.forEach(p=>vistos.add(p.ref));return Pedir.fila(t,l.map(p=>p.seccion==='menus'&&!p.detalle?{...p,detalle:(Carta.seccion('menus')||{}).nota}:p))}; // fuera de su apartado, un menú tiene que decir qué lleva
   return hola+(Carta.kiosco||/ para"/.test(como)||!(D.comandas||[]).length?como:'')+(hay?portada(l)+cats():sinCarta(this))+(Carta.enciende?'':CLUB.donde(this))
-    +(y?this.avisos().map(m=>`<section class="caja" style="margin-top:20px"><div class="b"><p class="info">${dia(m.creado)}</p><h2>${esc(m.titulo)}</h2><p class="mt" style="white-space:pre-line">${esc(m.texto)}</p></div></section>`).join(''):'')
+    +(y?this.avisos().map(m=>`<section class="caja" style="margin-top:20px"><div class="b"><p class="info">${fecha(m.creado)}</p><h2>${esc(m.titulo)}</h2><p class="mt" style="white-space:pre-line">${esc(m.texto)}</p></div></section>`).join(''):'')
     +Pedir.repite(this)+(!D.negocio?'':this.cerrado?plastico(this):y?saldo(this):CLUB.bienvenida(this)) // la primera vez sin internet no se sabe si hay puntos: no se dice nada
     +(of.length?`<div class="sobre"><h2>${cu.length?'Cupones y ofertas':'Ofertas'}</h2><button class="enlace" data-ve="ofertas">Ver todo</button></div><div class="tira">${of.map(o=>this.oferta(o)).join('')}</div>`:'')
     +((top.length>=4&&fila('Los más pedidos',top))||fila('Te recomendamos',Carta.con('recomendado')))+fila('Novedades',Carta.con('novedad'))

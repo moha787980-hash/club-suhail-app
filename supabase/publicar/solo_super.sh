@@ -1,6 +1,6 @@
 #!/bin/sh
 # Deja en la carpeta que se publica solo el Supermercado. Lo ejecuta web.yml si existe el archivo SOLO_SUPER en la raíz. No toca el repositorio.
-# De la portada quita lo que lleva al Kebab. Aguanta que cambien los textos y las fotos; si después de quitarlo todavía queda algo, se para, dice dónde y no se publica.
+# De la portada quita el enlace a la app del Kebab. Aguanta que cambie su texto; si después de quitarlo todavía queda algo, se para, dice dónde y no se publica.
 # Uso: sh supabase/publicar/solo_super.sh <carpeta>
 D=$1; [ -f "$D/index.html" ] && [ -f "$D/kebab.html" ] || { echo "NO: en la carpeta «$D» tienen que estar index.html y kebab.html."; exit 1; }
 rm -f "$D"/*-kebab.html "$D/kebab.webmanifest"
@@ -10,9 +10,9 @@ D = sys.argv[1]; f = os.path.join(D, 'index.html'); s = open(f, encoding='utf-8'
 hasta = lambda t, n='*': rf'(?:(?!</{t}>).){n}'                 # lo que haya hasta que se cierra, sin pasarse
 # 1. El móvil que un día entró en el Kebab ya no salta allí (es un guion corto, al principio de la página)
 s = re.sub(rf"<script>{hasta('script', '{0,600}')}kebab\.html{hasta('script', '{0,600}')}</script>", "<script>try{localStorage.setItem('clubSuhail.lado','super')}catch(e){}</script>", s, flags=re.S)
-# 2. A nadie se le pregunta qué app quiere: la pregunta se queda vacía y no se ve
-s, n = re.subn(rf"<section\b[^>]*\bid=[\"']?elige\b{hasta('section')}</section>", '<section id="elige" style="display:none" hidden><a class="psup"></a></section>', s, flags=re.S)
-if n != 1 and 'elige' in s: mal.append(f'index.html: la pregunta de qué app se quiere (id="elige") tenía que estar una vez, y está {n}')
+# 2. En la portada no sale el enlace a la app del Kebab
+s, n = re.subn(rf"\s*<a\b[^>]*\bclass=[\"']?pkeb\b{hasta('a')}</a>", '', s, flags=re.S)
+if n != 1: mal.append(f'index.html: en la portada, el enlace a la app del Kebab (class="pkeb") tenía que estar una vez, y está {n}')
 open(f, 'w', encoding='utf-8').write(s)
 # 3. ¿Queda algo que lleve al Kebab en lo que ve el cliente? La caja y la gestión sí lo tienen: el encargado puede ir preparándolo
 for g in sorted(glob.glob(D + '/*.html') + glob.glob(D + '/*.webmanifest') + [D + '/js/' + x for x in ('api.js', 'club.js', 'compra.js')]):
