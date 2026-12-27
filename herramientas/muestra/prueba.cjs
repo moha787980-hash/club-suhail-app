@@ -34,9 +34,11 @@ async function kebab() {
   await pestana('movil'); bien('El móvil dice que lo están preparando', await ve(M.locator('text=/prepar/i')), await texto(M.locator('#pantalla'))); await foto('preparando'); await espera(1800); await foto('preparando-despues');
   // en una pantalla estrecha los pedidos van por pestañas: cobrar, cocina y entregar
   const toca = async (que, col) => { const b = T.locator('.cm', { hasText: 'Marina' }).locator(`[data-c^="${que}:"]`); if (!(await ve(b, 1500))) await T.locator(`[data-c="col:${col}"]`).click(); await b.first().click(); await espera(400); };
-  await pestana('tienda'); await toca('listo', 'preparando');
+  await pestana('tienda'); await T.locator('body').evaluate(() => { window.avisos = []; const req = Api.req; Api.req = (...a) => { const r = req.apply(Api, a); if (/enviar-push/.test(a[1])) r.then((x) => avisos.push('bien ' + JSON.stringify(x)), (e) => avisos.push('mal ' + e.message)); return r; }; });
+  await toca('listo', 'preparando');
   await pestana('movil'); bien('El móvil avisa: ¡Está listo!', await ve(M.locator('text=¡Está listo!')), await texto(M.locator('body'))); await foto('listo');
-  await espera(2300); await foto('listo-despues'); await pestana('tienda'); await toca('da', 'listo');
+  await espera(2300); await foto('listo-despues'); const avisos = await T.locator('body').evaluate(() => window.avisos); bien('El aviso que manda la tienda al móvil se contesta sin error', avisos.length > 0 && avisos.every((x) => x.startsWith('bien')), JSON.stringify(avisos));
+  await pestana('tienda'); await toca('da', 'listo');
   bien('La guía cuenta los puntos que ha ganado', new RegExp(`${Math.floor(antes / 100)} puntos`).test(await dice()), await dice());
   await pestana('movil'); await M.locator('.nav [data-ve=inicio]').click(); bien('Los puntos están en el móvil', await ve(M.locator('.pill', { hasText: `${Math.floor(antes / 100)} puntos` })), await texto(M.locator('.cab'))); await foto('puntos');
   // ---- el encargado cambia un precio ----
@@ -72,7 +74,13 @@ async function supermercado() {
   await pestana('gestion'); bien('En Gestión sale la compra de hoy', await ve(G.locator('text=Marina'), 9000), await texto(G.locator('body'))); await foto('gestion');
   await boton('Cambiar una oferta'); await G.locator('[data-e]').first().click(); await G.locator('#mod #pn').fill('18,50 €'); await foto('gestion-oferta'); await G.locator('#mod #ok').click(); await espera(700);
   await boton('Verlo en el móvil'); await espera(500); const l = await ofertas(); bien('La oferta cambiada sale en el móvil, y siguen siendo cinco', l.length === 5 && l.some((x) => /asad/i.test(x) && x.includes('18,50')), l.join(' | ')); await foto('oferta');
-  await pestana('tienda'); return async () => ve(M.locator('#fEntrar #aN'));
+  // ---- y otras dos se quitan, confirmándolo: una de las que se ponen en Gestión y una de las que vienen de la caja ----
+  await pestana('gestion'); await ve(G.locator('[data-q]')); const cuantas = await G.locator('[data-q], [data-no]').count(); bien('En Gestión también son cinco', cuantas === 5, cuantas); let quedan = 5;
+  for (const x of ['[data-q]', '[data-no]']) {
+    await pestana('gestion'); await G.locator(x).first().click(); const t = await texto(G.locator('#mod.on h3')), que = (/«(.+)»/.exec(t) || [])[1] || '?'; bien(`Quitar «${que}» pide confirmarlo`, /^Quitar/.test(t) && await ve(G.locator('#mod.on #ok')), await texto(G.locator('#mod'))); await foto('gestion-quitar');
+    await G.locator('#mod.on #ok').click(); await espera(700); await boton('Verlo en el móvil'); await espera(500); const q = await ofertas(); quedan--; bien('Y ya no sale en el móvil', q.length === quedan && !q.some((y) => y.includes(que)), q.join(' | ')); await foto('oferta-quitada');
+  }
+  await pestana('tienda'); return async () => { if (!(await ve(M.locator('#fEntrar #aN')))) return false; await M.locator('.ahorano').click(); await M.locator('.nav [data-ve=ofertas]').click(); await ve(M.locator('.of2')); const z = await ofertas(); return z.length === 5 && z.some((x) => /asad/i.test(x) && x.includes('19,99')); };
 }
 
 (async () => {
