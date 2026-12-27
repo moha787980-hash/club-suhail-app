@@ -33,14 +33,19 @@ G.unaVez = async (sitio, que, nom, hace, ya) => {
     if (!si) throw e; dudas.delete(sitio);
   }
 };
-// una fila nueva. como: los datos por los que se la reconoce entre las que han llegado después
+// una fila nueva. como: los datos por los que se la reconoce entre las que han llegado después. La clave y el orden los calcula la página: al repetir pueden salir otros, y es lo mismo
 G.mete = async (tabla, fila, nom, como, hace = () => Api.ins(tabla, fila)) => {
   const [u] = await Api.sel(tabla, 'select=id&order=id.desc&limit=1'), f = como.map((k) => `&${k}=${fila[k] == null ? 'is.null' : 'eq.' + encodeURIComponent(fila[k])}`).join('');
-  return G.unaVez(tabla, fila, nom, hace, async () => (await Api.sel(tabla, `select=id&id=gt.${u ? u.id : 0}${f}`)).length > 0);
+  const { ref, orden, ...que } = fila;
+  return G.unaVez(tabla, que, nom, hace, async () => (await Api.sel(tabla, `select=id&id=gt.${u ? u.id : 0}${f}`)).length > 0);
 };
 // Cambiar un dato (un precio, el horario, «agotado», la pausa) se puede repetir sin miedo: si se corta, se manda otra vez antes de decir que no ha podido
 const fijo = async (f) => { const t = Date.now(); try { return await f(); } catch (e) { if (!e.red || Date.now() - t > 4000) throw e; await new Promise((r) => setTimeout(r, 700)); return f(); } };
 for (const k of ['upd', 'del']) { const f = Api[k]; Api[k] = (...a) => fijo(() => f.apply(Api, a)); }
+// La base da mil filas como mucho cada vez, y no avisa. Lo que puede ser más largo se pide por tandas, por su número: así no falta ni se repite nada
+const todas = G.todas = async (tabla, q) => { const l = []; for (;;) { const x = await Api.sel(tabla, `${q}&order=id.asc&limit=1000${l.length ? '&id=gt.' + l[l.length - 1].id : ''}`); l.push(...x); if (x.length < 1000) return l; } };
+// y la que solo enseña las últimas, lo dice
+G.hasta = (hay, n, la) => (hay ? `<p class="info">Est${la ? 'a' : 'o'}s son l${la ? 'a' : 'o'}s ${n} últim${la ? 'a' : 'o'}s.</p>` : '');
 // lo que la base dice en inglés, en español sencillo
 const traduce = Api.traducir, INGLES = [[/check constraint|invalid input syntax|out of range/i, 'Hay un número o una fecha que no vale. Repásalo.'], [/not-null constraint/i, 'Falta un dato.'], [/foreign key constraint/i, 'No se puede: se está usando en otro sitio.'],
   [/row-level security|permission denied/i, 'Solo lo puede cambiar el encargado.'], [/already (been )?registered|email.?exists/i, 'Ese correo ya tiene su cuenta.'], [/password/i, 'La contraseña es muy corta o muy fácil. Pon otra.'], [/validate email|email.*invalid|invalid.*email/i, 'Ese correo no está bien escrito.']];
@@ -55,9 +60,9 @@ const foto = (u) => `<span class="g-f${/-ll(-t)?\.|\/fotos\//.test(u || '') ? ' 
 const K = G.K = {
   s: [], p: [], g: [], a: new Map(),
   async trae() {
-    const n = '&negocio=eq.' + G.neg, [s, p, g, a] = await Promise.all([Api.sel('cat_secciones', 'select=*&order=orden.asc,id.asc' + n), Api.sel('cat_productos', 'select=*&order=orden.asc,id.asc' + n),
+    const n = '&negocio=eq.' + G.neg, [s, p, g, a] = await Promise.all([Api.sel('cat_secciones', 'select=*&order=orden.asc,id.asc' + n), todas('cat_productos', 'select=*' + n),
       Api.sel('cat_grupos', 'select=*&order=id.asc' + n), Api.sel('cat_agotados', 'select=que,hasta' + n)]);
-    Object.assign(K, { s, p, g, a: new Map(a.filter((x) => !x.hasta || x.hasta >= hoy()).map((x) => [x.que, x.hasta])) }); return K;
+    Object.assign(K, { s, p: p.sort((x, y) => x.orden - y.orden || x.id - y.id), g, a: new Map(a.filter((x) => !x.hasta || x.hasta >= hoy()).map((x) => [x.que, x.hasta])) }); return K;
   },
   familias: () => K.s.filter((x) => x.tipo === 'familia'), de: (sec) => K.p.filter((p) => p.seccion === sec), plato: (ref) => K.p.find((p) => p.ref === ref),
 };
@@ -352,15 +357,15 @@ V.ventas = async () => {
 // HOY: lo que pasa y lo que falta por hacer
 // =====================================================================
 async function revisar() {
-  const n = '&negocio=eq.' + G.neg, h = hoy(), r = [], [os, ps, ag, [t], pr] = await Promise.all([Api.sel('ofertas', 'select=titulo,cupon,activa,oculta,desde,hasta,foto_url,caja_ref,dto_tipo&activa=is.true&cliente_id=is.null' + n), Api.sel('recompensas', 'select=nombre,stock,hasta&activa=is.true' + n), Api.sel('cat_agotados', 'select=que,hasta&hasta=is.null' + n),
-    Api.sel('negocios', 'select=pedidos,pedidos_pausa,horas,suma_puntos&id=eq.' + G.neg), Api.sel('cat_productos', 'select=ref,nombre&activo=is.true&precio_cent=is.null' + n)]);
-  const sinP = esKebab() && !t.suma_puntos, vivas = os.filter((o) => !o.oculta && (!o.desde || o.desde <= h) && (!o.hasta || o.hasta >= h) && o.foto_url && !(sinP && o.cupon && !o.dto_tipo)), sinFoto = os.filter((o) => o.caja_ref && !o.oculta && !o.foto_url && (!o.hasta || o.hasta >= h)), fin = vivas.filter((o) => o.hasta && o.hasta <= hoy(1)), gasta = sinP ? [] : ps.filter((x) => x.stock <= 0 && (!x.hasta || x.hasta >= h));
+  const n = '&negocio=eq.' + G.neg, h = hoy(), aun = `&or=(hasta.is.null,hasta.gte.${h})`, r = [], [os, ps, ag, [t], pr] = await Promise.all([Api.sel('ofertas', 'select=titulo,cupon,activa,oculta,desde,hasta,foto_url,caja_ref,dto_tipo&activa=is.true&cliente_id=is.null' + aun + n), Api.sel('recompensas', 'select=nombre,stock&activa=is.true' + aun + n), Api.sel('cat_agotados', 'select=que,hasta&hasta=is.null' + n),
+    Api.sel('negocios', 'select=pedidos,pedidos_pausa,horas,suma_puntos&id=eq.' + G.neg), esKebab() ? Api.sel('cat_productos', 'select=ref&activo=is.true&precio_cent=is.null' + n) : []]);
+  const sinP = esKebab() && !t.suma_puntos, vivas = os.filter((o) => !o.oculta && (!o.desde || o.desde <= h) && o.foto_url && !(sinP && o.cupon && !o.dto_tipo)), sinFoto = os.filter((o) => o.caja_ref && !o.oculta && !o.foto_url), fin = vivas.filter((o) => o.hasta && o.hasta <= hoy(1)), gasta = sinP ? [] : ps.filter((x) => x.stock <= 0);
   if (esKebab() && t.pedidos !== 'no' && t.pedidos_pausa) r.push(['Los pedidos están en pausa', 'Siguen así hasta que toques «Volver a recibir»', 'pedidos']);
   if (esKebab() && t.pedidos !== 'no' && !t.horas) r.push(['Falta el horario', 'La app no sabe cuándo está abierto y deja pedir siempre', 'horario']);
   if (!vivas.length) r.push(['No hay ninguna oferta puesta', 'Pon una para que la vean al abrir la app', 'ofertas']);
   if (sinFoto.length) r.push([sinFoto.length === 1 ? 'Una oferta de la caja no tiene foto' : `${num(sinFoto.length)} ofertas de la caja no tienen foto`, 'Sin foto no salen en la app', 'ofertas']);
   fin.slice(0, 3).forEach((o) => r.push([`${o.titulo}`, `${o.cupon ? 'El cupón' : 'La oferta'} termina ${o.hasta === h ? 'hoy' : 'mañana'}`, 'ofertas'])); gasta.slice(0, 3).forEach((x) => r.push([x.nombre, 'Se ha acabado: quítalo o pon más', 'premios']));
-  if (ag.length) r.push([cuantos(ag.length, 'cosa agotada', 'cosas agotadas') + ' sin fecha', 'Míralo por si ya hay', 'productos']); if (esKebab() && pr.length) r.push([cuantos(pr.length, 'producto sin precio', 'productos sin precio'), 'No se pueden pedir', 'productos']);
+  if (ag.length) r.push([cuantos(ag.length, 'cosa agotada', 'cosas agotadas') + ' sin fecha', 'Míralo por si ya hay', 'productos']); if (pr.length) r.push([cuantos(pr.length, 'producto sin precio', 'productos sin precio'), 'No se pueden pedir', 'productos']);
   return r;
 }
 V.hoy = async () => {
