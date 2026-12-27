@@ -1,6 +1,6 @@
 // Los cortes de internet en la tienda: la base lo apunta y la respuesta se pierde, o internet se va un rato justo al tocar. Nada se apunta dos veces y nada se queda a medias.
-// cortes: los pedidos del Kebab. cortesCaja: las tarjetas del súper (devolver, dar un premio, hacer socio).
-const { W, sql, check, movil, texto, ve, entra } = require('./comun');
+// cortes: los pedidos del Kebab. cortesCaja: las tarjetas del súper (devolver, dar un premio, hacer socio). funciones: lo que contesta el servidor a la caja del súper y los avisos al móvil, con el código de verdad (supabase/functions).
+const { W, sql, check, movil, texto, ve, entra } = require('./comun'), fs = require('fs'), path = require('path');
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), avisa = (c, re) => c.waitForFunction((r) => new RegExp(r, 'i').test((document.querySelector('#toast.on') || {}).textContent), re.source, { timeout: 9000 }).then(() => true, () => false);
 // Un cliente nuevo sin pasar por las pantallas; con lineas, además pide
 const cliente = (p, nombre, club, lineas) => p.evaluate(async ([nombre, club, lineas]) => {
@@ -52,4 +52,48 @@ async function cortesCaja() {
   vuelve = await cae(c, 'caja_alta'); await c.click('#aOk'); await avisa(c, /internet/); await vuelve(); await c.click('#aOk'); check('Corte al hacer socio: al repetir sale su ficha, y es un socio', await avisa(c, /Socio creado/) && await ve(c, '#cli .cli:has-text("Elsa")') && sql(`select count(*) from clientes where telefono='${t}'`) === '1', await texto(c, '#toast'));
   await p.close(); await c.close();
 }
-module.exports = { cortes, cortesCaja };
+
+// Una función del servidor, corriendo aquí: se le quitan los tipos (Node 22.13 o más) y se le da lo que usa de Deno, de Supabase y de los avisos. La base es la de pruebas y contesta como la de verdad: mil filas como mucho
+const funcion = (nombre, { falla = () => null, webpush, env = {} } = {}) => {
+  const pide = (metodo, ruta, cuerpo) => { const q = {}; let uno = false; const o = { select: (c) => ((metodo === 'GET' && (q.select = c)), o), eq: (c, v) => ((q[c] = 'eq.' + v), o), gt: (c, v) => ((q[c] = 'gt.' + v), o), order: (c) => ((q.order = c), o), limit: (n) => ((q.limit = n), o), maybeSingle: () => ((uno = true), o),
+    then: (si, no) => (async () => {
+      const antes = falla(ruta, false); if (antes) return { data: null, error: antes };
+      const rpc = ruta.startsWith('rpc/'), r = await fetch(`${W}rest/v1/${ruta}?${rpc ? '' : new URLSearchParams(q)}`, { method: metodo, headers: { authorization: 'Bearer servicio' }, body: cuerpo && JSON.stringify(cuerpo) }); let d = await r.json().catch(() => null);
+      const luego = falla(ruta, true); if (luego) return { data: null, error: luego }; if (!r.ok) return { data: null, error: d };
+      if (rpc && Array.isArray(d)) { const g = Object.keys(q).find((k) => String(q[k]).startsWith('gt.')), c = (a, b) => (a < b ? -1 : a > b ? 1 : 0); if (g) d = d.filter((x) => x[g] > q[g].slice(3)); if (q.order) d.sort((a, b) => c(a[q.order], b[q.order])); d = d.slice(0, Math.min(q.limit || 1000, 1000)); }
+      return { data: uno ? d[0] ?? null : d, error: null }; })().then(si, no) }; return o; };
+  const base = { rpc: (f, a) => pide('POST', 'rpc/' + f, a), from: (t) => ({ select: (c) => pide('GET', t).select(c), update: (d) => pide('PATCH', t, d), insert: (d) => pide('POST', t, d), delete: () => pide('DELETE', t) }), auth: { getUser: async (j) => ({ data: { user: j.startsWith('tok-') ? { id: j.slice(4) } : null } }) } };
+  let hace; const js = require('module').stripTypeScriptTypes(fs.readFileSync(path.join(__dirname, '../../supabase/functions', nombre, 'index.ts'), 'utf8')).replace(/^import .*$/gm, '');
+  new Function('createClient', 'webpush', 'Deno', 'console', js)(() => base, webpush, { env: { get: (k) => ({ VAPID_PUBLIC: 'x', VAPID_PRIVATE: 'x', ...env })[k] }, serve: (f) => { hace = f; } }, { ...console, error: () => {} });
+  return async (cuerpo, cabeceras) => { const r = await hace(new Request('http://servidor/', { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo) })); return { estado: r.status, ...(await r.json()) }; };
+};
+
+async function funciones() {
+  // LA CAJA DEL SÚPER. Su cola va de una en una: si se le contesta que no (4xx, menos 401 y 429) tira esa compra y lo apunta en Problemas; con lo demás se para, la guarda y la repite
+  sql("insert into cajas(id,negocio,clave_hash) values ('caja-t','supermercado',encode(sha256('clave-t'::bytea),'hex')) on conflict (id) do nothing");
+  const t = '96' + String(Date.now()).slice(-11), t2 = '96' + String(Date.now() + 1).slice(-11), nuevo = (cod, n) => sql(`insert into tarjetas(codigo,estado,serie) values ('${cod}','disponible','supermercado'); begin; set local request.jwt.claim.role='service_role'; select caja_alta('${cod}','${n}','','6${cod.slice(-8)}',true,false,'supermercado'); commit`); nuevo(t, 'Noa'); nuevo(t2, 'Teo');
+  let roto = null; const tpv = funcion('tpv', { falla: (ruta, despues) => roto && ruta.startsWith('rpc/caja_') && !!roto.despues === despues ? roto : null }), caja = (b) => tpv(b, { 'x-caja-id': 'caja-t', 'x-caja-clave': 'clave-t' });
+  let q = [], tiradas = []; const cola = async () => { while (q.length) { const r = await caja(q[0]); if (r.estado >= 400 && (r.estado >= 500 || [401, 429].includes(r.estado))) return; if (r.estado >= 400) tiradas.push(r.error); q.shift(); } };
+  const compra = (ticket, o) => ({ accion: 'compra', codigo: t, importe_cent: 5000, extra_cent: 0, usar_puntos: 0, ticket, ...o }), apuntado = (ticket) => sql(`select count(*)||':'||coalesce(sum(importe_cent),0) from movimientos where tipo='compra' and ticket='caja-t:${ticket}'`), pts = () => +sql(`select c.puntos from clientes c join tarjetas x on x.cliente_id=c.id where x.codigo='${t}'`);
+  const mal = []; let i = 0; for (const [que, e] of Object.entries({ 'no contesta': { message: 'TypeError: fetch failed', code: '' }, 'sin conexiones': { code: 'PGRST003', message: 'Timed out' }, 'tarda demasiado': { code: '57014', message: 'canceling statement' }, 'chocan dos': { code: '40P01', message: 'deadlock' }, 'disco lleno': { code: '25006', message: 'read-only' }, 'a medio poner al día': { code: 'PGRST202', message: 'Could not find the function' }, 'clave del servidor mal puesta': { code: 'P0001', message: 'sin permiso' }, 'se pierde la respuesta': { despues: true, message: 'fetch failed' } })) {
+    const p0 = pts(), k = 'F' + ++i; q = [compra(k), compra(k + 'b')]; tiradas = []; roto = e; await cola(); const espera = q.length; roto = null; await cola(); if (espera !== 2 || tiradas.length || q.length || apuntado(k) !== '1:5000' || apuntado(k + 'b') !== '1:5000' || pts() - p0 !== 20) mal.push(`${que}: en la cola ${espera}, tiradas ${tiradas}, apuntado ${apuntado(k)}, puntos +${pts() - p0}`); }
+  check('Caja del súper: si la base falla un momento, la compra se queda en la cola y entra después, una sola vez', !mal.length, mal);
+  sql(`begin; set local request.jwt.claim.role='service_role'; select caja_compra('${t2}',100,'caja-t:DEOTRO'); commit`); q = [compra('N1', { codigo: '0000000098765' }), compra('N2', { usar_puntos: 99990 }), compra('DEOTRO'), compra('N3')]; tiradas = []; await cola();
+  check('Un «no» de verdad se dice y no atasca a las siguientes', tiradas.length === 3 && /Tarjeta no válida/.test(tiradas[0]) && /Puntos insuficientes/.test(tiradas[1]) && /otro cliente/.test(tiradas[2]) && apuntado('N3') === '1:5000', tiradas);
+  const imp = []; for (const v of [undefined, null, '', '12,50', '12.50', 12.5, 'abc', true, [1200], 1e21]) { const r = await caja(compra('M', { importe_cent: v })); if (r.estado !== 400 || !/céntimos/.test(r.error) || apuntado('M') !== '0:0') imp.push([v, r.estado, apuntado('M')]); }
+  const luego = await caja(compra('M')); check('Una compra sin importe, o que no viene en céntimos enteros, no se apunta de 0 €. Cuando llega bien, entra', !imp.length && luego.estado === 200 && !luego.repetido && apuntado('M') === '1:5000', [imp, luego]);
+  const bien = []; for (const [n, v, queda] of [['V1', 1999, '1:1999'], ['V2', '1999', '1:1999'], ['V3', 0, '1:0'], ['V4', -1, '1:0'], ['V5', 500000, '1:500000']]) { const r = await caja(compra(n, { importe_cent: v })); if (r.estado !== 200 || apuntado(n) !== queda) bien.push([v, r, apuntado(n)]); }
+  check('Lo que manda la caja vale: céntimos enteros, 0, y el −1 que deja el redondeo de una oferta', !bien.length, bien);
+  const dev = (ref, v) => caja({ accion: 'devolucion', ticket: 'V5', referencia: ref, importe_cent: v }), devuelto = () => -sql("select coalesce(sum(importe_cent),0) from movimientos where tipo='devolucion' and ticket like 'caja-t:%'"); const d1 = await dev('R1', 'abc'), d2 = await dev('R2', 10.5), d0 = devuelto(), d3 = await dev('R3', 100000), dq = devuelto(), d4 = await dev('R4', null);
+  check('Devolver: un importe imposible no devuelve nada, y sin importe se devuelve lo que queda', d1.estado === 400 && d2.estado === 400 && d0 === 0 && d3.estado === 200 && dq === 100000 && d4.estado === 200 && devuelto() === 500000, [d1, d2, d0, d3, dq, d4, devuelto()]);
+
+  // LOS AVISOS AL MÓVIL, con mil doscientos móviles puestos
+  const llega = {}, webpush = { setVapidDetails: () => {}, sendNotification: async (s) => { await espera(1); if (s.endpoint.includes('muerto')) throw Object.assign(new Error('ya no existe'), { statusCode: 410 }); llega[s.endpoint] = (llega[s.endpoint] || 0) + 1; } }, push = funcion('enviar-push', { webpush }), J = { authorization: 'Bearer tok-' + sql("select id from auth.users where email='encargado@x.es'") };
+  const pon = (n, pre) => sql(`delete from push_subs; insert into push_subs(endpoint,cliente_id,p256dh,auth) select 'https://avisos/${pre}'||md5(g::text), (select cliente_id from tarjetas where codigo='${t}'), 'p', 'a' from generate_series(1,${n}) g`), mensaje = () => +sql("insert into mensajes(titulo,texto,segmento,negocio) values ('Mañana cerramos','Volvemos el lunes.','todos','supermercado') returning id"), van = () => { const v = Object.values(llega); return [v.length, Math.max(0, ...v)].join(':'); }, limpia = () => Object.keys(llega).forEach((k) => delete llega[k]);
+  pon(1200, ''); let m = mensaje(), r = await push({ mensaje: m }, J); check('Un aviso les llega a los 1.200, y una vez a cada uno', r.enviados === 1200 && van() === '1200:1' && sql(`select enviados from mensajes where id=${m}`) === '1200', [r, van()]);
+  r = await push({ mensaje: m }, J); check('Si se pide otra vez porque se perdió la respuesta, dice a cuántos les llegó y no sale de nuevo', r.enviados === 1200 && van() === '1200:1', [r, van()]);
+  limpia(); m = mensaje(); await Promise.all([push({ mensaje: m }, J), push({ mensaje: m }, J)]); check('Desde dos pantallas a la vez, tampoco sale dos veces', van() === '1200:1', van());
+  limpia(); pon(3, 'muerto'); m = mensaje(); r = await push({ mensaje: m }, J); pon(2, ''); const otra = await push({ mensaje: m }, J); check('Si no le ha llegado a nadie, se puede repetir', r.enviados === 0 && otra.enviados === 2 && van() === '2:1', [r, otra, van()]);
+  sql('delete from push_subs');
+}
+module.exports = { cortes, cortesCaja, funciones };

@@ -20,6 +20,12 @@ const MOTIVO: Record<string, string> = {
   agotado: "este premio está agotado",
 };
 const entero = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.trunc(n) : 0; };
+// Un importe son céntimos enteros, como los manda la caja. Si falta o viene otra cosa se contesta que no: antes se apuntaba una compra de 0 €. Uno negativo cuenta como 0: el redondeo de una oferta puede dejar el total de la caja en −1 céntimo, y esa venta es buena
+const centimos = (v: unknown) => {
+  const n = typeof v === "string" && /^-?\d+$/.test(v) ? Number(v) : v;
+  if (typeof n !== "number" || !Number.isSafeInteger(n)) throw new HttpError(400, "El importe tiene que venir en céntimos, sin decimales");
+  return Math.max(0, n);
+};
 
 async function sha256hex(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -30,11 +36,13 @@ function iguales(a: string, b: string) { if (a.length !== b.length) return false
 // deno-lint-ignore no-explicit-any
 type Fila = Record<string, any>;
 
+// La caja tira lo que se le contesta con un 400, y lo que se le contesta con un 503 lo guarda y lo repite sola. Un «no» de verdad es lo que la base dice de los datos que le llegan: sus propios avisos (P0001), o un valor que no vale (22), que choca con otro (23) o que no cabe (54).
+// Lo demás es que ahora no puede: no contesta, va tarde, chocan dos a la vez, le falta algo o no reconoce a esta función. Con un 400 ahí, el cliente perdía para siempre los puntos de esa compra
 async function rpc(fn: string, args: Fila) {
   const { data, error } = await sb.rpc(fn, args);
   if (error) {
     const m = String(error.message || "error");
-    if (/sin permiso/.test(m)) throw new HttpError(403, "Sin permiso");
+    if (!/^(P0001$|22|23|54)/.test(error.code || "") || m === "sin permiso") { console.error(fn, error); throw new HttpError(503, "El club no contesta ahora. Prueba en un momento"); }
     throw new HttpError(400, m.charAt(0).toUpperCase() + m.slice(1));
   }
   return data;
@@ -68,7 +76,7 @@ Deno.serve(async (req) => {
       case "compra": {
         const ticket = String(b.ticket ?? "").trim();
         if (!ticket) throw new HttpError(400, "Falta el número de ticket");
-        const r = await rpc("caja_compra", { p_codigo: codigo, p_importe_cent: Math.max(0, entero(b.importe_cent)), p_ticket: cajaId + ":" + ticket, p_usar_puntos: Math.max(0, entero(b.usar_puntos)), p_negocio: neg, p_extra_cent: Math.max(0, entero(b.extra_cent)) });
+        const r = await rpc("caja_compra", { p_codigo: codigo, p_importe_cent: centimos(b.importe_cent), p_ticket: cajaId + ":" + ticket, p_usar_puntos: Math.max(0, entero(b.usar_puntos)), p_negocio: neg, p_extra_cent: Math.max(0, entero(b.extra_cent)) });
         // el detalle va después y nunca estorba: si viene mal, la compra y los puntos ya están apuntados
         if (b.detalle) try { await rpc("caja_ticket", { p_ticket: cajaId + ":" + ticket, p_detalle: b.detalle, p_negocio: neg }); } catch (e) { console.error("detalle del ticket", (e as Error).message); }
         return json(r);
@@ -105,7 +113,7 @@ Deno.serve(async (req) => {
       case "devolucion": {
         const ticket = String(b.ticket ?? "").trim(), referencia = String(b.referencia ?? "").trim();
         if (!ticket || !referencia) throw new HttpError(400, "Falta el ticket o la referencia de la devolución");
-        return json(await rpc("caja_devolucion", { p_ticket: cajaId + ":" + ticket, p_importe_cent: b.importe_cent == null ? null : Math.max(0, entero(b.importe_cent)), p_referencia: cajaId + ":" + referencia, p_negocio: neg }));
+        return json(await rpc("caja_devolucion", { p_ticket: cajaId + ":" + ticket, p_importe_cent: b.importe_cent == null ? null : centimos(b.importe_cent), p_referencia: cajaId + ":" + referencia, p_negocio: neg }));
       }
       case "entregar":
         return json(await rpc("caja_entregar_canje", { p_codigo: codigo, p_negocio: neg }));
