@@ -49,6 +49,7 @@ La caja sigue cobrando y guarda las compras hasta que vuelva la app. En el Kebab
 3. Elige «Dejarlo todo como estaba» y toca **Recuperar**.
 4. En la caja: Gestión → Club Suhail online → pon la dirección nueva. La clave es la misma.
 5. En `admin.html` → **Personal**, crea otra vez a los trabajadores.
+6. Si la app daba las tarjetas del Kebab: en el SQL Editor de Supabase, `update tarjetas set estado = 'bloqueada', motivo = 'lista de antes' where movil and estado = 'disponible';`. Después carga en Gestión → Tarjetas una lista nueva, la misma que Mosaico cargue en el kiosco. En la de antes puede haber números dados después de la última copia, y dos personas tendrían la misma tarjeta.
 
 Los clientes entran otra vez con su teléfono y las 4 últimas cifras de su tarjeta de la app, que están en la foto que guardaron; con la de plástico del súper, con un código de la caja. Vuelven sus puntos, sus compras y los últimos 6.000 tickets y 6.000 pedidos. Las fotos de las ofertas las vuelve a mandar la caja; las que se subieron a mano se ponen otra vez.
 

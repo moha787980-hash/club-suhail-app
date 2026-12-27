@@ -29,7 +29,7 @@ El cliente pide y paga él solo en el kiosco, y los puntos los lleva el kiosco. 
 
 En los tres casos, las de plástico tienen que estar cargadas en el kiosco. Si otro día cambias de opción, quien ya tiene su tarjeta la sigue viendo.
 
-4. **Prueba una en el kiosco**, de plástico y del móvil: paga 10 €, mira que salgan 10 puntos, devuélvelo y mira que se quiten.
+4. **Prueba una en el kiosco**, de plástico y del móvil: paga 10 €, mira que salgan 10 puntos, devuélvelo y mira que se quiten. Para la del móvil no hace falta que la app esté publicada: por el chat te llega una tarjeta de prueba, con el primer número de la lista.
 5. **Que te enseñen a hacer dos cosas** que la app promete al cliente: pasar los puntos de una tarjeta perdida a otra, y borrar una tarjeta con sus compras.
 6. **Solo entonces**, reparte los carteles y las tarjetas.
 
@@ -39,6 +39,7 @@ Los puntos del Kebab en Gestión → Puntos se quedan apagados: si no, se contar
 
 1. **Sube el tope de altas.** Supabase deja abrir 30 cuentas por hora desde la misma conexión, y todos los que usan la wifi de la tienda cuentan como uno. En Supabase, **Authentication → Rate Limits → Rate limit for anonymous users**: pon 300. Lo dice su documentación: [el tope](https://supabase.com/docs/guides/auth/auth-anonymous#abuse-prevention-and-rate-limits) y [cómo se cambia](https://supabase.com/docs/guides/auth/rate-limits/change).
 2. **Prueba el cartel** con la app ya publicada: apunta con un iPhone y con un Android, y hazte una tarjeta con cada uno.
+3. **La app da como mucho 120 tarjetas del Kebab en una hora y 500 en un día**, para que nadie gaste la lista con teléfonos inventados. Si se llega, el cliente lee «Ahora mismo se está apuntando mucha gente. Prueba más tarde.»
 
 ## Publicar, en orden
 
