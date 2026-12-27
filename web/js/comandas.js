@@ -19,7 +19,7 @@ const escribe = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } };
 const lee = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, pon = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
 const Comandas = window.Comandas = {
-  neg: '', D: null, marca: null, entera: 0, va: 0, col: 'recibido', busca: '', tocados: new Set(), llaman: new Set(), agot: null, vista: null, haciendo: 0, malo: null, latido: null, puede: () => true, al: () => {}, echa: () => {}, puntos: true, hechos: false,
+  neg: '', D: null, marca: null, entera: 0, va: 0, col: 'recibido', busca: '', tocados: new Set(), llaman: new Set(), dudas: new Map(), agot: null, vista: null, haciendo: 0, malo: null, latido: null, puede: () => true, al: () => {}, echa: () => {}, puntos: true, hechos: false,
   mudo: lee('clubSuhail.mudo') === 'si', papelSolo: lee('clubSuhail.papel') === 'si',
   get modo() { return this.D ? this.D.pedidos.modo : 'no'; },
   cols() { return this.modo === 'antes' ? [['recibido', 'Nuevos', 'Nuevos'], ['preparando', 'En cocina', 'Cocina'], ['listo', 'Para recoger', 'Listos']] : [['recibido', 'Por pagar', 'Cobrar'], ['preparando', 'En cocina', 'Cocina'], ['listo', 'Para entregar', 'Entregar']]; }, // el nombre corto, para el móvil
@@ -27,7 +27,7 @@ const Comandas = window.Comandas = {
   // ---- traer y vigilar ----
   // como: { mira: si ve los pedidos, puede, puntos, al: cuando cambia algo, echa: cuando la sesión o el permiso ya no valen }
   async abre(neg, como) { this.cierra(); Object.assign(this, { busca: '', hechos: false }, como, { neg }); if (!this.mira) return; $('#pdCols').innerHTML = '<p class="nada">Cargando los pedidos…</p>'; $('#pdCols')._t = null; this.altavoz(); await this.trae(); this.late(); },
-  cierra() { Object.assign(this, { neg: '', mira: false, D: null, marca: null, agot: null, malo: null, yendo: null, vista: null }); this.llaman.clear(); clearTimeout(this.tm); this.tm = null; document.title = 'Caja · Suhail'; },
+  cierra() { Object.assign(this, { neg: '', mira: false, D: null, marca: null, agot: null, malo: null, yendo: null, vista: null }); this.llaman.clear(); this.dudas.clear(); clearTimeout(this.tm); this.tm = null; document.title = 'Caja · Suhail'; },
   // el reloj va aparte (en un «worker») para que el navegador no lo duerma si hay otra ventana delante, como la caja de siempre
   late() {
     if (this.latido) return; const t = () => { if (!this.mira) return; this.trae().catch((e) => this.echa(e)); if (this.llaman.size) this.suena(); this.horas(); };
@@ -45,7 +45,9 @@ const Comandas = window.Comandas = {
   llega(d) {
     const era = this.D && new Set(this.D.vivas.map((k) => k.id)), nuevos = era ? d.vivas.filter((k) => k.estado === 'recibido' && !era.has(k.id)) : []; this.D = d; this.agot = d.agotados;
     if (nuevos.length) { this.suena(nuevos.some((k) => k.antes) ? 2 : 1); this.dice(nuevos.map((k) => `Pedido nuevo, el ${k.numero}`).join('. ')); }
-    this.quienes(); this.pinta(); if (!$('#ago').hidden) this.pintaAgotado(); this.alDia(); this.al();
+    this.quienes(); this.pinta(); if (!$('#ago').hidden) this.pintaAgotado();
+    this.dudas.forEach((x, id) => { const k = this.uno(id); if (k && x.ya(k)) { x.acaba(k); const e = $('#toast.mal'); if (e) e.className = ''; } else if (!k || Date.now() - x.t > 30000) this.dudas.delete(id); }); // pasado un rato, lo que no está es que no llegó
+    this.alDia(); this.al();
   },
   // Con dos pantallas, la ficha abierta en una puede quedarse vieja: se pone al día o se cierra, y así nadie cobra dos veces
   mirando(k, como) { this.vista = { id: k.id, como, era: this.firma(k, como) }; return `data-k="${k.id}"`; },
@@ -59,14 +61,25 @@ const Comandas = window.Comandas = {
   quienes() { this.llaman = new Set(this.D.vivas.filter((k) => k.estado === 'recibido' && (k.antes || (k.aqui && !this.tocados.has(k.id)))).map((k) => k.id)); document.title = (this.llaman.size ? `(${this.llaman.size}) ` : '') + 'Caja · Suhail'; },
   // lo que contesta la base se ve al momento, sin esperar a la siguiente vuelta
   cambia(k) { const D = this.D; if (!D) return; this.va++; D.vivas = D.vivas.filter((x) => x.id !== k.id); D.hechas = D.hechas.filter((x) => x.id !== k.id); if (VIVOS.includes(k.estado)) { D.vivas.push(k); D.vivas.sort((a, b) => a.id - b.id); } else D.hechas.unshift(k); this.marca = null; this.quienes(); this.pinta(); this.al(); },
-  async haz(id, accion, mas, b) {
+  // Lo que se toca en un pedido. «fin» es lo que viene cuando la base ya lo tiene: cerrar la ficha, avisar al cliente, la barra de «Deshacer».
+  // Si se pierde la respuesta no se sabe si lo tiene. Se repite solo una vez y, si sigue sin internet, queda en duda: al volver a ver el pedido (llega) se termina lo que faltaba. Si no, el papel de cocina no salía nunca y al cliente no se le avisaba
+  async haz(id, accion, mas, b, fin) {
+    id = +id; const era = this.uno(id), atras = accion === 'atras', duda = this.dudas.get(id), manda = () => Api.rpc('caja_comanda', { p_id: id, p_accion: accion, ...(mas || {}) }), mira = () => Api.rpc('caja_comanda_ver', { p_negocio: this.neg, p_codigo: era.codigo });
+    const va = atras ? { entregado: 'listo', listo: 'preparando', preparando: 'recibido' }[era && era.estado] : { aceptar: 'preparando', listo: 'listo', entregar: 'entregado', cancelar: 'cancelado', no_viene: 'no_recogido' }[accion];
+    const ya = (k) => accion === 'cobrar' ? !!k.cobrado : accion === 'minutos' ? k.lista_para !== era.lista_para : k.estado === va;
+    const acaba = (k) => { this.dudas.delete(id); if (this.papelSolo && !k.aviso && era && era.estado === 'recibido' && k.estado === 'preparando') this.papel(k); fin(k); };
     this.haciendo++;
     const r = await seguro(async () => {
-      const antes = this.uno(id), k = await Api.rpc('caja_comanda', { p_id: +id, p_accion: accion, ...(mas || {}) }); this.cambia(k);
-      if (this.papelSolo && !k.aviso && antes && antes.estado === 'recibido' && k.estado === 'preparando') this.papel(k); return k;
+      if (atras && duda) { const k = await mira(); if (k && k.estado !== era.estado) { this.cambia(k); if (duda.ya(k)) duda.acaba(k); return null; } } // repetirlo no hace daño, menos «atrás», que bajaría dos pasos: en la duda se mira primero
+      const t = Date.now(); try { return await manda(); } catch (e) {
+        if (!e.red || !era) throw e; this.dudas.set(id, { ya, acaba, t }); if (Date.now() - t > 4000) throw e;
+        await new Promise((ok) => setTimeout(ok, 600)); const k = await (atras ? mira() : manda()); if (k && (!atras || ya(k))) return k; throw e;
+      }
     }, b);
-    this.haciendo--; if (!r) { this.marca = null; this.trae().catch((e) => this.echa(e)); } return r; // si dice que no es que lo ha tocado otra pantalla: se trae como está
+    this.haciendo--; if (r) { this.cambia(r); acaba(r); } else { this.marca = null; this.trae().catch((e) => this.echa(e)); } // si dice que no es que lo ha tocado otra pantalla: se trae como está
   },
+  // Cierra la ficha de ese pedido. Si mientras contestaba la base se ha abierto la de otro, esa se queda
+  quita(id) { if ($(`#mod.on [data-k="${id}"]`)) cerrarModal(); },
   // El aviso al móvil del cliente. Si falla no pasa nada: su app también lo mira sola
   avisa(k) { Api.req('POST', '/functions/v1/enviar-push', { comanda: k.id }).catch(() => {}); },
   uno(id) { return this.D && [...this.D.vivas, ...this.D.hechas].find((k) => k.id === +id); },
@@ -145,23 +158,26 @@ const Comandas = window.Comandas = {
   cobra(k, aviso) {
     this.tocados.add(k.id); const de = this.mirando(k, 'cobra'), da = k.estado === 'listo'; this.quienes(); this.pinta();
     const s = modal(`<div class="fk co" ${de}><p class="info">Pedido ${k.numero}, ${QUIEN(k)}</p><p class="co-t">${eur(k.total)}</p>${aviso ? `<p class="cm-n">${esc(aviso)}</p>` : ''}${k.descuento ? `<p class="info">Ya lleva quitado ${esc(k.vale || 'su descuento')}: −${eur(k.descuento)}</p>` : ''}${this.lineas(k)}<p class="info">Cóbralo en tu caja, como siempre.</p><button class="cta" id="coS">${da ? 'Cobrado y entregado' : k.estado === 'preparando' ? 'Cobrado' : 'Cobrado, a cocina'}</button><button class="cta dos" onclick="cerrarModal()">Todavía no</button></div>`);
-    $('#coS', s).onclick = async (e) => { const r = await this.haz(k.id, da ? 'entregar' : 'cobrar', null, e.currentTarget); if (!r) return; if (r.aviso) return this.cobra(r, r.aviso); cerrarModal(); this.hecho(`Pedido ${k.numero} cobrado${da ? ' y entregado' : k.estado === 'recibido' ? '. A cocina' : ''}`); };
+    $('#coS', s).onclick = (e) => { this.haz(k.id, da ? 'entregar' : 'cobrar', null, e.currentTarget, (r) => { if (r.aviso) return this.cobra(r, r.aviso); this.quita(r.id); this.hecho(`Pedido ${k.numero} cobrado${da ? ' y entregado' : k.estado === 'recibido' ? '. A cocina' : ''}`); }); };
   },
   acepta(k, cambia) {
     const de = this.mirando(k, 'acepta'), suyo = this.D.pedidos.minutos, M = [...new Set([5, 10, 15, 20, 30, 45, suyo])].sort((a, b) => a - b);
     const s = modal(`<div class="fk" ${de}><h3>${cambia ? `Pedido ${k.numero}: ¿cuánto le falta?` : `Pedido ${k.numero}: ¿en cuánto está?`}</h3><p class="info">${k.para && !cambia ? `Lo quiere a las ${HORA(k.para)}.` : 'Se lo decimos al cliente en la app.'}</p>${k.para && !cambia ? `<button class="cta" data-m="">Para las ${HORA(k.para)}</button>` : ''}<div class="mins">${M.map((m) => `<button data-m="${m}"${m === suyo && !k.para && !cambia ? ' class="si"' : ''}><b>${m}</b> min</button>`).join('')}</div><button class="cta dos" onclick="cerrarModal()">Cancelar</button></div>`);
-    $$('[data-m]', s).forEach((b) => { b.onclick = async () => { const r = await this.haz(k.id, cambia ? 'minutos' : 'aceptar', b.dataset.m ? { p_minutos: +b.dataset.m } : null, b); if (!r) return; if (!cambia) this.avisa(r); cerrarModal(); this.hecho(`Pedido ${k.numero} para las ${HORA(r.lista_para)}`); }; });
+    $$('[data-m]', s).forEach((b) => { b.onclick = () => { this.haz(k.id, cambia ? 'minutos' : 'aceptar', b.dataset.m ? { p_minutos: +b.dataset.m } : null, b, (r) => { if (!cambia) this.avisa(r); this.quita(r.id); this.hecho(`Pedido ${k.numero} para las ${HORA(r.lista_para)}`); }); }; });
   },
   noPuede(k) {
     const s = modal(`<div class="fk" ${this.mirando(k, 'no')}><h3>Cancelar el pedido ${k.numero}</h3><p class="info">${k.cobrado ? `Devuélvele ${eur(k.total)}.${this.puntos ? ' Los puntos se quitan solos.' : ''}` : 'El cliente lo verá en su app con el motivo que elijas.'}</p><div class="mot">${MOTIVOS.map(([m, t], i) => `<label><input type="radio" name="mot" value="${esc(m)}"${i ? '' : ' checked'}><span>${esc(t || m)}</span></label>`).join('')}</div><button class="cta" id="noS">Cancelar el pedido</button><button class="cta dos" onclick="cerrarModal()">Volver</button></div>`);
-    $('#noS', s).onclick = async (e) => { const m = $('[name=mot]:checked', s).value, r = await this.haz(k.id, 'cancelar', { p_motivo: m }, e.currentTarget); if (!r) return; if (r.motivo === m && m !== PEDIDO_SUYO) this.avisa(r); cerrarModal(); toast(`Pedido ${k.numero} cancelado`); }; // si lo había quitado él, no se le avisa
+    $('#noS', s).onclick = (e) => { const m = $('[name=mot]:checked', s).value; this.haz(k.id, 'cancelar', { p_motivo: m }, e.currentTarget, (r) => {
+      if (r.motivo === m && m !== PEDIDO_SUYO) this.avisa(r); this.quita(r.id); // si lo había quitado él, no se le avisa
+      if (r.cobrado && !k.cobrado) modal(`<div class="fk"><h3>Devuélvele ${eur(r.total)}</h3><p class="info">El pedido ${k.numero} está cancelado, pero se acababa de cobrar en otra pantalla.${this.puntos ? ' Los puntos se quitan solos.' : ''}</p><button class="cta" onclick="cerrarModal()">Hecho</button></div>`);
+      else toast(`Pedido ${k.numero} cancelado${r.cobrado ? `. Devuélvele ${eur(r.total)}` : ''}`); }); };
   },
   noVino(k) {
     const s = modal(`<div class="fk" ${this.mirando(k, 'no')}><h3>¿No ha venido a por el pedido ${k.numero}?</h3><p class="info">Queda apuntado. A quien deja dos sin recoger, la próxima vez se le prepara cuando llega y paga.</p><button class="cta" id="nvS">No ha venido</button><button class="cta dos" onclick="cerrarModal()">Volver</button></div>`);
-    $('#nvS', s).onclick = async (e) => { if (await this.haz(k.id, 'no_viene', null, e.currentTarget)) { cerrarModal(); toast(`Pedido ${k.numero}: no ha venido`); } };
+    $('#nvS', s).onclick = (e) => { this.haz(k.id, 'no_viene', null, e.currentTarget, (r) => { this.quita(r.id); toast(`Pedido ${k.numero}: no ha venido`); }); };
   },
   // lo que se acaba de hacer, con su «Deshacer» a mano
-  hecho(t, id) { let e = $('#hecho'); if (!e) { e = document.createElement('div'); e.id = 'hecho'; e.setAttribute('role', 'status'); document.body.append(e); } e.innerHTML = `<span>${esc(t)}</span>${id ? `<button data-c="atras:${id}">Deshacer</button>` : ''}`; e.className = 'on'; clearTimeout(e._t); e._t = setTimeout(() => { e.className = ''; }, 7000); },
+  hecho(t, id) { let e = $('#hecho'); if (!e) { e = document.createElement('div'); e.id = 'hecho'; e.setAttribute('role', 'status'); document.body.append(e); e.onclick = (x) => { if (!x.target.closest('button')) e.className = ''; }; } e.innerHTML = `<span>${esc(t)}</span>${id ? `<button data-c="atras:${id}">Deshacer</button>` : ''}`; e.className = 'on'; clearTimeout(e._t); e._t = setTimeout(() => { e.className = ''; }, 7000); },
   papel(k) {
     let e = $('#papel'); if (!e) { e = document.createElement('div'); e.id = 'papel'; document.body.append(e); }
     e.innerHTML = `<h1>${k.numero}</h1><p class="c">${QUIEN(k)}</p><p class="c">${fechaHora(k.creado)}${k.lista_para && k.antes ? ` · para las ${HORA(k.lista_para)}` : ''}</p><hr>${k.lineas.map((l) => `<p class="l">${l.n} x ${esc(l.t)}</p>${(l.op || []).map((o) => `<p class="o${o.g === 'sin' ? ' s' : ''}">${o.n > 1 ? o.n + ' x ' : ''}${esc(o.t)}</p>`).join('')}`).join('')}${k.nota ? `<p class="n">${esc(k.nota)}</p>` : ''}<hr><p class="t"><span>${k.cobrado ? 'PAGADO' : 'POR PAGAR'}</span><span>${eur(k.total)}</span></p><p class="c">Kebab Suhail · ${esc(k.codigo)}</p>`; window.print();
@@ -197,8 +213,8 @@ const Comandas = window.Comandas = {
     const [q, a] = b.dataset.c.split(':'), k = this.uno(a);
     if (q === 'col') { this.col = a; this.hechos = false; return this.pinta(); } if (q === 'hechos') { this.hechos = !this.hechos; return this.pinta(); } if (q === 'carta') return seguro(() => this.agotado(), b);
     const abre = { ver: 'ficha', cobra: 'cobra', acepta: 'acepta', no: 'noPuede', novino: 'noVino', imp: 'papel' }[q]; if (abre) return k && this[abre](k); if (q === 'mas') return k && this.acepta(k, true);
-    if (q === 'listo') return this.haz(a, 'listo', null, b).then((r) => { if (r) { this.avisa(r); cerrarModal(); this.hecho(`Pedido ${r.numero} listo. Ya lo sabe`, r.id); } }); if (q === 'da') return this.haz(a, 'entregar', null, b).then((r) => { if (r) { cerrarModal(); this.hecho(`Pedido ${r.numero} entregado`, r.id); } });
-    if (q === 'atras') return this.haz(a, 'atras', null, b).then((r) => { if (r) { cerrarModal(); const e = $('#hecho'); if (e) e.className = ''; toast(`Pedido ${r.numero}: vuelve a «${(this.cols().find(([x]) => x === r.estado) || [])[1]}»`); } });
+    if (q === 'listo') return this.haz(a, 'listo', null, b, (r) => { this.avisa(r); this.quita(r.id); this.hecho(`Pedido ${r.numero} listo. Ya lo sabe`, r.id); }); if (q === 'da') return this.haz(a, 'entregar', null, b, (r) => { this.quita(r.id); this.hecho(`Pedido ${r.numero} entregado`, r.id); });
+    if (q === 'atras') return this.haz(a, 'atras', null, b, (r) => { this.quita(r.id); const e = $('#hecho'); if (e) e.className = ''; toast(`Pedido ${r.numero}: vuelve a «${(this.cols().find(([x]) => x === r.estado) || [])[1]}»`); });
     if (q === 'ago') return this.marcaAgotado(a, b.dataset.t);
     if (q === 'pausa') return seguro(async () => { const m = this.tm ? this.D.pedidos.minutos : null; clearTimeout(this.tm); this.tm = null; this.D.pedidos = await Api.rpc('caja_comandas_pausa', { p_negocio: this.neg, p_pausa: a === '1', p_minutos: m }); this.va++; this.marca = null; this.pinta(); toast(a === '1' ? 'En pausa: en la app no se puede pedir' : 'Ya se puede pedir en la app'); }, b);
     if (q === 'min') { // se ve al momento y se guarda al dejar de tocar, que suelen ser varios toques seguidos
@@ -210,6 +226,16 @@ const Comandas = window.Comandas = {
   },
   boton() { const e = $('#bSon'); if (e) { e.innerHTML = this.mudo ? ICO.mudo : ICO.son; e.setAttribute('aria-label', this.mudo ? 'Encender el sonido' : 'Apagar el sonido'); e.classList.toggle('no', this.mudo); } const i = $('#bImp'); if (i) { i.innerHTML = ICO.imp; i.setAttribute('aria-pressed', this.papelSolo); i.setAttribute('aria-label', 'Imprimir solo al ir a cocina'); } const c = $('#pdCam'); if (c) c.innerHTML = ICO.cam; },
 };
+// Dos toques seguidos en el mismo sitio son uno. En cuanto contesta la base la lista se recoloca, o sube una ficha, y debajo del dedo queda otro botón que nadie ha querido tocar: se daba por listo el pedido de al lado.
+// Donde se acaba de tocar no vale lo que ha aparecido hace un momento. En otro sitio sí, por deprisa que sea
+{
+  let x = 0, y = 0, era = '', hay = '', toque = 0, sale = 0; const cual = (e) => { const b = e && e.closest('button,a,#mod'); return b ? Object.values(b.dataset).join() || b.id || b.textContent : ''; };
+  new MutationObserver(() => { const q = era && cual(document.elementFromPoint(x, y)); if (q !== hay) { hay = q; sale = Date.now(); } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  addEventListener('click', (e) => {
+    if (!e.detail) return; const t = Date.now(), q = cual(e.target), otro = era && q !== era && Math.hypot(e.clientX - x, e.clientY - y) < 30 && (t - toque < 350 || t - sale < 600); toque = t; // con el teclado no hay sitio
+    if (otro) { e.stopPropagation(); return e.preventDefault(); } x = e.clientX; y = e.clientY; era = hay = q;
+  }, true);
+}
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) Comandas.toca(b); });
 for (const t of ['pointerup', 'touchend', 'keydown']) document.addEventListener(t, () => { if (!Comandas.audio || Comandas.audio.state !== 'running') Comandas.altavoz(); }, { capture: true, passive: true });
 }
