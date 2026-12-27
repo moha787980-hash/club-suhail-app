@@ -24,6 +24,8 @@ La función recibe el número y el nombre, y contesta la tarjeta. No mira la bas
 openssl req -new -newkey rsa:2048 -nodes -keyout suhail.key -out suhail.certSigningRequest -subj "/CN=Suhail/C=ES"
 ```
 
+`suhail.key` se pega en Supabase en ese momento. Si se pierde, hay que empezar por otra solicitud.
+
 Después, con `pass.cer` y con el intermedio **Worldwide Developer Relations - G4** (`AppleWWDRCAG4.cer`, en [apple.com/certificateauthority](https://www.apple.com/certificateauthority/)):
 
 ```
@@ -39,7 +41,7 @@ openssl x509 -inform DER -in AppleWWDRCAG4.cer
 | `APPLE_WWDR` | Lo que escribe la segunda |
 | `APPLE_CLAVE` | `suhail.key` entero |
 
-**El certificado caduca:** la fecha sale en la web de Apple, y suele ser al año. Las tarjetas guardadas siguen valiendo, pero no se pueden hacer nuevas. Unos días antes se repiten la solicitud y el paso 4, con el mismo identificador, y se cambian `APPLE_CERTIFICADO` y `APPLE_CLAVE`.
+**El certificado caduca:** la fecha sale en la web de Apple, y suele ser al año. Apúntala en el calendario. Las tarjetas guardadas siguen valiendo, pero no se pueden hacer nuevas. Unos días antes se repiten la solicitud y el paso 4, con el mismo identificador, y se cambian a la vez `APPLE_CERTIFICADO` y `APPLE_CLAVE`.
 
 ## Google (gratis, pero la revisa)
 

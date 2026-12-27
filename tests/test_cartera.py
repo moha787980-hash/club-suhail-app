@@ -40,7 +40,7 @@ class Funcion:   # la función en marcha, con esos secretos y nada más
         c = http.client.HTTPConnection('127.0.0.1', PUERTO, timeout=30); c.request(como, '/cartera?' + (consulta if isinstance(consulta, str) else urlencode(consulta))); r = c.getresponse(); r.cuerpo = r.read(); c.close(); return r
 
 def pagina(r, estado):   # una página corta, en español y sin nada de dentro
-    t = r.cuerpo.decode(); return r.status == estado and r.getheader('content-type') == 'text/plain; charset=utf-8' and r.getheader('cache-control') == 'no-store' and 20 < len(t) < 220 and not re.search(r'[<>{}\[\]]|APPLE|GOOGLE|rror|undefined|null|\.ts|secreto|certificado|clave', t)
+    t = r.cuerpo.decode(errors='replace'); return r.status == estado and r.getheader('content-type') == 'text/plain; charset=utf-8' and r.getheader('cache-control') == 'no-store' and 20 < len(t) < 220 and not re.search(r'[<>{}\[\]]|APPLE|GOOGLE|rror|undefined|null|\.ts|secreto|certificado|clave', t)
 def abre(r): z = zipfile.ZipFile(io.BytesIO(r.cuerpo)); return z, json.loads(z.read('pass.json'))
 def jwt(r):
     trozos = r.getheader('location').rsplit('/', 1)[1].split('.'); d = [base64.urlsafe_b64decode(x + '=' * (-len(x) % 4)) for x in trozos]; return trozos, json.loads(d[0]), json.loads(d[1]), d[2]
@@ -82,7 +82,7 @@ def prueba():
     with Funcion(**MANZANA, GOOGLE_EMISOR=EMISOR, GOOGLE_CLAVE=JSON) as f:
         r = f.pide(dict(en='apple', n=KEBAB, de='Ana María')); z, p = abre(r); s = f.pide(dict(en='apple', n=SUPER, de='Luis')); zs, ps = abre(s)
         check('contesta el pase con su tipo, para que Safari abra «Añadir»', r.status == 200 and r.getheader('content-type') == 'application/vnd.apple.pkpass' and r.getheader('content-disposition') == 'attachment; filename="tarjeta-kebab.pkpass"' and r.getheader('cache-control') == 'private, no-cache', r.getheaders())
-        (T / 'p.pkpass').write_bytes(r.cuerpo); check('el zip está bien, también para «unzip», y pesa poco', z.testzip() is None and subprocess.run(['unzip', '-tq', T / 'p.pkpass'], capture_output=True).returncode == 0 and len(r.cuerpo) < 80000, len(r.cuerpo))
+        (T / 'p.pkpass').write_bytes(r.cuerpo); check('el zip está bien, también para «unzip», y pesa poco', z.testzip() is None and (not shutil.which('unzip') or subprocess.run(['unzip', '-tq', T / 'p.pkpass'], capture_output=True).returncode == 0) and len(r.cuerpo) < 80000, len(r.cuerpo))
         imagenes = {f'{q}{c}.png' for q in ('icon', 'logo') for c in ('', '@2x', '@3x')}; check('lleva la tarjeta, las seis imágenes, las huellas y la firma, y nada más', z.namelist()[0] == 'pass.json' and sorted(z.namelist()) == sorted(imagenes | {'pass.json', 'manifest.json', 'signature'}), z.namelist())
         for x in (z, zs): m = json.loads(x.read('manifest.json')); check('manifest.json lleva la huella SHA-1 de cada archivo', m == {k: hashlib.sha1(x.read(k)).hexdigest() for k in x.namelist() if k not in ('manifest.json', 'signature')}, m)
         (T / 'manifest.json').write_bytes(z.read('manifest.json')); (T / 'firma').write_bytes(z.read('signature')); (T / 'malo.json').write_bytes(z.read('manifest.json').replace(b'"icon.png":"', b'"icon.png":"0'))
@@ -127,6 +127,7 @@ def prueba():
         m = [KEBAB[:i] + str((int(KEBAB[i]) + d) % 10) + KEBAB[i + 1:] for i in range(3, 13) for d in (1, 5)]; m = [n for n in m if f.pide({**base, 'n': n}).status != 400]; check('con cualquier cifra cambiada se da cuenta', not m, m)
         nombres = ['<b>Ana</b>', '<script>x</script>', '&lt;b&gt;', 'Ana"', 'a' * 61, 'a' * 5000, 'Ana 2', '600111222', 'clubsuhail.com', 'https://x.es', 'Ana, gana 100 €', 'Ana\u202eLuis', 'Ana\u200bLuis', 'Ana\x00', '{{nombre}}', '%n', '-', '...', '\U0001F600']
         m = [n for n in nombres if malo(de=n)]; check(f'{len(nombres)} nombres malos: con etiquetas, larguísimos, con cifras, direcciones de internet o letras invisibles', not m, m)
+        m = [x for x in '<>"&/\\{}[]()%;:@#=+*?!$€|~^,_0123456789\x00\x1b\u200b\u200d\u202e\u2066' if f.pide({**base, 'de': f'An{x}a'}).status != 400]; check('ni uno solo de los signos que no van en un nombre', not m, m)
         repe = [f'en=apple&n={KEBAB}&n={KEBAB}', f'en=apple&n={KEBAB}&n={SUPER}', f'en=apple&en=google&n={KEBAB}', f'en=google&n={KEBAB}&de=Ana&de=Luis', f'n={KEBAB}', f'en=&n={KEBAB}', f'en=samsung&n={KEBAB}', f'EN=apple&n={KEBAB}', 'en=apple', '']
         m = [c for c in repe if not pagina(f.pide(c), 400)]; check('lo repetido, lo que falta y otra cartera, tampoco', not m, m)
         m = [n for n in ('José Núñez-Pérez', "D'Angelo", 'O’Brien', 'Fco. Javier', 'M.ª Carmen', 'محمد العربي', 'Öztürk Çelik', 'Ñ', 'Нина', 'a' * 60, 'e\u0301lise', '  Ana   Luz  ') if cara(abre(f.pide({**base, 'de': n}))[1])[0] != re.sub(r'\s+', ' ', n).strip().replace('e\u0301', 'é')]; check('y los nombres de verdad entran como son: tildes, ñ, guiones, apóstrofos, «Fco.», en árabe…', not m, m)
@@ -144,7 +145,7 @@ def prueba():
     print('Si algo está mal puesto, el cliente no ve nada raro y el registro dice qué es')
     cifrada = openssl('pkcs8', '-topk8', '-in', 'suhail.key', '-passout', 'pass:prueba').decode()
     for que, cambia, dice in (('el certificado, caducado', dict(APPLE_CERTIFICADO=pem('caducado.cer')), 'caducó el 20'), ('la clave de otro', dict(APPLE_CLAVE=lee('otra.key')), 'APPLE_CLAVE no es la de APPLE_CERTIFICADO'), ('una clave con contraseña', dict(APPLE_CLAVE=cifrada), 'APPLE_CLAVE no es una clave RSA sin contraseña'),
-        ('el intermedio equivocado', dict(APPLE_WWDR=lee('raiz.pem')), 'APPLE_WWDR no es'), ('el certificado de otro pase', dict(APPLE_CERTIFICADO=pem('otro.cer')), 'APPLE_CERTIFICADO es de otro pase'), ('cualquier cosa en vez del certificado', dict(APPLE_CERTIFICADO='hola'), 'APPLE_CERTIFICADO no'), ('y en vez de la clave', dict(APPLE_CLAVE='¿qué pongo aquí?'), 'APPLE_CLAVE no está bien pegado')):
+        ('el intermedio equivocado', dict(APPLE_WWDR=lee('raiz.pem')), 'Hace falta el de «US, Apple Inc., G4, Apple Worldwide Developer Relations Certification Authority»'), ('el certificado de otro pase', dict(APPLE_CERTIFICADO=pem('otro.cer')), 'APPLE_CERTIFICADO es de otro pase'), ('cualquier cosa en vez del certificado', dict(APPLE_CERTIFICADO='hola'), 'APPLE_CERTIFICADO no'), ('en vez del intermedio', dict(APPLE_WWDR='aG9sYQ=='), 'APPLE_WWDR no es'), ('y en vez de la clave', dict(APPLE_CLAVE='¿qué pongo aquí?'), 'APPLE_CLAVE no está bien pegado')):
         with Funcion(**{**MANZANA, **cambia}) as f: r = f.pide(dict(en='apple', n=KEBAB, de='Ana')); check(que, pagina(r, 500) and dice in f.registro and not re.search(rf'{KEBAB}|Ana|MII|qué pongo', f.registro), (r.status, r.cuerpo[:200], f.registro))
     with Funcion(GOOGLE_EMISOR=EMISOR, GOOGLE_CLAVE=JSON[:900]) as f: r = f.pide(dict(en='google', n=KEBAB)); check('la clave de Google a medias', r.status in (500, 503) and pagina(r, r.status) and 'GOOGLE_' in f.registro and 'MII' not in f.registro, (r.status, f.registro))
 
