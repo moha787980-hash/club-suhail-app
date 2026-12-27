@@ -362,7 +362,7 @@ const Pedir = {
     if (q === 'repite') {
       const k = (this.suyos(Club) || []).find((x) => x.id === +a), cuantas = (o) => Object.values(o || {}).flat().length; if (!k) return; const fuera = []; let mira = 0, antes = 0, ahora = 0;
       for (const l of k.lineas) { const p = Carta.plato(l.ref), op = p && this.hoy(p, l.sel), x = p && Carta.linea({ ref: l.ref, n: l.n, op }); if (!p || x.mal) { fuera.push(l.t); continue; } if (cuantas(op) < cuantas(l.sel)) mira++; else { antes += l.i; ahora += x.i; } this.mete({ ref: l.ref, n: l.n, op }); }
-      const falta = fuera.length === k.lineas.length ? 'Hoy no hay nada de eso.' : fuera.length ? `${Carta.kiosco ? `Hoy no hay: ${fuera.join(', ')}` : 'Hay algo que hoy no está'}. Lo demás ya lo tienes puesto.` : mira ? 'Hay algo que hoy no queda. Míralo antes de pedir.' : '';
+      const falta = fuera.length === k.lineas.length ? 'Hoy no hay nada de eso.' : fuera.length ? `${Carta.kiosco ? `Hoy no hay: ${fuera.join(', ')}` : 'Hay algo que hoy no está'}. ${Carta.kiosco && mira ? 'Mira también lo demás, que hay algo que no queda.' : 'Lo demás ya lo tienes puesto.'}` : mira ? 'Hay algo que hoy no queda. Míralo antes de pedir.' : '';
       const otro = Carta.kiosco && antes !== ahora ? `El precio ha cambiado: antes ${eur(antes)}, ahora ${eur(ahora)}.` : ''; if (falta || otro) toast(`${falta} ${otro}`.trim(), !!falta); if (Cesta.n) Club.ve('pedido'); return;
     }
     if (q === 'avisame') return seguro(async () => { await Club.push.activa(); toast('Te avisaremos cuando esté listo'); Club.pinta(); }, b);
