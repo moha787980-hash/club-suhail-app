@@ -750,8 +750,10 @@ language sql stable security definer set search_path = public as $$
        (select codigo from tarjetas t where t.cliente_id = c.id and t.estado = 'activa' order by asignada desc limit 1) tarjeta,
        (select count(*) from movimientos m where m.cliente_id = c.id and m.tipo = 'compra') compras
      from clientes c where c.baja is null and c.club = p_negocio
-       and (coalesce(p_texto,'') = '' or translate(lower(c.nombre || ' ' || coalesce(c.apellidos,'')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc') -- «fatima» encuentra a Fátima
-              like '%' || translate(lower(p_texto), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc') || '%' or c.telefono like '%' || p_texto || '%'
+       and (coalesce(p_texto,'') = '' or c.telefono like '%' || p_texto || '%'
+            -- «fatima» encuentra a Fátima, y «lopez fatima» también: cada palabra, en el orden que se escriba
+            or not exists(select 1 from unnest(string_to_array(translate(lower(p_texto), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc'), ' ')) w
+                          where position(w in translate(lower(c.nombre || ' ' || coalesce(c.apellidos,'')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc')) = 0)
             or exists(select 1 from tarjetas t where t.cliente_id = c.id and t.codigo like '%' || p_texto || '%'))
      order by c.alta desc limit 200) x), '[]'::jsonb) end;
 $$;
