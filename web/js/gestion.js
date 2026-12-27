@@ -22,10 +22,32 @@ const avisa = G.avisa = (titulo, pasa, boton, hace, rojo = true) => {
   const h = $('#mod.on .sheet'), ficha = h && [...h.childNodes], s = modal(`<h3>${titulo}</h3><p class="sub">${pasa}</p><button class="cta${rojo ? ' red' : ''}" id="ok">${boton}</button><button class="cta ghost" id="no">Cancelar</button>`);
   $('#no', s).onclick = () => (ficha ? s.replaceChildren(...ficha) : cerrarModal()); $('#ok', s).onclick = (e) => seguro(async () => { const t = await hace(); if (!t) return; cerrarModal(); toast(t); await G.pinta(); }, e.target);
 };
+// Lo nuevo entra una sola vez. Si se corta justo cuando contestan, no se sabe si ha entrado: antes de repetirlo se mira en la base, aunque se haya cerrado la ventana.
+// que: lo que se guarda, entero. nom: cómo se llama. hace: lo guarda. ya: si está en la base
+const dudas = new Map(), detras = () => { if ($('#mod.on') && !G.sucio) G.pinta(); };                 // lo de detrás de la ventana se vuelve a pedir: puede no ser lo que hay
+G.unaVez = async (sitio, que, nom, hace, ya) => {
+  const esto = JSON.stringify(que), d = dudas.get(sitio);
+  if (d) { const si = await d.ya(); dudas.delete(sitio); if (si && d.esto === esto) return; if (si) { detras(); throw new Error(`${d.nom} sí se había guardado. Si quieres guardar también esto, toca otra vez.`); } }
+  try { await hace(); } catch (e) {
+    if (!e.red) throw e; dudas.set(sitio, { esto, nom, ya }); let si; try { si = await ya(); } catch (x) { detras(); throw new Error(`${e.message.split('. ')[0]}. Toca otra vez en un rato: no se guarda dos veces.`); }
+    if (!si) throw e; dudas.delete(sitio);
+  }
+};
+// una fila nueva. como: los datos por los que se la reconoce entre las que han llegado después
+G.mete = async (tabla, fila, nom, como, hace = () => Api.ins(tabla, fila)) => {
+  const [u] = await Api.sel(tabla, 'select=id&order=id.desc&limit=1'), f = como.map((k) => `&${k}=${fila[k] == null ? 'is.null' : 'eq.' + encodeURIComponent(fila[k])}`).join('');
+  return G.unaVez(tabla, fila, nom, hace, async () => (await Api.sel(tabla, `select=id&id=gt.${u ? u.id : 0}${f}`)).length > 0);
+};
+// Cambiar un dato (un precio, el horario, «agotado», la pausa) se puede repetir sin miedo: si se corta, se manda otra vez antes de decir que no ha podido
+const fijo = async (f) => { const t = Date.now(); try { return await f(); } catch (e) { if (!e.red || Date.now() - t > 4000) throw e; await new Promise((r) => setTimeout(r, 700)); return f(); } };
+for (const k of ['upd', 'del']) { const f = Api[k]; Api[k] = (...a) => fijo(() => f.apply(Api, a)); }
 // lo que la base dice en inglés, en español sencillo
 const traduce = Api.traducir, INGLES = [[/check constraint|invalid input syntax|out of range/i, 'Hay un número o una fecha que no vale. Repásalo.'], [/not-null constraint/i, 'Falta un dato.'], [/foreign key constraint/i, 'No se puede: se está usando en otro sitio.'],
   [/row-level security|permission denied/i, 'Solo lo puede cambiar el encargado.'], [/already (been )?registered|email.?exists/i, 'Ese correo ya tiene su cuenta.'], [/password/i, 'La contraseña es muy corta o muy fácil. Pon otra.'], [/validate email|email.*invalid|invalid.*email/i, 'Ese correo no está bien escrito.']];
 Api.traducir = (m) => (INGLES.find(([r]) => r.test(m)) || [0, traduce(m)])[1];
+
+// un precio de venta. Un 0 sin querer se vendería gratis
+const venta = (t) => { const c = cent(t); if (c === 0) throw new Error('El precio no puede ser 0'); if (esKebab() && c == null) throw new Error('Pon el precio'); return c; };
 
 // ---- la carta ----
 const mini = (u) => (u || '').replace(/^(img\/(?:k|ideas)\/.+?)(-t)?\.webp$/, '$1-t.webp');
@@ -84,9 +106,13 @@ V.productos = async () => {
   $('#gC').onclick = (e) => { const b = e.target.closest('[data-sec]'); if (b) { L.sec = b.dataset.sec; pintaLista(); } };
   if ($('#gV')) $('#gV').onclick = (e) => { const b = e.target.closest('[data-ver]'); if (b) { L.ver = L.ver === b.dataset.ver ? '' : b.dataset.ver; if (L.modo === 'orden') L.modo = ''; pintaLista(); } };
   // el precio se guarda al salir de la casilla o con Intro, y salta al siguiente
-  $('#gL').onchange = (e) => { const i = e.target.closest('[data-precio]'); if (i) seguro(async () => { const p = K.p.find((x) => x.id === +i.dataset.precio); try { const c = cent(i.value); if (esKebab() && c == null) throw new Error('Pon el precio'); if (c === p.precio_cent) { i.value = pon(c); return; }
+  $('#gL').onchange = (e) => { const i = e.target.closest('[data-precio]'); if (i) seguro(async () => { const p = K.p.find((x) => x.id === +i.dataset.precio); try { const c = venta(i.value); if (c === p.precio_cent) { i.value = pon(c); return; }
     const d = { precio_cent: c }; if (p.rebaja_cent != null && c <= p.rebaja_cent) { if (p.rebaja_hasta >= hoy()) throw new Error('Está rebajado a ' + eur(p.rebaja_cent) + '. Quita antes la rebaja.'); Object.assign(d, { rebaja_cent: null, rebaja_desde: null, rebaja_hasta: null }); }
-    await Api.upd('cat_productos', 'id=eq.' + p.id, d); Object.assign(p, d); i.value = pon(c); toast(`${p.nombre}: ${c == null ? 'sin precio' : eur(c)}. Guardado`); const l = i.closest('label'); if (l) { l.classList.add('ok'); setTimeout(() => l.classList.remove('ok'), 1600); } } catch (x) { i.value = pon(p.precio_cent); throw x; } }); };
+    // si se corta, puede que sí haya entrado: se mira. Y si no se puede mirar, se vuelve a pedir la lista, que no enseñe un precio que no es
+    try { await Api.upd('cat_productos', 'id=eq.' + p.id, d); } catch (x) { if (!x.red) throw x; let v; try { [v] = await Api.sel('cat_productos', 'select=precio_cent,rebaja_cent,rebaja_desde,rebaja_hasta&id=eq.' + p.id); } catch (y) { G.pinta(); throw x; } Object.assign(p, v); if (p.precio_cent !== c) throw x; }
+    Object.assign(p, d); toast(`${p.nombre}: ${c == null ? 'sin precio' : eur(c)}. Guardado`);
+    // mientras contestaba se ha podido tocar «Terminar» u otro apartado: la lista ya no es la misma
+    const n = $(`#gL [data-precio="${p.id}"]`), l = n && n.closest('label'); if (n) { n.value = pon(c); l.classList.add('ok'); setTimeout(() => l.classList.remove('ok'), 1600); } else if ($('#gL')) pintaLista(); } catch (x) { i.value = pon(p.precio_cent); throw x; } }); };
   $('#gL').onkeydown = (e) => { if (e.key !== 'Enter' || !e.target.dataset.precio) return; const l = $$('#gL [data-precio]'), s = l[l.indexOf(e.target) + 1]; s ? (s.focus(), s.select()) : e.target.blur(); };
   toques({ modo(m) { L.modo = L.modo === m ? '' : m; if (L.modo === 'orden') { L.q = ''; L.ver = ''; $('#q').value = ''; } pintaLista(); }, mueve(sec, i, d) { return mueve('cat_productos', K.de(sec), +i, +d, pintaLista); } });
 };
@@ -151,19 +177,19 @@ V.producto = async () => {
   if ($('#gAl')) { $('#gAl').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; cambia(); W.al = b.dataset.v === '' ? null : b.dataset.v === 'no' ? [] : W.al || []; W.alAbre = b.dataset.v === 'si'; pintaAler(); if (W.alAbre) $$('#gAl button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
     $('#gAs').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; cambia(); const k = b.dataset.a; W.al = W.al.includes(k) ? W.al.filter((x) => x !== k) : [...W.al, k]; b.setAttribute('aria-pressed', W.al.includes(k)); $$('#gAl button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === 'si')); }; }
   // «¿Queda?» se cambia al momento, sin guardar. Solo en el Kebab: la app del súper no enseña lo agotado
-  if ($('#gAg')) $('#gAg').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) seguro(async () => { await Api.rpc('caja_agotado', { p_negocio: G.neg, p_que: p.ref, p_hasta: b.dataset.v }); $$('#gAg button').forEach((x) => x.setAttribute('aria-pressed', x === b)); toast({ no: 'Ya se puede pedir', hoy: 'Hoy sale agotado. Mañana vuelve solo', siempre: 'Sale agotado hasta que lo cambies' }[b.dataset.v]); }, b); };
+  if ($('#gAg')) $('#gAg').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) seguro(async () => { await fijo(() => Api.rpc('caja_agotado', { p_negocio: G.neg, p_que: p.ref, p_hasta: b.dataset.v })); $$('#gAg button').forEach((x) => x.setAttribute('aria-pressed', x === b)); toast({ no: 'Ya se puede pedir', hoy: 'Hoy sale agotado. Mañana vuelve solo', siempre: 'Sale agotado hasta que lo cambies' }[b.dataset.v]); }, b); };
   toques({
     opQuita(i, j) { cambia(); W.op[i].opciones.splice(j, 1); pintaOpciones(); }, grQuita(i) { cambia(); W.op.splice(i, 1); pintaOpciones(); },
     opPon(i) { cambia(); W.op[i].opciones.push({ nombre: '' }); pintaOpciones(); const l = $$(`[data-w^="${i}."][data-w$=".nombre"]`); l[l.length - 1].focus(); },
     grPon(r) { cambia(); W.op.push(r || { ref: clave('elige', new Set(W.op.map((o) => o.ref))), nombre: '', opciones: [{ nombre: '' }, { nombre: '' }] }); pintaOpciones(); if (!r) $(`[data-w="${W.op.length - 1}.nombre"]`).focus(); },
     async guarda() {
-      const nom = $('#pN').value.trim(), c = cent($('#pP').value), r = $('#pR').checked, d = { nombre: nom, detalle: $('#pD').value.trim() || null, descripcion: $('#pX').value.trim() || null, foto_url: $('#fU').value || null, seccion: $('#pS').value, activo: $('#pA').checked, etiquetas: [...W.et], precio_cent: c, rebaja_cent: null, rebaja_desde: null, rebaja_hasta: null };
-      if (!nom) throw new Error('Pon el nombre'); if (!d.foto_url) throw new Error('Falta la foto'); if (esKebab() && c == null) throw new Error('Pon el precio');
-      if (r) { d.rebaja_cent = cent($('#pRc').value, 'El precio rebajado'); d.rebaja_hasta = $('#pRh').value || null; if (d.rebaja_cent == null) throw new Error('Pon a cuánto se queda'); if (c == null || d.rebaja_cent >= c) throw new Error('El rebajado tiene que ser más barato que el normal'); if (!d.rebaja_hasta || d.rebaja_hasta < hoy()) throw new Error('Pon hasta qué día está rebajado'); d.rebaja_desde = reb ? p.rebaja_desde : hoy(); }
+      const nom = $('#pN').value.trim(); if (!nom) throw new Error('Pon el nombre'); if (!$('#fU').value) throw new Error('Falta la foto');
+      const c = venta($('#pP').value), r = $('#pR').checked, d = { nombre: nom, detalle: $('#pD').value.trim() || null, descripcion: $('#pX').value.trim() || null, foto_url: $('#fU').value, seccion: $('#pS').value, activo: $('#pA').checked, etiquetas: [...W.et], precio_cent: c, rebaja_cent: null, rebaja_desde: null, rebaja_hasta: null };
+      if (r) { d.rebaja_cent = cent($('#pRc').value, 'El precio rebajado'); d.rebaja_hasta = $('#pRh').value || null; if (!d.rebaja_cent) throw new Error('Pon a cuánto se queda'); if (c == null || d.rebaja_cent >= c) throw new Error('El rebajado tiene que ser más barato que el normal'); if (!d.rebaja_hasta || d.rebaja_hasta < hoy()) throw new Error('Pon hasta qué día está rebajado'); d.rebaja_desde = reb ? p.rebaja_desde : hoy(); }
       if (esKebab()) { d.opciones = montaOpciones(); d.alergenos = W.al; d.fotos = W.fotos; }
       const sec = K.s.find((s) => s.ref === d.seccion) || {}, listo = () => { G.sucio = false; toast(!d.activo ? 'Guardado. No se ve en la app' : !sec.activa ? `Guardado. No se ve: el apartado «${sec.nombre}» está escondido` : nuevo ? 'Ya está en la app' : 'Guardado. Ya sale así en la app'); G.vuelve(); };
       if (!nuevo && p.activo && !d.activo) return avisa(`Esconder «${esc(p.nombre)}»`, `Deja de verse en la app${esKebab() ? ' y no se puede pedir' : ''}. No se borra: lo encuentras aquí, en «No se ven».${await loUsan(p.ref)}`, 'Esconderlo', async () => { await Api.upd('cat_productos', 'id=eq.' + p.id, d); cerrarModal(); listo(); });
-      if (nuevo) { const cod = $('#pC') ? $('#pC').value.replace(/\D/g, '') : '', hay = new Set(K.p.map((x) => x.ref)); if (cod && hay.has(cod)) throw new Error('Ese código ya lo tiene ' + K.plato(cod).nombre); await Api.ins('cat_productos', { ...d, negocio: G.neg, ref: cod || clave(nom, hay), orden: Math.max(0, ...K.de(d.seccion).map((x) => x.orden)) + 10 }); L.q = ''; L.ver = ''; if (L.sec) L.sec = d.seccion; }
+      if (nuevo) { const cod = $('#pC') ? $('#pC').value.replace(/\D/g, '') : '', hay = new Set(K.p.map((x) => x.ref)); if (cod && hay.has(cod)) throw new Error('Ese código ya lo tiene ' + K.plato(cod).nombre); await G.mete('cat_productos', { ...d, negocio: G.neg, ref: cod || clave(nom, hay), orden: Math.max(0, ...K.de(d.seccion).map((x) => x.orden)) + 10 }, `El producto «${nom}»`, ['negocio', 'ref']); L.q = ''; L.ver = ''; if (L.sec) L.sec = d.seccion; }
       else await Api.upd('cat_productos', 'id=eq.' + p.id, d);
       listo();
     },
@@ -193,7 +219,7 @@ V.apartados = async () => {
       $('#ok', s).onclick = (e) => seguro(async () => { const d = { nombre: $('#aN', s).value.trim(), foto_url: $('#fU').value || null, activa: $('#aA', s).checked }; if ($('#aX', s)) d.nota = $('#aX', s).value.trim() || null; if (!d.nombre) throw new Error('Pon el nombre'); if (!d.foto_url) throw new Error('Falta la foto');
         if (idea) { d.refs = refs; if (refs.length < 2) throw new Error('Pon al menos dos productos'); } else d.corto = $('#aC', s).value.trim() || null;
         if (x.id && x.activa && !d.activa) return avisa(`Esconder «${esc(x.nombre)}»`, idea ? 'La idea deja de verse en la app. Sus productos siguen igual.' : `Deja de verse en la app con todo lo que tiene dentro: ${cuantos(n(x), 'producto', 'productos')}. No se borra nada: para que vuelva, entra aquí y enciéndelo otra vez.`, idea ? 'Esconderla' : 'Esconderlo', async () => { await Api.upd('cat_secciones', 'id=eq.' + x.id, d); return 'Guardado. Ya no se ve en la app'; });
-        x.id ? await Api.upd('cat_secciones', 'id=eq.' + x.id, d) : await Api.ins('cat_secciones', { ...d, negocio: G.neg, tipo: x.tipo, ref: clave((idea ? 'idea-' : '') + d.nombre, new Set(K.s.map((z) => z.ref))), orden: Math.max(0, ...K.s.filter((z) => z.tipo === x.tipo).map((z) => z.orden)) + 10 });
+        x.id ? await Api.upd('cat_secciones', 'id=eq.' + x.id, d) : await G.mete('cat_secciones', { ...d, negocio: G.neg, tipo: x.tipo, ref: clave((idea ? 'idea-' : '') + d.nombre, new Set(K.s.map((z) => z.ref))), orden: Math.max(0, ...K.s.filter((z) => z.tipo === x.tipo).map((z) => z.orden)) + 10 }, `${idea ? 'La idea' : 'El apartado'} «${d.nombre}»`, ['negocio', 'ref']);
         cerrarModal(); toast(!d.activa ? 'Guardado. No se ve en la app' : 'Guardado. Ya sale así en la app'); G.pinta(); }, e.target);
       if ($('#aB', s)) $('#aB', s).onclick = () => avisa(`Borrar «${esc(x.nombre)}»`, idea ? 'La idea desaparece de la app. Sus productos siguen igual.' : 'El apartado desaparece. No tiene ningún producto dentro.', 'Borrar', async () => { await Api.del('cat_secciones', 'id=eq.' + x.id); return 'Borrado'; });
     },
@@ -234,7 +260,7 @@ const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', '
 // «Lunes a jueves», y no cuatro líneas iguales
 const resumeHoras = (h) => { const r = []; DIAS.forEach((d, i) => { const t = turnos(h[i + 1]), u = r[r.length - 1]; if (u && u.t === t) u.b = d; else r.push({ a: d, b: d, t }); }); return r.map((x) => `<div class="g-hi"><span>${x.a === x.b ? x.a : x.a + ' a ' + x.b.toLowerCase()}</span><b>${x.t}</b></div>`).join(''); };
 const P = { dia: '', abre: '' };                                                                        // el día que se mira, y lo que hay que abrir al llegar desde «Hoy»
-// Con los puntos del Kebab apagados, su app no enseña premios, avisos ni cupones que no descuenten al pedir. Se mira en cada pantalla que hable de eso
+// Con los puntos del Kebab apagados, su app no enseña premios ni cupones que no descuenten al pedir (los avisos, sí). Se mira en cada pantalla que hable de eso
 G.apagado = async () => { const n = esKebab() ? (await Api.sel('negocios', 'select=suma_puntos,pedidos&id=eq.kebab'))[0] : null; G.off = !!n && !n.suma_puntos; G.sinPedir = !!n && n.pedidos === 'no'; return G.off; };
 // la base los da de cincuenta en cincuenta: se piden todos, para que lo cobrado sea lo del día entero
 const delDia = async (dia) => { const l = []; for (;;) { const x = await Api.rpc('admin_comandas', { p_negocio: G.neg, p_dia: dia, p_antes: l.length ? l[l.length - 1].id : null }); l.push(...x); if (x.length < 50) return l; } };
@@ -246,8 +272,8 @@ V.pedidos = async () => {
    <div class="panel" style="order:2"><div class="g-dn"><button data-g="dia:-1" aria-label="El día de antes"></button><b>${dia === hoy() ? 'Hoy' : dia === hoy(-1) ? 'Ayer' : enDia(dia)}</b><button data-g="dia:1" aria-label="El día siguiente"${dia >= hoy() ? ' disabled' : ''}></button></div>
     ${ks.length ? `<div class="g-tot"><span><b>${num(ks.length)}</b>${ks.length === 1 ? 'pedido' : 'pedidos'}</span><span><b>${eur(vale.reduce((s, k) => s + k.total, 0))}</b>cobrado</span></div>` : ''}
     <div id="gPe"${ks.length > 10 ? ' class="g-corta"' : ''}>${ks.map((k) => { const [t, c] = estado(k); return `<button class="it" data-g="ver:${k.id}"><span><b>${k.numero} · ${esc(k.nombre || 'Cliente')}</b><small>${hora(k.creado)} · ${cuantos(k.articulos, 'producto', 'productos')}</small></span><i><b>${eur(k.total)}</b><em class="pill ${c}">${t}</em></i></button>`; }).join('') || `<p class="empty">${dia === hoy() ? 'Hoy todavía no ha pedido nadie desde la app.' : 'Ese día no hubo pedidos desde la app.'}</p>`}</div>${ks.length > 10 ? `<button class="cta ghost" data-g="todos">Ver los ${num(ks.length)} pedidos</button>` : ''}</div></div><div>
-   <div class="panel" style="order:1"><h3>Pedir desde la app</h3><div class="g-luz ${!on ? '' : n.pedidos_pausa ? 'pausa' : 'on'}"><b>${!on ? 'Apagado' : n.pedidos_pausa ? 'Parado un rato' : 'Encendido'}</b><span>${MODO[n.pedidos][0]}</span></div><p class="hint" style="margin:10px 0 0">${on && n.pedidos_pausa ? 'La app dice que ahora no se puede pedir. Sigue así hasta que toques «Volver a abrir».' : MODO[n.pedidos][1]}</p>
-    <div class="bar par"><button class="cta inline ghost" data-g="modo">Cambiar</button>${on ? `<button class="cta inline ${n.pedidos_pausa ? '' : 'red'}" data-g="pausa">${n.pedidos_pausa ? 'Volver a abrir' : 'Parar un rato'}</button>` : ''}</div></div>
+   <div class="panel" style="order:1"><h3>Pedir desde la app</h3><div class="g-luz ${!on ? '' : n.pedidos_pausa ? 'pausa' : 'on'}"><b>${!on ? 'Apagado' : n.pedidos_pausa ? 'En pausa' : 'Encendido'}</b><span>${MODO[n.pedidos][0]}</span></div><p class="hint" style="margin:10px 0 0">${on && n.pedidos_pausa ? 'La app dice que ahora no se puede pedir. Sigue así hasta que toques «Volver a recibir».' : MODO[n.pedidos][1]}</p>
+    <div class="bar par"><button class="cta inline ghost" data-g="modo">Cambiar</button>${on ? `<button class="cta inline ${n.pedidos_pausa ? '' : 'red'}" data-g="pausa">${n.pedidos_pausa ? 'Volver a recibir' : 'Pausar'}</button>` : ''}</div></div>
    ${on ? `<div class="panel" style="order:3"><h3>Tiempo y tope</h3><div class="g-hi"><span>Se tarda en preparar</span><b>${num(n.pedidos_minutos)} min</b></div><div class="g-hi"><span>Lo máximo por pedido</span><b>${eur(n.pedidos_max_cent)}</b></div><button class="cta ghost" data-g="tope">Cambiar</button></div>` : ''}
    <div class="panel" style="order:4"><h3>Horario</h3>${n.horas ? resumeHoras(n.horas) : `<p class="hint" style="margin:0">Sin horario puesto. La app no dice si está abierto${on ? ', y deja pedir a cualquier hora' : ''}.</p>`}<button class="cta ghost" data-g="horas">${n.horas ? 'Cambiar el horario' : 'Poner el horario'}</button></div></div></div>`;
   const guarda = async (d, t) => { await Api.upd('negocios', 'id=eq.' + G.neg, d); cerrarModal(); toast(t); await G.pinta(); };
@@ -258,10 +284,10 @@ V.pedidos = async () => {
       $('#ok', s).onclick = (e) => seguro(async () => { const m = $('[name=mo]:checked', s).value; if (m === n.pedidos) return cerrarModal(); if (m === 'antes' && !n.horas) throw new Error('Pon antes el horario: la app no puede aceptar pedidos con la tienda cerrada');
         // al apagarlos, la pantalla de la tienda deja de enseñar los pedidos: los que estén a medias se perderían de vista
         const k = m === 'no' ? (await enMarcha()).length : 0;
-        avisa(m === 'no' ? 'Apagar los pedidos de la app' : `Cambiar a «${MODO[m][0]}»`, { no: `Desde ahora mismo nadie puede pedir en la app. Solo verán la carta, cómo llegar y Glovo.${k ? ` <b>Ojo: hay ${cuantos(k, 'pedido', 'pedidos')} sin entregar, y al apagarlo ${k === 1 ? 'desaparece' : 'desaparecen'} de la pantalla de la tienda.</b> Mejor toca «Parar un rato», termínalos y apágalo después.` : ''}`,
+        avisa(m === 'no' ? 'Apagar los pedidos de la app' : `Cambiar a «${MODO[m][0]}»`, { no: `Desde ahora mismo nadie puede pedir en la app. Solo verán la carta, cómo llegar y Glovo.${k ? ` <b>Ojo: hay ${cuantos(k, 'pedido', 'pedidos')} sin entregar, y al apagarlo ${k === 1 ? 'desaparece' : 'desaparecen'} de la pantalla de la tienda.</b> Mejor toca «Pausar», termínalos y apágalo después.` : ''}`,
           llegar: 'Desde ahora mismo se puede pedir en la app. No se cocina nada hasta que el cliente llega y paga.', antes: 'Desde ahora mismo los pedidos suenan en la tienda y se cocinan antes de que el cliente llegue y pague. Alguien tiene que mirar la pantalla: el que nadie acepta se cancela solo a los 45 minutos.' }[m],
         m === 'no' ? 'Apagar' : on ? 'Cambiar' : 'Encender', async () => { await Api.upd('negocios', 'id=eq.' + G.neg, { pedidos: m, pedidos_pausa: false }); return m === 'no' ? 'Pedidos apagados' : 'Guardado. Ya se puede pedir en la app'; }, m === 'no'); }, e.target); },
-    async pausa() { await Api.rpc('caja_comandas_pausa', { p_negocio: G.neg, p_pausa: !n.pedidos_pausa }); toast(n.pedidos_pausa ? 'Ya se puede pedir' : 'Parado. Acuérdate de volver a abrir'); G.pinta(); },
+    async pausa() { await fijo(() => Api.rpc('caja_comandas_pausa', { p_negocio: G.neg, p_pausa: !n.pedidos_pausa })).catch((x) => { G.pinta(); throw x; }); toast(n.pedidos_pausa ? 'Ya se puede pedir en la app' : 'En pausa: en la app no se puede pedir'); G.pinta(); },
     tope() { const s = modal(`<h3>Tiempo y tope</h3><div class="f2"><label class="fld"><span>Minutos que se tarda</span><input id="tM" type="number" min="1" max="180" inputmode="numeric" value="${n.pedidos_minutos}"></label><label class="fld"><span>Lo máximo por pedido (€)</span><input id="tE" inputmode="decimal" value="${pon(n.pedidos_max_cent)}"></label></div><button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
       $('#ok', s).onclick = (e) => seguro(async () => { const m = +$('#tM', s).value, c = cent($('#tE', s).value, 'El tope'); if (!(m >= 1 && m <= 180)) throw new Error('Entre 1 y 180 minutos'); if (!(c >= 500)) throw new Error('El tope tiene que ser de 5 € o más'); await guarda({ pedidos_minutos: m, pedidos_max_cent: c }, 'Guardado'); }, e.target); },
     horas() {
@@ -329,7 +355,7 @@ async function revisar() {
   const n = '&negocio=eq.' + G.neg, h = hoy(), r = [], [os, ps, ag, [t], pr] = await Promise.all([Api.sel('ofertas', 'select=titulo,cupon,activa,oculta,desde,hasta,foto_url,caja_ref,dto_tipo&activa=is.true&cliente_id=is.null' + n), Api.sel('recompensas', 'select=nombre,stock,hasta&activa=is.true' + n), Api.sel('cat_agotados', 'select=que,hasta&hasta=is.null' + n),
     Api.sel('negocios', 'select=pedidos,pedidos_pausa,horas,suma_puntos&id=eq.' + G.neg), Api.sel('cat_productos', 'select=ref,nombre&activo=is.true&precio_cent=is.null' + n)]);
   const sinP = esKebab() && !t.suma_puntos, vivas = os.filter((o) => !o.oculta && (!o.desde || o.desde <= h) && (!o.hasta || o.hasta >= h) && o.foto_url && !(sinP && o.cupon && !o.dto_tipo)), sinFoto = os.filter((o) => o.caja_ref && !o.oculta && !o.foto_url && (!o.hasta || o.hasta >= h)), fin = vivas.filter((o) => o.hasta && o.hasta <= hoy(1)), gasta = sinP ? [] : ps.filter((x) => x.stock <= 0 && (!x.hasta || x.hasta >= h));
-  if (esKebab() && t.pedidos !== 'no' && t.pedidos_pausa) r.push(['Los pedidos están parados', 'Siguen así hasta que los vuelvas a abrir', 'pedidos']);
+  if (esKebab() && t.pedidos !== 'no' && t.pedidos_pausa) r.push(['Los pedidos están en pausa', 'Siguen así hasta que toques «Volver a recibir»', 'pedidos']);
   if (esKebab() && t.pedidos !== 'no' && !t.horas) r.push(['Falta el horario', 'La app no sabe cuándo está abierto y deja pedir siempre', 'horario']);
   if (!vivas.length) r.push(['No hay ninguna oferta puesta', 'Pon una para que la vean al abrir la app', 'ofertas']);
   if (sinFoto.length) r.push([sinFoto.length === 1 ? 'Una oferta de la caja no tiene foto' : `${num(sinFoto.length)} ofertas de la caja no tienen foto`, 'Sin foto no salen en la app', 'ofertas']);
@@ -352,7 +378,7 @@ V.hoy = async () => {
 // CUPONES Y PREMIOS que salen de la carta (los usan los formularios de admin.html)
 // =====================================================================
 const QUIEN = { todos: 'Todos los socios', con_ofertas: 'Los que aceptan ofertas', nuevos: 'Los nuevos, en sus primeros 30 días', dormidos: 'Los que llevan un mes sin venir', cumple: 'En la semana de su cumpleaños', normal: 'Tarjeta normal', restaurante: 'Restaurantes', premium: 'Premium' };
-G.quien = (o) => (o.segmento === 'cliente' ? 'Solo para un cliente' : o.segmento === 'todos' ? '' : QUIEN[o.segmento] || '');
+G.quien = (o) => (o.segmento === 'todos' ? '' : QUIEN[o.segmento] || '');
 G.segmentos = (v) => Object.entries(QUIEN).filter(([k]) => G.neg !== 'kebab' || !['normal', 'restaurante', 'premium'].includes(k)).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('');
 G.opcionesCarta = (v, pri) => `<option value="">${pri}</option>` + K.familias().map((f) => `<optgroup label="${esc(f.nombre)}">${K.de(f.ref).map((p) => `<option value="${esc(p.ref)}"${p.ref === v ? ' selected' : ''}>${esc(p.nombre)}${p.precio_cent != null ? ' · ' + eur(p.precio_cent) : ''}</option>`).join('')}</optgroup>`).join('');
 // el descuento que la app quita sola al hacer el pedido
@@ -376,12 +402,12 @@ G.dtoLee = (s) => {
 };
 
 // ---- los permisos de cada trabajador ----
-const PUEDE = { puntos: ['Puntos y tarjetas', 'Pasar tarjetas, apuntar compras y dar premios'], pedidos: ['Pedidos', 'Cobrarlos, pasarlos a cocina y entregarlos'], agotar: ['Lo que se acaba', 'Marcar que algo no queda'], pausa: ['Parar los pedidos', 'Cerrar un rato cuando no se da abasto'] };
+const PUEDE = { puntos: ['Puntos y tarjetas', 'Pasar tarjetas, apuntar compras y dar premios'], pedidos: ['Pedidos', 'Cobrarlos, pasarlos a cocina y entregarlos'], agotar: ['Lo que se acaba', 'Marcar que algo no queda'], pausa: ['Pausar los pedidos', 'Dejar de recibirlos un rato si no se da abasto'] };
 G.permisos = (x) => { const suyos = Object.keys(PUEDE).filter((k) => x.negocio === 'kebab' || k === 'puntos'), l = x.permisos || Object.keys(PUEDE); return x.rol === 'admin' ? 'Todo' : suyos.every((k) => l.includes(k)) ? 'Toda la caja' : suyos.filter((k) => l.includes(k)).map((k) => PUEDE[k][0]).join(', ') || 'Nada'; };
 G.cambiaPermisos = (x) => {
   const suyos = Object.entries(PUEDE).filter(([k]) => x.negocio === 'kebab' || k === 'puntos'), l = x.permisos || Object.keys(PUEDE), s = modal(`<h3>Qué puede hacer ${esc(x.nombre)}</h3><p class="sub">Nunca puede cambiar precios, ofertas ni reglas de puntos, ni ver las ventas: eso es solo tuyo.</p>${suyos.map(([k, [t, d]]) => interruptor('pm-' + k, t, l.includes(k), d)).join('')}<button class="cta" id="ok">Guardar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
   $('#ok', s).onclick = (e) => seguro(async () => { const v = suyos.map(([k]) => k).filter((k) => $('#pm-' + k, s).checked), fija = () => Api.upd('staff', 'user_id=eq.' + x.user_id, { permisos: v.length === suyos.length ? null : v });
-    if (v.includes('pausa') && !v.includes('pedidos')) throw new Error('Para parar los pedidos tiene que verlos: marca también «Pedidos»');
+    if (v.includes('pausa') && !v.includes('pedidos')) throw new Error('Para pausar los pedidos tiene que verlos: marca también «Pedidos»');
     if (!v.length) return avisa('Dejarle sin nada', `${esc(x.nombre)} podrá entrar, pero solo verá que todavía no tiene permisos.`, 'Dejarle sin nada', async () => { await fija(); return 'Guardado'; });
     await fija(); cerrarModal(); toast('Guardado'); G.pinta(); }, e.target);
 };
