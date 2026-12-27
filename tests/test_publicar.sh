@@ -2,8 +2,8 @@
 # Prepara la base nueva y compara con la web que está publicada (rama main). Cambia de una a otra como el día de publicar.
 # Con «solo» se ensaya publicando únicamente el Supermercado.
 D=$(mktemp -d); git worktree add -q --detach "$D/antes" origin/main || exit 1
-N="$(pwd)/web"; if [ "$1" = solo ]; then cp -r web "$D/nueva"; sh supabase/publicar/solo_super.sh "$D/nueva" || exit 1; N="$D/nueva"; fi
+N="$(pwd)/web"; if [ "$1" = solo ]; then cp -r web "$D/nueva"; sh supabase/publicar/solo_super.sh "$D/nueva" || { git worktree remove --force "$D/antes"; exit 1; }; N="$D/nueva"; fi
 sh tests/reset_db.sh 2>/dev/null; ln -s "$D/antes/web" "$D/sitio"
-export PUERTO=${PUERTO:-8788}; WEB="$D/sitio" python3 tests/mock_supabase.py >/dev/null 2>&1 & S=$!
+export SOLO=$1 PUERTO=${PUERTO:-8788}; WEB="$D/sitio" python3 tests/mock_supabase.py >/dev/null 2>&1 & S=$!
 sleep 1; node tests/test_publicar.js "$D/antes/web" "$N" "$D/sitio"; R=$?
-kill $S; git worktree remove --force "$D/antes"; exit $R
+kill $S; git worktree remove --force "$D/antes"; rm -rf "$D"; exit $R

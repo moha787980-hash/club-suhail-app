@@ -38,7 +38,7 @@ select 'supermercado', x.*, hoy(), true, x.ref not in ('visor:o03', 'visor:o05',
   (29, 'pf:club-de-nuit-bling+club-de-nuit-intense-man', 'Club de Nuit Intense Man o Club de Nuit Bling', '2 perfumes', null, '70 €', null, null, 'img/ofertas/p-nuit.webp', null),
   (30, 'pf:club-de-nuit-absolu+club-de-nuit-elite', 'Club de Nuit Elite o Club de Nuit Absolu', '2 perfumes', null, '80 €', null, null, 'img/ofertas/p-elite.webp', null)
 ) x(orden, ref, titulo, cantidad, descripcion, precio_ahora, precio_antes, etiqueta, foto_url, foto_hash)
-on conflict (negocio, caja_ref) where caja_ref is not null do update set oculta = excluded.oculta;   -- si la caja ya las ha mandado, el nombre y el precio son los de la caja
+on conflict (negocio, caja_ref) where caja_ref is not null do update set oculta = excluded.oculta, activa = true;   -- si la caja ya las ha mandado, el nombre y el precio son los de la caja
 -- el Asad negro está en la caja como producto («Asad Black»), no como oferta: se pone aquí, la última. Allí tiene que costar lo mismo, 19,99 €
 insert into ofertas(negocio, orden, titulo, cantidad, precio_ahora, foto_url, desde, activa)
 select 'supermercado', 99, 'Asad negro', '100 ml', '19,99 €', 'img/ofertas/p-asad.webp', hoy(), true
