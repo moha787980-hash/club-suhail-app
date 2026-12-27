@@ -15,7 +15,7 @@ Una página. Busca tu caso y sigue los pasos.
 2. Elige la copia de antes del fallo y toca **Recuperar**.
 3. Deja marcado «Volver a poner lo que falte». Lo que hay ahora no se toca.
 
-«Dejarlo todo como estaba» es para cuando se ha estropeado todo: quita también lo que se hizo después de esa hora, en las dos tiendas. Los trabajadores se quedan como están ahora: quien ya no trabaja no vuelve a entrar.
+«Dejarlo todo como estaba» es para cuando se ha estropeado todo: quita también lo que se hizo después de esa hora, en las dos tiendas. Los trabajadores se quedan como están ahora: quien ya no trabaja no vuelve a entrar. En el Kebab, quien se hizo la tarjeta en la app después de esa hora tiene que hacerse otra; con la foto de la de antes sigue sumando en el kiosco.
 
 En los dos casos se guarda antes otra copia, así que se puede deshacer. Quien borró su cuenta no vuelve.
 
