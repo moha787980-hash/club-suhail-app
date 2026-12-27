@@ -23,6 +23,14 @@ export async function baja(url, bytes, alLlegar) {
   }
 }
 
+// Los archivos de datos llegan escritos en letras (base64), que es como los deja pasar el servidor de los enlaces
+const LETRAS = new Uint8Array(128); [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'].forEach((c, i) => { LETRAS[c.charCodeAt(0)] = i; });
+export function deLetras(t) {
+  const L = t.length, b = new Uint8Array(L / 4 * 3 - (t[L - 1] === 61) - (t[L - 2] === 61));                       // 61 es el «=» del final
+  for (let i = 0, j = 0; i < L; i += 4) { const x = LETRAS[t[i]] << 18 | LETRAS[t[i + 1]] << 12 | LETRAS[t[i + 2]] << 6 | LETRAS[t[i + 3]]; b[j++] = x >> 16; b[j++] = x >> 8; b[j++] = x; }
+  return b;
+}
+
 // ---------- Abrir ----------
 // El paquete lo hace monta/base.mjs: la lista de archivos de Postgres y su contenido, sin los huecos en blanco. Aquí se rehacen
 function desempaqueta(bruto) {
@@ -44,14 +52,14 @@ export async function abre(pg, { motor, piezas, datos }) {
   class YaHecha extends pg.MemoryFS {
     async initialSyncFs() {
       const F = this.pg.Module.FS, raiz = '/pglite/data/'; F.mkdirTree(raiz.slice(0, -1), 0o700);
-      for (const [f, b] of desempaqueta(datos)) if (b) F.writeFile(raiz + f, b, { canOwn: true }); else F.mkdirTree(raiz + f.slice(0, -1), 0o700);
+      for (const [f, b] of desempaqueta(deLetras(datos))) if (b) F.writeFile(raiz + f, b, { canOwn: true }); else F.mkdirTree(raiz + f.slice(0, -1), 0o700);
     }
   }
   const dicho = [], apunta = (t) => { dicho.push(String(t)); if (dicho.length > 30) dicho.shift(); };
   const wasm = await WebAssembly.compile(motor);
   try {
     // initdbWasmModule: la pieza que crea bases nuevas no se usa. Dándole cualquiera, PGlite no la va a buscar
-    return await pg.PGlite.create({ pgliteWasmModule: wasm, initdbWasmModule: wasm, fsBundle: new Blob([piezas]), fs: new YaHecha(), onStderr: apunta, onStdout: apunta });
+    return await pg.PGlite.create({ pgliteWasmModule: wasm, initdbWasmModule: wasm, fsBundle: new Blob([deLetras(piezas)]), fs: new YaHecha(), onStderr: apunta, onStdout: apunta });
   } catch (e) { throw Object.assign(new Error('La base no abre: ' + e.message), { dicho }); }
 }
 

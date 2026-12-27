@@ -1,6 +1,6 @@
 // De PGlite (Postgres hecho WebAssembly) solo va a la muestra lo que hace falta para abrir una base ya hecha:
 // sus piezas de JavaScript, el motor (pglite.wasm) y, de sus 698 archivos de datos, los 17 que se usan.
-import fs from 'node:fs'; import path from 'node:path'; import { lee } from './base.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { lee, enLetras } from './base.mjs';
 
 const para = (t) => { throw new Error(t); };
 const HACEN_FALTA = [
@@ -30,7 +30,7 @@ export function ponPglite(pglite, destino) {
 
   fs.mkdirSync(destino, { recursive: true });
   for (const [f, t] of piezas) fs.writeFileSync(path.join(destino, f), t.replace(/\n?\/\/# sourceMappingURL=.*$/m, ''));
-  fs.writeFileSync(destino + '/pglite.bin', Buffer.concat(trozos));                                     // es pglite.data con otro nombre: con .data podría no admitirse
+  fs.writeFileSync(destino + '/pglite.txt', enLetras(Buffer.concat(trozos)));                           // es pglite.data, escrito en letras
   fs.copyFileSync(pglite + '/pglite.wasm', destino + '/pglite.wasm');
   fs.copyFileSync(path.dirname(pglite) + '/LICENSE', destino + '/licencia-pglite.txt');                 // es libre (Apache 2.0) y pide que su licencia vaya con ella
   return { piezas: piezas.size, archivos: [quedan.length, habia] };

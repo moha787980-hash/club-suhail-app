@@ -116,6 +116,7 @@ $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)ir(b.dataset.t)
 const vuelve=()=>deja(()=>{const t=dentro(tab);if(t){tab=t[0];history.replaceState(null,'','#'+tab);return pinta().then(()=>scrollTo(0,tab==='mas'?0:donde))}});$('#volver').onclick=vuelve;
 // al volver a la app, y cada medio minuto en «Hoy», se pone al día sola
 const alDia=()=>{if(yo&&!document.hidden&&['hoy','clientes'].includes(tab)&&!$('#mod.on')&&document.activeElement.id!=='q')pinta()};document.addEventListener('visibilitychange',alDia);setInterval(()=>{if(tab==='hoy')alDia()},30000);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#mod.on'))cerrarModal()});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instala=e});
 $('#sNeg').onclick=e=>{const b=e.target.closest('[data-neg]');if(!b)return;deja(()=>{neg=b.dataset.neg;const den=dentro(tab);if(/-|^(apartados|listas)$/.test(tab)&&den)tab=den[0];if(tab==='pedidos'&&neg!=='kebab')tab='hoy';history.replaceState(null,'','#'+tab);busca='';try{localStorage.setItem('clubSuhail.gestion',neg)}catch(x){}menus();pinta()})};
 // Una pantalla cada vez: si se toca otra pestaña mientras carga, se espera y se pinta solo la última
@@ -171,7 +172,7 @@ const abreCliente=e=>{const b=e.target.closest('[data-cli]');if(b)ir('cliente-'+
 V.clientes=async()=>{const off=await Gestion.apagado();
   B().innerHTML=`${titulo('Clientes del '+NOMBRE[neg])}<div class="panel"><label class="g-q"><input id="q" type="search" placeholder="Nombre, teléfono o tarjeta" aria-label="Buscar cliente" autocomplete="off" value="${esc(busca)}"></label><div id="tab"></div><button class="cta ghost" id="bCsv">Lista de los que aceptan ofertas</button></div>`;
   let ped=0;
-  const draw=async()=>{const n=++ped,cs=await Api.rpc('admin_buscar',{p_texto:busca.trim().replace(/^\+?34 ?(?=[6789]\d{2} ?\d{3} ?\d{3}$)/,'').replace(/(?<=\d) (?=\d)/g,''),p_negocio:neg});if(n!==ped)return;
+  const draw=async()=>{const n=++ped,cs=await Api.rpc('admin_buscar',{p_texto:busca.trim().replace(/^\+?34 ?(?=[6789]\d{2} ?\d{3} ?\d{3}$)/,'').replace(/(\d) (?=\d)/g,'$1'),p_negocio:neg});if(n!==ped)return;
     $('#tab').innerHTML=cs.map(c=>`<button class="it" data-cli="${c.id}"><span><b>${nombre(c)}${c.tipo!=='normal'?` <span class="pill p-av">${esc(c.tipo)}</span>`:''}</b><small>${[tlf(c.telefono),c.compras?`${num(c.compras)} ${c.compras==1?'compra':'compras'}, la última ${cuando(c.ultima_compra)}`:c.ultima_compra?'vino '+cuando(c.ultima_compra):'se apuntó '+cuando(c.alta)].filter(Boolean).join(' · ')}</small></span>${off?'':`<i><b>${num(c.puntos)}</b>${Math.abs(c.puntos)===1?'punto':'puntos'}</i>`}</button>`).join('')+(cs.length===200?'<p class="info">Estos son los 200 últimos. Para ver a otro, búscalo por su nombre o su teléfono.</p>':'')||`<p class="empty">${busca?'No hay nadie con esos datos.':'Todavía no se ha apuntado nadie.'}</p>`};
   let tmo;$('#q').oninput=()=>{busca=$('#q').value;clearTimeout(tmo);tmo=setTimeout(()=>seguro(draw),300)};await draw();
   $('#bCsv').onclick=e=>seguro(async()=>{const l=await Api.rpc('admin_lista_ofertas',{p_negocio:neg});const csv='nombre;telefono;email;tipo\n'+l.map(x=>[x.nombre,x.telefono,x.email,x.tipo].map(v=>(v||'').replace(/[;\n]/g,' ')).join(';')).join('\n');

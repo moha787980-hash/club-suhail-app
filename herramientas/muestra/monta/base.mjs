@@ -97,6 +97,9 @@ function archivosDe(raiz) {
 
 // Todo en un archivo: primero la lista (nombre y tamaño) y detrás el contenido, sin los huecos en blanco que Postgres deja en cada página.
 // Formato: [largo de la lista][lista en JSON][cuántos trozos][largo de cada trozo y ceros que le siguen, de dos en dos][los trozos]. Números de 32 bits.
+// El servidor de los enlaces solo deja pasar unos tipos de archivo (páginas, textos, fotos, letras, .wasm…). Lo demás va escrito en letras (base64) dentro de un .txt, y fuente/muestra/base.js lo deshace.
+export const enLetras = (b) => b.toString('base64');
+
 export function empaqueta(archivos, minimo = 24) {
   const lista = Buffer.from(JSON.stringify(archivos.map(([f, b]) => (b ? [f, b.length] : [f])))), todo = Buffer.concat(archivos.filter(([, b]) => b).map(([, b]) => b));
   const pares = [], trozos = []; let desde = 0, i = 0;
