@@ -3,7 +3,7 @@
    1) Copia este archivo a la carpeta de Caja Suhail.
    2) En el HTML de la caja: <script src="club-suhail-tpv.js"></script>
    3) Rellena CLUB_TPV con la dirección de tu proyecto y la clave de la caja
-      (se crea en Gestión → Configuración → Cajas).
+      (se crea en la base: LEEME.md, «La caja y el servidor»).
    ===================================================================== */
 window.CLUB_TPV = window.CLUB_TPV || {
   url: 'https://TU-PROYECTO.supabase.co/functions/v1/tpv',
