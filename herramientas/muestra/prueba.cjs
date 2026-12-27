@@ -26,7 +26,7 @@ const conLogo = () => M.locator('.lafoto').evaluate(async (i) => {
 });
 const guardaLaFoto = async () => {
   await boton('Guardarla'); bien('La foto de la tarjeta sale en grande', await ve(M.locator('.lafoto'), 9000), await texto(M.locator('#mod'))); const logo = await conLogo(); bien('Y con su logo', logo === 'sí', logo); await espera(150); await foto('foto');
-  bien('La guía dice cómo se guarda en la app de verdad', (ancha ? /se descarga sola/ : /«Guardar imagen»/).test(await dice()), await dice()); await boton('Seguir'); bien('Y se cierra', await M.locator('.lafoto').waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false));
+  bien('La guía dice cómo se guarda en la app de verdad', (ancha ? /se descarga sola/ : /«Guardar imagen»/).test(await dice()), await dice()); await boton('Seguir'); bien('Y se cierra', await M.locator('.lafoto').waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false)); await espera(250);
 };
 
 async function kebab() {
@@ -96,7 +96,7 @@ async function supermercado() {
   await boton(/Meter/); await espera(500); bien('La compra está en la caja', /50,42/.test(await texto(T.locator('body'))), await texto(T.locator('body'))); await foto('caja-compra');
   await T.locator('#payCash').click(); await ve(T.locator('#cashOk')); await foto('caja-cobro'); await T.locator('#cashOk').click(); await espera(1800);
   bien('La guía dice los puntos que ha ganado', /Marina ha ganado 10 puntos/.test(await dice()), await dice()); await foto('caja-cobrada');
-  await boton('Ver el ticket'); await espera(600); const tk = await texto(M.locator('#pantalla')); bien('El ticket llega al móvil con todo', /Asad negro/.test(tk) && /50,42/.test(tk) && /10/.test(tk), tk); await foto('ticket');
+  await boton('Ver el ticket'); await ve(M.locator('#pantalla', { hasText: 'Asad negro' })); const tk = await texto(M.locator('#pantalla')); bien('El ticket llega al móvil con todo', /Asad negro/.test(tk) && /50,42/.test(tk) && /10/.test(tk), tk); await foto('ticket');
   await M.locator('.nav [data-ve=inicio]').click(); bien('Y los puntos', (await texto(M.locator('.tar .n b'))) === '10', await texto(M.locator('.tar'))); await foto('puntos');
   // ---- una tarjeta que no es de la tienda ----
   await pestana('tienda'); if (await F.locator('#haz2', { hasText: 'Uno que no es tuyo' }).isVisible()) { await F.locator('#haz2').click(); await espera(900); await foto('caja-ajena'); bien('La caja no da por buena una tarjeta que no es suya', !(await T.locator('body', { hasText: 'Marina' }).count()) || /no/i.test(await texto(T.locator('.overlay, .toast')))); }
@@ -148,7 +148,8 @@ async function todas() {
 (async () => {
   fs.mkdirSync(FOTOS, { recursive: true }); for (const f of fs.readdirSync(FOTOS)) if (f.startsWith(`${cual}-${ancha ? 'ancha' : 'movil'}-`) && !todo) fs.unlinkSync(`${FOTOS}/${f}`);
   const s = await sirve(SITIO, PUERTO), b = await chromium.launch(), reloj = setTimeout(() => { console.log('MAL   Ha pasado un minuto'); process.exit(1); }, 58000);
-  const c = await b.newContext({ viewport: ancha ? { width: 1280, height: 800 } : { width: 390, height: 844 }, isMobile: !ancha, hasTouch: !ancha, locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', ...(ancha ? {} : { userAgent: IPHONE }) });
+  // con el marco cerrado no se le pide al navegador que bloquee los «service worker»: el guion con el que lo hace falla ahí, y parecería un fallo de la muestra
+  const c = await b.newContext({ viewport: ancha ? { width: 1280, height: 800 } : { width: 390, height: 844 }, isMobile: !ancha, hasTouch: !ancha, locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: process.env.CERRADO ? 'allow' : 'block', ...(ancha ? {} : { userAgent: IPHONE }) });
   await c.route((u) => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && /^http/.test(u.protocol), (r) => r.abort());                     // lo que se pruebe no sale a internet
   p = await c.newPage(); if (process.env.DIAS) await p.clock.install({ time: Date.now() + process.env.DIAS * 864e5 }); p.setDefaultTimeout(8000); p.on('pageerror', (e) => raros.push('error: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') raros.push('consola: ' + m.text()); });
   p.on('request', (r) => { if (!/^(blob:|data:|http:\/\/(localhost|127\.0\.0\.1):)/.test(r.url())) raros.push('sale fuera: ' + r.url().slice(0, 90)); }); p.on('dialog', (d) => { raros.push('ventana del navegador: ' + d.message()); d.dismiss(); });
