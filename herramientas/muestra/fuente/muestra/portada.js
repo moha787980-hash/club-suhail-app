@@ -66,7 +66,7 @@ async function cambioEnGestion(que, metodo, query) {
     const donde = await S.dueno(`select 'plato-' || ref from cat_productos where id = ${id} and activo`);
     if (donde) E.cambio = { t: 'Guardado: el cliente ya lo ve en su móvil.', p: donde };
   }
-  else if (que === 'ofertas' && metodo !== 'DELETE') E.cambio = { t: 'Guardado: ya está cambiado en el móvil.', p: 'ofertas' };
+  else if (que === 'ofertas' && metodo !== 'DELETE') E.cambio = { t: 'Guardado: ya está cambiado en el móvil.', p: 'ofertas', oferta: id || await S.dueno('select max(id) from ofertas') };   // la que ha tocado: puede ser la última de la lista
   else return;
   E.hecho.precio = true; E.enPrecio = false; marca('movil'); pinta();
 }

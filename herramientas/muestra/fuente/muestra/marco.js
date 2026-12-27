@@ -227,10 +227,10 @@
     },
     tapa(m) { YO.tapada = tapada = m.si; apunta(); mira(); },
     async ve(m) {
-      ++turno; quita(); if (typeof cerrarModal === 'function') cerrarModal();
+      const yo = ++turno; quita(); if (typeof cerrarModal === 'function') cerrarModal();
       if (m.nuevo && Club.numero) { await Api.salir(); Tarjeta.numero = ''; Club.olvida(); }                       // lo que vería un cliente nuevo: quien ya tiene su tarjeta la sigue viendo igual
       if (m.prueba) { for (let i = 0; i < 60 && refrescando; i++) await espera(50); const d = deHoy(); if (d) m.p = 'plato-' + d.ref; }   // el plato de prueba lo dice el móvil cuando ya está al día: el de antes se puede haber acabado o escondido
-      if (cual !== 'gestion') { if (m.p === 'codigo') Club.abreCodigo?.(); else { Club.cierraCodigo?.(); Club.ve(m.p); } return; }
+      if (cual !== 'gestion') { if (m.p === 'codigo') Club.abreCodigo?.(); else { Club.cierraCodigo?.(); Club.ve(m.p); } const o = m.oferta && await llega(`[data-oferta="${m.oferta}"]`, yo); if (o) o.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
       Gestion.ir(m.p); for (let i = 0; m.hasta && i < 30; i++) { const e = document.querySelector(m.hasta); if (e) return e.scrollIntoView({ block: 'center' }); await new Promise((si) => setTimeout(si, 100)); }
     },
     // como un lector de verdad: teclea el código y pulsa Intro
