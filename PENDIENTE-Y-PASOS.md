@@ -72,6 +72,7 @@ Está ensayado en una base de prueba, también la vuelta atrás. En el servidor 
 
 - **La caja del súper** sigue sumando igual. Con la 14.6, además, los socios de la app salen solos en la caja, y los tickets y las ofertas llegan a la app. Con una anterior no imprimas el papel con el código de socio: dice «1 punto por cada euro».
 - **Quien tiene la tarjeta de plástico del súper** entra en la app con un código que da la caja: en la 14.6 se pasa la tarjeta y se toca «App»; en `/caja.html`, «Código para entrar en la app». Vale una vez y dura 15 minutos.
+- **El personal del Kebab** entra en `/caja.html` para marcar lo que se acaba; en el kiosco se marca aparte. Si la app da la tarjeta, ahí busca a un cliente y le da un código para volver a entrar. Quién puede hacerlo, en Gestión → Personal.
 - **La carta del Kebab, los precios, las fotos, las ofertas, los premios y los horarios** los cambias tú en Gestión. Las ofertas del súper se cambian en la caja.
 
 ## Para más adelante: nada de esto hace falta para empezar
