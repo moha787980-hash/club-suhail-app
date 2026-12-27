@@ -124,8 +124,9 @@ const Pedir = {
     const S = this.P, l = Carta.linea({ ref: S.ref, n: S.n, op: S.sel });
     if (l.falta) return this.senala($(`#g-${l.falta.ref}`));
     if (l.mal) return toast(l.mal, true);
-    const en = Cesta.L.indexOf(S.en), cambia = en >= 0; if (!this.mete({ ref: S.ref, n: S.n, op: S.sel }, cambia ? en : null)) return; S.antes.delete(S.ref); const B = document.body.style; B.pointerEvents = 'none'; setTimeout(() => { B.pointerEvents = ''; }, 400); this.di(cambia ? 'Cambiado' : `Añadido: ${l.t}`); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} if (S.de && (history.state || {}).n > 1) history.go(-2); else Club.vuelve(); // desde «Hazlo menú» se salta la ficha del plato suelto. El segundo toque de quien toca dos veces no cae en lo que sale debajo
+    const en = Cesta.L.indexOf(S.en), cambia = en >= 0; if (!this.mete({ ref: S.ref, n: S.n, op: S.sel }, cambia ? en : null)) return; S.antes.delete(S.ref); this.quieta(); this.di(cambia ? 'Cambiado' : `Añadido: ${l.t}`); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} if (S.de && (history.state || {}).n > 1) history.go(-2); else Club.vuelve(); // desde «Hazlo menú» se salta la ficha del plato suelto
   },
+  quieta() { const B = document.body.style; B.pointerEvents = 'none'; clearTimeout(this.tq); this.tq = setTimeout(() => { B.pointerEvents = ''; }, 400); }, // el segundo toque de quien toca dos veces no cae en lo que sale debajo
 
   // ---- el carrito ----
   linea(l, i) {
@@ -188,7 +189,7 @@ const Pedir = {
     if (!c.n) return cab + P.nada();
     return `${cab}${n ? `<section class="kq">${codigoQRSVG(n)}<p>Pásala por el lector del kiosco</p></section>` : `<section class="kq sin"><p>¿Tienes tarjeta? Pásala por el lector del kiosco.</p>${CLUB.hazte ? CLUB.hazte(this, 'dos') : ''}</section>`}
       <div class="sobre kt"><h2>Toca esto en el kiosco</h2><b id="kN" aria-live="polite"></b></div><p class="kd"><b>La app no ha pedido nada.</b> Pides y pagas tú en el kiosco.</p>
-      ${c.lineas.map((l, i) => { const x = l.mal || (l.falta ? `Te falta elegir: ${l.falta.nombre}` : ''), t = `${P.img(l.f || Carta.logo)}<span><b><i>${l.n}×</i> ${uni(l.t)}</b>${l.op.length ? `<small>${esc(Carta.resumen(l.op))}</small>` : ''}${x ? `<em>${esc(x)}</em>` : ''}</span>`; return l.mal ? `<div class="kl mal">${t}</div>` : `<button class="kl" role="checkbox" aria-checked="false" data-i="${i}" data-p="hecha:${i}">${t}<u>${ico('ok')}</u></button>`; }).join('')}
+      ${c.lineas.map((l, i) => { const x = l.mal || (l.falta ? `Te falta elegir: ${l.falta.nombre}` : ''), t = `${P.img(l.f || Carta.logo)}<span><b><i>${l.n}×</i> ${uni(l.t)}</b>${Carta.partes(l.op).map(([k, y]) => `<small class="${k}">${y.map((z) => `<span>${esc(z)}</span>`).join(', ')}</small>`).join('')}${x ? `<em>${esc(x)}</em>` : ''}</span>`; return l.mal ? `<div class="kl mal">${t}</div>` : `<button class="kl" role="checkbox" aria-checked="false" data-i="${i}" data-p="hecha:${i}">${t}<u>${ico('ok')}</u></button>`; }).join('')}
       ${P.sumas(c)}<button class="cta" id="kB" data-p="hecho">Ya he pedido</button>`;
   },
   // Lo ya tocado se marca sin volver a dibujar la pantalla: ni parpadean las fotos ni se mueve la lista
@@ -283,7 +284,7 @@ const Pedir = {
   // Con el kiosco, lo que él dijo que había pedido, guardado en este móvil. Si no, los pedidos de la base
   suyos: (C) => (Carta.kiosco ? Cesta.H : C.D.comandas),
   repite(C) { const k = (this.suyos(C) || []).find((x) => x.estado === 'entregado'); return k && Carta.enciende ? `<div class="sobre"><h2>Repite tu pedido</h2><button class="enlace" data-ve="pedidos">Ver todos</button></div>${this.ficha(k)}` : ''; },
-  historial() { const L = Pedir.suyos(this); return `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>Mis pedidos</h1></header>${L && L.length ? L.map((k) => Pedir.ficha(k)).join('') : `<section class="vacio"><img src="img/k/box-pollo.webp" alt="" width="960" height="768"><h2>${L || !this.yo ? 'Aún no has pedido nada' : 'Cargando…'}</h2><button class="cta" data-ve="carta">Ver la carta</button></section>`}`; },
+  historial() { const L = Pedir.suyos(this); return `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>Mis pedidos</h1></header>${L && L.length ? L.map((k, i) => Pedir.ficha(k) + (!i && Carta.kiosco && Cesta.puedeVolver() ? '<p class="info centro aun">¿Aún no has pedido? <button class="enlace" data-p="aun">Volver a la lista</button></p>' : '')).join('') : `<section class="vacio"><img src="img/k/box-pollo.webp" alt="" width="960" height="768"><h2>${L || !this.yo ? 'Aún no has pedido nada' : 'Cargando…'}</h2><button class="cta" data-ve="carta">Ver la carta</button></section>`}`; },
 
   // ---- toda la carta en una lista, para ver los precios de un vistazo ----
   lista() {
@@ -341,7 +342,7 @@ const Pedir = {
     if (q === 'n') { S.n = Math.min(20, Math.max(1, S.n + +a)); return this.refresca(); }
     if (q === 'echa') return this.echa();
     if (q === 'menu') { const p = Carta.plato(S.ref); S.prepara = { n: S.n, op: { ...S.sel, ...(p.menu.op || {}) }, en: S.en, de: true }; return Club.ve('plato-' + p.menu.ref); }
-    if (q === 'ln') { Cesta.cuantos(+a, Cesta.L[+a].n + +z); return this.pinta(); }
+    if (q === 'ln') { const n = Cesta.L[+a].n + +z; Cesta.cuantos(+a, n); if (+z < 0 && n < 2) this.quieta(); return this.pinta(); } // al bajar a uno, el menos pasa a ser la papelera; y al borrar, el plato de abajo sube a su sitio
     if (q === 'cambia') { const l = Cesta.L[+a]; S.prepara = { op: l.op, n: l.n, en: l }; return Club.ve('plato-' + l.ref); }
     if (q === 'quitavale') { Cesta.vale = null; Cesta.guarda(); return this.pinta(); }
     if (q === 'vales') { const c = Cesta.cuentas(), L = this.vales(c.suma, c.lineas); this.hay = L; modal(`<h3>Cupones${Club.cerrado ? '' : ' y premios'}</h3>${L.map((x) => `<button class="vl" data-p="vale:${x.id}"${x.no ? ' disabled' : ''}>${x.f ? this.img(x.f) : ''}<span><b>${esc(x.t)}</b><small>${esc(x.no || `Te quita ${euros(x.q)}`)}</small></span></button>`).join('')}<button class="cta dos" onclick="cerrarModal()">Cerrar</button>`); return; }
@@ -358,7 +359,8 @@ const Pedir = {
       Club.D.comandas = Club.D.comandas.map((y) => (y.id === x.id ? x : y)); Club.guarda(); Club.pinta();
     });
     if (q === 'hecha') { Cesta.marca(+a); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} return this.marcas(); }
-    if (q === 'hecho') { Cesta.hecho(); const B = document.body.style; B.pointerEvents = 'none'; setTimeout(() => { B.pointerEvents = ''; }, 400); Club.ve('pedidos', true); return toast('Que aproveche. Lo tienes aquí para repetirlo.'); } // el segundo toque de quien toca dos veces no cae en «Repetir»
+    if (q === 'hecho') { Cesta.hecho(); this.quieta(); Club.ve('pedidos', true); return toast('Que aproveche. Lo tienes aquí para repetirlo.'); }
+    if (q === 'aun') { Cesta.deshace(); this.quieta(); return Club.ve('kiosco', true); }
     if (q === 'repite') {
       const k = (this.suyos(Club) || []).find((x) => x.id === +a), cuantas = (o) => Object.values(o || {}).flat().length; if (!k) return; const fuera = []; let mira = 0, antes = 0, ahora = 0;
       for (const l of k.lineas) { const p = Carta.plato(l.ref), op = p && this.hoy(p, l.sel), x = p && Carta.linea({ ref: l.ref, n: l.n, op }); if (!p || x.mal) { fuera.push(l.t); continue; } if (cuantas(op) < cuantas(l.sel)) mira++; else { antes += l.i; ahora += x.i; } this.mete({ ref: l.ref, n: l.n, op }); }
@@ -386,7 +388,7 @@ Object.assign(CLUB, {
     const cuenta = () => { const c = Cesta.cuentas(); return [JSON.stringify([Cesta.L, Cesta.vale, c.lineas.map((x) => !!x.mal)]), c.total]; }, [que, total] = cuenta(), [, l] = await Promise.all([Carta.trae(), (async () => {
       const id = await Pedir.llego(), l = Api.ses ? await Api.rpc('app_comandas') : []; if (id) setTimeout(() => { toast('Tu pedido sí que llegó'); C.ve('comanda-' + id); }); return l;
     })()]);
-    const [ahora, son] = cuenta(); if (['pedido', 'kiosco'].includes(C.en) && !Pedir.enviando && ahora === que && son !== total) toast(`El precio ha cambiado: ahora son ${eur(son)}`); // lo mismo de antes, a otro precio
+    const [ahora, son] = cuenta(), lo = ['pedido', 'kiosco'].includes(C.en); if ((lo || Carta.kiosco) && !Pedir.enviando && ahora === que && son !== total) toast(`El precio ${lo ? '' : 'de tu pedido '}ha cambiado: ahora son ${eur(son)}`); // lo mismo de antes, a otro precio. Con el kiosco se puede haber dejado a medias ayer: se dice nada más volver
     const eran = C.D.comandas || []; C.D.comandas = l; Promise.resolve(C.trayendo).then(() => { for (const x of l) Pedir.noticia(eran.find((k) => k.id === x.id), x); Pedir.vigila(); }); // después de los puntos: que esté listo es lo último que se tiene que ver
     return { comandas: l };
   }
