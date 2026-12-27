@@ -25,8 +25,16 @@ let mal = 0; const check = (n, ok, x) => { console.log(ok ? '  OK  ' : '  FALLO'
   pon(NUEVA); let veces = 0, ok = false; while (veces < 3 && !ok) { veces++; await p.goto('about:blank'); await p.goto(W); await p.waitForTimeout(1500); ok = await p.evaluate(() => !!document.querySelector('.nav [data-codigo]') && /Hola, Lucía/.test(document.body.innerText)); }
   check('quien ya tenía la app ve la nueva sin volver a entrar', ok, await p.innerText('body')); console.log(`        la ve a la ${veces}ª vez que la abre`);
   check('con sus mismos puntos', (await p.innerText('.puntos .n b')).trim() === sql("select puntos from clientes where telefono='600123123'"));
+  // quien abre clubsuhail.com por primera vez, y quien un día entró en la del Kebab
+  const otro = async (lado, dir = '') => { const x = await nav.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: 'block' }), o = await x.newPage(); o.setDefaultTimeout(8000); o.on('pageerror', (e) => err.push(e.message)); if (lado) await x.addInitScript((l) => localStorage.getItem('clubSuhail.lado') || localStorage.setItem('clubSuhail.lado', l), lado);
+    const r = await o.goto(W + dir); await o.waitForTimeout(1200); const v = { http: r.status(), url: o.url().replace(W, ''), texto: await o.innerText('body'), puertas: await o.locator('.puerta:visible').count() }; await x.close(); return v; };
+  const a = await otro(), b = await otro('kebab'), c2 = await otro('', '#elige'), kb = await otro('', 'kebab.html'), pr = await otro('', 'privacidad-kebab.html');
+  if (process.env.SOLO === 'solo') { check('solo el súper: a nadie se le pregunta qué app quiere, y nadie acaba en la del Kebab', [a, b, c2].every((v) => !v.puertas && !/kebab/.test(v.url) && /Crea tu cuenta|Crear mi cuenta/i.test(v.texto)), [a, b, c2]);
+    check('la dirección del Kebab dice que llega pronto, y sus demás páginas no están', /llega pronto/.test(kb.texto) && pr.http === 404, [kb, pr.http]); }
+  else check('las dos: la primera vez se elige, y quien usaba la del Kebab vuelve a ella', a.puertas === 2 && /^kebab\.html/.test(b.url) && !/llega pronto/.test(kb.texto) && pr.http === 200, [a, b, kb.http, pr.http]);
   // ---- marcha atrás ----
-  await p.waitForTimeout(2500); pon(ANTES); veces = 0; ok = false; while (veces < 4 && !ok) { veces++; await p.goto('about:blank'); await p.goto(W); await p.waitForTimeout(1500); ok = await p.evaluate(() => !!document.querySelector('#topPts') && +document.querySelector('#topPts').textContent > 0); }
+  await p.waitForTimeout(2500); pon(ANTES); veces = 0; ok = false;   // entre una vez y otra la cierra un rato: la versión que está abierta termina lo que hace antes de dejar paso a la otra
+  while (veces < 4 && !ok) { veces++; await p.goto('about:blank'); await p.waitForTimeout(3000); await p.goto(W); await p.waitForTimeout(1500); ok = await p.evaluate(() => !!document.querySelector('#topPts') && +document.querySelector('#topPts').textContent > 0); }
   check('si se vuelve a la web de antes, sigue dentro y con sus puntos', ok, (await p.innerText('body')).slice(0, 200)); console.log(`        vuelve a la ${veces}ª vez que la abre`);
   check('sin errores', !err.length, err); await nav.close(); process.exit(mal ? 1 : 0);
 })().catch((e) => { console.log('  FALLO', e.message); process.exit(1); });
