@@ -54,7 +54,7 @@ Está todo ensayado en una base de prueba, también la vuelta atrás y publicar 
 1. Gestión → Pedidos: pon el horario.
 2. Gestión → Personal: di quién lleva los pedidos. En el mostrador deja abierta `clubsuhail.com/caja.html`.
 3. Gestión → Pedidos → «Pedir desde la app» → Cambiar. Empieza por «Se prepara cuando paga»: no se cocina nada hasta que el cliente llega y paga.
-4. Haz uno de prueba con tu móvil, cóbralo y entrégalo. Se apaga en el mismo sitio. Si no dais abasto, la tienda los para un rato desde su pantalla.
+4. Haz uno de prueba con tu móvil, cóbralo y entrégalo. Se apaga en el mismo sitio. Si no dais abasto, la tienda los pausa desde su pantalla.
 
 **Los puntos del Kebab salen apagados.** Se encienden en Gestión → Puntos cuando esté claro que se apuntan solo aquí y no también en HioPOS. Mientras, la app enseña la carta y el QR de la tarjeta.
 

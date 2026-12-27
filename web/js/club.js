@@ -49,7 +49,7 @@ const Club = {
     const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; // el botón de volver de Android
     if (A) A.addListener('backButton', () => { const m = $('#mod'), c = $('#cam'); if (m && m.classList.contains('on')) cerrarModal(); else if (c && !c.hidden) Camara.cierra(); else if (this.abierto) this.cierraCodigo(); else if (this.en !== 'inicio') this.vuelve(); else A.exitApp(); });
     this.trae();
-    setInterval(() => { if (this.en === 'inicio' && !this.abierto && !this.cerrado) this.pulso(); }, 6000); // en la portada del súper está la tarjeta: si se pasa por la caja desde ahí, los puntos también llegan solos
+    setInterval(() => { if (['inicio', 'tickets'].includes(this.en) && !this.abierto && !this.cerrado) this.pulso(); }, 6000); // en la portada del súper está la tarjeta y en Tickets se espera el de la compra: llegan solos
     setTimeout(() => this.guardaApp(), 1500);
   },
 
@@ -90,8 +90,8 @@ const Club = {
   async pulso() { // mientras se enseña la tarjeta o el código: ¿ha cambiado algo?
     if (!this.yo || !Api.ses || document.hidden) return;
     try { const p = await Api.rpc('app_pulso'); if (!p) return;
-      const v = this.visto; this.visto = p;
-      if ((v && (v.mov !== p.mov || v.listos !== p.listos)) || p.puntos !== this.yo.puntos) await this.trae(true);
+      const v = this.visto || { mov: Math.max(0, ...this.yo.movimientos.map((m) => m.id)), listos: p.listos }; this.visto = p; // la primera vez se compara con lo que ya se ve: una compra pequeña no da puntos, pero sí ticket
+      if (v.mov !== p.mov || v.listos !== p.listos || p.puntos !== this.yo.puntos) await this.trae(true);
       if (this.sinRed) { this.sinRed = false; this.pinta(); }
     } catch (e) { if (e.red && !this.sinRed) { this.sinRed = true; this.pinta(); } }
   },
@@ -132,7 +132,7 @@ const Club = {
     const de = this.en, A = this.altos; if (de !== p) A[de] = scrollY; const t = /^tickets-(\d+)$/.exec(p); if (t && de !== p) this.pideTicket(+t[1]);
     const i = p.indexOf('-'), abre = CLUB.abre && CLUB.abre[i < 0 ? p : p.slice(0, i)]; if (abre && de !== p) abre(i < 0 ? '' : p.slice(i + 1), !!desdeHash);
     this.en = p; this.pinta(); if (de !== p && !quieto()) { const m = $('#pantalla'); m.classList.remove('entra'); void m.offsetWidth; m.classList.add('entra'); } if (de !== p && antes) enfoca('h1', $('#pantalla')); /* quien usa un lector de pantalla oye dónde está */ scrollTo(0, desdeHash || de.startsWith(p + '-') ? A[p] || 0 : 0); // al volver, donde estaba
-    if (Date.now() - (this.D.cuando || 0) > 10000) this.trae(true);
+    if (Date.now() - (this.D.cuando || 0) > 10000) this.trae(true); else if (p === 'tickets') this.pulso(); // recién pagado, el ticket ya está
     Capas.tras(() => { const n = (history.state || {}).n || 0; if (location.hash !== '#' + this.en) history[desdeHash || Capas.marca() ? 'replaceState' : 'pushState']({ n: desdeHash ? n : n + 1 }, '', '#' + this.en); }); // si se viene de una ventana, la pantalla nueva ocupa su sitio en el historial
   },
   altos: {},
