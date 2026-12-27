@@ -2401,7 +2401,7 @@ begin
   return resumen_cliente(c) || jsonb_build_object(
     'movimientos', coalesce((select jsonb_agg(m order by m.id desc) from
         (select v.id, v.tipo, v.puntos, v.importe_cent, v.descuento_cent, v.detalle, v.fecha, v.negocio, v.origen, t.articulos from movimientos v
-          left join tickets t on t.movimiento_id = v.id where v.cliente_id = c.id order by v.id desc limit 100) m), '[]'::jsonb),
+          left join tickets t on t.movimiento_id = v.id where v.cliente_id = c.id order by v.id desc limit 400) m), '[]'::jsonb),
     'canjes', coalesce((select jsonb_agg(jsonb_build_object('codigo',k.codigo,'estado',estado_canje(k),'creado',k.creado,'expira',k.expira,
         'segundos', ceil(extract(epoch from k.expira - now()))::int, 'entregado',k.entregado,'puntos',k.puntos,'cobrado',k.cobrado,
         'recompensa_id',k.recompensa_id,'oferta_id',k.oferta_id,'recompensa',nombre_canje(k)) order by k.creado desc)
