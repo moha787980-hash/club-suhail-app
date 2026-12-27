@@ -2,9 +2,9 @@
 // Los datos (puntos, premios…) se piden siempre al servidor; lo último visto lo guarda la propia página.
 // La página, su estilo y su código se cambian siempre juntos: o llegan todos o se queda lo que había. Una página nueva con un código viejo no arranca.
 const V='club-suhail-v20';
-const COMUN=['css/app.css','js/config.js','js/api.js','js/qr.js','js/lector.js','js/club.js','js/catalogo.js'];
+const COMUN=['css/app.css','js/config.js','js/api.js','js/qr.js','js/lector.js','js/club.js'];
 // Cada app: su manifiesto, su página con lo suyo y las fotos que se ven arriba. Lo que la página cargue de más se guarda al usarlo
-const APPS=[{m:'kebab.webmanifest',l:['kebab.html','css/pedir.css','js/pedir.js','img/rubik.woff2'],f:['img/logo-kebab.webp','img/icon-kebab-192.png','img/k/kebabs.webp','img/k/box-pollo.webp']},
+const APPS=[{m:'kebab.webmanifest',l:['kebab.html','css/pedir.css','js/catalogo.js','js/pedir.js','img/rubik.woff2'],f:['img/logo-kebab.webp','img/icon-kebab-192.png','img/k/kebabs.webp','img/k/box-pollo.webp']},
   {m:'manifest.webmanifest',l:['./','js/compra.js','img/mont.woff2'],f:['img/logo-super.webp','img/icon-192.png','img/puerta-super.webp','img/tienda-dentro.webp']}];
 const limpia=u=>{const x=new URL(u,location.href);x.hash='';x.search='';x.pathname=x.pathname.replace(/index\.html$/,'');return x.href}; // «/» e «index.html» son la misma página
 const PAGINAS=new Set(APPS.map(a=>limpia(a.l[0]))),CODIGO=new Set([...COMUN,...APPS.flatMap(a=>a.l)].map(limpia)),ALDIA={cache:'no-cache'},espera=t=>new Promise(r=>setTimeout(r,t));
