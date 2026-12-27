@@ -386,6 +386,8 @@ async function panelKiosco() {
   // en ninguna pantalla se habla de cobrar ni de mostrador, y la de la tienda se llama como es
   const dicho = []; for (const m of [false, true]) { sql(`update negocios set tarjeta_movil=${m} where id='kebab'`); for (const x of ['hoy', 'pedidos', 'productos', 'apartados', 'producto-kebab-ternera', 'ofertas', 'premios', 'mensajes', 'clientes', 'ventas', 'resumen', 'reglas', 'tarjetas', 'personal', 'negocios', 'mas']) { const y = (await a.ir(x)).match(/.{0,30}(mostrador|en caja|al recogerlo|al pagar|a la caja).{0,30}/i); if (y) dicho.push(x + ': ' + y[0]); } }
   check('Gestión: en el Kebab con el kiosco nada habla de cobrar en un mostrador', !dicho.length && /Pantalla de la tienda\s+Marcar lo que se acaba y buscar una tarjeta/.test(await texto(a, '#body')), [dicho, (await texto(a, '#body')).slice(-200)]);
+  // la instrucción de Safari es para el encargado: sin ella no puede tener Gestión con sus apps en el iPhone
+  const i = await gestionKebab({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }); check('Gestión: en el iPhone del encargado sigue la instrucción para ponerla con sus apps', /Ponla con tus apps\s+En Safari toca Compartir y luego «Añadir a pantalla de inicio»/.test(await i.ir('mas'))); await i.close();
   vuelve(); await a.close();
 }
 
