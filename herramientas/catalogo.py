@@ -3,6 +3,7 @@ Sale de la web, que es privada. Uso:  python3 herramientas/catalogo.py <carpeta 
 Escribe supabase/migrations/012_catalogo.sql y las fotos: web/img/k/<foto>.webp (grande) y <foto>-t.webp (para las listas), y web/img/ideas/.
 La 012 solo pone lo que falta: lo que el encargado cambie después en Gestión no se toca."""
 import json, re, subprocess, sys
+from multiprocessing import Pool
 from pathlib import Path
 from PIL import Image
 
@@ -48,25 +49,26 @@ SECCIONES = [
     ('extras', 'Patatas y extras', 'Patatas', None, 'patatas-fritas', ''),
     ('bebidas', 'Bebidas', None, None, 'latas', ''),
 ]
+# destacado = sale en la portada; recomendado = en «Te recomendamos»; novedad = en «Novedades». Todo se cambia en Gestión.
 # ---------- Platos: sección, ref, nombre en la carta de la web, opciones y lo demás ----------
 P = [
-    ('packs', 'pack-pollo', 'Pack Suhail Pollo', [{'de': 'pan', 'nombre': 'El kebab, ¿cómo lo quieres?'}, TODO, 'bebida'], {'usa': ['pollo'], 'etiquetas': ['destacado']}),
+    ('packs', 'pack-pollo', 'Pack Suhail Pollo', [{'de': 'pan', 'nombre': 'El kebab, ¿cómo lo quieres?'}, TODO, 'bebida'], {'usa': ['pollo'], 'etiquetas': ['recomendado']}),
     ('packs', 'pack-ternera', 'Pack Suhail Ternera', [{'de': 'pan', 'nombre': 'El kebab, ¿cómo lo quieres?'}, TODO, {'de': 'bebida', 'nombre': 'Las 2 latas', 'min': 2, 'max': 2, 'repite': True}], {'usa': ['ternera', 'pollo']}),
-    ('packs', 'pack-mix', 'Pack Suhail Mix', [{'de': 'pan', 'nombre': 'Los 2 kebabs, ¿cómo los quieres?', 'min': 2, 'max': 2, 'repite': True}, TODO, {'de': 'bebida', 'nombre': 'Las 3 latas', 'min': 3, 'max': 3, 'repite': True}], {'usa': ['pollo', 'patatas']}),
+    ('packs', 'pack-mix', 'Pack Suhail Mix', [{'de': 'pan', 'nombre': 'Los 2 kebabs, ¿cómo los quieres?', 'min': 2, 'max': 2, 'repite': True}, TODO, {'de': 'bebida', 'nombre': 'Las 3 latas', 'min': 3, 'max': 3, 'repite': True}], {'usa': ['pollo', 'patatas'], 'etiquetas': ['destacado']}),
     ('menus', 'menu-kebab', 'Menú kebab', [carne(pollo=0, ternera=100, kebda=0, mixto=100), 'pan', 'bebida', TODO, 'extras', 'salsas'], {'usa': ['patatas'], 'etiquetas': ['destacado'], 'foto': 'menu-kebab-ternera',
         'fotos': {'carne:pollo': 'menu-kebab-pollo', 'carne:pollo+pan:rollo': 'menu-kebab-pollo-rollo', 'carne:ternera': 'menu-kebab-ternera', 'carne:ternera+pan:pita': 'menu-kebab-ternera-pita', 'carne:kebda': 'menu-kebab-kebda', 'carne:mixto': 'menu-kebab-mixto'}}),
     ('menus', 'menu-plato', 'Menú plato kebab', [carne(pollo=0, ternera=100, kebda=0, mixto=100), 'bebida', SIN('ensalada'), 'extras', 'salsas'], {'usa': ['patatas']}),
     ('menus', 'menu-box', 'Menú kebab box', [carne(pollo=0, ternera=100), 'bebida', SIN('ensalada', 'salsa-blanca', 'ketchup', 'salsa-picante'), 'extras', 'salsas'], {'usa': ['patatas'], 'foto': 'menu-box'}),
     ('menus', 'menu-hamburguesa', 'Menú hamburguesa', [carne(pollo=0, ternera=100), 'bebida', QUESO, 'salsas'], {'usa': ['patatas'], 'foto': 'menu-hamburguesa-ternera', 'fotos': {'carne:pollo': 'menu-hamburguesa-pollo', 'carne:ternera': 'menu-hamburguesa-ternera'}}),
     ('menus', 'menu-hamburguesa-doble', 'Menú hamburguesa doble', [carne(pollo=0, ternera=200), 'bebida', QUESO, 'salsas'], {'usa': ['patatas'], 'foto': 'menu-doble-ternera', 'fotos': {'carne:pollo': 'menu-doble-pollo', 'carne:ternera': 'menu-doble-ternera'}}),
-    ('menus', 'menu-alitas', 'Menú alitas de pollo (5 und.)', ['bebida', 'salsas'], {'usa': ['patatas', 'alitas'], 'etiquetas': ['destacado']}),
+    ('menus', 'menu-alitas', 'Menú alitas de pollo (5 und.)', ['bebida', 'salsas'], {'usa': ['patatas', 'alitas'], 'etiquetas': ['recomendado']}),
     ('menus', 'menu-falafel', 'Menú falafel', ['pan', 'bebida', VERDE, QUESO, 'salsas'], {'usa': ['patatas', 'falafel']}),
     ('menus', 'menu-salchicha', 'Menú salchicha (3 und.)', [carne(pollo=0, ternera=100), 'bebida', 'salsas'], {'usa': ['patatas'], 'foto': 'menu-salchicha-ternera', 'fotos': {'carne:pollo': 'menu-salchicha-pollo', 'carne:ternera': 'menu-salchicha-ternera'}}),
     ('menus', 'menu-pinchito', 'Menú pinchito', [carne(pollo=0, ternera=100), 'bebida', 'salsas'], {'usa': ['patatas'], 'foto': 'menu-pinchito-pollo', 'fotos': {'carne:pollo': 'menu-pinchito-pollo', 'carne:ternera': 'menu-pinchito-ternera'}}),
     ('menus', 'menu-chuletas', 'Menú chuletas de cordero (3 und.)', ['bebida', 'salsas'], {'usa': ['patatas', 'cordero']}),
     ('kebabs', 'kebab-pollo', 'Kebab pollo', ['pan', TODO, 'extras', 'salsas'], {'usa': ['pollo'], 'menu': MENU('menu-kebab', 'pollo'), 'foto': 'kebab-pollo', 'fotos': {'pan:rollo': 'kebab-pollo-rollo'}}),
     ('kebabs', 'kebab-ternera', 'Kebab ternera', ['pan', 'bebida', TODO, 'extras', 'salsas'], {'usa': ['ternera'], 'menu': MENU('menu-kebab', 'ternera'), 'foto': 'kebab-ternera', 'fotos': {'pan:pita': 'kebab-ternera-pita'}}),
-    ('kebabs', 'kebab-mixto', 'Kebab mixto', ['pan', 'bebida', TODO, 'extras', 'salsas'], {'usa': ['pollo', 'ternera'], 'menu': MENU('menu-kebab', 'mixto')}),
+    ('kebabs', 'kebab-mixto', 'Kebab mixto', ['pan', 'bebida', TODO, 'extras', 'salsas'], {'usa': ['pollo', 'ternera'], 'menu': MENU('menu-kebab', 'mixto'), 'etiquetas': ['recomendado']}),
     ('kebabs', 'kebab-kebda', 'Kebab kebda', ['pan', 'bebida', VERDE, 'extras', 'salsas'], {'usa': ['kebda'], 'menu': MENU('menu-kebab', 'kebda')}),
     ('kebabs', 'kebab-solo-pollo', 'Pollo solo carne', ['pan', 'extras', 'salsas'], {'usa': ['pollo']}),
     ('kebabs', 'kebab-solo-ternera', 'Ternera solo carne', ['pan', 'bebida', 'extras', 'salsas'], {'usa': ['ternera']}),
@@ -86,13 +88,13 @@ P = [
     ('hamburguesas', 'hamburguesa-ternera-doble', 'Hamburguesa ternera doble', [QUESO, 'salsas'], {'usa': ['ternera'], 'menu': MENU('menu-hamburguesa-doble', 'ternera'), 'etiquetas': ['destacado']}),
     ('alitas', 'alitas-5', 'Alitas, 5 und.', ['salsas'], {'usa': ['alitas'], 'menu': MENU('menu-alitas')}),
     ('alitas', 'alitas-15', 'Alitas, 15 und. con bebida', ['bebida', 'salsas'], {'usa': ['alitas']}),
-    ('barbacoa', 'pinchitos-pollo', 'Pinchitos de pollo', ['salsas'], {'usa': ['pollo'], 'etiquetas': ['destacado']}),
+    ('barbacoa', 'pinchitos-pollo', 'Pinchitos de pollo', ['salsas'], {'usa': ['pollo'], 'etiquetas': ['recomendado']}),
     ('barbacoa', 'pinchitos-ternera', 'Pinchitos de ternera', ['salsas'], {'usa': ['ternera']}),
     ('barbacoa', 'salchichas-pollo', 'Salchicha pollo (3 und.)', ['salsas'], {'usa': ['pollo'], 'menu': MENU('menu-salchicha', 'pollo')}),
     ('barbacoa', 'salchichas-ternera', 'Salchicha ternera (3 und.)', ['salsas'], {'usa': ['ternera'], 'menu': MENU('menu-salchicha', 'ternera')}),
     ('barbacoa', 'chuletas', 'Chuletas de cordero (3 und.)', ['salsas'], {'usa': ['cordero'], 'menu': MENU('menu-chuletas')}),
     ('barbacoa', 'perrito', 'Perrito caliente', [{'ref': 'salsa', 'nombre': '¿Qué salsa le ponemos?', 'opciones': [{'id': i, 'nombre': n, 'foto': foto(f)} for i, n, f in BASICAS] + [{'id': 'ninguna', 'nombre': 'Sin salsa'}]}, QUESO], {}),
-    ('marroqui', 'harira', 'Harira', [], {'etiquetas': ['destacado']}), ('marroqui', 'bisara', 'Bisara', [], {}), ('marroqui', 'pastela', 'Pastela', [], {}), ('marroqui', 'dulces', 'Dulces', [], {}), ('marroqui', 'batido-zaza', 'Batido zaza', [], {}),
+    ('marroqui', 'harira', 'Harira', [], {'etiquetas': ['recomendado']}), ('marroqui', 'bisara', 'Bisara', [], {}), ('marroqui', 'pastela', 'Pastela', [], {}), ('marroqui', 'dulces', 'Dulces', [], {}), ('marroqui', 'batido-zaza', 'Batido zaza', [], {}),
     ('extras', 'patatas-fritas', 'Patatas fritas', ['salsas'], {'usa': ['patatas']}), ('extras', 'patatas-deluxe', 'Patatas deluxe', ['salsas'], {}), ('extras', 'aceitunas', 'Aceitunas', [], {}),
     ('extras', 'salsa', None, [{'ref': 'cual', 'nombre': '¿Cuál quieres?', 'opciones': [salsa(*x, 0) for x in BASICAS] + [salsa(*x, 50) for x in OTRAS]}],
         {'nombre': 'Salsa aparte', 'precio': .5, 'foto': 'otras-salsas', 'texto': 'La que más te guste, en su tarrina.', 'fotos': {f'cual:{i}': f for i, _, f in BASICAS + OTRAS}}),
@@ -114,19 +116,24 @@ def plato(sec, ref, de, ops, x):
     return {'seccion': sec, 'ref': ref, 'nombre': x.get('nombre') or w['nombre'], 'detalle': w.get('que'), 'descripcion': texto, 'foto_url': foto(img), 'fotos': {k: foto(v) for k, v in x.get('fotos', {}).items()},
             'precio_cent': round(precio * 100), 'opciones': ops, 'lleva': lleva or [], 'usa': x.get('usa', []), 'saber': {'t': w['es'][0], 'x': w['es'][1]} if 'es' in w else None, 'etiquetas': x.get('etiquetas', []), 'menu': x.get('menu')}
 
+def recorta(im):       # sin el aire que sobra alrededor: en las listas y en la portada el plato se ve lo más grande posible
+    im = im.convert('RGBA'); return im.crop(im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox())
+
+def foto_kebab(n):
+    de = KEBAB / 'web/img/p'
+    if n == 'tacos-ll':
+        im = Image.open(WEB / 'img/tacos.jpg'); im.save(K / f'{n}.webp', quality=84, method=6); im.resize((440, round(440 * im.height / im.width)), Image.LANCZOS).save(K / f'{n}-t.webp', quality=82, method=6); return
+    g = de / f'{n}-g.webp'; t = recorta(Image.open(g if g.exists() else de / f'{n}-t.webp')); chica = t.copy(); chica.thumbnail((440, 400), Image.LANCZOS)
+    chica.save(K / f'{n}-t.webp', quality=80, alpha_quality=80, method=6)
+    if not g.exists(): return t.save(K / f'{n}.webp', quality=88, alpha_quality=90, method=6)
+    im = t.copy(); im.thumbnail((960, 800), Image.LANCZOS)
+    for q in (80, 74, 68, 62, 56):      # ninguna pasa de 85 KB
+        im.save(K / f'{n}.webp', quality=q, alpha_quality=80, method=6)
+        if (K / f'{n}.webp').stat().st_size < 85000: break
+
 def fotos_kebab(usadas):
-    K.mkdir(parents=True, exist_ok=True); de = KEBAB / 'web/img/p'
-    for n in sorted(usadas):
-        if n == 'tacos-ll':
-            im = Image.open(WEB / 'img/tacos.jpg'); im.save(K / f'{n}.webp', quality=84, method=6); im.resize((440, round(440 * im.height / im.width)), Image.LANCZOS).save(K / f'{n}-t.webp', quality=82, method=6); continue
-        (K / f'{n}-t.webp').write_bytes((de / f'{n}-t.webp').read_bytes())
-        g = de / f'{n}-g.webp'
-        if g.exists():
-            im = Image.open(g); im = im.resize((960, round(960 * im.height / im.width)), Image.LANCZOS)
-            for q in (80, 74, 68, 62, 56):      # ninguna pasa de 85 KB
-                im.save(K / f'{n}.webp', quality=q, alpha_quality=80, method=6)
-                if (K / f'{n}.webp').stat().st_size < 85000: break
-        else: (K / f'{n}.webp').write_bytes((de / f'{n}-t.webp').read_bytes())
+    K.mkdir(parents=True, exist_ok=True)
+    with Pool() as p: p.map(foto_kebab, sorted(usadas))
 
 def git(f): return subprocess.run(['git', '-C', str(SUPER), 'show', f'{RAMA}:{f}'], capture_output=True, check=True).stdout
 
