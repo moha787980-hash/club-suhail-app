@@ -92,4 +92,4 @@ h2.t{letter-spacing:-.01em}.hint b{color:var(--ink)}
 /* una casilla se toca en todo su renglón */
 .chk{align-items:center;min-height:44px;margin-top:8px;cursor:pointer}.chk input{margin-top:0}.chk.largo{align-items:flex-start;padding:3px 0}
 /* móviles estrechos */
-@media(max-width:380px){.g-tr button{padding:4px 5px}.g-p{gap:8px}.g-pv{gap:9px}.g-pv b{font-size:15px}.ahora{gap:10px}.bar.par .cta{font-size:14px}}
+@media(max-width:380px){.g-tr{gap:0}.g-tr button{padding:4px 5px;font-size:13.5px}.g-p{gap:8px}.g-pv{gap:9px}.g-pv b{font-size:15px}.ahora{gap:10px}.bar.par .cta{font-size:14px}}
