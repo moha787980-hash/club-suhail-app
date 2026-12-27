@@ -7,7 +7,7 @@ const neg = (x) => sql(`update negocios set ${x} where id='kebab'`), normal = "p
 const cuantos = () => +sql('select count(*) from comandas'), ultimo = () => +sql('select coalesce(max(id),0) from comandas'), de = (id, que) => sql(`select ${que} from comandas where id=${id}`), hora = (x) => `to_char(${x} at time zone 'Europe/Madrid','FMHH24:MI')`;
 const tienda = (id, que, min = 'null', motivo) => caja(`caja_comanda(${id},'${que}',${min},${motivo ? `'${motivo}'` : 'null'})`), cuesta = (l) => +sql(`select comanda_linea('kebab','${JSON.stringify(l)}')->>'i'`);
 const semana = (r) => `'${JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((d) => [d, [r]])))}'`, chico = () => movil({ viewport: { width: 360, height: 740 } });
-const dice = (p, s, re) => p.waitForFunction(([s, r]) => [...document.querySelectorAll(s)].some((e) => e.checkVisibility({ visibilityProperty: true }) && new RegExp(r).test(e.innerText)), [s, re.source], { timeout: 9000 }).then(() => true, () => false); // lo que se ve, en cuanto se vea
+const dice = (p, s, re) => p.waitForFunction(([s, r]) => [...document.querySelectorAll(s)].some((e) => e.checkVisibility({ visibilityProperty: true }) && new RegExp(r).test(e.innerText.replace(/\u00a0/g, ' '))), [s, re.source], { timeout: 9000 }).then(() => true, () => false); // lo que se ve, en cuanto se vea
 // Una clienta que ya tiene cuenta (el alta la prueban otras), un carrito ya puesto, un pedido hecho y la app abierta de nuevo
 async function socia(p) {
   const t = tel(); await p.goto(K); await p.waitForFunction(() => typeof Club !== 'undefined' && typeof Pedir !== 'undefined' && Carta.D);
