@@ -15,7 +15,7 @@
 .pl-m,.redondo{display:grid;place-items:center;width:44px;height:44px;border-radius:50%}.pl-m{position:absolute;right:0;bottom:0;background:var(--rojo);color:#fff}.pl-m svg,.cuenta svg{width:22px;height:22px}.pl-m:active,.cuenta button:active,.redondo:active{transform:scale(.92)}
 .pl-m.ya{animation:bota .4s var(--sale)}
 .pl.fuera .pl-f img{filter:grayscale(1);opacity:.45}.pl.fuera .pl-v>b,.pl.fuera .pl-p{color:var(--mut)}
-.pls{gap:14px;align-items:stretch}.pls .pl{flex:0 0 158px;scroll-snap-align:start}
+.pls{gap:14px;align-items:stretch}.pls+.caja,.pls+.fld{margin-top:14px}.pls .pl{flex:0 0 158px;scroll-snap-align:start}
 .info.baja{margin:-6px 0 12px}
 
 /* cómo va lo de pedir, en una frase */

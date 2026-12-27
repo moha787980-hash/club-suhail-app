@@ -9,20 +9,22 @@ const Pedir = {
   // Lo que se añade con el «+» sin preguntar nada. null: hay que abrir el plato y elegir
   directo(p) { const op = {}; for (const g of Carta.grupos(p)) if (g.min) { const o = g.opciones.length === 1 ? g.opciones[0] : g.opciones.find((x) => x.id === g.defecto); if (!o || g.min > 1 || Carta.fuera.has(o.id)) return null; op[g.ref] = [o.id]; } return op; },
   // Una elección guardada, con la carta de hoy: fuera lo que ya no está o se ha acabado
-  hoy(p, op) { const r = {}; for (const g of Carta.grupos(p)) { const l = ((op || {})[g.ref] || []).filter((id) => g.opciones.some((o) => o.id === id) && (g.tipo === 'quita' || !Carta.fuera.has(id))).slice(0, g.max); if (l.length) r[g.ref] = l; } return r; },
+  hoy(p, op) { const r = {}; for (const g of Carta.grupos(p)) { const l = ((op || {})[g.ref] || []).filter((id) => g.opciones.some((o) => o.id === id) && (g.tipo === 'quita' || !Carta.fuera.has(id))).filter((id, i, L) => g.repite || L.indexOf(id) === i).slice(0, g.max); if (l.length) r[g.ref] = l; } return r; },
   // Al carrito. Con 20 iguales o 30 platos distintos ya no cabe más, y hay que decirlo
-  mete(l, en) { const n = Cesta.n; Cesta.pon(l, en); if (en != null || Cesta.n > n) return true; toast('En un pedido no cabe más', true); return false; },
+  mete(l, en) { const n = Cesta.n; Cesta.pon(l, en); if (en == null && Cesta.n - n < l.n) toast('En un pedido no cabe más', true); return en != null || Cesta.n > n; },
   // La tarjeta de un plato: foto, nombre, precio y el botón de añadir
   tarjeta(p) {
     const fuera = Carta.agotado(p), et = p.etiquetas || [];
     return `<article class="pl${fuera ? ' fuera' : ''}"><button class="pl-v" data-ve="plato-${p.ref}"><span class="pl-f${this.llena(p.foto)}">${this.img(p.foto)}${fuera ? '<em>Agotado hoy</em>' : p.antes ? '<em class="of">Oferta</em>' : et.includes('novedad') ? '<em class="nv">Nuevo</em>' : ''}</span><b>${uni(p.nombre)}</b>${p.detalle ? `<small>${uni(p.detalle)}</small>` : ''}<span class="pl-p">${this.precio(p)}</span></button>${Carta.enciende && !fuera && p.precio != null ? `<button class="pl-m" data-p="mas:${p.ref}" aria-label="Añadir ${esc(p.nombre)}">${ico('mas')}</button>` : ''}</article>`;
   },
   fila(t, l, nota) { return l.length ? `<div class="sobre"><h2>${t}</h2></div>${nota ? `<p class="info baja">${nota}</p>` : ''}<div class="tira pls">${l.map((p) => this.tarjeta(p)).join('')}</div>` : ''; },
+  // ¿Se le prepara antes de que venga? A quien ha dejado dos sin recoger, no: la base se lo apunta como «al llegar», y hay que decírselo antes
+  antes: () => Carta.pedidos.modo === 'antes' && (Club.D.comandas || []).filter((k) => k.estado === 'no_recogido' && Date.now() - Date.parse(k.creado) < 15552e6).length < 2,
   // Cómo va lo de pedir, en una frase
   como() {
     const p = Carta.pedidos; if (!Carta.enciende) return ''; if (p.pausa) return '<p class="estado para">Ahora mismo no cogemos pedidos por la app. Pide en el mostrador o prueba en un rato.</p>';
     if (Carta.abierto() === false) { const abre = Carta.cuandoAbre(); return `<p class="estado para">Ahora está cerrado.${abre ? ` ${abre}.` : ''}${this.no() ? '' : ' Puedes dejarlo pedido.'}</p>`; }
-    return `<p class="estado">${p.modo === 'llegar' ? 'Pide aquí y paga en el mostrador. Lo preparamos cuando llegues.' : `Lo tienes en unos ${p.minutos} minutos. Pagas al recogerlo.`}</p>`;
+    return `<p class="estado">${this.antes() ? `Lo tienes en unos ${p.minutos} minutos. Pagas al recogerlo.` : 'Pide aquí y paga en el mostrador. Lo preparamos cuando llegues.'}</p>`;
   },
 
   // A qué horas puede venir. Recién abierto aún no da tiempo a prepararlo
@@ -30,7 +32,7 @@ const Pedir = {
   // Por qué no se puede pedir ahora mismo. Vacío: sí se puede
   no() {
     const m = Carta.pedidos; if (!Carta.enciende || m.pausa) return 'Ahora no cogemos pedidos'; if (this.vivas(Club).length > 1) return 'Ya tienes dos en marcha'; if (Carta.abierto() !== false) return '';
-    const h = this.horas()[0]; return h && (m.modo === 'antes' || Date.parse(h.iso) - Date.now() < 216e5) ? '' : 'Ahora está cerrado'; // cerrado, solo si abre pronto: el que se paga al llegar se borra solo a las 12 horas
+    const h = this.horas()[0]; return h && (this.antes() || Date.parse(h.iso) - Date.now() < 216e5) ? '' : 'Ahora está cerrado'; // cerrado, solo si abre pronto: el que se paga al llegar se borra solo a las 12 horas
   },
 
   // ---- un plato, con sus opciones ----
@@ -78,7 +80,7 @@ const Pedir = {
     return `<div class="fi"><div class="fi-f${P.llena(p.foto)}"><img id="fiF" src="${esc(p.foto || '')}" alt="${esc(p.nombre)}" width="960" height="768"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button></div>
       <h1>${uni(p.nombre)}</h1>${p.descripcion || p.texto ? `<p class="fi-q">${uni(p.texto)}</p>` : ''}${p.lleva && !p.texto ? `<p class="fi-q">${p.lleva.map(uni).join(', ')}.</p>` : ''}
       <p class="fi-p"><b>${pide ? euros(p.precio) : P.precio(p)}</b>${p.antes ? `<s>${euros(p.antes)}</s><small>Precio más bajo de los últimos 30 días: ${euros(p.antes)}</small>` : ''}</p>
-      ${fuera ? '<p class="estado para">Ahora no nos queda.</p>' : pide && Carta.pedidos.pausa ? P.como() : ''}${pide ? P.alMenu(p) + Carta.grupos(p).map((g) => P.grupo(g)).join('') : P.precios(p)}
+      ${fuera ? '<p class="estado para">Se ha acabado por hoy.</p>' : pide && Carta.pedidos.pausa ? P.como() : ''}${pide ? P.alMenu(p) + Carta.grupos(p).map((g) => P.grupo(g)).join('') : P.precios(p)}
       ${p.saber ? `<section class="saber"><h2>${esc(p.saber.t)}</h2><p>${esc(p.saber.x)}</p></section>` : ''}${P.alergias(p)}
       ${pide ? `<div class="pie"><span class="cuenta g"><button data-p="n:-1" aria-label="Uno menos">${ico('menos')}</button><b id="fiN" aria-live="polite">1</b><button data-p="n:1" aria-label="Uno más">${ico('mas')}</button></span><button class="cta" id="fiC" data-p="echa">Añadir</button></div>` : fuera ? '' : CLUB.sinPedir ? CLUB.sinPedir(this) : ''}</div>`;
   },
@@ -153,7 +155,7 @@ const Pedir = {
   carrito() {
     const P = Pedir; P.alDia(); const c = Cesta.cuentas(), y = this.yo, m = Carta.pedidos, cab = `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>Tu pedido</h1></header>`;
     if (!c.n) return `${cab}<section class="vacio"><img src="img/k/kebabs.webp" alt="" width="960" height="768"><h2>Aún no has puesto nada</h2><p>Elige en la carta y lo verás aquí.</p><button class="cta" data-ve="carta">Ver la carta</button></section>${P.repite(this)}`;
-    const v = Cesta.vale, hay = P.vales(c.suma, c.lineas), comb = P.combina(c), H = m.modo === 'antes' ? P.horas() : [], ya = Carta.abierto() !== false, valen = hay.filter((x) => !x.no).length;
+    const v = Cesta.vale, hay = P.vales(c.suma, c.lineas), comb = P.combina(c), H = P.antes() ? P.horas() : [], ya = Carta.abierto() !== false, valen = hay.filter((x) => !x.no).length;
     return `${cab}${P.vivas(this).length > 1 ? `<p class="estado para">Ya tienes dos pedidos en marcha. Cuando recojas uno, podrás hacer otro.</p>${P.activa(this)}` : P.como() || '<p class="estado para">Ahora no se puede pedir desde la app. Pide en el mostrador.</p>'}<section class="caja lis">${c.lineas.map((l, i) => P.linea(l, i)).join('')}<button class="fila mas" data-ve="carta">${ico('mas')}<b>Añadir algo más</b></button></section>
       ${comb.length ? `<div class="sobre"><h2>¿Te falta algo?</h2></div><div class="tira pls">${comb.map((p) => P.tarjeta(p)).join('')}</div>` : ''}
       ${v ? `<section class="caja"><div class="fila val"><div><b>${esc(v.oferta ? v.oferta.titulo : v.premio.nombre)}</b><small>${c.dto ? `Te quita ${euros(c.dto)}` : esc((hay.find((x) => x.id === P.cual(v)) || {}).no || 'No vale para este pedido')}</small></div><button class="enlace" data-p="quitavale">Quitar</button></div></section>` : hay.length ? `<section class="caja"><button class="fila va" data-p="vales"><div><b>Usar un cupón o un premio</b><small>${valen ? `${plural(valen, 'vale', 'valen')} para este pedido` : 'Mira cuáles tienes'}</small></div>${ico('va')}</button></section>` : ''}
