@@ -181,9 +181,11 @@ const Comandas = window.Comandas = {
       const b = e.currentTarget, m = $('[name=mot]:checked', s).value; // antes de decirle cuánto devolver se mira otra vez: puede que en la otra pantalla ya se haya devuelto una parte
       if (k.cobrado) { const x = await seguro(() => Api.rpc('caja_comanda_ver', { p_negocio: this.neg, p_codigo: k.codigo }), b); if (!x || !b.isConnected) return; if (this.firma(x, 'no') !== this.firma(k, 'no')) { this.cambia(x); return this.alDia(); } }
       this.haz(k.id, 'cancelar', { p_motivo: m }, b, (r) => {
-      if (r.motivo === m && m !== PEDIDO_SUYO) this.avisa(r); this.quita(r.id); // si lo había quitado él, no se le avisa
-      if (r.cobrado && !k.cobrado && r.total) modal(`<div class="fk" data-fija="Cierra antes esta ventana"><h3>Devuélvele ${eur(r.total)}</h3><p class="info">El pedido ${k.numero} está cancelado, pero se acababa de cobrar en otra pantalla.${this.puntos ? ' Los puntos se quitan solos.' : ''}</p><button class="cta" onclick="cerrarModal()">Hecho</button></div>`);
-      else toast(`Pedido ${k.numero} cancelado${r.cobrado && debe ? `. Devuélvele ${eur(debe)}` : ''}`); }); };
+        if (r.motivo === m && m !== PEDIDO_SUYO) this.avisa(r); this.quita(r.id); // si lo había quitado él, no se le avisa
+        if (r.cobrado && !k.cobrado && r.total) modal(`<div class="fk" data-fija="Cierra antes esta ventana"><h3>Devuélvele ${eur(r.total)}</h3><p class="info">El pedido ${k.numero} está cancelado, pero se acababa de cobrar en otra pantalla.${this.puntos ? ' Los puntos se quitan solos.' : ''}</p><button class="cta" onclick="cerrarModal()">Hecho</button></div>`);
+        else toast(`Pedido ${k.numero} cancelado${r.cobrado && debe ? `. Devuélvele ${eur(debe)}` : ''}`);
+      });
+    };
   },
   noVino(k) {
     const s = modal(`<div class="fk" ${this.mirando(k, 'no')}><h3>¿No ha venido a por el pedido ${k.numero}?</h3><p class="info">Queda apuntado. A quien deja dos sin recoger, la próxima vez se le prepara cuando llega y paga.</p><button class="cta" id="nvS">No ha venido</button><button class="cta dos" onclick="cerrarModal()">Volver</button></div>`);
