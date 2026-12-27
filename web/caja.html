@@ -51,7 +51,7 @@
     </section>
   </main>
 </div>
-<div id="visorFull"><img id="vLogo" src="img/logo-super.webp" alt=""><div class="l1" id="vf1">Bienvenido</div><div class="l2" id="vf2">Pase su tarjeta</div>
+<div id="visorFull"><img id="vLogo" src="img/logo-super.webp" alt=""><div class="l1" id="vf1">Bienvenido</div><div class="l2" id="vf2">Pasa tu tarjeta</div>
   <div class="vt"><section><h2>En cocina</h2><p id="vtP"></p></section><section><h2>Ya puedes recogerlo</h2><p id="vtL"></p></section></div></div>
 <script>window.CLUB_CONFIG_APP='caja'</script>
 <script src="js/config.js"></script>
@@ -65,8 +65,11 @@ const LOGO={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp'};
 const canal=('BroadcastChannel' in window)?new BroadcastChannel('club-suhail-visor'):null;
 let actual=null,yo=null,cobrando=false,neg='supermercado',ref='',tab='tar',tienen=['tar'];
 const nuevaRef=p=>p+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+const pts=n=>num(n)+(n===1?' punto':' puntos');
 // «12,50», «12.50», «1.234,50» y «1.234» (los puntos de tres en tres son miles). Cualquier otra cosa no vale.
 const cent=t=>{t=String(t||'').replace(/[\s€]/g,'');if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t))t=t.replace(/\./g,'');return /^\d+([.,]\d{1,2})?$/.test(t)?Math.round(parseFloat(t.replace(',','.'))*100):NaN};
+// Lo que se puede repetir sin miedo (lleva su número, o la base sabe que ya está): si se corta un momento, se repite solo una vez
+const repite=async f=>{const a=Date.now();try{return await f()}catch(e){if(!e.red||Date.now()-a>4000)throw e;await new Promise(ok=>setTimeout(ok,600));return f()}};
 // La venta que se quedó sin respuesta se guarda aquí: se repite con su mismo número y no suma dos veces
 const Pend={get k(){return 'clubSuhail.cobro.'+neg},get v(){try{return JSON.parse(localStorage.getItem(this.k))}catch(e){return null}},set v(x){try{x?localStorage.setItem(this.k,JSON.stringify(x)):localStorage.removeItem(this.k)}catch(e){}}};
 const esVisor=location.hash==='#visor';
@@ -75,7 +78,7 @@ if(esVisor){document.body.classList.add('vmode');let vuelve=null;const f=$('#vis
     if(d.tablero){$('#vtP').textContent=d.tablero.cocina.join(' ');$('#vtL').textContent=d.tablero.listos.join(' ');$('#vtP').innerHTML=d.tablero.cocina.map(n=>`<span>${+n}</span>`).join('');$('#vtL').innerHTML=d.tablero.listos.map(n=>`<span>${+n}</span>`).join('');if(!vuelve)f.classList.add('tablero');return}
     f.classList.remove('tablero');$('#vf1').textContent=d.l1;$('#vf2').textContent=d.l2;$('#vLogo').src=d.logo;clearTimeout(vuelve);vuelve=d.hayTablero?setTimeout(()=>{vuelve=null;f.classList.add('tablero')},9000):null};
   if(canal)canal.postMessage({hola:1})}
-let dicho=['Pase su tarjeta','¡Gracias!'];
+let dicho=['Pasa tu tarjeta','¡Gracias!'];
 function visor(l1,l2){dicho=[l1,l2];$('#visor').innerHTML=esc(l1)+'<b>'+esc(l2)+'</b>';if(canal)canal.postMessage({neg,l1,l2,logo:LOGO[neg],hayTablero:tienen.includes('ped')})}
 // los números de los pedidos, para la pantalla que mira la gente
 function numeros(){if(!canal||!tienen.includes('ped')||!Comandas.D)return;const n=q=>Comandas.D.vivas.filter(k=>k.estado===q).map(k=>k.numero);canal.postMessage({neg,tablero:{cocina:n('preparando'),listos:n('listo')}})}
@@ -85,7 +88,7 @@ const viste=n=>{document.body.dataset.neg=n;$('#logo').src=LOGO[n]},ultima=()=>{
 // Sin sesión: la entrada. Con sesión pero sin poder trabajar (no hay internet, o no tiene permisos): se dice por qué y se vuelve a probar solo
 let otraVez=0,como='';
 function entrada(t){clearTimeout(otraVez);yo=null;Comandas.cierra();cerrarModal();$('#vCaja').hidden=true;$('#vLogin').hidden=false;$('#lErr').textContent=t||''}
-function nada(t,seg){Comandas.cierra();tienen=[];pintaTabs();viste(ultima());for(const k of ['ped','tar','ago'])$('#'+k).hidden=true;$('#bSon').hidden=$('#bImp').hidden=$('#bVisor').hidden=true;$('#vLogin').hidden=true;$('#vCaja').hidden=false;$('#nada').hidden=false;$('#nadaT').textContent=t;clearTimeout(otraVez);otraVez=setTimeout(init,seg*1000)}
+function nada(t,seg){Comandas.cierra();if($('#nada').hidden)cerrarModal();tienen=[];pintaTabs();viste(ultima());for(const k of ['ped','tar','ago'])$('#'+k).hidden=true;$('#bSon').hidden=$('#bImp').hidden=$('#bVisor').hidden=true;$('#vLogin').hidden=true;$('#vCaja').hidden=false;$('#nada').hidden=false;$('#nadaT').textContent=t;clearTimeout(otraVez);otraVez=setTimeout(init,seg*1000)}
 async function init(){
   clearTimeout(otraVez);if(!Api.ses)return entrada();
   try{
@@ -111,118 +114,140 @@ const puede=q=>!!yo&&(yo.rol==='admin'||!yo.permisos||yo.permisos.includes(q));
 const dib=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TABS={ped:['Pedidos',dib('<path d="M5 8h14l-1 12H6z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>')],tar:['Tarjetas',dib('<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18"/>')],ago:['Agotado',dib('<circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/>')]};
 function pintaTabs(){const n=Comandas.D?Comandas.D.vivas.length:0;const h=tienen.map(k=>`<button data-tab="${k}"${k===tab?' aria-current="page"':''}>${TABS[k][1]}${TABS[k][0]}${k==='ped'&&n?` <b>${n}</b>`:''}</button>`).join(''),e=$('#tabs');e.hidden=tienen.length<2;if(e._h!==h){e._h=h;e.innerHTML=h}}
-function abreTab(t){tab=t;$('#nada').hidden=true;$('#bVisor').hidden=!tienen.includes('ped')&&!tienen.includes('tar');for(const k of ['ped','tar','ago'])$('#'+k).hidden=k!==t;pintaTabs();$('#bSon').hidden=$('#bImp').hidden=t!=='ped';if(t==='ped'){Comandas.pinta();Comandas.boton()}if(t==='ago')seguro(()=>Comandas.agotado());if(t==='tar'&&matchMedia('(min-width:901px)').matches)$('#code').focus()}
+function abreTab(t){tab=t;$('#nada').hidden=true;$('#bVisor').hidden=!tienen.includes('ped')&&!tienen.includes('tar');for(const k of ['ped','tar','ago'])$('#'+k).hidden=k!==t;pintaTabs();$('#bSon').hidden=$('#bImp').hidden=t!=='ped';if(t==='ped'){Comandas.pinta();Comandas.boton()}if(t==='ago')seguro(()=>Comandas.agotado());if(t==='tar'){ultimas();if(matchMedia('(min-width:901px)').matches)$('#code').focus()}}
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){abreTab(b.dataset.tab);scrollTo(0,0)}};
 $('#agQ').oninput=()=>Comandas.pintaAgotado();
 
 // El encargado elige tienda; cada trabajador entra directo en la suya. Los clientes de una no existen en la otra.
 async function tienda(n){
   const x=(await Api.sel('negocios','select=*&id=eq.'+n))[0]||{},puntos=n!=='kebab'||!!x.suma_puntos,pide=!!x.pedidos&&x.pedidos!=='no';como=firma(yo,x);
-  neg=n;try{localStorage.setItem('clubSuhail.caja',n)}catch(e){}viste(n);$('#sNeg').value=n;limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';$('#apagado').hidden=puntos;$('#tar').classList.toggle('sinp',!puntos);$('#tPasa').textContent=puntos?'1. Pasar tarjeta, móvil o código de premio':'Tarjeta o móvil del cliente';
-  tienen=[pide&&puede('pedidos')&&'ped',puede('puntos')&&'tar',n==='kebab'&&x.pedidos&&puede('agotar')&&'ago'].filter(Boolean);visor('Pase su tarjeta','¡Gracias!');
-  if(!tienen.length)return nada('Todavía no tienes permiso para usar la caja. Pídeselo al encargado.',30);
+  if($('#nada').hidden)cerrarModal();neg=n;try{localStorage.setItem('clubSuhail.caja',n)}catch(e){}viste(n);$('#sNeg').value=n;limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';$('#apagado').hidden=puntos;$('#tar').classList.toggle('sinp',!puntos);$('#tPasa').textContent=puntos?'1. Pasar tarjeta, móvil o código de premio':'Tarjeta o móvil del cliente';
+  tienen=[pide&&puede('pedidos')&&'ped',puede('puntos')&&'tar',n==='kebab'&&x.pedidos&&puede('agotar')&&'ago'].filter(Boolean);visor('Pasa tu tarjeta','¡Gracias!');
+  if(!tienen.length)return nada(n==='kebab'&&puede('pedidos')?'Los pedidos de la app están apagados. Cuando se enciendan, salen aquí solos.':'Todavía no tienes permiso para usar la caja. Pídeselo al encargado.',30);
   const abre=Comandas.abre(n,{mira:tienen.includes('ped'),puede,puntos:!!x.suma_puntos,al:()=>{pintaTabs();numeros()},echa:()=>{if(Api.ses)init()}});
-  $('#vLogin').hidden=true;$('#vCaja').hidden=false;abreTab(tienen[0]);if(tienen[0]==='ped')Comandas.despierta();pendiente();if(tienen.includes('tar'))ultimas();await abre;
+  $('#vLogin').hidden=true;$('#vCaja').hidden=false;abreTab(tienen[0]);if(tienen[0]==='ped')Comandas.despierta();pendiente();await abre;
 }
 $('#sNeg').onchange=e=>seguro(()=>tienda(e.target.value)).then(()=>{$('#sNeg').value=neg});
 
 // ---- el lector: se puede pasar un código en cualquier pantalla, sin tocar antes ninguna casilla ----
-async function leido(c){c=c.trim().toUpperCase();if(!c)return;
+// El número de la tarjeta se puede escribir como sale en el móvil, «9 628085 232515». En un nombre no se quitan los espacios: separan el apellido
+const limpio=t=>{t=t.trim().toUpperCase();const s=t.replace(/\s/g,'');return /^\d{13}$/.test(s)?s:t};
+async function leido(c){c=limpio(c);if(!c)return;
   if(/^P[A-Z0-9]{6}$/.test(c)&&tienen.includes('ped')){if(tab!=='ped')abreTab('ped');return seguro(()=>Comandas.busca1(c))}
   if(tienen.includes('tar')){if(tab!=='tar')abreTab('tar');$('#code').value=c;return buscar()}
   toast('Aquí solo se leen los códigos de los pedidos',true)}
-{let t='',u=0;addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey)return;const a=Date.now();if(a-u>120)t='';u=a;if(e.key==='Enter'){if(t.length>5){e.preventDefault();const c=t;t='';if(tienen.length&&!$('#vCaja').hidden)leido(c)}}else if(e.key.length===1)t+=e.key},true)}
+// Escribe muy deprisa y acaba con Intro. Al pasar una tarjeta el cursor se queda en el total: el cupón o la tarjeta siguiente se escribían ahí y no se leían. Si es un código del Club se lee, y la casilla se deja como estaba
+let rafaga='';{let u=0,era='';addEventListener('keydown',e=>{const m=e.target.closest('input,select,textarea');if(m&&!['amt','usar','tk','pdB'].includes(m.id)||e.ctrlKey||e.metaKey)return;const a=Date.now();if(a-u>120){rafaga='';era=m?m.value:''}u=a;
+  if(e.key==='Enter'){if(m?m.id!=='pdB'&&/^(96\d{11}|(?=.*[A-Z])P?[A-HJ-NP-Z2-9]{6})$/i.test(rafaga):rafaga.length>5){e.preventDefault();const c=rafaga;rafaga='';if(m)m.value=era;if(tienen.length&&!$('#vCaja').hidden)leido(c)}}else if(e.key.length===1)rafaga+=e.key},true)}
+$('#code').onclick=e=>{if(actual)e.target.select()}; // el número de la tarjeta de antes sigue escrito: lo siguiente va en su sitio, no detrás
 $('#pdB').oninput=e=>{Comandas.busca=e.target.value;Comandas.pinta()};
-$('#pdB').onkeydown=e=>{if(e.key!=='Enter')return;const v=e.target.value.trim(),l=Comandas.D?Comandas.D.vivas.filter(k=>Comandas.coincide(k)):[];if(/^P[A-Z0-9]{6}$/i.test(v)||/^\d{13}$/.test(v)){leido(v)}else if(l.length===1)Comandas.ficha(l[0]);else return;e.target.value='';Comandas.busca='';Comandas.pinta()};
+$('#pdB').onkeydown=e=>{if(e.key!=='Enter')return;const v=limpio(e.target.value),l=Comandas.D?Comandas.D.vivas.filter(k=>Comandas.coincide(k)):[];if(/^P[A-Z0-9]{6}$/i.test(v)||/^\d{13}$/.test(v)){leido(v)}else if(l.length===1)Comandas.ficha(l[0]);else if(!l.length&&/^[A-HJ-NP-Z2-9]{6}$/i.test(rafaga))leido(rafaga);else return;e.target.value='';Comandas.busca='';Comandas.pinta()};
 
 // ---- últimas compras y devoluciones ----
-async function ultimas(){
-  $('#tUlt').textContent=actual?'Compras de '+actual.c.nombre:'Últimas compras con tarjeta';
-  let cs;try{cs=await Api.rpc('caja_ultimas',{p_negocio:neg,p_cliente:actual?actual.c.id:null})}catch(e){$('#ult').innerHTML=`<p class="sub">${esc(e.message)}</p>`;return}
-  $('#ult').innerHTML=cs.map(m=>{const v=m.devuelto,q=m.importe_cent-v;
-    return `<div class="ult"><div><b>${esc(m.nombre)} · ${eur(m.importe_cent)}</b><small>${fechaHora(m.fecha)} · +${num(m.puntos)} puntos${v&&q>0?' · devuelto '+eur(v):''}</small></div>${m.hay_devolucion&&q<=0?'<span class="pill p-gr">Devuelta</span>':`<button class="sm r" data-dev="${esc(m.ticket)}" data-q="${q}">Devolver</button>`}</div>`}).join('')||'<p class="sub">Todavía no hay compras.</p>';
+// Lo que conteste tarde, cuando ya se ha pasado otra tarjeta, no se pinta encima
+let Ult=[],vezU=0;
+async function traeUltimas(){
+  const n=++vezU;$('#tUlt').textContent=actual?'Compras de '+actual.c.nombre:'Últimas compras con tarjeta';const cs=await Api.rpc('caja_ultimas',{p_negocio:neg,p_cliente:actual?actual.c.id:null});if(n!==vezU)return cs;
+  Ult=cs;$('#ult').innerHTML=cs.map(m=>{const v=m.devuelto,q=m.importe_cent-v;
+    return `<div class="ult"><div><b>${esc(m.nombre)} · ${eur(m.importe_cent)}</b><small>${fechaHora(m.fecha)} · +${pts(m.puntos)}${v&&q>0?' · devuelto '+eur(v):''}</small></div>${m.hay_devolucion&&q<=0?'<span class="pill p-gr">Devuelta</span>':`<button class="sm r" data-dev="${esc(m.ticket)}" data-q="${q}">Devolver</button>`}</div>`}).join('')||'<p class="sub">Todavía no hay compras.</p>';return cs;
 }
-$('#ult').onclick=e=>{const b=e.target.closest('[data-dev]');if(!b)return;const q=+b.dataset.q,r=nuevaRef('DEV');
+const ultimas=()=>{const n=vezU+1;return traeUltimas().catch(e=>{if(n===vezU)$('#ult').innerHTML=`<p class="sub">${esc(e.message)}</p>`})};
+// Si se pierde la respuesta al devolver, no se sabe si quedó apuntado. De esa compra se guarda qué se mandó y con qué número: repetido no resta dos veces, y antes de mandar otra cosa se mira en la lista
+const Dev={};
+async function yaDevuelta(t){const d=Dev[t];if(!d)return false;const m=(await traeUltimas()).find(x=>x.ticket===t);if(!m||m.devuelto<=d.v)return false;delete Dev[t];cerrarModal();toast(`La devolución de ${eur(d.c)} ya estaba hecha`);return true}
+$('#ult').onclick=e=>{const b=e.target.closest('[data-dev]');if(b)seguro(()=>devolver(b.dataset.dev),b)};
+async function devolver(t){
+  if(await yaDevuelta(t))return;const m=Ult.find(x=>x.ticket===t);if(!m)return;const v=m.devuelto,q=m.importe_cent-v;
   const s=modal(`<h3>Devolver compra</h3><p class="sub">Se restan los puntos que ganó con lo que devuelve.</p><label class="fld"><span>Importe que devuelve (€)</span><input id="dI" inputmode="decimal" value="${(q/100).toFixed(2).replace('.',',')}"></label><button class="cta red" id="ok">Devolver</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
   $('#ok',s).onclick=ev=>seguro(async()=>{const c=cent($('#dI',s).value);if(!(c>=0)||c>q)throw new Error('El importe no puede pasar de '+eur(q));
-    const x=await Api.rpc('caja_devolucion',{p_ticket:b.dataset.dev,p_importe_cent:c,p_referencia:r,p_negocio:neg});
-    cerrarModal();toast(`Devuelto. Al cliente le quedan ${num(x.cliente.puntos)} puntos.`);if(actual&&actual.c.id===x.cliente.id)ponerCliente(actual.codigo,x.cliente);else await ultimas()},ev.target)};
+    if(Dev[t]&&Dev[t].c!==c&&await yaDevuelta(t))return;const d=Dev[t]&&Dev[t].c===c?Dev[t]:Dev[t]={c,v,r:nuevaRef('DEV')};
+    const x=await repite(()=>Api.rpc('caja_devolucion',{p_ticket:t,p_importe_cent:c,p_referencia:d.r,p_negocio:neg})).catch(e=>{if(!e.red)delete Dev[t];throw e});delete Dev[t];
+    if(ev.target.isConnected)cerrarModal();toast(`Devuelto. Ahora tiene ${pts(x.cliente.puntos)}.`);if(actual&&actual.c.id===x.cliente.id)ponerCliente(actual.codigo,x.cliente);else await ultimas()},ev.target);
+}
 
 // ---- pasar tarjeta o código ----
 const NO={entregado:r=>`Ya se usó${r.entregado?' ('+fechaHora(r.entregado)+')':''}. No vale dos veces.`,caducado:()=>'El código ha caducado. Que lo pida otra vez en la app.',anulado:()=>'El cliente lo canceló.',
   sin_puntos:()=>'Al cliente ya no le quedan puntos para este premio.',agotado:()=>'Este premio está agotado.'};
 const porque=r=>(NO[r.estado]||(()=>'Este código no vale.'))(r);
-function limpiar(){actual=null;ref='';$('#cli').innerHTML='';$('#usar').innerHTML='<option value="0">No usar puntos</option>';$('#bCobrar').disabled=true}
-async function entregar(codigo,tarjeta,btn){return seguro(async()=>{
-  const x=await Api.rpc('caja_entregar_canje',{p_codigo:codigo,p_negocio:neg});if(!x.ok){$('#cErr').textContent=porque(x);return}
-  toast(x.cupon?'Cupón usado':'Premio entregado');visor(x.cupon?'Cupón aplicado':'¡Disfruta tu premio!',x.recompensa);limpiar();$('#code').value=tarjeta||'';if(tarjeta)await buscar()},btn)}
+let vez=0,olvida=null; // vez cambia con cada tarjeta que se pasa: lo que conteste tarde de la de antes ya no cuenta
+function limpiar(){vez++;if(olvida)olvida();actual=null;ref='';$('#cli').innerHTML='';$('#usar').innerHTML='<option value="0">No usar puntos</option>';$('#bCobrar').disabled=true}
+// Premios que se han dado sin que llegara la respuesta. Si al momento salen «entregados» es que los acaba de apuntar esta caja: hay que dárselo, no decirle que ya se usó
+const Ent={},dudoso=c=>Ent[c]&&Date.now()-Ent[c].t<600000?Ent[c]:null,dado=k=>{delete Ent[k.codigo];toast(k.cupon?'Cupón usado':'Premio entregado')};
+async function entregar(k,tarjeta,btn){const n=vez;return seguro(async()=>{
+  const x=await repite(()=>Api.rpc('caja_entregar_canje',{p_codigo:k.codigo,p_negocio:neg}).catch(e=>{if(e.red)Ent[k.codigo]={k,tarjeta,t:Date.now()};throw e}));if(!x.ok&&!(x.estado==='entregado'&&dudoso(k.codigo))){$('#cErr').textContent=porque(x);return}
+  dado(k);if(n!==vez)return;visor(k.cupon?'Cupón aplicado':'¡Disfruta tu premio!',k.nombre.replace(/^Cupón: /,''));limpiar();$('#code').value=tarjeta||'';if(tarjeta)await buscar()},btn)}
 async function buscar(){
-  const c=$('#code').value.trim().toUpperCase();if(!c)return;$('#cErr').textContent='';const antes=actual&&actual.codigo;limpiar();
+  const c=limpio($('#code').value);if(!c)return;$('#cErr').textContent='';const antes=actual&&actual.codigo;limpiar();if(cobrando)$('#amt').value=$('#tk').value='';const n=vez,sigue=e=>{if(n===vez)throw e};
   await seguro(async()=>{
-    const r=await Api.rpc('caja_identificar',{p_codigo:c,p_negocio:neg});
+    const r=await Api.rpc('caja_identificar',{p_codigo:c,p_negocio:neg}).catch(sigue);if(n!==vez)return;
     if(r.tipo==='pedido'){$('#code').value='';if(!tienen.includes('ped')){$('#cErr').textContent='Es un pedido. No tienes permiso para verlos.';return}abreTab('ped');return Comandas.busca1(r.codigo)}
     if(r.tipo==='desconocido'){
       // no trae el código: se busca por su nombre o por su teléfono. Salen 8 como mucho, y puede haber más con ese nombre
-      const l=/^\d{13}$/.test(c)?[]:await Api.rpc('caja_buscar',{p_texto:c,p_negocio:neg});
+      const l=/^\d{13}$/.test(c)?[]:await Api.rpc('caja_buscar',{p_texto:c,p_negocio:neg}).catch(sigue);if(n!==vez)return;
       if(l.length){$('#cli').innerHTML=`<p class="sub">Pregunta el nombre y el final del teléfono.${l.length>7?' Si no está aquí, búscalo por su teléfono.':''}</p>`+l.map(s=>`<div class="listo"><span>${esc(s.nombre)}${s.fin?` · acaba&nbsp;en&nbsp;${esc(s.fin)}`:''}</span><button class="sm" data-soc="${esc(s.codigo)}">Elegir</button></div>`).join('');$$('[data-soc]').forEach(b=>b.onclick=()=>{$('#code').value=b.dataset.soc;buscar()});return}
       $('#cErr').textContent=neg!=='kebab'&&/^963\d{10}$/.test(c)?'Es una tarjeta del Kebab. Aquí no vale.':neg==='kebab'&&/^962\d{10}$/.test(c)?'Es una tarjeta del Supermercado. Aquí no vale.':/^\d{13}$/.test(c)?'Código no reconocido en esta tienda.':(/^[\d +().-]+$/.test(c)?c.replace(/\D/g,'').length<4:c.length<3)?'Escribe tres letras del nombre o las cuatro últimas cifras del teléfono.':'No hay ningún cliente ni código así en esta tienda.';return}
     if(r.tipo==='bloqueada'){$('#cErr').textContent='Tarjeta bloqueada (perdida o cambiada por otra). No suma puntos.';return}
     if(r.tipo==='canje'){
+      const d=r.estado==='entregado'&&dudoso(r.codigo),k={codigo:r.codigo,nombre:r.recompensa,cupon:r.cupon};if(d){dado(k);$('#code').value=d.tarjeta||'';return d.tarjeta&&buscar()}
       if(r.estado!=='pendiente'){$('#cErr').textContent=porque(r);return}
-      $('#cli').innerHTML=`<div class="cli"><div class="av">${r.cupon?'%':'P'}</div><div><b>${r.cupon?'Cupón':'Premio'}: ${esc(r.recompensa)}</b><small>${r.cupon?esc(r.condiciones||'Vale una sola vez.'):num(r.puntos)+' puntos. Se restan al entregarlo.'}</small></div><div class="s"><button class="sm g" id="bEnt">${r.cupon?'Usar':'Entregar'}</button></div></div>`;
-      $('#bEnt').onclick=ev=>entregar(r.codigo,antes,ev.target);return}
+      $('#cli').innerHTML=`<div class="cli"><div class="av">${r.cupon?'%':'P'}</div><div><b>${r.cupon?'':'Premio: '}${esc(r.recompensa)}</b><small>${r.cupon?esc(r.condiciones||'Vale una sola vez.'):pts(r.puntos)+'. Se restan al entregarlo.'}</small></div><div class="s"><button class="sm g" id="bEnt">${r.cupon?'Usar':'Entregar'}</button></div></div>`;
+      $('#bEnt').onclick=ev=>entregar(k,antes,ev.target);return}
     if(r.tipo==='nueva'){
       $('#cli').innerHTML=`<div class="cli"><div class="av">+</div><div><b>Tarjeta nueva</b><small>${esc(r.codigo)} · sin cliente todavía</small></div><div class="s"><button class="sm" id="bAlta">Dar de alta</button></div></div>`;
       $('#bAlta').onclick=()=>alta(r.codigo);return}
     ponerCliente(r.codigo,r.cliente);
   });
-  if(!actual){$('#code').select();if(antes&&!$('#bEnt')){ultimas();if($('#apagado').hidden)visor('Pase su tarjeta','¡Gracias!')}} // lo del cliente anterior no se queda a la vista, menos si se le está dando su premio
+  if(n===vez&&!actual){$('#code').select();if(antes&&!$('#bEnt')){ultimas();if($('#apagado').hidden)visor('Pasa tu tarjeta','¡Gracias!')}} // lo del cliente anterior no se queda a la vista, menos si se le está dando su premio
 }
 function ponerCliente(codigo,c){
   if(!ref||!actual||actual.codigo!==codigo)ref=nuevaRef('WEB');
   actual={codigo,c};
   $('#cli').innerHTML=`<div class="cli"><div class="av">${esc((c.nombre||'?')[0])}</div><div><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b><small>Tarjeta ${esc(codigo)}${c.tipo!=='normal'?' · '+esc(c.tipo):''}</small></div><div class="s conp"><small>Puntos</small><b>${num(c.puntos)}</b><small>${eur(c.canjeable_cent)} para usar</small></div></div><p style="margin-top:10px"><button class="sm" id="bApp">Código para entrar en la app</button></p>`+
-    (c.listos||[]).map(k=>`<div class="listo"><span>${k.cupon?'Cupón':'Premio'}: ${esc(k.nombre)}</span><button class="sm" data-listo="${esc(k.codigo)}">${k.cupon?'Usar':'Entregar'}</button></div>`).join('');
-  $('#bApp').onclick=ev=>seguro(async()=>{const x=await Api.rpc('caja_codigo_app',{p_codigo:codigo,p_negocio:neg});
+    (c.listos||[]).map(k=>`<div class="listo"><span>${k.cupon?'':'Premio: '}${esc(k.nombre)}</span><button class="sm" data-listo="${esc(k.codigo)}">${k.cupon?'Usar':'Entregar'}</button></div>`).join('');
+  $('#bApp').onclick=ev=>seguro(async()=>{const x=await Api.rpc('caja_codigo_app',{p_codigo:codigo,p_negocio:neg});if(!actual||actual.codigo!==codigo)return;
     modal(`<h3>Código para ${esc(c.nombre)}</h3><p class="sub">En la app: «${neg==='kebab'?'Ya tengo cuenta':'Ya soy socio'}», su teléfono y este código. Vale una vez y dura ${x.minutos} minutos. Dáselo solo a la persona de la tarjeta.</p><p id="cApp" style="font-weight:800;font-size:54px;letter-spacing:.08em;text-align:center;margin:14px 0">${esc(x.codigo)}</p><button class="cta" onclick="cerrarModal()">Hecho</button>`)},ev.target);
-  $$('[data-listo]').forEach(b=>b.onclick=()=>entregar(b.dataset.listo,codigo,b));
+  $$('[data-listo]').forEach(b=>b.onclick=()=>entregar(c.listos.find(k=>k.codigo===b.dataset.listo),codigo,b));
   const o=['<option value="0">No usar puntos</option>'];
-  for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${num(k)} puntos = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
-  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;pendiente();if($('#apagado').hidden)visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();ultimas();
+  for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${pts(k)} = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
+  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;pendiente();if($('#apagado').hidden)visor('¡Hola, '+c.nombre+'!',pts(c.puntos));$('#amt').focus();$('#amt').select();ultimas(); // si hay un total escrito de antes, lo que se escriba va en su sitio y no detrás
+  for(const {k,tarjeta} of Object.values(Ent))if(tarjeta===codigo&&dudoso(k.codigo)&&!(c.listos||[]).some(l=>l.codigo===k.codigo))Api.rpc('caja_identificar',{p_codigo:k.codigo,p_negocio:neg}).then(r=>{if(r.estado==='entregado'&&dudoso(k.codigo))dado(k)}).catch(()=>{}); // el que se quedó en duda ya no está pendiente: se mira si es que entró
 }
 $('#bBuscar').onclick=buscar;$('#code').onkeydown=e=>{if(e.key==='Enter')buscar()};
 $('#bCam').onclick=$('#pdCam').onclick=async()=>{const x=await leerQR('Enfoca el código del cliente',t=>{const v=t.trim().toUpperCase();if(!/^(\d{13}|[A-Z0-9]{6,7})$/.test(v))throw new Error('Ese código no es del Club');return v});if(x)leido(x)};
 
 // ---- cobrar ----
 $('#bCobrar').onclick=async e=>{
-  if(!actual||cobrando)return;const amt=cent($('#amt').value),usar=+$('#usar').value,quien=(actual.c.nombre+' '+(actual.c.apellidos||'')).trim();
+  if(!actual||cobrando)return;const {codigo,c}=actual,amt=cent($('#amt').value),usar=+$('#usar').value,quien=(c.nombre+' '+(c.apellidos||'')).trim();
   if(!(amt>=0)){toast('Escribe bien el total, por ejemplo 12,50',true);return}
-  const p=Pend.v,misma=p&&p.codigo===actual.codigo&&p.amt===amt&&p.usar===usar;
+  const p=Pend.v,misma=p&&p.codigo===codigo&&p.amt===amt&&p.usar===usar;
   if(p&&!misma){toast('Antes repite o quita la compra sin confirmar',true);return}
-  if(amt>=50000&&!misma&&!await seguroGrande(amt))return;
+  // en el súper, con puntos se paga como mucho la mitad: lo dicen las condiciones y es lo que deja la caja de siempre
+  const m=Math.floor(amt/2/c.valor_punto_centimos/c.paso_canje)*c.paso_canje,tope=neg==='kebab'?usar:m>=c.minimo_canje?m:0;
+  if(usar>tope&&!misma){$('#usar').value=tope;toast(tope?`Con puntos se paga como mucho la mitad. Aquí, ${pts(tope)}: ${eur(tope*c.valor_punto_centimos)}`:'Con puntos se paga como mucho la mitad, y este total es muy pequeño para usarlos',true);return}
+  if(amt>=50000&&!misma&&!await seguroGrande(amt)){$('#amt').select();return}
   if(usar&&!misma&&!await confirma(quien,usar))return;
+  if(!actual||actual.codigo!==codigo)return;
   // el mismo número si hay que repetir porque falló internet: así no suma dos veces
-  await cobra(misma?p:{neg,codigo:actual.codigo,quien,amt,usar,ticket:$('#tk').value.trim()||ref},e.target);
+  await cobra(misma?p:{neg,codigo,quien,amt,usar,ticket:$('#tk').value.trim()||ref},e.target);
 };
+// Una pregunta de sí o no. Si con ella abierta se pasa otra tarjeta, se quita y es que no: era para la persona de antes, y se cobraba a la nueva
+const pregunta=h=>new Promise(ok=>{const s=modal(h),b=$('#ok',s),fin=v=>{olvida=null;if(b.isConnected)cerrarModal();ok(v)};olvida=()=>{if(b.isConnected)toast('No se ha cobrado: se ha pasado otra tarjeta',true);fin(false)};b.onclick=()=>fin(true);$('#no',s).onclick=()=>fin(false)});
 // 4250 en vez de 42,50: se pregunta antes de sumar
-function seguroGrande(amt){return new Promise(ok=>{const s=modal(`<h3>¿Está bien el total?</h3><p style="font-size:34px;font-weight:900;margin:10px 0 16px">${eur(amt)}</p><button class="cta" id="ok">Sí, es correcto</button><button class="cta ghost" id="no">Corregir</button>`);
-  $('#ok',s).onclick=()=>{cerrarModal();ok(true)};$('#no',s).onclick=()=>{cerrarModal();ok(false);$('#amt').select()}})}
+const seguroGrande=amt=>pregunta(`<h3>¿Está bien el total?</h3><p style="font-size:34px;font-weight:900;margin:10px 0 16px">${eur(amt)}</p><button class="cta" id="ok">Sí, es correcto</button><button class="cta ghost" id="no">Corregir</button>`);
 // Con el número de una tarjeta no basta para gastar puntos: se pregunta el nombre
-function confirma(quien,usar){return new Promise(ok=>{
-  const s=modal(`<h3>Pregunta el nombre al cliente</h3><p class="sub">Va a usar ${num(usar)} puntos de la tarjeta de:</p><p style="font-size:24px;font-weight:900;margin:10px 0 16px">${esc(quien)}</p><button class="cta" id="ok">Sí, es esta persona</button><button class="cta ghost" id="no">No coincide</button>`);
-  $('#ok',s).onclick=()=>{cerrarModal();ok(true)};$('#no',s).onclick=()=>{cerrarModal();ok(false)}})}
+const confirma=(quien,usar)=>pregunta(`<h3>Pregunta el nombre al cliente</h3><p class="sub">Va a usar ${pts(usar)} de la tarjeta de:</p><p style="font-size:24px;font-weight:900;margin:10px 0 16px">${esc(quien)}</p><button class="cta" id="ok">Sí, es esta persona</button><button class="cta ghost" id="no">No coincide</button>`);
 async function cobra(v,btn){
-  cobrando=true;btn.disabled=true;Pend.v=v;
+  $('#sNeg').disabled=cobrando=true;btn.disabled=true;Pend.v=v;const n=vez;
   try{
-    const r=await Api.rpc('caja_compra',{p_codigo:v.codigo,p_importe_cent:v.amt,p_ticket:v.ticket,p_usar_puntos:v.usar,p_negocio:v.neg}),c=r.cliente,raya='--------------------------------';
+    const r=await Api.rpc('caja_compra',{p_codigo:v.codigo,p_importe_cent:v.amt,p_ticket:v.ticket,p_usar_puntos:v.usar,p_negocio:v.neg}),c=r.cliente,g=r.ganados+(r.regalo||0),raya='--------------------------------';
     Pend.v=null;
     $('#ticket').textContent=[raya,'CLUB SUHAIL '+(v.neg==='kebab'?'KEBAB':'SUPERMERCADO'),c.nombre,'Ticket '+v.ticket,r.descuento_cent?'Descuento con puntos: -'+eur(r.descuento_cent):null,'Total pagado: '+eur(r.total_cent??v.amt-r.descuento_cent),
-      '¡Has conseguido '+r.ganados+' puntos!',r.regalo?'Regalo: '+r.regalo+' puntos':null,'Puntos acumulados: '+num(c.puntos),'Tu saldo equivale a '+eur(c.valor_cent),'para futuras compras.',raya].filter(Boolean).join('\n');
-    visor('¡Has conseguido '+(r.ganados+(r.regalo||0))+' puntos!',num(c.puntos)+' puntos · '+eur(c.valor_cent));
-    toast(r.repetido?'Este ticket ya estaba apuntado: no suma otra vez':'Cobrado '+eur(r.total_cent)+'. +'+(r.ganados+(r.regalo||0))+' puntos',r.repetido);
-    limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';$('#code').focus();ultimas();
-  }catch(err){if(!err.red)Pend.v=null;toast(err.message,true);btn.disabled=false} // si contesta que no, no se ha apuntado nada; sin respuesta, no se sabe
-  finally{cobrando=false;pendiente()}
+      r.ganados?'¡Has conseguido '+pts(r.ganados)+'!':null,r.regalo?'Regalo: '+pts(r.regalo):null,'Puntos acumulados: '+num(c.puntos),'Tu saldo equivale a '+eur(c.valor_cent),'para futuras compras.',raya].filter(Boolean).join('\n');
+    toast(r.repetido?'Este ticket ya estaba apuntado: no suma otra vez':'Cobrado '+eur(r.total_cent)+'. +'+pts(g),r.repetido);
+    if(n!==vez||actual&&actual.codigo!==v.codigo){ultimas();return} // mientras contestaba se ha pasado la tarjeta del siguiente: lo suyo no se borra
+    visor(g?'¡Has conseguido '+pts(g)+'!':'¡Gracias por tu compra!',pts(c.puntos)+' · '+eur(c.valor_cent));limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';$('#code').focus();ultimas();
+  }catch(err){if(!err.red)Pend.v=null;toast(err.message,true);btn.disabled=!actual} // si contesta que no, no se ha apuntado nada; sin respuesta, no se sabe
+  finally{$('#sNeg').disabled=cobrando=false;pendiente()}
 }
 function pendiente(){
   const p=Pend.v,d=$('#pend');d.hidden=!p;if(d.hidden)return;
@@ -237,11 +262,13 @@ function alta(codigo){
    <label class="chk"><input type="checkbox" id="aC"> Le he dicho que usamos su nombre, teléfono y compras para llevar sus puntos, y acepta las condiciones (están en clubsuhail.com)</label>
    <label class="chk"><input type="checkbox" id="aO"> Quiere recibir ofertas por la app y WhatsApp (opcional)</label>
    <div class="err" id="aE"></div><button class="cta" id="aOk">Crear socio</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
+  let duda=false; // se ha mandado y no ha llegado la respuesta: la tarjeta puede ser ya suya, aunque al repetir la base diga que no está libre
   $('#aOk',s).onclick=ev=>{const t=$('#aT',s).value.replace(/\D/g,'');
     if(!$('#aN',s).value.trim()||t.length<9){$('#aE',s).textContent='Pon el nombre y un teléfono de 9 cifras';return}
     if(!$('#aC',s).checked){$('#aE',s).textContent='Falta el permiso del cliente para guardar sus datos';return}
-    seguro(async()=>{const c=await Api.rpc('caja_alta',{p_codigo:codigo,p_nombre:$('#aN',s).value,p_apellidos:$('#aA',s).value,p_telefono:t,p_acepta_datos:true,p_acepta_ofertas:$('#aO',s).checked,p_negocio:neg});
-      cerrarModal();toast('Socio creado');ponerCliente(codigo,c)},ev.target)};
+    seguro(async()=>{let c;try{c=await Api.rpc('caja_alta',{p_codigo:codigo,p_nombre:$('#aN',s).value,p_apellidos:$('#aA',s).value,p_telefono:t,p_acepta_datos:true,p_acepta_ofertas:$('#aO',s).checked,p_negocio:neg})}catch(e){
+        if(!e.red&&!duda)throw e;duda=true;const r=await Api.rpc('caja_identificar',{p_codigo:codigo,p_negocio:neg}).catch(()=>null);if(!r||r.tipo!=='cliente')throw e;c=r.cliente}
+      toast('Socio creado');if(ev.target.isConnected){cerrarModal();ponerCliente(codigo,c)}},ev.target)};
 }
 if(!esVisor)init();
 }
