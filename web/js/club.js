@@ -42,8 +42,8 @@ const Club = {
   get kiosco() { return this.cerrado && !this.manda; },
   /* ¿Se puede tener cuenta? Con los puntos encendidos o, en el Kebab, para tener la tarjeta en el móvil o para mandar pedidos */
   get cuentas() { return !this.cerrado || this.movil || this.manda; },
-  /* Con los puntos en el kiosco, el de su cuenta solo se enseña si el kiosco lo conoce. Si la base lo dice (yo.movil), vale eso: quien ya tiene la tarjeta la sigue viendo aunque las nuevas se den ya de otra manera */
-  get numero() { const y = this.yo, suya = y && y.tarjeta, n = this.cerrado ? Tarjeta.numero || ((y && 'movil' in y ? y.movil : this.movil) && suya) : suya; return n || ''; },
+  /* Con los puntos en el kiosco, la de su cuenta solo se enseña si el kiosco la conoce (yo.movil): quien ya la tiene la sigue viendo aunque las nuevas se den ya de otra manera */
+  get numero() { const y = this.yo || {}; return (this.cerrado ? Tarjeta.numero || (y.movil && y.tarjeta) : y.tarjeta) || ''; },
   /* Con su teléfono y estas 4 cifras vuelve a entrar. Las de plástico del súper no valen para eso: a esas se les da un código en caja */
   get llave() { const t = (this.yo && this.yo.tarjeta) || ''; return /^(962[5-9]|963)/.test(t) ? t.slice(-4) : ''; },
 
