@@ -4,7 +4,7 @@
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const pon = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const plural = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
-const euros = (c) => (c % 100 ? eur(c) : `${c / 100} €`);
+const euros = (c) => (c % 100 ? eur(c) : `${c / 100}\u00a0€`);
 const dia = (f) => { const [a, m, d] = String(f).slice(0, 10).split('-'); return `${d}/${m}/${a}`; };
 const quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ICO = {
