@@ -324,6 +324,7 @@ begin
   if not found then raise exception 'ese producto ya no está en la carta'; end if;
   fuera := array(select a.que from cat_agotados a where a.negocio = p_negocio and (a.hasta is null or a.hasta >= hoy()));
   if fuera && array['pollo', 'ternera'] then fuera := fuera || 'mixto'::text; end if;                           -- el mixto lleva las dos (igual que en catalogo.js)
+  if 'patatas' = any(fuera) then fuera := fuera || array['l-patatas', 'menu-patatas']; end if;                  -- y el taco L y el taco en menú, las patatas
   if p.ref = any(fuera) or p.usa && fuera then raise exception 'se ha agotado: %', p.nombre; end if;
   select z.cent into pu from cat_precio(p) z;
   if pu is null then raise exception 'ese producto no se puede pedir desde la app'; end if;
