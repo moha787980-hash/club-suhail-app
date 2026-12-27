@@ -2,6 +2,7 @@
 //   pedir: se paga al llegar, y así se prepara. pedirAntes: se prepara antes de que venga, con horario. pedirNo: sin pedidos, apagados con uno en marcha y parados un rato.
 //   pedirLios: lo que pasa de verdad en una tienda. Nunca dos pedidos, ni uno perdido, ni a otro precio del que vio.
 //   kiosco: lo normal. Elige en el móvil, y en el local lleva la lista en la mano y pide él solo; la app no manda nada. kioscoLios: lo que se acaba, cambia de precio o se corta por el camino.
+//   kioscoPrisas: de pie, con prisa y con una mano. Que la lista se entienda delante de la máquina y que no se pierda por tocar mal.
 const { W, sql, caja, check, tel, movil, texto, ve, leer, tarjetaDe, puntos } = require('./comun');
 const K = W + 'kebab.html', KP = { ref: 'kebab-pollo', n: 1, op: { pan: ['pita'] } }, KT = { ref: 'kebab-ternera', n: 1, op: { pan: ['rollo'], bebida: ['fanta'] } };
 const neg = (x) => sql(`update negocios set ${x} where id='kebab'`), normal = "pedidos_pausa=false, horas=null, pedidos_minutos=15, pedidos_max_cent=10000, enlaces='{}'", eu = (c) => (c / 100).toFixed(2).replace('.', ',');
@@ -170,7 +171,7 @@ async function kiosco() {
     check('Kiosco: no pide datos, ni nota, ni hora, ni cupones, y no hay ningún «Pedir»', !await p.locator('#pB, #pNota, #pH, .datos, [data-p=vales], [data-p^="pide"]').count() && !/\bPedir\b/.test(ca), ca);
     // delante de la máquina
     await p.click('.kio'); await p.waitForSelector('.kl'); const ki = await texto(p, '#pantalla'), letra = await p.evaluate(() => Math.min(...[...document.querySelectorAll('.kl b, .kl small')].map((e) => parseFloat(getComputedStyle(e).fontSize))));
-    check('En el kiosco: cada línea con sus veces y lo que ha elegido, en letra grande, y el total', /0 de 3/.test(ki) && /1×\s*Menú kebab\s*Ternera, Rollo, Fanta, Sin cebolla/.test(ki) && /2×\s*Kebab pollo\s*Pita, Sin tomate, Queso extra/.test(ki) && /1×\s*Harira/.test(ki) && ki.includes(vio) && letra >= 18 && await p.locator('.kl img').count() === 3, [letra, ki]);
+    check('En el kiosco: cada línea con sus veces y lo que ha elegido, en letra grande, y el total', /0 de 3/.test(ki) && /1×\s*Menú kebab\s*Ternera, Rollo, Fanta\s*Sin cebolla/.test(ki) && /2×\s*Kebab pollo\s*Pita\s*Sin tomate\s*\+ Queso extra/.test(ki) && /1×\s*Harira/.test(ki) && ki.includes(vio) && letra >= 18 && await p.locator('.kl img').count() === 3, [letra, ki]);
     check('En el kiosco: queda claro que la app no ha pedido nada, y la pantalla no se apaga', /La app no ha pedido nada\. Pides y pagas tú en el kiosco/.test(ki) && await encendidas(p) === 1, await encendidas(p));
     check('En el kiosco sin tarjeta: hacérsela va en pequeño y la lista se ve sin bajar', await texto(p, '.kq .cta') === 'Hacerme la tarjeta' && await p.evaluate(() => document.querySelector('.kq .cta').offsetWidth < innerWidth * .65 && document.querySelector('.kl').getBoundingClientRect().bottom < innerHeight));
     await p.click('.kq .cta'); await p.fill('#aN', 'Ana'); await p.fill('#aT', t); await p.check('#aC'); await p.click('#fEntrar .cta'); await p.waitForSelector('.kq svg', { state: 'attached' }); await p.waitForTimeout(300); await p.evaluate(() => cerrarModal()); await p.waitForSelector('#mod.on', { state: 'detached' }).catch(() => {});
@@ -183,7 +184,7 @@ async function kiosco() {
     // ya ha pedido
     await p.click('#kB'); await p.waitForSelector('.hi'); const hi = await texto(p, '.hi'); check('Ya he pedido: vacía el carrito y lo guarda en Mis pedidos, con lo que sumaba', await p.evaluate(() => Cesta.n === 0 && Club.en === 'pedidos') && /Menú kebab, 2 Kebab pollo, Harira/.test(hi) && hi.includes(vio) && await p.locator('#barra').isHidden(), hi);
     check('La app no ha mandado nada, y la pantalla ya se puede apagar', !manda.length && !cuantos() && await encendidas(p) === 0, [manda, cuantos(), await encendidas(p)]);
-    await p.goto(K + '#inicio'); await p.click('.hi [data-p^=repite]'); await p.waitForSelector('.kio'); const re = await texto(p, '.sumas'); await p.click('.kio'); await p.waitForSelector('.kl'); check('Repetir: desde el inicio y de un toque, lo mismo, al mismo precio y sin nada marcado', re.includes(vio) && await cuenta(p) === '0 de 3' && /2×\s*Kebab pollo\s*Pita, Sin tomate, Queso extra/.test(await texto(p, '#pantalla')), [re, await cuenta(p)]);
+    await p.goto(K + '#inicio'); await p.click('.hi [data-p^=repite]'); await p.waitForSelector('.kio'); const re = await texto(p, '.sumas'); await p.click('.kio'); await p.waitForSelector('.kl'); check('Repetir: desde el inicio y de un toque, lo mismo, al mismo precio y sin nada marcado', re.includes(vio) && await cuenta(p) === '0 de 3' && /2×\s*Kebab pollo\s*Pita\s*Sin tomate\s*\+ Queso extra/.test(await texto(p, '#pantalla')), [re, await cuenta(p)]);
     await p.goto(K + '#cuenta'); const habia = await ve(p, '#pantalla [data-ve=pedidos]'); await toca('[data-salir]', '#mod #si'); await espera(p, 'inicio'); check('Al cerrar la sesión no queda en el móvil lo que había pedido', habia && await p.evaluate(() => !Cesta.H.length && !localStorage.getItem('clubSuhail.hechos.kebab')) && !await p.locator('.hi').count()); await p.close();
   } finally { neg(ERA); }
 }
@@ -218,4 +219,23 @@ async function kioscoLios() {
     neg("horas=null, pedidos='llegar'"); await va('kiosco'); check('Un enlace viejo al kiosco, si ahora se pide por la app, lleva al carrito', await ve(p, '#pB') && await p.evaluate(() => Club.en) === 'pedido'); await p.close();
   } finally { sql("delete from ofertas where titulo='Prueba: 3 € menos'"); carta(`precio_cent=${era}`, 'kebab-pollo'); carta('activo=true', 'bisara'); hay('harira', true); neg(ERA); }
 }
-module.exports = { pedir, pedirAntes, pedirNo, pedirLios, pedirPrisas, kiosco, kioscoLios };
+
+async function kioscoPrisas() {
+  neg(KIO); const era = +sql("select precio_cent from cat_productos where negocio='kebab' and ref='harira'"), precio = (c) => sql(`update cat_productos set precio_cent=${c} where negocio='kebab' and ref='harira'`); try {
+    const p = await chico(), llena = async (en, ...L) => { await p.evaluate(([en, L]) => { Cesta.vacia(); for (const l of L) Cesta.pon(l); Club.ve(en); }, [en, L]); await p.waitForSelector(en === 'kiosco' ? '.kl' : '.li'); await p.waitForTimeout(450); }, lleva = () => p.evaluate(() => Cesta.L.map((l) => `${l.n} ${l.ref}${Cesta.hecha(l) ? ' ok' : ''}`).join());
+    const dosToques = async (s) => { const b = await p.locator(s).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.click(x, y); await p.waitForTimeout(120); await p.mouse.click(x, y); await p.waitForTimeout(500); }, cuatro = ['harira', 'bisara', 'pastela', 'dulces'].map((ref, i) => ({ ref, n: i === 1 ? 2 : 1 })); await p.goto(K); await p.waitForFunction(() => typeof Pedir !== 'undefined' && Carta.D && !Club.trayendo);
+    // lo lee delante de la máquina quien quizá no lo ha elegido
+    const taco = (tamano, menu) => ({ ref: 'taco-frances', n: 1, op: { carne: ['pollo'], tamano: [tamano], 'en-menu': [menu] } }); await llena('kiosco', { ref: 'kebab-mixto', n: 1, op: { pan: ['pita'], bebida: ['coca-cola'], sin: ['tomate', 'cebolla'], extras: ['queso'], salsas: ['samurai', 'samurai'] } }, taco('xl', 'solo'), taco('m', 'menu-patatas')); const li = (await p.locator('.kl').allInnerTexts()).map((x) => x.trim().replace(/\s*\n\s*/g, ' / '));
+    check('En el kiosco: lo que lleva, lo que se quita y lo que se añade, cada cosa en su línea, y las salsas dicen que lo son', li[0] === '1× Kebab mixto / Pita, Coca-Cola / Sin tomate, sin cebolla / + Queso extra, 2 salsas samurái', li);
+    check('En el kiosco: el taco sin menú no dice «Así está bien», que allí no es ningún botón; en menú, sí lo dice', li[1] === '1× Taco francés / Pollo, XL' && li[2] === '1× Taco francés / Pollo, M, En menú', li);
+    // dos toques seguidos en el carrito
+    await llena('pedido', ...cuatro); await dosToques('.li >> nth=0 >> .cuenta button >> nth=0'); const v1 = await lleva(); await llena('pedido', ...cuatro); await dosToques('.li >> nth=1 >> .cuenta button >> nth=0'); check('Dos toques seguidos en la papelera o en el menos: ni se borra otro plato ni se pierde el que se quería dejar en uno', v1 === '2 bisara,1 pastela,1 dulces' && await lleva() === '1 harira,1 bisara,1 pastela,1 dulces', [v1, await lleva()]);
+    // «Ya he pedido» sin querer, a mitad
+    await llena('kiosco', ...cuatro); await p.click('.kl >> nth=0'); await p.click('.kl >> nth=1'); await p.goBack(); await p.waitForSelector('.li'); const atras = await lleva(); await p.click('.kio'); await p.waitForSelector('.kl'); await p.click('#kB'); await p.waitForSelector('.hi'); await p.waitForTimeout(450); await p.reload(); await p.click('[data-p=aun]'); await p.waitForSelector('.kl');
+    check('«Ya he pedido» sin querer: vuelve a su lista con lo que ya llevaba tocado, y no queda como pedido', atras === '1 harira ok,2 bisara ok,1 pastela,1 dulces' && await lleva() === atras && await cuenta(p) === '2 de 4' && await p.evaluate(() => Cesta.H.length === 0 && Club.en === 'kiosco'), [atras, await lleva(), await cuenta(p)]);
+    await p.click('#kB'); await p.waitForSelector('.hi'); await p.evaluate(() => { Cesta.H[0].id -= 31 * 6e4; Cesta.guardaH(); }); await p.reload(); await p.waitForSelector('.hi'); check('Y al rato ya no se ofrece: solo repetirlo', !await p.locator('[data-p=aun]').count() && await p.locator('.hi [data-p^=repite]').count() === 1);
+    // lo deja a medias y vuelve otro día, con otro precio: se dice nada más abrir
+    await llena('pedido', { ref: 'harira', n: 2 }); await p.goto('about:blank'); precio(era + 40); await p.goto(K); check('Vuelve otro día y ha cambiado un precio: lo dice al abrir, esté donde esté', await dice(p, '#toast.on', new RegExp(`El precio de tu pedido ha cambiado: ahora son ${eu(2 * era + 80)} €`)) && await dice(p, '#barra', new RegExp(`${euro(2 * era + 80)}$`)), [await texto(p, '#toast'), await texto(p, '#barra')]); await p.close();
+  } finally { precio(era); neg(ERA); }
+}
+module.exports = { pedir, pedirAntes, pedirNo, pedirLios, pedirPrisas, kiosco, kioscoLios, kioscoPrisas };
