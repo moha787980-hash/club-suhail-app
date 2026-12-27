@@ -1,11 +1,13 @@
 /* La app del Kebab: el cliente, la portada, la carta y el mostrador. Cada una dura menos de 40 segundos.
    kebab: alta, código, sumar puntos y premios. kebabCaja: importes raros, cortes de internet, cupones, otro móvil y devoluciones.
    kebabPortada y kebabCarta: lo que se ve, según se pueda pedir o no. kebabRaros: las cuentas del móvil son las de la base, y lo que pasa cuando falta algo.
-   apagado: como sale el primer día, con los puntos en HioPOS y sin pedidos. */
+   apagado: sin puntos en la app, sin pedidos y con la tarjeta de plástico.
+   kioscoTarjeta: los tres sitios de donde puede salir la tarjeta cuando los puntos los lleva el kiosco. kioscoPalabras: todas las pantallas del kiosco, para que ninguna hable de alguien que cobra. */
 const { W, sql, caja, check, tel, movil, texto, ve, leer, alta, tarjetaDe, entra, puntos } = require('./comun');
 const K = W + 'kebab.html', neg = (que) => sql(`update negocios set ${que} where id='kebab'`), prod = (refs, que) => sql(`update cat_productos set ${que} where negocio='kebab' and ref in ('${refs}')`);
 const agota = (...l) => sql(`delete from cat_agotados where negocio='kebab'` + (l.length ? `; insert into cat_agotados(negocio,que) values ${l.map((x) => `('kebab','${x}')`).join(',')}` : ''));
 const abre = async (p, donde = 'inicio', que = '.cats') => { await p.goto('about:blank'); await p.goto(K + '#' + donde); await p.waitForSelector(que); await p.evaluate(() => Club.trae()); };
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
 const mostrador = async () => { const c = await movil({ viewport: { width: 1000, height: 900 } }); await entra(c, 'caja.html', 'oscar@x.es'); await c.waitForSelector('#vCaja:not([hidden])'); return c; };
 
 async function kebab() {
@@ -170,9 +172,9 @@ async function apagado() {
   const num = '9631111111111', p = await movil(), mandado = []; p.on('request', (r) => { if ((r.postData() || '').includes(num) || r.url().includes(num)) mandado.push(r.url()); });
   await p.goto(K); await p.waitForSelector('#pantalla .club'); check('Kebab apagado: no enseña puntos ni cupones, sí la carta', !/Hazte socio|Activar/.test(await texto(p)) && /Carta/.test(await texto(p, '.nav')));
   const x = await mira(p); check('Kebab el primer día: la carta, la tienda y la tarjeta, sin cuenta ni pedidos', orden(x, '.hero', '.cats', '.donde', '.club') && x.boton === 'Ver' && !x.mas && !await p.locator('.pill').count() && !/\bPedir\b|puntos/i.test(x.t) && !x.vacios, [x.pos, x.boton, x.t]);
-  const ip = await movil({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' }); await ip.goto(K + '#tarjeta'); await ip.waitForSelector('#pantalla .aviso'); check('iPhone: primero dice que ponga la app en inicio y después cómo guardar', await ip.evaluate(() => document.querySelector('#pantalla .aviso').getBoundingClientRect().top < document.querySelector('[data-kb=camara]').getBoundingClientRect().top)); await ip.close();
+  const ip = await movil({ userAgent: IPHONE }); await ip.goto(K + '#tarjeta'); await ip.waitForSelector('[data-kb=camara]'); check('iPhone: puede guardar su tarjeta sin que se le pida poner la app en ningún sitio', !/pantalla de inicio|Compartir|instala/i.test(await texto(ip)), await texto(ip)); await ip.close(); // el encargado lo mandó quitar: el cliente no instala nada
   // la cámara ve una tarjeta de plástico
-  await p.click('.club [data-codigo]'); await p.waitForSelector('[data-kb=camara]'); await p.fill('[data-kbn]', '9631111111112'); await p.click('[data-kb=guardar]'); check('Kebab apagado: un número mal escrito no se guarda', await ve(p, '#toast.mal') && await p.evaluate(() => !Tarjeta.numero));
+  await p.click('.club [data-ve=tarjeta]'); await p.waitForSelector('[data-kb=camara]'); await p.fill('[data-kbn]', '9631111111112'); await p.click('[data-kb=guardar]'); check('Kebab apagado: un número mal escrito no se guarda', await ve(p, '#toast.mal') && await p.evaluate(() => !Tarjeta.numero));
   await p.evaluate(async (n) => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(codigoQRSVG(n).replace('<svg ', '<svg width="400" height="400" ')); await i.decode(); const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'); setInterval(() => { g.fillStyle = '#fff'; g.fillRect(0, 0, 1280, 720); g.drawImage(i, 440, 160, 400, 400); }, 60); Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => c.captureStream(15) }, configurable: true }); }, num);
   const bot = p.locator('#pantalla button', { hasText: /cámara|escanea/i }).first(); await bot.click(); check('Kebab apagado: la cámara lee la tarjeta y la guarda', await ve(p, '#pantalla svg') && (await p.evaluate(() => Tarjeta.numero)) === num, await texto(p));
   await p.waitForSelector('#cam', { state: 'hidden' }).catch(() => {}); await p.click('.nav [data-codigo]'); await p.waitForSelector('#codigo .qr svg'); check('Kebab apagado: su QR se lee', (await leer(p, '#codigo .qr', ['QRCode'])).includes(num)); check('Kebab apagado: el número no sale del móvil', !mandado.length, mandado);
@@ -181,4 +183,78 @@ async function apagado() {
   await a.click('#enc'); await a.click('#si'); await ve(a, 'text=Apagar'); check('Gestión: enciende y apaga los puntos del Kebab', sql("select suma_puntos from negocios where id='kebab'") === 't');
 }
 
-module.exports = { kebab, kebabCaja, kebabPortada, kebabCarta, kebabRaros, apagado };
+// ---- con el kiosco ----
+const ALTA = 'https://ejemplo.es/tarjeta', numero = (i) => { const c = '963' + String(i).padStart(9, '0'), s = [...c].reduce((a, x, k) => a + x * (k % 2 ? 3 : 1), 0); return c + (10 - s % 10) % 10; }; // un número de tarjeta, con su cifra de control
+// De dónde sale la tarjeta. 1: solo la de plástico. 2: la da el kiosco en su enlace, y gana aunque la app también pueda darla. 3: la da la app
+const caso = (n) => neg(`pedidos='kiosco', suma_puntos=false, horas=null, pedidos_pausa=false, tarjeta_movil=${n > 1}, enlaces=coalesce(enlaces,'{}') ${n === 2 ? `|| '{"tarjeta":"${ALTA}"}'` : "- 'tarjeta'"}`), comoAntes = () => neg("pedidos='no', suma_puntos=true, tarjeta_movil=false, horas=null, pedidos_pausa=false, enlaces=coalesce(enlaces,'{}') - 'tarjeta'");
+const va = async (p, en) => { await p.goto('about:blank'); await p.goto(K + '#' + en); await p.waitForFunction(() => typeof Club !== 'undefined' && Club.D.negocio && Carta.D && !Club.trayendo); await p.waitForTimeout(80); };
+const alta3 = async (p, t, nombre = 'Ana') => { await p.fill('#aN', nombre); await p.fill('#aT', t); await p.check('#aC'); await p.click('#fEntrar .cta'); };
+
+async function kioscoTarjeta() {
+  const num = numero(720000001), plas = numero(720000002), t = tel(), p = await movil({ viewport: { width: 390, height: 844 } }), mandado = []; p.on('request', (r) => { if ((r.postData() || '').includes(plas) || r.url().includes(plas)) mandado.push(r.url()); });
+  sql("update tarjetas set movil=false where serie='kebab'"); sql(`insert into tarjetas(codigo,serie) values ('${numero(720000003)}','kebab') on conflict do nothing`); // de plástico quedan; para el móvil, ninguna
+  // en cada pantalla, los botones que hablan de la tarjeta y adónde llevan
+  const habla = async (en) => { await va(p, en); return (await p.evaluate(() => [...document.querySelectorAll('.cab button, #pantalla button, #pantalla a')].filter((e) => e.offsetParent && /tarjeta|plástico/i.test(e.innerText)).map((e) => `${e.innerText.trim().split('\n')[0]} > ${e.getAttribute('href') || e.dataset.ve || e.dataset.kb || 'alta'}`))).join(' | '); };
+  const HAZ = 'Hacerme la tarjeta > ', APP = HAZ + 'tarjeta', KIO = HAZ + ALTA, LEE = 'Escanear el QR de la tarjeta > camara | Guardar tarjeta > guardar', PL = 'Tarjeta de plástico del Kebab > tarjeta-plastico', YA = 'Ya tengo una de plástico > tarjeta-plastico';
+  const ES = { 1: { inicio: 'Guardar mi tarjeta > tarjeta', tarjeta: LEE, 'tarjeta-plastico': LEE, cuenta: PL, kiosco: '' },
+    2: { inicio: `${APP} | ${KIO}`, tarjeta: `${KIO} | ${YA}`, 'tarjeta-plastico': `${APP} | ${LEE} | ${KIO}`, cuenta: `${APP} | ${KIO} | ${PL}`, kiosco: KIO },
+    3: { inicio: `${APP} | ${APP}`, tarjeta: `Crear mi tarjeta > alta | ${YA}`, 'tarjeta-plastico': `${APP} | ${LEE} | ${APP}`, cuenta: `${APP} | ${APP} | ${PL}`, kiosco: APP } };
+  const QUE = { 1: 'solo la de plástico: se guarda en el móvil, y nada promete hacerse otra', 2: 'la da el kiosco: todo lleva a su enlace, aunque la app también pueda', 3: 'la da la app: el cartel lleva al formulario' };
+  try {
+    caso(1); await va(p, 'inicio'); await p.evaluate(() => Cesta.pon({ ref: 'harira', n: 1 }));
+    for (const n of [1, 2, 3]) { caso(n); const mal = []; for (const en of Object.keys(ES[n])) { const h = await habla(en); if (h !== ES[n][en]) mal.push([en, h, ES[n][en]]); } check(`Tarjeta, caso ${n}, ${QUE[n]}`, !mal.length, mal); }
+    // el día que empieza
+    const dice = async (f) => { const q = await movil(); await q.addInitScript((f) => { const d = f - Date.now(), D = Date.now; Date.now = () => D() + d; }, Date.parse(f)); await q.goto(K); const x = await texto(q, '#pantalla .club'); await q.close(); return x; }, a = await dice('2026-12-31T23:50:00+01:00'), b = await dice('2027-01-01T00:10:00+01:00');
+    check('Tarjeta: hasta el 31 de diciembre dice que empieza el 1 de enero, y después ya no', /Cada 10 €, 1 € para ti/.test(a) && /Empieza el 1 de enero\./.test(a) && /Cada 10 €, 1 € para ti/.test(b) && !/enero/.test(b), [a, b]);
+    // sin tarjetas para el móvil, y luego con una
+    await va(p, 'tarjeta'); check('Alta: el cartel abre el formulario, gratis y sin preguntar por la de plástico', /Tu tarjeta, gratis/.test(await texto(p, 'h1')) && await p.locator('#aN, #aT').count() === 2 && !await p.locator('#plast').count());
+    await alta3(p, t); check('Alta sin tarjetas libres: lo dice y no crea la cuenta', await ve(p, '#aE:has-text("Ahora no quedan tarjetas para el móvil. Prueba otro día.")') && sql(`select count(*) from clientes where telefono='${t}'`) === '0', await texto(p, '#aE'));
+    sql(`insert into tarjetas(codigo,serie,movil) values ('${num}','kebab',true)`); await p.click('#fEntrar .cta'); await ve(p, '#mod :text("Ya tienes tu tarjeta")'); const mod = await texto(p, '#mod');
+    check('Alta: da una de las cargadas para el móvil, y lo primero es guardarla', tarjetaDe(t, 'kebab') === num && /Pásala por el lector del kiosco/.test(mod) && await p.locator('#mod [data-cartera]').count() === 1, [tarjetaDe(t, 'kebab'), mod]); await p.evaluate(() => cerrarModal()); await p.waitForSelector('#mod.on', { state: 'detached' }).catch(() => {});
+    const grande = async (q, n) => { await q.waitForTimeout(400); const l = await q.evaluate(() => { const s = document.querySelector('.mini svg'); return s && [s.getBoundingClientRect().width * 21 / 29, getComputedStyle(s.closest('.mini')).backgroundColor]; }); return !!l && l[0] >= 180 && (await leer(q, '.mini svg', ['QRCode'])).includes(n) && await q.locator('#pantalla [data-cartera]').count() === 1; };
+    check('Con tarjeta, el cartel enseña su código en grande y el botón de guardarla', await p.evaluate(() => Club.en) === 'tarjeta' && await grande(p, num), await texto(p, '#pantalla'));
+    const con = {}; for (const en of ['inicio', 'cuenta', 'kiosco']) con[en] = await habla(en); check('Con tarjeta, ya no le ofrece hacérsela en ningún sitio', con.inicio === 'Ver mi tarjeta > tarjeta' && !/Hacerme|Crear|plástico/.test(Object.values(con).join()) && !await p.locator('.pill').count(), con);
+    // otro móvil, y el mismo teléfono
+    const o = await movil(), falla = async (x) => { await o.click('#fEntrar .cta'); return ve(o, `#aE:has-text("${x}")`); }; await va(o, 'tarjeta'); await alta3(o, t); const rep = await ve(o, '#aE:has-text("Ese teléfono ya tiene tarjeta. Escribe las 4 últimas cifras de tu tarjeta.")'), mal4 = String((+num.slice(-4) + 1) % 1e4).padStart(4, '0');
+    await o.fill('#aU', mal4); check('Otro móvil: con el mismo teléfono no se hace otra, y sin sus 4 cifras no se entra', rep && await falla('') && !!(await texto(o, '#aE')) && await o.evaluate(() => !Club.yo), await texto(o, '#aE'));
+    await o.fill('#aU', num.slice(-4)); await o.click('#fEntrar .cta'); check('Otro móvil: con su teléfono y las 4 últimas cifras tiene la misma tarjeta', await ve(o, '.mini svg') && await grande(o, num), await texto(o, '#pantalla')); await o.close();
+    // la de plástico, sin cuenta: en el caso 3 y en el 1
+    for (const n of [3, 1]) { caso(n); const q = await movil(); q.on('request', (r) => { if ((r.postData() || '').includes(plas) || r.url().includes(plas)) mandado.push(r.url()); }); await va(q, 'tarjeta'); if (n === 3) await q.click('.ya button'); await q.fill('[data-kbn]', plas); await q.click('[data-kb=guardar]'); await q.waitForSelector('.mini svg'); const g = await grande(q, plas); await va(q, 'tarjeta'); check(`La de plástico, en el caso ${n}: se guarda sin cuenta, sale en grande y sigue ahí al volver`, g && await grande(q, plas) && await q.evaluate(() => !Club.yo && !Api.ses), await texto(q, '#pantalla')); await q.close(); }
+    check('El número de la de plástico no sale del móvil', !mandado.length, mandado);
+  } finally { comoAntes(); await p.close(); }
+}
+
+// Todo lo que se lee con el kiosco puesto, también lo que solo se oye (aria-label) y los avisos. Nadie cobra: ni «mostrador», ni «en caja», ni «Pedir» en un botón. Y los puntos no se nombran, que la app no los sabe
+async function kioscoPalabras() {
+  const NO = /mostrador|\ben (la )?caja\b|cajer[oa]|al recogerlo|al pagar|al cobrar|te cobra|HioPOS|Mosaico|\bpuntos?\b|pantalla de inicio|«Compartir»|instala|undefined|null|NaN/i, malas = [], vistas = [], t = tel(), num = numero(730000001);
+  sql(`insert into tarjetas(codigo,serie,movil) values ('${num}','kebab',true)`); caso(3); const p = await movil({ userAgent: IPHONE, viewport: { width: 390, height: 844 } });
+  const lee = () => { const V = [...document.querySelectorAll('body *')].filter((e) => e.offsetParent || e.closest('#codigo,#mod')); return { t: [document.body.innerText, ...V.flatMap((e) => ['aria-label', 'placeholder', 'title', 'alt'].map((a) => e.getAttribute(a) || ''))].join('\n').replace(/\u00a0/g, ' '), b: V.filter((e) => /^(BUTTON|A)$/.test(e.tagName)).map((e) => e.innerText + ' ' + (e.getAttribute('aria-label') || '')) }; };
+  const apunta = (que, x) => { vistas.push(que); const m = NO.exec(x.t); if (m) malas.push([que, x.t.slice(Math.max(0, m.index - 60), m.index + 60)]); for (const b of x.b) if (/\bped(ir|ido enviado)\b/i.test(b) && !/Glovo/.test(b)) malas.push([que, 'botón: ' + b.trim()]); }, mira = async (que, q = p) => apunta(que, await q.evaluate(lee));
+  const pasa = async (que, L, q = p) => { for (const en of L) { await q.evaluate((en) => Club.ve(en), en); await q.waitForTimeout(60); await mira(`${que}: ${en}`, q); } }, cierra = async () => { await p.evaluate(() => cerrarModal()); await p.waitForTimeout(350); };
+  try {
+    // sin cuenta y con el carrito vacío; y todos los platos, uno a uno
+    await va(p, 'inicio'); await pasa('sin nada', ['inicio', 'carta', 'precios', 'ofertas', 'pedido', 'kiosco', 'pedidos', 'cuenta', 'tarjeta', 'tarjeta-plastico', 'entrar']); for (const x of ['ya', 'nueva']) { await p.click(`[data-alta=${x}]`); await mira('alta: ' + x); }
+    const P = await p.evaluate(async (f) => { const lee = eval(f), L = []; for (const x of Carta.D.productos) { Club.ve('plato-' + x.ref, true); await new Promise((r) => setTimeout(r, 20)); L.push([x.ref, lee()]); } return L; }, `(${lee})`); for (const [r, x] of P) apunta('plato ' + r, x); check('Se han mirado todos los platos', P.length === +sql("select count(*) from cat_productos where negocio='kebab' and activo") && P.every(([, x]) => /Añadir|Falta elegir/.test(x.t)), P.filter(([, x]) => !/Añadir|Falta elegir/.test(x.t)).map(([r]) => r));
+    await p.evaluate(() => Club.ve('ofertas')); const of = await p.locator('#pantalla [data-oferta]').count(); for (let i = 0; i < of; i++) { await p.click(`#pantalla [data-oferta] >> nth=${i}`); await p.waitForSelector('#mod .sheet'); await mira('oferta abierta ' + i); await cierra(); } check('Se ha abierto alguna oferta', of > 0, of);
+    // los fallos al escribir
+    await p.evaluate(() => Club.ve('tarjeta')); for (const h of [() => {}, () => p.fill('#aN', 'Ana'), () => p.fill('#aT', '612'), () => p.fill('#aT', '112345678'), () => p.fill('#aT', t)]) { await h(); await p.click('#fEntrar .cta'); await p.waitForTimeout(60); await mira('alta con algo mal: ' + await texto(p, '#aE')); }
+    await p.click('[data-alta=ya]'); await p.fill('#aT', t); await p.fill('#aU', '1'); await p.click('#fEntrar .cta'); await p.waitForTimeout(80); await mira('entrar con pocas cifras'); await p.fill('#aU', '1234'); await p.click('#fEntrar .cta'); await p.waitForFunction(() => document.querySelector('#aE').innerText); await mira('entrar con otras cifras: ' + await texto(p, '#aE'));
+    await p.evaluate(() => Club.ve('tarjeta-plastico')); await p.fill('[data-kbn]', '9631111111112'); await p.click('[data-kb=guardar]'); await p.waitForSelector('#toast.mal'); await mira('número de plástico mal: ' + await texto(p, '#toast'));
+    // con cosas dentro, sin tarjeta; se hace la tarjeta allí, y todo lo suyo
+    const llena = () => p.evaluate(() => { Cesta.pon({ ref: 'menu-kebab', n: 1, op: { carne: ['ternera'], pan: ['rollo'], bebida: ['fanta'] } }); Cesta.pon({ ref: 'kebab-pollo', n: 2, op: { pan: ['pita'] } }); Cesta.pon({ ref: 'harira', n: 1 }); }); await llena(); await pasa('con cosas', ['inicio', 'carta', 'pedido', 'kiosco']); await p.click('.kl >> nth=0'); await mira('una marcada');
+    await p.click('.kq .cta'); await alta3(p, t); await ve(p, '#mod :text("Ya tienes tu tarjeta")'); await mira('ya tienes tu tarjeta'); await cierra(); await pasa('con cuenta', ['kiosco', 'inicio', 'tarjeta', 'cuenta', 'ofertas', 'pedido']); await p.click('.nav [data-codigo]').catch(() => p.evaluate(() => Club.abreCodigo())); await p.waitForSelector('#codigo .qr svg'); await mira('el código abierto'); await p.click('[data-cierra]');
+    await p.evaluate(() => Club.ve('cuenta')); for (const x of ['salir', 'borrar']) { await p.click(`[data-${x}]`); await p.waitForSelector('#mod #si'); await mira('pregunta: ' + x); await cierra(); }
+    await p.evaluate(() => Club.ve('kiosco')); await p.click('#kB'); await p.waitForSelector('.hi'); await mira('ya he pedido: ' + await texto(p, '#toast')); await pasa('después', ['inicio', 'cuenta']); agota('harira', 'fanta'); await p.evaluate(() => Club.trae(true)); await p.evaluate(() => Club.ve('pedidos')); await p.click('.hi [data-p^=repite]'); await p.waitForSelector('.kio'); await mira('repetir sin algo: ' + await texto(p, '#toast')); await pasa('con algo agotado', ['carta', 'plato-harira', 'pedido', 'kiosco']); agota();
+    // cerrado, en pausa, sin internet
+    neg(`pedidos_pausa=true, horas='{"${+sql("select extract(isodow from now() at time zone 'Europe/Madrid' + interval '1 day')")}":["13:00-16:00"]}'`); await p.evaluate(() => Club.trae(true)); await pasa('cerrado', ['kiosco', 'inicio', 'carta', 'pedido']); const cie = await texto(p, '.estado'); neg('pedidos_pausa=false, horas=null');
+    await p.context().setOffline(true); await p.evaluate(() => Club.trae(true)).catch(() => {}); await pasa('sin internet', ['inicio', 'carta', 'ofertas', 'pedido', 'kiosco', 'pedidos', 'tarjeta', 'cuenta']); await p.context().setOffline(false);
+    const q = await movil(); await q.route('**/rest/v1/**', (r) => r.abort()); await q.goto(K); await q.waitForSelector('.donde, .nada'); await pasa('la primera vez sin internet', ['inicio', 'carta', 'ofertas', 'tarjeta', 'cuenta', 'pedido', 'kiosco', 'pedidos'], q); await q.close();
+    // los otros dos casos de la tarjeta
+    for (const n of [1, 2]) { caso(n); const q = await movil(); await va(q, 'inicio'); await q.evaluate(() => Cesta.pon({ ref: 'harira', n: 1 })); await pasa(`tarjeta, caso ${n}`, ['inicio', 'tarjeta', 'tarjeta-plastico', 'cuenta', 'kiosco', 'ofertas'], q); await q.close(); }
+    check(`Kiosco: en ${vistas.length} pantallas y avisos, nadie cobra, nada se pide desde la app y no se habla de puntos`, !malas.length && vistas.length > 120 && /Ahora está cerrado/.test(cie), malas.length ? malas : [vistas.length, cie]);
+    // que la prueba ve lo que busca: con los pedidos de la app sí se paga en el mostrador
+    neg("pedidos='llegar'"); await va(p, 'inicio'); await p.evaluate(() => { Cesta.vacia(); Cesta.pon({ ref: 'harira', n: 1 }); }); const an = malas.length; await pasa('llegar', ['pedido']); check('Y la prueba las encuentra donde sí tienen que estar', malas.length > an && malas.some(([, x]) => /mostrador/.test(x)) && malas.some(([, x]) => /botón: Pedir/.test(x)), malas);
+  } finally { agota(); comoAntes(); await p.close(); }
+}
+
+module.exports = { kebab, kebabCaja, kebabPortada, kebabCarta, kebabRaros, apagado, kioscoTarjeta, kioscoPalabras };
