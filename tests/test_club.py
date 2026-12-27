@@ -196,7 +196,7 @@ out = []; th = [threading.Thread(target=entra, args=(i, out)) for i in range(40)
 check('40 intentos a la vez desde 40 móviles: solo se miran 5', sum('no coinciden' in x['error'] for x in out) == 5, len(out))
 S("update intentos_vincular set fecha=now()-interval '2 hours'"); out = []; [entra(i, out) for i in range(8)]; check('como mucho 10 al día', sum('no coinciden' in x['error'] for x in out) == 5 and 'mañana' in out[-1]['error'], out[-1])
 S("insert into intentos_vincular(telefono,user_id,fecha) select '655555555',gen_random_uuid(),now()-interval '3 days' from generate_series(1,20)"); S("delete from intentos_vincular where fecha>now()-interval '1 day'")
-out = []; entra(1, out); entra(1, out, 'supermercado'); check('y 20 al mes. En el Kebab no hay caja: el código se pide al personal', [x['error'] for x in out] == [f'Demasiados intentos. Pide {a} un código para entrar.' for a in ('al personal', 'en caja')], out)
+out = []; entra(1, out); entra(1, out, 'supermercado'); check('y 20 al mes. En el Kebab no hay caja: se pregunta al personal', [x['error'] for x in out] == ['Demasiados intentos. ' + a for a in ('Pregunta al personal del Kebab.', 'Pide en caja un código para entrar.')], out)
 S("insert into intentos_vincular(telefono,user_id,fecha) select '656565656',gen_random_uuid(),now()-interval '3 days' from generate_series(1,20)")
 Z = uuid.uuid4(); S("insert into auth.users values (%s,null)", str(Z)); z = conn(Z); r = q(z, alta, 'Zoe', '656565656', True, None, 'kebab', None)
 check('los intentos de otro no impiden hacerse socio', 'tarjeta' in r, r); tz = r['tarjeta']
@@ -339,7 +339,7 @@ lib = next(c for c in sorted(lista) if fila(c)['estado'] == 'disponible' and c[-
 check('y a otro número del móvil: deja de estar libre', q(s, "select app_yo()")['tarjeta'] == lib and libres() == n - 1 and fila(lib)['cliente'] == id1)
 entrar = lambda cif, tel='696000001', club='kebab': q(movil(), "select app_vincular(%s,%s,%s)", tel, cif, club)
 check('en otro móvil entra con el teléfono y las 4 últimas de la nueva', entrar(lib[-4:]).get('tarjeta') == lib); r = [entrar(x[-4:]) for x in (v, PL2)]
-check('con las de la vieja no, y le manda al personal, que en el Kebab no hay caja', r == [{'error': 'Los datos no coinciden. Pide al personal un código para entrar.'}] * 2, r)
+check('con las de la vieja no, y le manda al personal, que en el Kebab no hay caja', r == [{'error': 'Los datos no coinciden. Pregunta al personal del Kebab.'}] * 2, r)
 check('en el súper sí hay caja, y es donde se pide', entrar('0000', '600111222', 'supermercado') == {'error': 'Los datos no coinciden. Pide en caja un código para entrar.'})
 k = q(CK, "select caja_codigo_app(%s,'kebab')", lib)['codigo']; r = entrar(k); check('el código de 6 cifras de la tienda entra una vez, con los puntos apagados', r.get('tarjeta') == lib and 'error' in entrar(k) and 'no válida' in err(CK, "select caja_codigo_app(%s,'kebab')", v), r)
 i = q(CK, "select caja_identificar(%s,'kebab')", lib); check('la tienda reconoce la nueva, y la vieja sale bloqueada', i['tipo'] == 'cliente' and i['cliente']['id'] == id1 and q(CK, "select caja_identificar(%s,'kebab')", v)['tipo'] == 'bloqueada', i)
