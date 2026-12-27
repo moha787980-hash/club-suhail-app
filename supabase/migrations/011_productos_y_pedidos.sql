@@ -770,7 +770,7 @@ create or replace function caja_buscar(p_texto text, p_negocio text default 'sup
 declare t text := trim(left(coalesce(p_texto, ''), 60)); q text := translate(lower(t), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc'); tel text := normalizar_tel(t); es_tel boolean := t ~ '^[0-9 +().-]+$'; yo text := 'buscar:' || auth.uid(); hora int; dia int;
 begin
   if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
-  if (es_tel and length(tel) < 4) or length(q) < 3 then return '[]'; end if;
+  if (es_tel and length(tel) < 4) or length(replace(q, ' ', '')) < 3 then return '[]'; end if;
   select count(*) filter (where fecha > now() - interval '1 hour'), count(*) into hora, dia from intentos_vincular where telefono = yo and fecha > now() - interval '1 day';
   if hora >= 60 or dia >= 200 then raise exception 'has buscado muchas veces: pide su código o prueba más tarde'; end if;
   insert into intentos_vincular(telefono) values (yo);
@@ -778,7 +778,8 @@ begin
     select j.codigo, trim(c.nombre || ' ' || coalesce(c.apellidos, '')) nombre, coalesce(right(c.telefono, 3), '') fin
     from clientes c join lateral (select codigo from tarjetas where cliente_id = c.id and estado = 'activa' order by asignada desc limit 1) j on true
     where c.club = p_negocio and c.baja is null and case when es_tel then right(c.telefono, length(tel)) = tel
-      else position(' ' || q in ' ' || translate(lower(c.nombre || ' ' || coalesce(c.apellidos, '')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc')) > 0 end
+      else not exists(select 1 from unnest(string_to_array(q, ' ')) w -- cada palabra, en el orden que se escriba: vale «lopez ana»
+                      where position(' ' || w in ' ' || translate(lower(c.nombre || ' ' || coalesce(c.apellidos, '')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc')) = 0) end
     order by c.alta desc limit 8) x), '[]'::jsonb);
 end $$;
 
