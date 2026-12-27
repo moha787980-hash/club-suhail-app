@@ -1,10 +1,13 @@
 // El pase de Apple Wallet: un zip con lo que dice la tarjeta (pass.json), sus imágenes, la huella de cada archivo (manifest.json) y la firma de esas huellas (signature).
 // Quien guarda otra vez el mismo número no se queda con dos tarjetas: la nueva sustituye a la vieja, porque el número es el de serie
-import { abre, type Bytes, ENTRAR, entrar, firma, partido, RSA, secreto, texto, type Tienda } from "./comun.ts";
+import { abre, type Bytes, firma, partido, RSA, secreto, texto, type Tienda } from "./comun.ts";
 import { IMAGENES } from "./imagenes.ts";
 
 const junta = (...p: ArrayLike<number>[]): Bytes => { const r = new Uint8Array(p.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of p) { r.set(x, i); i += x.length; } return r; };
 const huella = async (como: string, d: Bytes) => new Uint8Array(await crypto.subtle.digest(como, d));
+
+// Safari olvida la cuenta a los 7 días sin abrir la app: por detrás, la tarjeta dice cómo volver a entrar, igual que la foto. Con 4 cifras solo entra quien tiene una de la app o del Kebab (app_vincular)
+const entrar = (n: string) => /^(962[5-9]|963)/.test(n) ? `Si tienes cuenta: tu teléfono y estas 4 cifras, ${n.slice(-4)}.` : "Pide un código en caja.";
 
 export async function pase(t: Tienda, n: string, de: string): Promise<Bytes> {
   const tipo = secreto("APPLE_PASS_TIPO"), equipo = secreto("APPLE_EQUIPO");
@@ -15,7 +18,7 @@ export async function pase(t: Tienda, n: string, de: string): Promise<Bytes> {
     storeCard: {
       primaryFields: [de ? { key: "nombre", label: "Nombre", value: de } : { key: "nombre", value: "Tu tarjeta" }],   // la de plástico que se lleva en el móvil no tiene nombre
       secondaryFields: [{ key: "uso", label: "Cómo se usa", value: t.uso }],
-      backFields: [{ key: "detras", label: "Cómo se usa", value: t.uso + "." }, { key: "entrar", label: ENTRAR, value: entrar(n) }, { key: "app", label: "La app", value: t.app }, { key: "legal", label: "Condiciones y privacidad", value: t.legal.join("\n") }],
+      backFields: [{ key: "detras", label: "Cómo se usa", value: t.uso + "." }, { key: "entrar", label: "Para volver a entrar en la app", value: entrar(n) }, { key: "app", label: "La app", value: t.app }, { key: "legal", label: "Condiciones y privacidad", value: t.legal.join("\n") }],
     },
   };
   const archivos: [string, Bytes][] = [["pass.json", texto(JSON.stringify(pass))], ...Object.entries(IMAGENES[t.ref]).map(([k, v]): [string, Bytes] => [k, abre(k, v)])];

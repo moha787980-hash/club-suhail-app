@@ -12,9 +12,6 @@ export const TIENDAS: Record<string, Tienda> = {
 };
 // El número, partido como en la app y en la foto de la tarjeta: así se copia sin perderse
 export const partido = (n: string) => `${n[0]} ${n.slice(1, 7)} ${n.slice(7)}`;
-// Safari olvida la cuenta a los 7 días sin abrir la app: la tarjeta guardada dice cómo volver a entrar, igual que la foto. Con las cifras solo entra quien tiene una dada por la app o del Kebab (app_vincular)
-export const ENTRAR = "Para volver a entrar en la app";
-export const entrar = (n: string) => /^(962[5-9]|963)/.test(n) ? "Si tienes cuenta: con tu teléfono y las 4 últimas cifras de este número." : "Pide un código en caja.";
 
 // Sin alguno de sus secretos esa cartera está apagada: no es un fallo, es que todavía no hay cuenta
 export class Apagada extends Error {}
