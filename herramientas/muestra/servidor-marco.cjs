@@ -7,12 +7,12 @@ const MARCO = (url) => `<!DOCTYPE html><meta charset="utf-8"><meta name="viewpor
 <iframe id="artifact" src="${url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>`;
 
 // comprime: '' (tal cual) o 'br' (como hacen muchos servidores al vuelo con lo que se deja)
-module.exports = function sirve(carpeta, puerto, comprime = '') {
-  const pedidos = new Map(), faltan = [], guardado = new Map();
+module.exports = function sirve(donde, puerto, comprime = '') {
+  const carpeta = path.resolve(donde), pedidos = new Map(), faltan = [], guardado = new Map();
   const fuera = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(MARCO(`http://127.0.0.1:${puerto + 1}/index.html`)); });
   const dentro = http.createServer((q, r) => {
     const f = decodeURIComponent(q.url.split(/[?#]/)[0]).slice(1) || 'index.html', ruta = path.join(carpeta, f); pedidos.set(f, (pedidos.get(f) || 0) + 1);
-    if (!ruta.startsWith(carpeta) || !fs.existsSync(ruta) || !fs.statSync(ruta).isFile()) { faltan.push(f); r.writeHead(404); return r.end(); }
+    if (!ruta.startsWith(carpeta + path.sep) || !fs.existsSync(ruta) || !fs.statSync(ruta).isFile()) { faltan.push(f); r.writeHead(404); return r.end(); }
     let b = fs.readFileSync(ruta); const ext = path.extname(f).slice(1), cab = { 'Content-Type': TIPOS[ext] || 'application/octet-stream', 'Content-Security-Policy': REGLAS, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=60' };
     if (comprime && !/^(webp|jpg|png|woff2)$/.test(ext)) { if (!guardado.has(f)) guardado.set(f, zlib.brotliCompressSync(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } })); b = guardado.get(f); cab['Content-Encoding'] = 'br'; }
     cab['Content-Length'] = b.length; r.writeHead(200, cab); r.end(b);

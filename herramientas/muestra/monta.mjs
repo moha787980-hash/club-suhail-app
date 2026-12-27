@@ -66,7 +66,7 @@ async function monta() {
   pon('app/js/config.js', "// En la muestra no hay servidor de verdad: contesta la portada (muestra/servidor.js)\nwindow.CLUB_CONFIG = { url: '', anonKey: 'muestra', app: window.CLUB_CONFIG_APP || 'cliente' };\n");
 
   // ---------- 3. La caja de siempre, solo en la del súper ----------
-  let caja = null; const de = (n) => ({ clave: 'clubSuhail.sesion.' + n, valor: (id, email) => JSON.stringify({ access_token: 'tok-' + id, refresh_token: 'r', expires_at: 4102444800, user: { id, email } }) });
+  let caja = null; const de = (n) => ({ clave: 'clubSuhail.sesion.' + n, valor: (id, email) => JSON.stringify({ access_token: 'tok-' + id, refresh_token: 'r-' + id, expires_at: 4102444800, user: { id, email } }) });
   const sesion = (n, id, email) => { const s = de(n); return { clave: s.clave, valor: s.valor(`00000000-0000-4000-8000-00000000000${id}`, email) }; }, precio = (o) => Math.round(parseFloat(o.precio.replace(',', '.')) * 100);
   if (T.negocio === 'supermercado') {
     caja = montaCaja({ caja: CAJA, letras: sitios.letras, proyecto: P, destino: D + '/app' });

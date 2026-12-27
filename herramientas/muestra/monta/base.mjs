@@ -1,23 +1,29 @@
 // La base de datos de la muestra: se hace aquí, una vez, con las migraciones del proyecto, y el navegador solo tiene que abrirla.
 // Así no hace falta que cada móvil cree Postgres desde cero (medido: 6 segundos menos en un móvil normal y la mitad de memoria).
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 
 const para = (t) => { throw new Error(t); };
 export const lee = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : para('No encuentro ' + f));
 
-// En qué orden van los archivos SQL: el mismo que usa el proyecto para sus pruebas (tests/reset_db.sh)
+// En qué orden van los archivos SQL: el mismo que usa el proyecto para sus pruebas. Se ejecuta su guion (tests/reset_db.sh) con un «psql» de mentira
+// que solo apunta qué archivos le piden: así da igual cómo esté escrito, y no se toca ninguna base
+const DE_PRUEBA = ['tests/carniceria.sql'];                                     // lo que no es del Club: allí está para comprobar que nadie lo toca
 export function ordenSql(proyecto) {
-  const guion = lee(proyecto + '/tests/reset_db.sh'), orden = [];
-  for (const m of guion.matchAll(/for f in ([^;]+);\s*do|-f (\$M\/)?([\w./-]+\.sql)/g)) {
-    if (m[1]) orden.push(...m[1].trim().split(/\s+/).map((x) => `supabase/migrations/${x}.sql`)); else orden.push((m[2] ? 'supabase/migrations/' : '') + m[3]);
-  }
-  if (!orden.includes('tests/shim.sql') || orden.length < 8) para('No entiendo tests/reset_db.sh: de ahí saco el orden de las migraciones, y solo he visto ' + (orden.join(', ') || 'nada'));
-  // una migración nueva que no esté en ese guion no se puede quedar fuera sin avisar. Las de pg_cron, sí: eso solo existe en Supabase
-  for (const f of fs.readdirSync(proyecto + '/supabase/migrations')) {
-    const ruta = 'supabase/migrations/' + f;
-    if (f.endsWith('.sql') && !orden.includes(ruta) && !/\bcron\./.test(lee(`${proyecto}/${ruta}`))) para(`${ruta} no está en tests/reset_db.sh: ponla ahí, en su sitio, y vuelve a montar`);
-  }
-  return orden;
+  const guion = 'tests/reset_db.sh', D = fs.mkdtempSync(path.join(os.tmpdir(), 'orden-')), lista = D + '/lista', de = lee(`${proyecto}/${guion}`);
+  try {
+    if (/\/psql\b|\b(createdb|dropdb|pg_restore|curl|supabase db)\b/.test(de)) para(`${guion} ya no usa solo «psql»: hay que mirar ordenSql() en monta/base.mjs`);
+    fs.writeFileSync(D + '/psql', `#!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in -f) echo "$2" >> '${lista}'; shift;; --file=*) echo "\${1#--file=}" >> '${lista}';; esac; shift; done\n`, { mode: 0o755 });
+    const r = spawnSync('/bin/sh', [guion], { cwd: proyecto, env: { PATH: D, BD: 'ninguna' }, encoding: 'utf8', timeout: 10000 });      // sin más programas a mano que ese
+    if (r.status) para(`${guion} no se puede leer: ${(r.stderr || 'sale con error').trim().split('\n')[0]}`);
+    const orden = (fs.existsSync(lista) ? lee(lista) : '').split('\n').filter(Boolean).map((x) => path.relative(proyecto, path.resolve(proyecto, x))).filter((x) => !DE_PRUEBA.includes(x));
+    if (!orden.includes('tests/shim.sql') || orden.length < 8) para(`No entiendo ${guion}: de ahí saco el orden de las migraciones, y solo he visto ${orden.join(', ') || 'nada'}`);
+    // una migración nueva que no esté en ese guion no se puede quedar fuera sin avisar. Las de pg_cron, sí: eso solo existe en Supabase
+    for (const f of fs.readdirSync(proyecto + '/supabase/migrations')) {
+      const ruta = 'supabase/migrations/' + f;
+      if (f.endsWith('.sql') && !orden.includes(ruta) && !/\bcron\./.test(lee(`${proyecto}/${ruta}`))) para(`${ruta} no está en ${guion}: ponla ahí, en su sitio, y vuelve a montar`);
+    }
+    return orden;
+  } finally { fs.rmSync(D, { recursive: true, force: true }); }
 }
 
 // PGlite no trae pgcrypto. De ella se usan dos funciones, que se pueden hacer con lo que ya tiene Postgres
