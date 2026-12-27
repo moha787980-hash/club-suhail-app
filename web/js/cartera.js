@@ -3,7 +3,7 @@
    Las pantallas solo llaman a Cartera.boton(número, nombre). Lo que sale depende del móvil: compartir la foto (iPhone), poner la app (Android, si el navegador lo ofrece) o descargarla. */
 const Cartera = {
   F: new Map(), // las fotos ya hechas, para no repetirlas
-  ya: new Map(), // las que ya se ha llevado, y dónde están. Se queda escrito donde estaba el botón: con un aviso que se va solo no se sabe si ya está
+  ya: new Map(), puso: false, // las que ya se ha llevado, y dónde están, y si acaba de poner la app. Se queda escrito donde estaba el botón: con un aviso que se va solo no se sabe si ya está
 
   // ---- en qué móvil está ----
   get apple() { const u = navigator.userAgent; return /iP(hone|ad|od)/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }, // el iPad dice que es un Mac
@@ -20,8 +20,8 @@ const Cartera = {
     const quien = de.normalize('NFC').replace(/[^\p{L}\p{M} .'’-]/gu, '').replace(/\.(?=\p{L}{2})/gu, '. ').replace(/^[^\p{L}]+/u, '').trim().slice(0, 60); // en la cartera el nombre solo puede llevar letras (supabase/functions/cartera): con un número o un dibujo no la daría
     const antes = cual ? `<a class="oficial" href="${esc(`${CFG.url}/functions/v1/cartera?en=${cual}&n=${n}&de=${encodeURIComponent(quien)}`)}"><img src="img/wallet-${cual}.svg" alt="${cual === 'apple' ? 'Añadir a Cartera de Apple' : 'Añadir a la Cartera de Google'}"></a>`
       : this.android && Club.instalar ? '<button class="cta" data-instala>Poner la app en mi móvil</button>' : '';
-    const ya = this.ya.get(n), menu = !antes && !ya && this.apple && this.comparte(new File([''], 'a.png', { type: 'image/png' }));
-    return `${antes}${ya ? `<p class="hecho" role="status">${ya}</p>` : ''}<button class="cta${antes || ya ? ' dos' : ''}" data-cartera>${ya ? 'Guardarla otra vez' : antes ? 'Guardar una foto de la tarjeta' : this.apple || this.android ? 'Guardar en mi móvil' : 'Descargar mi tarjeta'}</button>${menu ? '<p class="info">Después toca «Guardar imagen».</p>' : ''}`;
+    const foto = this.ya.get(n), ya = foto || (this.puso && `Hecho. «${CLUB.club === 'kebab' ? 'Kebab' : 'Súper'} Suhail» está con las demás aplicaciones de tu móvil.`), menu = !antes && !ya && this.apple && this.comparte(new File([''], 'a.png', { type: 'image/png' })); // el nombre es el que lleva debajo del icono (manifest)
+    return `${antes}${ya ? `<p class="hecho" role="status">${ya}</p>` : ''}<button class="cta${antes || ya ? ' dos' : ''}" data-cartera>${foto ? 'Guardarla otra vez' : antes || ya ? 'Guardar una foto de la tarjeta' : this.apple || this.android ? 'Guardar en mi móvil' : 'Descargar mi tarjeta'}</button>${menu ? '<p class="info">Después toca «Guardar imagen».</p>' : ''}`;
   },
   // El aviso de instalar llega cuando quiere, y al guardarla se dice ahí mismo: los botones que ya están en una ventana cambian solos
   cambia() { for (const g of $$('#mod .guarda')) redibuja(g, this.botones(g.dataset.n, g.dataset.de)); },
