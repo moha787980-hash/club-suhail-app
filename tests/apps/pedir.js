@@ -125,4 +125,28 @@ async function pedirLios() {
     await p.click('text=Cancelar el pedido'); await p.waitForSelector('#mod #si'); tienda(ultimo(), 'cobrar', 10); await p.click('#mod #si'); check('Cancelar tarde: no se cancela, y se ve que ya está en cocina', await dice(p, '.com', /preparando/) && de(ultimo(), 'estado') === 'preparando' && !await p.locator('#mod.on').count()); await p.close();
   } finally { carta(`precio_cent=${era}`, 'kebab-pollo'); carta('activo=true', 'harira'); caja("caja_agotado('kebab','fanta','no')"); neg(`pedidos='no', ${normal}`); }
 }
-module.exports = { pedir, pedirAntes, pedirNo, pedirLios };
+
+// Con prisas: tocar dos veces, tocar mientras se envía, salir y volver, y la noche en que cambia la hora
+async function pedirPrisas() {
+  neg(`pedidos='llegar', ${normal}`); try {
+    const p = await chico(), t = await socia(p), burger = cuesta({ ref: 'hamburguesa-pollo', n: 3 }), n = () => p.evaluate(() => Cesta.n), centro = async (s) => { const b = await p.locator(s).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    // la carta se vuelve a leer sola con el plato a medias: ni la cantidad ni lo que se estaba cambiando se olvidan
+    await p.evaluate(() => { Club.ve('carta'); Club.ve('plato-hamburguesa-pollo'); }); await p.click('[data-p="n:1"]'); await p.click('[data-p="n:1"]'); await p.evaluate(() => Club.trae(true)); const dice3 = await texto(p, '#fiC'); await p.click('#fiC'); await espera(p, 'carta');
+    check('Plato: si la carta se lee otra vez a medias, entra la cantidad que se ve', await n() === 3 && dice3.includes(`${burger / 100} €`), [await n(), dice3]); await p.evaluate(() => Club.ve('pedido')); await p.click('.li >> text=Cambiar'); await p.evaluate(() => Club.trae(true)); const guarda = await texto(p, '#fiC'); await p.click('[data-p="n:-1"]'); await p.click('#fiC'); await p.waitForSelector('#pB');
+    check('Carrito: y al cambiar un plato se guarda en su sitio, sin duplicarlo', /Guardar/.test(guarda) && await n() === 2 && await p.locator('.li').count() === 1, [guarda, await n()]);
+    // dos toques seguidos
+    for (const de of [120, 250]) { await p.waitForTimeout(450); await p.evaluate(() => { Cesta.vacia(); Club.ve('carta'); Club.ve('plato-harira'); }); await p.waitForSelector('#fiC'); const [x, y] = await centro('#fiC'); await p.mouse.click(x, y); await p.waitForTimeout(de); await p.mouse.click(x, y); await p.waitForTimeout(500); check(`Dos toques seguidos en «Añadir» (${de} ms): entra uno y se queda en la carta`, await n() === 1 && await p.evaluate(() => Club.en) === 'carta', [await n(), await p.evaluate(() => Club.en)]); }
+    // toca «+» mientras se envía
+    await pon(p, { ref: 'harira', n: 1 }); await p.route('**/rpc/app_comanda', async (r) => { await new Promise((s) => setTimeout(s, 1200)); await r.continue(); }, { times: 1 }); await p.click('#pB'); await p.click('.tira .pl-m >> nth=0'); const av = await dice(p, '#toast', /estamos enviando/); await ve(p, '.com'); check('Mientras se envía no se puede añadir nada, y lo dice', av && +de(ultimo(), 'articulos') === 1 && await n() === 0, [av, await n()]);
+    // muchas lecturas a la vez: se juntan, y la vieja no pisa a la nueva
+    let pide1 = 0; p.on('request', (r) => { if (/rpc\/app_yo$/.test(r.url())) pide1++; }); await p.evaluate(() => Club.trae(true)); pide1 = 0; await p.evaluate(() => Promise.all(Array.from({ length: 6 }, () => Club.trae(true)))); check('Seis lecturas a la vez se quedan en dos', pide1 === 2, pide1); await p.close();
+    // sin cuenta: se corta justo al crearla, y una tarjeta de plástico que ya es de otro
+    neg('suma_puntos=true'); const s = await chico(), ts = tel(); sql(`insert into tarjetas(codigo,serie,estado,cliente_id) select '9630000000017','kebab','activa',id from clientes where telefono='${t}' and club='kebab' on conflict do nothing`); await s.goto(K); await s.evaluate(() => localStorage.setItem('clubSuhail.kebab', '9630000000017')); await s.reload(); await s.waitForFunction(() => typeof Pedir !== 'undefined' && Carta.D); await pon(s, KP); await s.fill('#pN', 'Hugo'); await s.fill('#pT', ts); await s.check('#pC'); const van = cuantos();
+    await s.click('#pB'); const plas = await dice(s, '#pE', /sin ella/); await s.route('**/rpc/app_yo', (r) => r.abort()); await s.click('#pB'); const cor = await dice(s, '#pE', /cortado internet/) && cuantos() === van; await s.unroute('**/rpc/app_yo'); await s.click('#pB'); check('Primer pedido con una tarjeta que no vale y un corte de internet: siempre dice qué hacer, y sale uno', plas && cor && await ve(s, '.com') && cuantos() === van + 1, [plas, cor, cuantos() - van, await texto(s, '#pantalla')]);
+    // las horas de mañana, la noche en que cambia la hora
+    const hs = await s.evaluate(() => { const D = Carta.D.pedidos, era = { ...D }, visto = Carta.D.visto, horas = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((d) => [d, ['12:00-23:59']])); const r = ['2027-03-27T23:30', '2027-10-30T23:30', '2027-01-10T23:30', '2027-07-10T23:30'].map((ahora) => { Object.assign(D, { ahora, horas, modo: 'antes' }); Carta.D.visto = Date.now(); const h = Carta.huecos().find((x) => x.t === 'Mañana, 12:15'); return h && h.iso.slice(0, 16); }); Object.assign(D, era); Carta.D.visto = visto; return r; });
+    check('La hora de mañana es la de Madrid, también la noche en que cambia', hs.join() === '2027-03-28T10:15,2027-10-31T11:15,2027-01-11T11:15,2027-07-11T10:15', hs); await s.close();
+  } finally { neg(`pedidos='no', ${normal}`); }
+}
+const espera = (p, en) => p.waitForFunction((x) => Club.en === x, en, { timeout: 5000 });
+module.exports = { pedir, pedirAntes, pedirNo, pedirLios, pedirPrisas };

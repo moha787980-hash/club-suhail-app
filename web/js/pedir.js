@@ -32,7 +32,7 @@ const Pedir = {
   // Por qué no se puede pedir ahora mismo. Vacío: sí se puede
   no() {
     const m = Carta.pedidos; if (!Carta.enciende || m.pausa) return 'Ahora no cogemos pedidos'; if (this.vivas(Club).length > 1) return 'Ya tienes dos en marcha'; if (Carta.abierto() !== false) return '';
-    const h = this.horas()[0]; return h && (this.antes() || Date.parse(h.iso) - Date.now() < 216e5) ? '' : 'Ahora está cerrado'; // cerrado, solo si abre pronto: el que se paga al llegar se borra solo a las 12 horas
+    const h = this.horas()[0]; return h && (this.antes() || h.en - Carta.ahora() < 216e5) ? '' : 'Ahora está cerrado'; // cerrado, solo si abre pronto: el que se paga al llegar se borra solo a las 12 horas
   },
 
   // ---- un plato, con sus opciones ----
@@ -119,7 +119,7 @@ const Pedir = {
     const S = this.P, l = Carta.linea({ ref: S.ref, n: S.n, op: S.sel });
     if (l.falta) return this.senala($(`#g-${l.falta.ref}`));
     if (l.mal) return toast(l.mal, true);
-    const en = Cesta.L.indexOf(S.en), cambia = en >= 0; if (!this.mete({ ref: S.ref, n: S.n, op: S.sel }, cambia ? en : null)) return; S.antes.delete(S.ref); this.di(cambia ? 'Cambiado' : `Añadido: ${l.t}`); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} if (S.de && (history.state || {}).n > 1) history.go(-2); else Club.vuelve(); // desde «Hazlo menú» se salta la ficha del plato suelto
+    const en = Cesta.L.indexOf(S.en), cambia = en >= 0; if (!this.mete({ ref: S.ref, n: S.n, op: S.sel }, cambia ? en : null)) return; S.antes.delete(S.ref); const B = document.body.style; B.pointerEvents = 'none'; setTimeout(() => { B.pointerEvents = ''; }, 400); this.di(cambia ? 'Cambiado' : `Añadido: ${l.t}`); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} if (S.de && (history.state || {}).n > 1) history.go(-2); else Club.vuelve(); // desde «Hazlo menú» se salta la ficha del plato suelto. El segundo toque de quien toca dos veces no cae en lo que sale debajo
   },
 
   // ---- el carrito ----
@@ -187,7 +187,7 @@ const Pedir = {
       if (Cesta.cuentas().total !== visto) { Club.pinta(); return er(`El precio ha cambiado. Ahora son ${eur(Cesta.cuentas().total)}: míralo y toca «Pedir» otra vez.`); } // al crear la cuenta se vuelve a leer la carta
       const r = await Cesta.pide(); if (r.error) return await this.noPudo(r, er);
       if (r.ya) await Club.trae(true); else { await Club.trayendo; Club.D.comandas = [r, ...(Club.D.comandas || []).filter((k) => k.id !== r.id)]; Club.guarda(); } // lo que ya se estaba leyendo no lo trae: se espera, para que no lo borre
-      Club.ve('comanda-' + r.id, true); if (r.ya) toast('Tu pedido ya había llegado'); else Club.trae(true);
+      Club.ve('comanda-' + r.id, true); if (r.ya) toast('Tu pedido ya había llegado. Lo que has cambiado después no va en él.', true); else Club.trae(true);
     } catch (e) {
       corte = e.red; if (!e.red && Club.yo && !Api.ses) { await Club.trae(true); er('Tu sesión ha caducado. Toca «Ya tengo cuenta» para entrar.'); }
       else er(e.red ? `${/internet/.test(e.message) ? 'Se ha cortado internet.' : 'Ahora no funciona.'} Toca «Pedir» otra vez: si ya nos ha llegado, no sale dos veces.` : e.message);
@@ -204,9 +204,10 @@ const Pedir = {
     const falta = v('pN').trim().length < 2 ? ['Escribe tu nombre.', 'pN'] : tel.length < 9 ? ['Escribe tu teléfono, con sus 9 cifras.', 'pT'] : !$('#pC').checked ? ['Acepta las condiciones para seguir.', 'pC'] : null;
     if (falta) { const c = $('#' + falta[1]), l = c.closest('label'); l.classList.add('mal2'); l.dataset.falta = falta[0]; this.di(falta[0]); c.focus({ preventScroll: true }); l.scrollIntoView({ block: 'center', behavior: quieto() ? 'auto' : 'smooth' }); return false; }
     if (!Api.ses) await Api.entrarAnonimo();
-    const r = await Api.rpc('app_alta', { p_nombre: v('pN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#pO').checked, p_cumple: null, p_club: CLUB.club, p_codigo: (!Club.cerrado && Tarjeta.numero) || null });
+    const r = await Api.rpc('app_alta', { p_nombre: v('pN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#pO').checked, p_cumple: null, p_club: CLUB.club, p_codigo: (!Club.cerrado && Club.plast) || null });
+    if (r.error && Club.plast && /tarjeta no se puede usar/.test(r.error)) { Club.plastico = null; er('Tu tarjeta de plástico no se puede usar. Toca «Pedir» otra vez para seguir sin ella, y pregunta en el mostrador.'); return false; }
     if (r.error) { er(r.error); if (!/ya tiene una cuenta/i.test(r.error)) return false; }
-    document.activeElement.blur(); await Club.trae(true); if (Club.yo) this.F = {}; return !!Club.yo;
+    document.activeElement.blur(); await Club.trae(true); if (Club.yo) this.F = {}; else er('Se ha cortado internet. Toca «Pedir» otra vez.'); return !!Club.yo;
   },
   async noPudo(r, er) {
     if (r.por === 'cupon') Cesta.vale = null; if (r.por === 'hora' || r.por === 'cerrado') Cesta.para = null; Cesta.guarda(); await Club.trae(true); // la carta, el horario y lo suyo, como están ahora
@@ -295,6 +296,7 @@ const Pedir = {
   avisa: () => Club.push.vale() && Notification.permission === 'default',
   async toca(e) {
     const b = e.target.closest('[data-p]'); if (!b || b.disabled) return; const [q, a, z] = b.dataset.p.split(':'), S = this.P;
+    if (this.enviando && ['mas', 'ln', 'cambia', 'echa', 'usa', 'vale', 'quitavale', 'repite'].includes(q)) return toast('Espera, estamos enviando tu pedido'); // lo que se añadiera ahora no iría en él
     if (q === 'mas') { const p = Carta.plato(a), op = p && this.directo(p); if (!p) return; if (!op) return Club.ve('plato-' + a); if (!this.mete({ ref: a, n: 1, op })) return; this.di(`Añadido: ${p.nombre}`); b.classList.add('ya'); setTimeout(() => b.classList.remove('ya'), 700); if (Club.en === 'pedido') this.pinta(); return; }
     if (q === 'fam') { if (Club.en !== 'carta') { Club.ve('carta'); return requestAnimationFrame(() => this.vaA(a)); } return this.vaA(a); }
     if (q === 'op' || q === 'qt') return this.elige(a, z, q === 'qt');
@@ -310,7 +312,7 @@ const Pedir = {
       const o = (Club.D.ofertas || []).find((x) => x.id === +a); if (!o) return; Cesta.vale = this.cupon(o); cerrarModal();
       const p = Carta.plato(o.dto_producto); if (p && !Cesta.L.some((l) => l.ref === p.ref)) { Cesta.guarda(); toast('Cupón puesto. Añade el plato y se descuenta solo.'); return Club.ve('plato-' + p.ref); } Cesta.guarda(); if (Cesta.n) return Club.ve('pedido'); toast('Cupón puesto. Se descuenta solo al pedir.'); return Club.ve('carta');
     }
-    if (q === 'tengo') { Club.alta = 'ya'; Club.tras = 'pedido'; return Club.ve('entrar'); }
+    if (q === 'tengo') { Club.ve('entrar'); Club.alta = 'ya'; Club.tras = 'pedido'; return Club.pinta(); }
     if (q === 'pide') return this.pide(+a);
     if (q === 'aqui') return seguro(async () => { this.cambia(await Api.rpc('app_comanda_aqui', { p_id: +a })); toast('Ya saben que has llegado'); }, b);
     if (q === 'cancela') return Club.pregunta('¿Cancelar el pedido?', 'Aún no lo hemos empezado. No tienes que pagar nada.', 'Sí, cancelar', async () => {
@@ -336,10 +338,10 @@ const Pedir = {
 Object.assign(CLUB, {
   suyo: ['comandas'], padres: { plato: 'carta', pedido: 'carta', comanda: 'pedidos', pedidos: 'cuenta', precios: 'carta', ...CLUB.padres },
   pantallas: { ...CLUB.pantallas, carta: Pedir.carta, precios: Pedir.lista, _plato: Pedir.plato, pedido: Pedir.carrito, pedidos: Pedir.historial, _comanda: Pedir.comanda },
-  abre: { plato: (ref, atras) => Pedir.empiezaPlato(ref, atras), comanda: () => setTimeout(() => Pedir.vigila()), pedido: () => setTimeout(() => Pedir.vigila()) },
+  abre: { entrar: (con, atras) => { if (!atras) { Club.alta = 'nueva'; Club.tras = null; } }, plato: (ref, atras) => Pedir.empiezaPlato(ref, atras), comanda: () => setTimeout(() => Pedir.vigila()), pedido: () => setTimeout(() => Pedir.vigila()) },
   alPintar: { ...CLUB.alPintar, plato: () => Pedir.refresca(), carta: () => Pedir.espia(), pedido: () => { for (const id in Pedir.F) { const i = $('#' + id); if (i && !i.checked && (i.type === 'checkbox' || !i.value)) i[i.type === 'checkbox' ? 'checked' : 'value'] = Pedir.F[id]; } } },
   async trae(C) {
-    const cuenta = () => { const c = Cesta.cuentas(); return [JSON.stringify([Cesta.L, Cesta.vale, c.lineas.map((x) => !!x.mal)]), c.total]; }, [que, total] = cuenta(), [, l] = await Promise.all([Carta.trae().then(() => { if (Pedir.P.ref && C.en.startsWith('plato-') && !Object.keys(Pedir.P.sel).length) Pedir.empiezaPlato(C.en.slice(6)); }), (async () => {
+    const cuenta = () => { const c = Cesta.cuentas(); return [JSON.stringify([Cesta.L, Cesta.vale, c.lineas.map((x) => !!x.mal)]), c.total]; }, [que, total] = cuenta(), [, l] = await Promise.all([Carta.trae(), (async () => {
       const id = await Pedir.llego(), l = Api.ses ? await Api.rpc('app_comandas') : []; if (id) setTimeout(() => { toast('Tu pedido sí que llegó'); C.ve('comanda-' + id); }); return l;
     })()]);
     const [ahora, son] = cuenta(); if (C.en === 'pedido' && !Pedir.enviando && ahora === que && son !== total) toast(`El precio ha cambiado: ahora son ${eur(son)}`); // lo mismo de antes, a otro precio
