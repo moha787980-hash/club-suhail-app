@@ -108,6 +108,13 @@ begin
     end if;
     r := r || jsonb_build_object(t, n);
   end loop;
+  -- los números del Kebab para el móvil también están en el kiosco, y allí no hay copia que valga: el que ya se ha dado, aunque fuera después, no vuelve a estar libre (quien lo recibiera se llevaría los puntos del anterior), y los cargados después se quedan
+  if p_todo then
+    insert into tarjetas(codigo, serie, movil, estado, asignada, bloqueada, motivo)
+      select y.codigo, y.serie, true, case when y.asignada is null then y.estado else 'bloqueada' end, y.asignada, case when y.asignada is null then y.bloqueada else now() end, case when y.asignada is null then y.motivo else 'se dio después de la copia que se recuperó' end
+      from copias.trozo x cross join lateral jsonb_populate_recordset(null::public.tarjetas, x.datos::jsonb) y where x.id = any(antes.datos) and x.tabla = 'tarjetas' and y.movil
+    on conflict (codigo) do update set estado = excluded.estado, asignada = excluded.asignada, bloqueada = excluded.bloqueada, motivo = excluded.motivo where tarjetas.estado = 'disponible' and excluded.asignada is not null;
+  end if;
   -- las fotos subidas no van en la copia. Si una no está en este servidor se quita, y la caja la vuelve a mandar
   begin
     update ofertas o set foto_url = null, foto_hash = null where o.foto_url like '%/object/public/fotos/%' and not exists (select 1 from storage.objects s where s.bucket_id = 'fotos' and s.name = split_part(o.foto_url, '/object/public/fotos/', 2));
