@@ -1393,6 +1393,7 @@ alter table tarjetas drop constraint if exists tarjetas_serie_check;
 alter table tarjetas add constraint tarjetas_serie_check check (serie in ('supermercado','restaurante','premium','personal','kebab'));
 -- La tarjeta del Kebab en el móvil. Los puntos los lleva su kiosco, y solo conoce los números que se le han cargado: por eso la app no se los puede inventar.
 alter table tarjetas add column if not exists movil boolean not null default false;             -- del Kebab, sin imprimir: la da la app, y su número está también en el kiosco
+alter table tarjetas add column if not exists inventada boolean not null default false;         -- el número se lo puso la base al dar el alta, con los puntos o los pedidos en la app: el kiosco no lo conoce
 alter table negocios add column if not exists tarjeta_movil boolean not null default false;      -- encendido: quien se hace la cuenta en la app recibe uno de esos números
 
 -- La compra guarda con qué regla sumó, para poder deshacerla igual aunque la regla cambie después
@@ -2340,7 +2341,7 @@ begin
       raise exception 'pasa la tarjeta del cliente: ahora no se dan tarjetas para el móvil';
     else loop
       cod := codigo_digital(p_negocio);
-      insert into tarjetas(codigo, serie, estado) values (cod, p_negocio, 'disponible') on conflict do nothing;
+      insert into tarjetas(codigo, serie, estado, inventada) values (cod, p_negocio, 'disponible', true) on conflict do nothing;
       exit when found;
     end loop; end if;
   end if;
@@ -2437,7 +2438,9 @@ begin
         left join tickets t on t.movimiento_id = m.id left join movimientos p on p.negocio = m.negocio and p.ticket = m.ticket and p.tipo = 'descuento'
         where m.cliente_id = c.id and m.tipo = 'compra' and m.fecha >= make_timestamptz(extract(year from hoy())::int, 1, 1, 0, 0, 0, 'Europe/Madrid')
           and not exists (select 1 from movimientos d where d.origen = m.id and d.tipo = 'devolucion' having sum(-d.importe_cent) >= m.importe_cent)),
-    'telefono_fin', right(c.telefono,3), 'alta', c.alta, 'ha_comprado', c.ultima_compra is not null);
+    'telefono_fin', right(c.telefono,3), 'alta', c.alta, 'ha_comprado', c.ultima_compra is not null)
+    -- en el Kebab, si el kiosco conoce su tarjeta. Entonces la app se la enseña, aunque las nuevas se den ya de otra manera
+    || case when c.club = 'kebab' then jsonb_build_object('movil', coalesce((select not t.inventada from tarjetas t where t.cliente_id = c.id and t.estado = 'activa' order by t.asignada desc limit 1), false)) else '{}' end;
 end $$;
 
 -- Lo que ve el encargado en su móvil: el día de hoy, y la ficha de un cliente con sus compras
@@ -3487,7 +3490,7 @@ begin
   else
     loop
       cod := codigo_digital(p_club);
-      insert into tarjetas(codigo, serie, estado, cliente_id, asignada) values (cod, p_club, 'activa', c.id, now()) on conflict do nothing;
+      insert into tarjetas(codigo, serie, estado, inventada, cliente_id, asignada) values (cod, p_club, 'activa', true, c.id, now()) on conflict do nothing;
       exit when found;
     end loop;
   end if;

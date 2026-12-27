@@ -735,7 +735,7 @@ begin
   else
     loop
       cod := codigo_digital(p_club);
-      insert into tarjetas(codigo, serie, estado, cliente_id, asignada) values (cod, p_club, 'activa', c.id, now()) on conflict do nothing;
+      insert into tarjetas(codigo, serie, estado, inventada, cliente_id, asignada) values (cod, p_club, 'activa', true, c.id, now()) on conflict do nothing;
       exit when found;
     end loop;
   end if;
