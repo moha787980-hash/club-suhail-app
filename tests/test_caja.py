@@ -1,4 +1,4 @@
-"""Pruebas de la caja unida a la app (008) y de las copias (009): socios que salen solos en la caja, tickets con sus productos,
+"""Pruebas de la caja unida a la app (008) y de las copias (009): socios que salen solos en la caja, tickets con sus productos, lo ahorrado, lo que suele llevar (011),
 ofertas de la caja, alta sin tarjeta y recuperar una copia. Uso: sh tests/reset_db.sh && python3 tests/test_caja.py"""
 import psycopg2, uuid, sys, json, time, os
 DSN = "host=/tmp port=5499 user=postgres dbname=" + os.environ.get("BD", "club")
@@ -99,6 +99,43 @@ check('ni un cliente, ni un cajero, ni nadie de fuera ve el día ni las fichas',
 q(T, "select caja_compra(%s,300,'c1:B2',0,'supermercado',0)", te); tk('c1:B2', {'l': [{'n': '  ' + 'Ñ' * 200, 'q': 1, 'p': 300, 'i': 300}], 'total': 300, 'pago': '<b>', 'n': 'x' * 99, 'codigo': 'malo', 'raro': 'no se guarda'})
 z = q(EVA, "select app_ticket(%s)", S("select id from movimientos where ticket='c1:B2'"))['detalle']; check('lo que sobra o viene raro se quita, y el ticket queda', len(z['l'][0]['n']) == 80 and 'pago' not in z and 'codigo' not in z and 'raro' not in z and len(z['n']) == 20, z)
 q(T, "select caja_devolucion('c1:B2',null,'c1:DV2','supermercado')"); y = [v for v in q(EVA, "select app_yo()")['movimientos'] if v['tipo'] == 'devolucion']; check('la devolución dice de qué compra es', len(y) == 1 and y[0]['origen'] == S("select id from movimientos where ticket='c1:B2' and tipo='compra'"), y)
+check('lo ahorrado son los 0,80 de la oferta, los 0,51 del cupón y el 1,00 que pagó con puntos: 2,31 €, lo mismo que dice el papel de la caja', q(EVA, "select app_yo()")['ahorro_cent'] == 231)
+
+print('Lo que se ha ahorrado este año')
+def socia(nombre, tel): u = uuid.uuid4(); S("insert into auth.users values (%s,null)", str(u)); c = conn(u); return c, q(c, ALTA, nombre, tel, True, 'supermercado')['tarjeta']
+def compra(tj, t, paga, oferta=0, cupon=0, puntos=0, nombres=('Arroz',), **mas):   # «paga» es lo que acaba pagando; el primer producto lleva todo el precio y cada punto son 10 céntimos
+    q(T, "select caja_compra(%s,%s,%s,%s,'supermercado',0)", tj, paga + puntos * 10, t, puntos); i = paga + puntos * 10 + cupon + oferta
+    return tk(t, {'l': [{'n': n, 'q': 1, 'p': 0 if k else i, 'i': 0 if k else i, 'o': 0 if k else oferta} for k, n in enumerate(nombres)], 'cupon': cupon, 'con_puntos': puntos * 10, 'total': paga, 'ahorro': oferta + cupon, **mas})
+ROSA, tr = socia('Rosa', '600222111'); ah = lambda c=ROSA: q(c, "select app_yo()")['ahorro_cent']; devuelve = lambda t, cent, ref: q(T, "select caja_devolucion(%s,%s,%s,'supermercado')", t, cent, ref)
+check('quien no ha comprado nada ve un 0, no un hueco', ah() == 0 and type(ah()) is int); S("update clientes set puntos=90 where telefono='600222111'")
+compra(tr, 'r1', 500, oferta=80, cupon=50); compra(tr, 'r2', 1200); check('0,80 de oferta y 0,50 de cupón; la compra sin rebajas no suma: 1,30 €', ah() == 130, ah())
+compra(tr, 'r3', 900, oferta=20, puntos=10); check('0,20 de oferta y 1 € con 10 puntos: 2,50 €', ah() == 250, ah())
+q(T, "select caja_compra(%s,1500,'r4',20,'supermercado',0)", tr); check('una caja que no manda el ticket: cuentan los 2 € que pagó con puntos: 4,50 €', ah() == 450, ah())
+compra(tr, 'r5', 300, ahorro=-70); check('un ticket con el ahorro en negativo no quita nada', S("select t.detalle->>'ahorro' from tickets t join movimientos m on m.id=t.movimiento_id where m.ticket='r5'") == '-70' and ah() == 450, ah())
+compra(tr, 'r6', 300, cupon=30, ahorro=0); check('si el ticket solo dice el cupón, cuenta el cupón: 4,80 €', ah() == 480, ah())
+devuelve('r1', 200, 'dr1'); check('si devuelve una parte, lo ahorrado se queda', ah() == 480, ah())
+devuelve('r3', 400, 'dr3'); a = ah(); devuelve('r3', None, 'dr3b'); check('si acaba devolviéndola entera, ya no cuenta: 4,80 − 1,20 = 3,60 €', [a, ah()] == [480, 360], [a, ah()])
+compra(tr, 'r7', 0, puntos=10); a = ah(); devuelve('r7', None, 'dr7'); check('tampoco la que pagó entera con puntos y devuelve', [a, ah()] == [460, 360], [a, ah()])
+compra(tr, 'r8', 700, oferta=40, puntos=10); a = [ah()]
+for seg in (0, 1): viejo("update movimientos set fecha = date_trunc('year', now() at time zone 'Europe/Madrid') at time zone 'Europe/Madrid' - make_interval(secs => %s) where ticket='r8'", seg); a.append(ah())
+check('el año empieza el 1 de enero a las 00:00 de aquí: la de esa hora cuenta; la de un segundo antes, no', a == [500, 500, 360], a)
+check('lo de cada uno es suyo', ah(EVA) == 231 and ah(LUIS) == 0, [ah(EVA), ah(LUIS)])
+
+print('Quien compra casi todos los días')
+PILAR, tp = socia('Pilar', '600222444'); compra(tp, 'p0', 400, nombres=('La primera',))
+for k in range(1, 150): q(T, "select caja_compra(%s,500,%s,0,'supermercado',0)", tp, f'p{k}')
+y = [v['id'] for v in q(PILAR, "select app_yo()")['movimientos'] if v['tipo'] == 'compra']; check('con 150 compras le llegan las 150, y la primera se abre', len(y) == 150 and q(PILAR, "select app_ticket(%s)", y[-1])['detalle']['l'][0]['n'] == 'La primera', len(y))
+
+print('Lo que suele llevar, para su lista')
+NORA, tn = socia('Nora', '600222333'); hab = lambda c=NORA: q(c, "select app_habituales()"); check('sin compras, la lista llega vacía', hab() == [] and hab(conn(uuid.uuid4())) == [])
+compra(tn, 'n1', 900, nombres=('Leche  Entera', 'leche entera', 'Té verde', 'Pan', 'Pan', 'Bolsas de basura', 'Bolsa', '', 'BAZAR', 'Alimentación')); check('lo que solo sale en un ticket no es costumbre, aunque lleve dos', hab() == [], hab())
+compra(tn, 'n2', 900, nombres=(' LECHE ENTERA', 'Bolsas  de basura', 'TE VERDE', 'Bolsa grande', '', 'Huevos')); compra(tn, 'n3', 900, nombres=('Leche entera', 'BOLSA', 'Producto', 'Té  Verde', 'BAZAR', 'ALIMENTACIÓN'))
+check('lo que sale en dos tickets o más, de más a menos, una vez cada cosa y escrito como en el último; ni la bolsa de la caja ni lo que se cobró sin decir qué era', hab() == [{'n': 'Leche entera', 'veces': 3}, {'n': 'Té Verde', 'veces': 3}, {'n': 'Bolsas de basura', 'veces': 2}], hab())
+viejo("update tickets set creado = now() - interval '6 months 1 day' where movimiento_id = (select id from movimientos where ticket='n2')"); check('lo de hace más de 6 meses ya no cuenta', [[x['n'], x['veces']] for x in hab()] == [['Leche entera', 2], ['Té Verde', 2]], hab())
+for t in ('n4', 'n5'): compra(tn, t, 900, nombres=[f'Cosa {k}' for k in range(20)])
+check('como mucho, 12', len(hab()) == 12, len(hab())); check('y lo de los demás no sale', hab(EVA) == [] and [x['n'] for x in hab(ROSA)] == ['Arroz'], [hab(EVA), hab(ROSA)])
+
+print('Lo viejo se borra solo')
 S("update tickets set creado = now() - interval '25 months' where movimiento_id=%s", m); check('a los 24 meses se borra el detalle; la compra se queda', S("select limpia_tickets()") == 1 and q(EVA, "select app_ticket(%s)", m) == {} and S("select count(*) from movimientos where id=%s", m) == 1)
 check('nadie de fuera puede lanzar esa limpieza', all(err(c, "select limpia_tickets()") for c in (LUIS, C, ANON)))
 

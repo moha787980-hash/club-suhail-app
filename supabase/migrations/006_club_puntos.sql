@@ -280,6 +280,8 @@ begin
       raise exception 'los puntos se canjean de % en %', r.paso_canje_puntos, r.paso_canje_puntos; end if;
     usar := least(usar, greatest(r.minimo_canje_puntos, ceil(p_importe_cent / r.valor_punto_centimos / r.paso_canje_puntos)::int * r.paso_canje_puntos)); -- no gasta más de los que hacen falta
     dto := least(floor(usar * r.valor_punto_centimos)::int, p_importe_cent);
+    -- en ese caso ha descontado justo la mitad de la compra, con sus céntimos, y manda los puntos redondeados: 34 puntos son 3,42 € y no 3,40 €
+    if rol_jwt() = 'service_role' and usar % r.paso_canje_puntos <> 0 and round(p_importe_cent / 2.0 / r.valor_punto_centimos) = usar then dto := round(p_importe_cent / 2.0); end if;
     update clientes set puntos = puntos - usar where id = c.id returning * into c;
     insert into movimientos(cliente_id, negocio, tipo, puntos, importe_cent, descuento_cent, ticket, detalle, usuario)
     values (c.id, p_negocio, 'descuento', -usar, 0, dto, p_ticket, 'Descuento en caja', auth.uid());
@@ -748,8 +750,10 @@ language sql stable security definer set search_path = public as $$
        (select codigo from tarjetas t where t.cliente_id = c.id and t.estado = 'activa' order by asignada desc limit 1) tarjeta,
        (select count(*) from movimientos m where m.cliente_id = c.id and m.tipo = 'compra') compras
      from clientes c where c.baja is null and c.club = p_negocio
-       and (coalesce(p_texto,'') = '' or translate(lower(c.nombre || ' ' || coalesce(c.apellidos,'')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc') -- «fatima» encuentra a Fátima
-              like '%' || translate(lower(p_texto), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc') || '%' or c.telefono like '%' || p_texto || '%'
+       and (coalesce(p_texto,'') = '' or c.telefono like '%' || p_texto || '%'
+            -- «fatima» encuentra a Fátima, y «lopez fatima» también: cada palabra, en el orden que se escriba
+            or not exists(select 1 from unnest(string_to_array(translate(lower(p_texto), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc'), ' ')) w
+                          where position(w in translate(lower(c.nombre || ' ' || coalesce(c.apellidos,'')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc')) = 0)
             or exists(select 1 from tarjetas t where t.cliente_id = c.id and t.codigo like '%' || p_texto || '%'))
      order by c.alta desc limit 200) x), '[]'::jsonb) end;
 $$;

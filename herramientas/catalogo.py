@@ -1,15 +1,14 @@
-"""El catálogo de las dos apps: la carta del Kebab (con sus opciones y sus fotos) y las familias del Supermercado.
-Sale de la web, que es privada. Uso:  python3 herramientas/catalogo.py <carpeta kebabsuhail> <carpeta de suhail-web con la rama de los paquetes>      (necesita Pillow)
-Escribe supabase/migrations/012_catalogo.sql y las fotos: web/img/k/<foto>.webp (grande) y <foto>-t.webp (para las listas), y web/img/ideas/.
+"""La carta del Kebab, con sus opciones y sus fotos. El Supermercado no tiene: su app no enseña los productos de la tienda.
+Sale de la web, que es privada. Uso:  python3 herramientas/catalogo.py <carpeta kebabsuhail>      (necesita Pillow)
+Escribe supabase/migrations/012_catalogo.sql y las fotos: web/img/k/<foto>.webp (grande) y <foto>-t.webp (para las listas).
 La 012 solo pone lo que falta: lo que el encargado cambie después en Gestión no se toca."""
-import json, re, subprocess, sys
+import json, re, sys
 from multiprocessing import Pool
 from pathlib import Path
 from PIL import Image
 
-KEBAB, SUPER = Path(sys.argv[1]), Path(sys.argv[2])
-RAIZ = Path(__file__).resolve().parent.parent; WEB = RAIZ / 'web'; K = WEB / 'img/k'; IDEAS = WEB / 'img/ideas'
-RAMA = 'origin/claude/supermercado-paquetes-17981932436176'
+KEBAB = Path(sys.argv[1])
+RAIZ = Path(__file__).resolve().parent.parent; WEB = RAIZ / 'web'; K = WEB / 'img/k'
 C = json.loads((KEBAB / 'datos/carta.json').read_text()); CARTA = {p['nombre']: p for s in C['carta'] for p in s['productos']}; PACKS = {p['nombre']: p for p in C['packs']}
 foto = lambda n: f'img/k/{n}.webp'
 
@@ -135,48 +134,34 @@ def fotos_kebab(usadas):
     K.mkdir(parents=True, exist_ok=True)
     with Pool() as p: p.map(foto_kebab, sorted(usadas))
 
-def git(f): return subprocess.run(['git', '-C', str(SUPER), 'show', f'{RAMA}:{f}'], capture_output=True, check=True).stdout
-
 def main():
     platos = [plato(*x) for x in P]; refs = {p['ref'] for p in platos}
-    secs = [{'ref': r, 'nombre': n, 'corto': c, 'nota': t, 'foto_url': foto(f), 'tipo': 'familia', 'refs': [], 'combina': x.split()} for r, n, c, t, f, x in SECCIONES]
+    secs = [{'ref': r, 'nombre': n, 'corto': c, 'nota': t, 'foto_url': foto(f), 'combina': x.split()} for r, n, c, t, f, x in SECCIONES]
     grupos = [dict(zip(('ref', 'nombre', 'tipo', 'min', 'max', 'repite', 'opciones'), g)) for g in GRUPOS]
     for p in platos:
         if p['menu'] and p['menu']['ref'] not in refs: raise SystemExit(p)
     for s in secs:
         if not set(s['combina']) <= refs: raise SystemExit(s)
     todo = json.dumps([platos, secs, grupos], ensure_ascii=False); fotos_kebab(set(re.findall(r'img/k/([\w-]+)\.webp', todo)))
-    # el súper: las familias que ya se hicieron (herramientas/productos.py) y las ideas con su foto
-    js = subprocess.run(['git', '-C', str(RAIZ), 'show', 'd1cdb64:web/js/productos.js'], capture_output=True, text=True, check=True).stdout
-    fam = json.loads(re.sub(r',\s*\]\s*$', ']', js[js.index('const FAMILIAS = ') + 17:js.rindex(']') + 1])); hay = {p[0] for f in fam for p in f['productos']}
-    ssecs = [{'ref': f['id'], 'nombre': f['nombre'], 'corto': f['corto'] if f['corto'] != f['nombre'] else None, 'nota': None, 'foto_url': f"img/productos/f-{f['id']}.webp", 'tipo': 'familia', 'refs': [], 'combina': []} for f in fam]
-    IDEAS.mkdir(parents=True, exist_ok=True)
-    for j in json.loads(git('data/supermercado.json'))['juntos']:
-        t = [x for x in j['paquetes'] if x in hay]; f = f"public/img/super/platos/{j['id']}"
-        try: grande, chica = git(f + '-1000.webp'), git(f + '-500.webp')
-        except subprocess.CalledProcessError: continue      # sin foto del plato, no sale
-        if len(t) < 3: continue
-        (IDEAS / f"{j['id']}-ll.webp").write_bytes(grande); (IDEAS / f"{j['id']}-ll-t.webp").write_bytes(chica)
-        ssecs.append({'ref': 'idea-' + j['id'], 'nombre': j['titulo'], 'corto': None, 'nota': None, 'foto_url': f"img/ideas/{j['id']}-ll.webp", 'tipo': 'conjunto', 'refs': t, 'combina': []})
-    TE = set('6111094000013 6009880127726 022644006354 6251136032067 6281016210124 6194055500272 3664887000118 8436579820053'.split())      # «Te recomendamos», de principio: cuscús, dátiles, café, hummus, maamoul, harissa, té y pan. Se cambia en Gestión
-    sprods = [{'seccion': f['id'], 'ref': c, 'nombre': n, 'detalle': d or None, 'foto_url': f'img/productos/{c}.webp', 'etiquetas': ['recomendado'] if c in TE else []} for f in fam for c, n, d in f['productos']]
-    if sum(1 for p in sprods if p['etiquetas']) != len(TE): raise SystemExit('Falta un recomendado')
-    for n in subprocess.run(['git', '-C', str(RAIZ), 'ls-tree', '--name-only', 'd1cdb64', 'web/img/productos/'], capture_output=True, text=True, check=True).stdout.split():
-        o = RAIZ / n; o.parent.mkdir(parents=True, exist_ok=True); o.write_bytes(subprocess.run(['git', '-C', str(RAIZ), 'show', f'd1cdb64:{n}'], capture_output=True, check=True).stdout)
-
     j = lambda filas: '[\n' + ',\n'.join('  ' + json.dumps({k: v for k, v in f.items() if v not in (None, [], {}, False) or k in ('min', 'max', 'repite')}, ensure_ascii=False) for f in filas) + '\n]'
-    SEC = "insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, tipo, refs, combina, orden)\nselect '{0}', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url', coalesce(x->>'tipo', 'familia'),\n  array(select jsonb_array_elements_text(coalesce(x->'refs', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10\nfrom jsonb_array_elements($cat${1}$cat$::jsonb) with ordinality z(x, k) on conflict (negocio, ref) do nothing;\n"
-    PRO = "insert into cat_productos(negocio, seccion, ref, nombre, detalle, descripcion, foto_url, fotos, precio_cent, opciones, lleva, usa, saber, etiquetas, menu, orden)\nselect '{0}', x->>'seccion', x->>'ref', x->>'nombre', x->>'detalle', x->>'descripcion', x->>'foto_url', coalesce(x->'fotos', '{{}}'), (x->>'precio_cent')::int, coalesce(x->'opciones', '[]'),\n  array(select jsonb_array_elements_text(coalesce(x->'lleva', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'usa', '[]'))), x->'saber', array(select jsonb_array_elements_text(coalesce(x->'etiquetas', '[]'))), x->'menu', k * 10\nfrom jsonb_array_elements($cat${1}$cat$::jsonb) with ordinality z(x, k) on conflict (negocio, ref) do nothing;\n"
-    sql = f"""-- CLUB SUHAIL - 012: el catálogo. La carta del Kebab ({len(platos)} platos, con sus opciones) y las familias del Supermercado ({len({p['ref'] for p in sprods})} productos, sin precio: el encargado no los ha dado).
+    sql = f"""-- CLUB SUHAIL - 012: el catálogo, que es la carta del Kebab ({len(platos)} platos, con sus opciones). El Supermercado no tiene: su app no enseña los productos de la tienda (encargado, 27-12-2026).
 -- La escribe herramientas/catalogo.py. Solo pone lo que falta: si se vuelve a aplicar, lo que el encargado haya cambiado en Gestión se queda como está.
 -- Los precios son los del local (carta impresa). El kebab de pollo va sin bebida (encargado, 24-12-2026). Alérgenos: sin poner hasta que él los dé.
 begin;
 insert into cat_grupos(negocio, ref, nombre, tipo, min, max, repite, opciones)
 select 'kebab', x->>'ref', x->>'nombre', x->>'tipo', (x->>'min')::int, (x->>'max')::int, (x->>'repite')::boolean, x->'opciones'
 from jsonb_array_elements($cat${j(grupos)}$cat$::jsonb) x on conflict (negocio, ref) do nothing;
-{SEC.format('kebab', j(secs))}{PRO.format('kebab', j(platos))}{SEC.format('supermercado', j(ssecs))}{PRO.format('supermercado', j(sprods))}commit;
+insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, combina, orden)
+select 'kebab', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url',
+  array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10
+from jsonb_array_elements($cat${j(secs)}$cat$::jsonb) with ordinality z(x, k) on conflict (negocio, ref) do nothing;
+insert into cat_productos(negocio, seccion, ref, nombre, detalle, descripcion, foto_url, fotos, precio_cent, opciones, lleva, usa, saber, etiquetas, menu, orden)
+select 'kebab', x->>'seccion', x->>'ref', x->>'nombre', x->>'detalle', x->>'descripcion', x->>'foto_url', coalesce(x->'fotos', '{{}}'), (x->>'precio_cent')::int, coalesce(x->'opciones', '[]'),
+  array(select jsonb_array_elements_text(coalesce(x->'lleva', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'usa', '[]'))), x->'saber', array(select jsonb_array_elements_text(coalesce(x->'etiquetas', '[]'))), x->'menu', k * 10
+from jsonb_array_elements($cat${j(platos)}$cat$::jsonb) with ordinality z(x, k) on conflict (negocio, ref) do nothing;
+commit;
 """
     (RAIZ / 'supabase/migrations/012_catalogo.sql').write_text(sql)
-    print(len(platos), 'platos,', len(secs), 'secciones,', len(sprods), 'productos,', len(ssecs), 'familias e ideas')
+    print(len(platos), 'platos en', len(secs), 'apartados')
 
 main()

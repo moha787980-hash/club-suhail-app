@@ -116,6 +116,11 @@ begin
     into l, suma, art from jsonb_array_elements(p_detalle->'l') with ordinality z(x, k);
   tot := (p_detalle->>'total')::int; cup := coalesce((p_detalle->>'cupon')::int, 0); pts := coalesce((p_detalle->>'con_puntos')::int, 0); aho := coalesce((p_detalle->>'ahorro')::int, 0);
   ent := (p_detalle->>'entrega')::int; cam := (p_detalle->>'cambio')::int;
+  -- si la mitad de la compra cae en un número redondo de puntos, hasta aquí no se sabe que la caja descontó unos céntimos más o menos (como mucho, medio punto): vale lo que se cobró
+  if pts > 0 and tot <> m.importe_cent then
+    update movimientos set descuento_cent = pts where negocio = p_negocio and ticket = p_ticket and tipo = 'descuento' and descuento_cent + m.importe_cent = pts + tot and abs(descuento_cent - pts) <= 5;
+    if found then update movimientos set importe_cent = tot where id = m.id returning * into m; end if;
+  end if;
   -- lo que ve el cliente tiene que cuadrar al céntimo con lo que pagó
   if tot is distinct from m.importe_cent or abs(suma - cup - pts - tot) > 2 then raise exception 'el ticket no cuadra con la compra'; end if;
   insert into tickets(movimiento_id, cliente_id, articulos, detalle) values (m.id, m.cliente_id, least(art, 9999), jsonb_strip_nulls(jsonb_build_object(
@@ -132,6 +137,8 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select jsonb_build_object('detalle', t.detalle) from tickets t where t.movimiento_id = p_id and (t.cliente_id = mi_cliente() or es_staff('admin'))), '{}'::jsonb);
 $$;
 
+-- ahorro_cent: lo que se ha ahorrado en su club en lo que va de año (hora de Madrid). Son las ofertas y los cupones que dice cada ticket (el de un pedido del Kebab solo trae el cupón)
+-- y lo que descontó con puntos, que va aparte en movimientos. Una compra devuelta entera no cuenta
 create or replace function app_yo() returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
 declare c clientes;
@@ -143,11 +150,15 @@ begin
   return resumen_cliente(c) || jsonb_build_object(
     'movimientos', coalesce((select jsonb_agg(m order by m.id desc) from
         (select v.id, v.tipo, v.puntos, v.importe_cent, v.descuento_cent, v.detalle, v.fecha, v.negocio, v.origen, t.articulos from movimientos v
-          left join tickets t on t.movimiento_id = v.id where v.cliente_id = c.id order by v.id desc limit 100) m), '[]'::jsonb),
+          left join tickets t on t.movimiento_id = v.id where v.cliente_id = c.id order by v.id desc limit 400) m), '[]'::jsonb),
     'canjes', coalesce((select jsonb_agg(jsonb_build_object('codigo',k.codigo,'estado',estado_canje(k),'creado',k.creado,'expira',k.expira,
         'segundos', ceil(extract(epoch from k.expira - now()))::int, 'entregado',k.entregado,'puntos',k.puntos,'cobrado',k.cobrado,
         'recompensa_id',k.recompensa_id,'oferta_id',k.oferta_id,'recompensa',nombre_canje(k)) order by k.creado desc)
         from (select * from canjes where cliente_id = c.id order by (oferta_id is not null) desc, creado desc limit 80) k), '[]'::jsonb),
+    'ahorro_cent', (select coalesce(sum(greatest(coalesce((t.detalle->>'ahorro')::int, (t.detalle->>'cupon')::int, 0), 0) + coalesce(p.descuento_cent, 0)), 0) from movimientos m
+        left join tickets t on t.movimiento_id = m.id left join movimientos p on p.negocio = m.negocio and p.ticket = m.ticket and p.tipo = 'descuento'
+        where m.cliente_id = c.id and m.tipo = 'compra' and m.fecha >= make_timestamptz(extract(year from hoy())::int, 1, 1, 0, 0, 0, 'Europe/Madrid')
+          and not exists (select 1 from movimientos d where d.origen = m.id and d.tipo = 'devolucion' having sum(-d.importe_cent) >= m.importe_cent)),
     'telefono_fin', right(c.telefono,3), 'alta', c.alta, 'ha_comprado', c.ultima_compra is not null);
 end $$;
 

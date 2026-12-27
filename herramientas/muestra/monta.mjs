@@ -57,7 +57,7 @@ async function monta() {
   // ---------- 2. Las páginas del proyecto, con lo que cada una llama ----------
   const legales = fs.readdirSync(WEB).filter((f) => T.legales.test(f)), piezas = new Set();
   for (const f of [...T.paginas, ...legales]) {
-    let t = lee(`${WEB}/${f}`).replace(',viewport-fit=cover', '').replace(/<link rel="manifest"[^>]*>/, '');                       // la muestra no llega hasta los bordes ni se instala
+    let t = lee(`${WEB}/${f}`).replace(',viewport-fit=cover', '').replace(/<link rel="manifest"[^>]*>/, '').replace(/(\.(?:js|css))\?\d+"/g, '$1"');   // la muestra no llega hasta los bordes ni se instala, y nadie tiene una de antes guardada: sobra el «?2»
     const cabeza = t.match(/<head(?:\s[^>]*)?>/g) || []; if (cabeza.length !== 1) para(`web/${f} no tiene un <head>, y ahí va el guion de la muestra`);
     pon('app/' + f, t.replace(cabeza[0], () => cabeza[0] + '<script src="../muestra/marco.js"></script>'));
     for (const m of t.matchAll(/(?:src|href)="((?:js|css)\/[^"?#]+)"/g)) piezas.add(m[1]);
@@ -99,10 +99,10 @@ async function monta() {
 
   // ---------- 5. Las fotos: solo las que nombra una página, un estilo, un guion o la base ----------
   const escrito = (f) => /\.(html|css|js)$/.test(f) && !/^(base|muestra)\//.test(f) && !/caja-suhail/.test(f), FOTO = /img\/[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:webp|jpe?g|png|svg|woff2)/g;
-  const enCodigo = todos(D).filter(escrito).flatMap((f) => lee(`${D}/${f}`).match(FOTO) || []), enBase = base.texto.match(FOTO) || [], mini = lee(WEB + '/js/catalogo.js').match(/mini[^\n]*?replace\([^\n]*?-t\.webp/);
-  if (!mini) avisos.push('en js/catalogo.js ya no veo cómo se llaman las fotos pequeñas (mini, «-t.webp»): mira que salgan todas');
+  const enCodigo = todos(D).filter(escrito).flatMap((f) => lee(`${D}/${f}`).match(FOTO) || []), enBase = base.texto.match(FOTO) || [];
+  if (piezas.has('js/catalogo.js') && !/mini[^\n]*?replace\([^\n]*?-t\.webp/.test(lee(WEB + '/js/catalogo.js'))) avisos.push('en js/catalogo.js ya no veo cómo se llaman las fotos pequeñas (mini, «-t.webp»): mira que salgan todas');
   const fotos = new Set([T.icono, T.letra, T.logo, ...enCodigo, ...enBase].filter((f) => !(T.sobran && T.sobran.test(f)))); let faltan = 0;
-  for (const f of [...fotos]) if (/^img\/(k|ideas)\/.*\.webp$/.test(f) && !/-t\.webp$/.test(f)) fotos.add(f.replace(/\.webp$/, '-t.webp'));
+  for (const f of [...fotos]) if (/^img\/k\/.*\.webp$/.test(f) && !/-t\.webp$/.test(f)) fotos.add(f.replace(/\.webp$/, '-t.webp'));
   for (const f of fotos) {
     if (fs.existsSync(`${WEB}/${f}`)) copia(`${WEB}/${f}`, 'app/' + f);
     else if (enBase.includes(f)) { faltan++; avisos.push(`la base pide ${f} y no está en el proyecto`); } else if (!/-t\.webp$/.test(f)) avisos.push(`una página nombra ${f} y no está en el proyecto`);
@@ -157,7 +157,7 @@ function repasa(caja, legales) {
 function resumen(base, motor, caja, faltan) {
   const L = todos(FIN).map((f) => [f, fs.statSync(`${FIN}/${f}`).size]), MB = (n) => (n / 1e6).toFixed(2).replace('.', ',') + ' MB', suma = (r) => L.filter(([f]) => r.test(f)).reduce((n, [, x]) => n + x, 0);
   const d = base.datos, may = [...L].sort((a, b) => b[1] - a[1])[0];
-  const turno = (f) => (f === 'index.html' ? 0 : /\/img\/productos\//.test(f) ? 2 : 1), orden = L.map(([f]) => f).sort((a, b) => turno(a) - turno(b)), envios = [],        // en el primer envío, todo lo que hace falta para que ya funcione; si sobra algo, que sean fotos
+  const turno = (f) => (f === 'index.html' ? 0 : /\/img\//.test(f) ? 2 : 1), orden = L.map(([f]) => f).sort((a, b) => turno(a) - turno(b)), envios = [],        // en el primer envío, todo lo que hace falta para que ya funcione; si sobra algo, que sean fotos
     al = path.dirname(FIN) + '/'; for (const f of fs.readdirSync(al)) if (f.startsWith(T.sitio + '.envio-')) fs.rmSync(al + f);
   for (let i = 0; i < orden.length; i += TOPE) { envios.push(`${FIN}.envio-${envios.length + 1}.json`); fs.writeFileSync(envios.at(-1), JSON.stringify(orden.slice(i, i + TOPE).map((f) => ({ as: f, path: `${FIN}/${f}` })), null, 1)); }
   console.log(`${FIN}\n  ${L.length} archivos, ${MB(suma(/./))}: motor de la base ${MB(suma(/^base\/pglite/))}, datos ${MB(suma(/datos\.txt/))}, fotos y letras ${MB(suma(/\/img\/|\/letras\//))}, lo demás ${MB(suma(/\.(html|css|js)$/) - suma(/^base\/pglite\/.*\.js$/))}`);

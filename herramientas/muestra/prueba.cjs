@@ -107,7 +107,7 @@ async function todas() {
   await movil(2); const sinCuenta = visto.movil;                                            // primero sin cuenta, y luego con ella
   await M.locator('body').evaluate(() => { Club.ve('entrar'); }); const nueva = M.locator('[data-alta=nueva]'); if (await nueva.count()) await nueva.click();
   await M.locator('#aN').fill('Marina'); await M.locator('#aT').fill('600 000 999'); await M.locator('#aC').check({ force: true }); await M.locator('#fEntrar .cta').click(); bien('Se crea una cuenta', await ve(M.locator('text=/Ya eres socio|Hola, Marina/')), await texto(M.locator('body'))); await espera(600);
-  await M.locator('body').evaluate(() => { cerrarModal(); }); await movil(400); bien(`El móvil: ${sinCuenta} pantallas sin cuenta y ${visto.movil - sinCuenta} con ella`, visto.movil - sinCuenta > 8, visto.movil);
+  await M.locator('body').evaluate(() => { cerrarModal(); }); await movil(400); bien(`El móvil: ${sinCuenta} pantallas sin cuenta y ${visto.movil - sinCuenta} con ella`, visto.movil - sinCuenta > (cual === 'kebab' ? 8 : 5), visto.movil);      // la del súper no tiene productos: inicio, ofertas, tickets, premios, lista y cuenta
   await sigue('gestion', G, 'hoy', aGestion, 'ir', 12); bien(`Gestión: ${visto.gestion} pantallas`, visto.gestion > 12, visto.gestion);
   await pestana('tienda'); for (const b of cual === 'kebab' ? await T.locator('[data-tab]').all() : []) { await b.click(); visto.tienda++; for (const m of (await mira(T)).mal) malas.push('tienda: ' + m); } if (cual === 'kebab') bien(`La tienda: ${visto.tienda} pantallas`, visto.tienda > 2, visto.tienda);
   bien('Ninguna se queda a medias, sin foto ni más ancha que el móvil', !malas.length, malas.join(' | '));

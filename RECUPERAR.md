@@ -19,7 +19,7 @@ Una página. Busca tu caso y sigue los pasos.
 
 En los dos casos se guarda antes otra copia, así que se puede deshacer. Quien borró su cuenta no vuelve.
 
-Si solo has puesto mal un precio o has quitado un producto de la app, no hace falta recuperar nada: se cambia en **Productos**.
+Si solo has puesto mal un precio o has quitado un plato de la carta del Kebab, no hace falta recuperar nada: se cambia en **Productos**.
 
 ## 2. Se ha roto el ordenador de la caja
 

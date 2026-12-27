@@ -94,7 +94,7 @@ async function funciones() {
   r = await push({ mensaje: m }, J); check('Si se pide otra vez porque se perdió la respuesta, dice a cuántos les llegó y no sale de nuevo', r.enviados === 1200 && van() === '1200:1', [r, van()]);
   limpia(); m = mensaje(); await Promise.all([push({ mensaje: m }, J), push({ mensaje: m }, J)]); check('Desde dos pantallas a la vez, tampoco sale dos veces', van() === '1200:1', van());
   limpia(); pon(3, 'muerto'); m = mensaje(); r = await push({ mensaje: m }, J); pon(2, ''); const otra = await push({ mensaje: m }, J); check('Si no le ha llegado a nadie, se puede repetir', r.enviados === 0 && otra.enviados === 2 && van() === '2:1', [r, otra, van()]);
-  limpia(); m = mensaje(); r = await funcion('enviar-push', { webpush: { ...webpush, getVapidHeaders: () => { throw new Error('la clave no vale'); } } })({ mensaje: m }, J); check('Con las claves mal puestas en el servidor lo dice, y el aviso se puede repetir', r.estado === 500 && /no funcionan ahora mismo/.test(r.error) && van() === '0:0' && sql(`select enviados from mensajes where id=${m}`) === '0', r);
+  limpia(); m = mensaje(); r = await funcion('enviar-push', { webpush: { ...webpush, getVapidHeaders: () => { throw new Error('la clave no vale'); } } })({ mensaje: m }, J); check('Con las claves mal puestas en el servidor lo dice, y el aviso se puede repetir', r.estado === 409 && /no funcionan ahora mismo/.test(r.error) && van() === '0:0' && sql(`select enviados from mensajes where id=${m}`) === '0', r);
   sql('delete from push_subs');
 }
 module.exports = { cortes, cortesCaja, funciones };
