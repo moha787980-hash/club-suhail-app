@@ -34,7 +34,7 @@
       <div class="dos-c">
         <div>
           <div class="panel"><h3 id="tPasa"></h3>
-            <div class="scan"><input id="code" placeholder="Tarjeta o código" aria-label="Tarjeta o código" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bBuscar">Buscar</button><button id="bCam">Cámara</button></div>
+            <div class="scan"><input id="code" placeholder="Código, nombre o teléfono" aria-label="Código, nombre o teléfono" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bBuscar">Buscar</button><button id="bCam">Cámara</button></div>
             <div class="err" id="cErr" role="alert"></div><div id="cli"></div></div>
           <div class="panel conp"><h3>2. Cobrar</h3>
             <div class="f2"><label class="fld"><span>Total del ticket (€)</span><input id="amt" inputmode="decimal" autocomplete="off"></label>
@@ -119,7 +119,7 @@ $('#agQ').oninput=()=>Comandas.pintaAgotado();
 async function tienda(n){
   const x=(await Api.sel('negocios','select=*&id=eq.'+n))[0]||{},puntos=n!=='kebab'||!!x.suma_puntos,pide=!!x.pedidos&&x.pedidos!=='no';como=firma(yo,x);
   neg=n;try{localStorage.setItem('clubSuhail.caja',n)}catch(e){}viste(n);$('#sNeg').value=n;limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';$('#apagado').hidden=puntos;$('#tar').classList.toggle('sinp',!puntos);$('#tPasa').textContent=puntos?'1. Pasar tarjeta, móvil o código de premio':'Tarjeta o móvil del cliente';
-  tienen=[pide&&puede('pedidos')&&'ped',(puntos||!pide)&&puede('puntos')&&'tar',n==='kebab'&&x.pedidos&&puede('agotar')&&'ago'].filter(Boolean);visor('Pase su tarjeta','¡Gracias!');
+  tienen=[pide&&puede('pedidos')&&'ped',puede('puntos')&&'tar',n==='kebab'&&x.pedidos&&puede('agotar')&&'ago'].filter(Boolean);visor('Pase su tarjeta','¡Gracias!');
   if(!tienen.length)return nada('Todavía no tienes permiso para usar la caja. Pídeselo al encargado.',30);
   const abre=Comandas.abre(n,{mira:tienen.includes('ped'),puede,puntos:!!x.suma_puntos,al:()=>{pintaTabs();numeros()},echa:()=>{if(Api.ses)init()}});
   $('#vLogin').hidden=true;$('#vCaja').hidden=false;abreTab(tienen[0]);if(tienen[0]==='ped')Comandas.despierta();pendiente();if(tienen.includes('tar'))ultimas();await abre;
@@ -161,7 +161,11 @@ async function buscar(){
   await seguro(async()=>{
     const r=await Api.rpc('caja_identificar',{p_codigo:c,p_negocio:neg});
     if(r.tipo==='pedido'){$('#code').value='';if(!tienen.includes('ped')){$('#cErr').textContent='Es un pedido. No tienes permiso para verlos.';return}abreTab('ped');return Comandas.busca1(r.codigo)}
-    if(r.tipo==='desconocido'){$('#cErr').textContent=neg!=='kebab'&&/^963/.test(c)?'Es una tarjeta del Kebab. Aquí no vale.':neg==='kebab'&&/^962\d{10}$/.test(c)?'Es una tarjeta del Supermercado. Aquí no vale.':'Código no reconocido en esta tienda.';return}
+    if(r.tipo==='desconocido'){
+      // no trae el código: se busca por su nombre o por su teléfono. Salen 8 como mucho, y puede haber más con ese nombre
+      const l=/^\d{13}$/.test(c)?[]:await Api.rpc('caja_buscar',{p_texto:c,p_negocio:neg});
+      if(l.length){$('#cli').innerHTML=`<p class="sub">Pregunta el nombre y el final del teléfono.${l.length>7?' Si no está aquí, búscalo por su teléfono.':''}</p>`+l.map(s=>`<div class="listo"><span>${esc(s.nombre)} · acaba&nbsp;en&nbsp;${esc(s.fin)}</span><button class="sm" data-soc="${esc(s.codigo)}">Elegir</button></div>`).join('');$$('[data-soc]').forEach(b=>b.onclick=()=>{$('#code').value=b.dataset.soc;buscar()});return}
+      $('#cErr').textContent=neg!=='kebab'&&/^963\d{10}$/.test(c)?'Es una tarjeta del Kebab. Aquí no vale.':neg==='kebab'&&/^962\d{10}$/.test(c)?'Es una tarjeta del Supermercado. Aquí no vale.':/^\d{13}$/.test(c)?'Código no reconocido en esta tienda.':(/^[\d +().-]+$/.test(c)?c.replace(/\D/g,'').length<4:c.length<3)?'Escribe tres letras del nombre o las cuatro últimas cifras del teléfono.':'No hay ningún cliente ni código así en esta tienda.';return}
     if(r.tipo==='bloqueada'){$('#cErr').textContent='Tarjeta bloqueada (perdida o cambiada por otra). No suma puntos.';return}
     if(r.tipo==='canje'){
       if(r.estado!=='pendiente'){$('#cErr').textContent=porque(r);return}
@@ -172,7 +176,7 @@ async function buscar(){
       $('#bAlta').onclick=()=>alta(r.codigo);return}
     ponerCliente(r.codigo,r.cliente);
   });
-  if(!actual)$('#code').select();
+  if(!actual){$('#code').select();if(antes&&!$('#bEnt')){ultimas();if($('#apagado').hidden)visor('Pase su tarjeta','¡Gracias!')}} // lo del cliente anterior no se queda a la vista, menos si se le está dando su premio
 }
 function ponerCliente(codigo,c){
   if(!ref||!actual||actual.codigo!==codigo)ref=nuevaRef('WEB');
