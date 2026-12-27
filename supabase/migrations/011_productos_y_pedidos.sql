@@ -842,7 +842,7 @@ begin
   delete from cat_agotados where hasta < hoy() - 7;
   viejos := array(select id from clientes where baja < now() - interval '6 years');
   if cardinality(viejos) > 0 then
-    delete from canjes where cliente_id = any(viejos); delete from movimientos where cliente_id = any(viejos); update tarjetas set cliente_id = null where cliente_id = any(viejos); delete from clientes where id = any(viejos); end if;
+    delete from canjes where cliente_id = any(viejos); delete from movimientos where cliente_id = any(viejos); update tarjetas set cliente_id = null, estado = 'bloqueada' where cliente_id = any(viejos); delete from clientes where id = any(viejos); end if;
   return n;
 end $$;
 
