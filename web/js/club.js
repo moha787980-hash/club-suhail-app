@@ -55,7 +55,7 @@ const Club = {
     addEventListener('hashchange', () => { if (this.abierto) this.cierraCodigo(); this.ve(location.hash.slice(1), true); });
     addEventListener('online', () => this.trae()); addEventListener('offline', () => { this.sinRed = true; this.pinta(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.trae(); if (this.abierto) this.despierta(); } });
-    const pone = (e) => { this.instalar = e; this.pinta(); Cartera.cambia(); }; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); if (Cartera.android) pone(e); }); addEventListener('appinstalled', () => pone(null)); // en un ordenador no se ofrece: la tarjeta se lleva en el móvil
+    const pone = (e) => { this.instalar = e; this.pinta(); Cartera.cambia(); }; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); if (Cartera.android) pone(e); }); addEventListener('appinstalled', () => { Cartera.puso = true; pone(null); }); // en un ordenador no se ofrece: la tarjeta se lleva en el móvil
     document.addEventListener('click', (e) => this.toca(e));
     const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; // el botón de volver de Android
     if (A) A.addListener('backButton', () => { const m = $('#mod'), c = $('#cam'); if (m && m.classList.contains('on')) cerrarModal(); else if (c && !c.hidden) Camara.cierra(); else if (this.abierto) this.cierraCodigo(); else if (this.en !== 'inicio') this.vuelve(); else A.exitApp(); });
@@ -282,7 +282,7 @@ const Club = {
     },
     cuenta() {
       const y = this.yo, donde = CLUB.donde ? CLUB.donde(this) : '';
-      const suyo = CLUB.miCuenta ? CLUB.miCuenta(this) : '', legales = `<section class="caja">${[['condiciones', CLUB.condiciones || 'Condiciones del club'], ['privacidad', 'Privacidad'], ['ayuda', 'Ayuda'], ['borrar-cuenta', this.cerrado && !y ? 'Borrar mis datos' : 'Cómo borrar mi cuenta']].map(([p, t]) => `<a class="fila" href="${legal(p)}" target="_blank" rel="noopener"><b>${t}</b></a>`).join('')}</section>`;
+      const suyo = CLUB.miCuenta ? CLUB.miCuenta(this) : '', legales = `<section class="caja">${[['condiciones', CLUB.condiciones || 'Condiciones del club'], ['privacidad', 'Privacidad'], ['ayuda', 'Ayuda'], ...(y ? [] : [['borrar-cuenta', this.cerrado ? 'Borrar mis datos' : 'Cómo borrar mi cuenta']])].map(([p, t]) => `<a class="fila" href="${legal(p)}" target="_blank" rel="noopener"><b>${t}</b></a>`).join('')}</section>`;
       const inst = this.instalar && !this.numero ? '<button class="cta sec" data-instala>Poner la app en mi móvil</button>' : ''; // con tarjeta ya va debajo de su número
       if (this.cerrado && !y) return `<h1>Mi cuenta</h1>${suyo}${this.numero || !CLUB.hazte ? '' : CLUB.hazte(this)}${Tarjeta.cuenta()}${inst}${donde}${legales}`;
       if (!y) return `<h1>Mi cuenta</h1>${CLUB.bienvenida(this)}${suyo}${inst}${donde}${legales}`;
@@ -308,15 +308,16 @@ const Club = {
     entrar() {
       const nueva = this.alta === 'nueva', meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
       const r = this.D.reglas || {}, tj = this.cerrado && (this.kiosco || this.en === 'tarjeta'), pedidos = this.cerrado && !tj && !this.movil, [antes, luego] = (CLUB.portada || CLUB.alta)(this, nueva); // tj: el alta es para tener la tarjeta. pedidos: la cuenta es solo para pedir, y no hay tarjeta que enseñar
+      // las condiciones se abren desde la letra pequeña, no desde la casilla: al tocar su texto para marcarla se abría otra página, y la casilla seguía vacía
       return `${antes}<form class="b" id="fEntrar" style="padding-top:2px" novalidate>
         ${nueva ? `<label class="fld"><span>Nombre</span><input id="aN" autocomplete="given-name" maxlength="60"></label>` : ''}
         <label class="fld"><span>Teléfono móvil</span><input id="aT" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></label>
         ${nueva ? `${r.puntos_cumple && !this.cerrado ? `<div class="fld"><span>Cumpleaños${r.puntos_cumple ? `, y te regalamos ${plural(r.puntos_cumple, 'punto', 'puntos')}` : ''}</span><div class="dos2"><select id="aD" aria-label="Día"><option value="">Día</option>${Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select><select id="aM" aria-label="Mes"><option value="">Mes</option>${meses.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></div><p class="info">Es opcional. Solo lo usamos para tu regalo.</p></div>` : ''}
         ${CLUB.club === 'kebab' && !this.cerrado ? `<p class="aviso" id="plast">${this.plast ? `Usarás tu tarjeta ${esc(this.plast)}. <button type="button" class="enlace" style="color:inherit" data-plastico="no">No usarla</button>` : '¿Tienes la tarjeta de plástico? <button type="button" class="enlace" style="color:inherit" data-plastico="qr">Escanéala</button> o <button type="button" class="enlace" style="color:inherit" data-plastico="mano">escribe su número</button>'}</p>` : ''}
-        <label class="chk"><input type="checkbox" id="aC"><span>Tengo ${CLUB.edad} años o más y acepto las ${enlaza('condiciones', this.cerrado ? 'condiciones' : 'condiciones del club')}.</span></label>
+        <label class="chk"><input type="checkbox" id="aC"><span>Tengo ${CLUB.edad} años o más y acepto las condiciones${this.cerrado ? '' : ' del club'}.</span></label>
         <label class="chk"><input type="checkbox" id="aO"><span>Quiero recibir ofertas de ${esc(CLUB.nombre)} en la app y por WhatsApp. Puedo quitarlo cuando quiera.</span></label>
-        <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre${tj ? ` y tu teléfono para darte tu tarjeta${this.manda ? ' y preparar tus pedidos' : ''}` : `, teléfono y ${this.cerrado ? 'pedidos para prepararlos' : `compras para llevar tus puntos${CLUB.club === 'kebab' ? ' y preparar tus pedidos' : ''}`}`}. Puedes verlos, corregirlos o borrarlos cuando quieras. ${enlaza('privacidad', 'Política de privacidad')}</p>`
-        : `<label class="fld"><span>${pedidos ? 'Código para entrar' : 'Las 4 últimas cifras de tu tarjeta'}</span><input id="aU" inputmode="numeric" autocomplete="one-time-code" maxlength="16"></label><p class="info mt">${pedidos ? 'Está en Mi cuenta de tu otro móvil: son 4 cifras. Si no lo tienes, pide uno de 6 en el mostrador.' : `Están en la foto de tu tarjeta, debajo del código. ${this.kiosco ? 'Si no la tienes, pregunta al personal del Kebab.' : CLUB.club === 'kebab' ? 'Si no la tienes, pide un código en caja y escríbelo aquí.' : 'Si es de plástico o no la tienes, pide un código en caja y escríbelo aquí.'}`}</p>`}
+        <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre${tj ? ` y tu teléfono para darte tu tarjeta${this.manda ? ' y preparar tus pedidos' : ''}` : `, teléfono y ${this.cerrado ? 'pedidos para prepararlos' : `compras para llevar tus puntos${CLUB.club === 'kebab' ? ' y preparar tus pedidos' : ''}`}`}. Puedes verlos, corregirlos o borrarlos cuando quieras. Lee las ${enlaza('condiciones', 'condiciones')} y la ${enlaza('privacidad', 'política de privacidad')}.</p>`
+        : `<label class="fld"><span>${pedidos ? 'Código para entrar' : 'Las 4 últimas cifras de tu tarjeta'}</span><input id="aU" inputmode="numeric" autocomplete="one-time-code" maxlength="16"></label><p class="info mt">${pedidos ? 'Está en Mi cuenta de tu otro móvil: son 4 cifras. Si no lo tienes, pide uno de 6 en el mostrador.' : `Están en la foto de tu tarjeta, debajo del código. ${this.kiosco ? 'Si no la tienes, pregunta al personal del Kebab.' : CLUB.club === 'kebab' ? 'Si no la tienes, pide un código en caja y escríbelo aquí.' : '<b>Si es de plástico o no la tienes, pide un código en caja</b> y escríbelo aquí.'}`}</p>`}
         <p class="err" id="aE" role="alert"></p><button class="cta">${!nueva ? 'Entrar' : tj ? 'Crear mi tarjeta' : 'Crear mi cuenta'}</button></form>${luego}`;
     }
   },
@@ -377,7 +378,7 @@ const Club = {
     if (d.plastico === 'qr') return leerQR('Pon el QR de la tarjeta dentro del cuadro', (t) => Tarjeta.comprueba(t), (por) => this.plasticoAMano(por)).then((n) => { if (n) this.conPlastico(n); });
     if (d.plastico === 'mano') return this.plasticoAMano();
     if (d.plastico === 'no') return this.conPlastico(null);
-    if ('instala' in d) { const i = this.instalar; this.instalar = null; if (i) i.prompt(); this.pinta(); return Cartera.cambia(); }
+    if ('instala' in d) { const i = this.instalar; this.instalar = null; return seguro(async () => { if (i) await i.prompt(); if (i && ((await i.userChoice) || {}).outcome === 'accepted') Cartera.puso = true; }).then(() => { this.pinta(); Cartera.cambia(); }); } // si dice que no, el navegador lo vuelve a ofrecer
     if ('cumple' in d) return this.cumple();
     if ('salir' in d) return this.pregunta('¿Cerrar sesión?', this.llave ? `Para volver a entrar necesitas tu teléfono y ${this.cerrado && !this.movil ? 'este código' : 'las 4 últimas cifras de tu tarjeta'}: ${this.llave}.` : `Para volver a entrar, ${this.kiosco ? 'pregunta al personal del Kebab' : 'pide un código en caja con tu tarjeta'}.`, 'Cerrar sesión', async () => { await Api.salir(); this.olvida(); });
     if ('borrar' in d) return this.pregunta('¿Borrar tu cuenta?', `Se borran tus datos${this.kiosco ? ' y tu tarjeta se quita de la app' : this.cerrado || !(this.yo.puntos > 0) ? '' : this.yo.puntos === 1 ? ' y pierdes tu punto' : ` y pierdes tus ${num(this.yo.puntos)}\u00a0puntos`}.${this.kiosco ? '' : ' Guardamos las compras sin tu nombre hasta 6 años.'} No se puede deshacer.`, 'Borrar mi cuenta', async () => { await Api.rpc('app_borrar_cuenta'); await Api.salir(); this.olvida(); toast('Cuenta borrada'); });
@@ -451,6 +452,8 @@ const Club = {
   }
 };
 document.addEventListener('submit', (e) => { if (e.target.id === 'fEntrar') { e.preventDefault(); Club.entra(e.target); } });
+// En cuanto lo corrige, el error se quita: con la casilla ya marcada no puede seguir diciendo que la marque
+for (const t of ['input', 'change']) document.addEventListener(t, ({ target: i }) => { const f = i.closest('#fEntrar'), mal = f && $('[aria-invalid]', f); if (f && (!mal || mal === i)) { $('#aE', f).textContent = ''; i.removeAttribute('aria-invalid'); } });
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true); // una foto que no llega (sin internet) deja su hueco limpio, sin el dibujo de foto rota
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('#mod.on')) cerrarModal(); else if (Club.abierto) Club.cierraCodigo(); } });
 document.addEventListener('change', (e) => {
