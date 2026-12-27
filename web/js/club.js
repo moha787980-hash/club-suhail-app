@@ -189,14 +189,14 @@ const Club = {
   pedida(id) { const k = this.yo && this.yo.canjes.find((z) => z.recompensa_id === id && z.estado === 'pendiente' && this.enPedido(z)); return k && this.enPedido(k); },
   verPedido: (c, clase) => `<button class="${clase}" data-ve="comanda-${c.id}">Va en tu pedido</button>`,
   descuento() { const r = this.D.reglas; return r ? { puntos: Math.max(1, Math.ceil(r.minimo_canje_puntos / r.paso_canje_puntos)) * r.paso_canje_puntos, paso: r.paso_canje_puntos, cent: (p) => Math.floor(p * Number(r.valor_punto_centimos)) } : null; },
-  // cómo se ganan, con lo que el encargado tenga puesto en Gestión: la compra mínima y los días de puntos dobles o triples
-  gana() {
+  // cómo se ganan, con lo que el encargado tenga puesto en Gestión: la compra mínima siempre, y los días de puntos dobles o triples solo en «Cómo funciona», para que arriba la frase sea corta
+  gana(dias) {
     const r = this.D.reglas, S = r.multiplicador_dias || {}, F = r.fechas_dobles || {}, hoy = hoyES(), mas = (n, t) => { const l = [...Object.keys(S).filter((d) => +S[d] === n).map((d) => 'los ' + ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'][d]), ...Object.keys(F).filter((f) => +F[f] === n && f >= hoy).sort().slice(0, 3).map((f) => 'el\u00a0' + dia(f).slice(0, 5))]; return l.length ? ` Puntos ${t} ${l.join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : ''; };
-    return `Ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')} por cada ${r.centimos_por_tramo === 100 ? 'euro' : euros(r.centimos_por_tramo)}${r.minimo_compra_cent ? `, en compras de ${euros(r.minimo_compra_cent)} o más` : ''}.${mas(2, 'dobles')}${mas(3, 'triples')}`;
+    return `Ganas ${plural(r.puntos_por_tramo, 'punto', 'puntos')} por cada ${r.centimos_por_tramo === 100 ? 'euro' : euros(r.centimos_por_tramo)}${r.minimo_compra_cent ? `, en compras de ${euros(r.minimo_compra_cent)} o más` : ''}.${dias ? mas(2, 'dobles') + mas(3, 'triples') : ''}`;
   },
   masHoy() { const r = this.D.reglas || {}, h = hoyES(), n = Math.max(+(r.multiplicador_dias || {})[new Date(h).getUTCDay()] || 1, +(r.fechas_dobles || {})[h] || 1); return n > 1 ? `<p class="aviso">Hoy, puntos ${n > 2 ? 'triples' : 'dobles'}.</p>` : ''; },
-  regla() { const d = this.descuento(); return !d ? '' : `${this.gana()} Con ${num(d.puntos)}\u00a0puntos tienes ${euros(d.cent(d.puntos))} de descuento.`; },
-  como() { const r = this.D.reglas; return `<section class="caja"><div class="b"><h2>Cómo funciona</h2><p class="mt">Enseña tu código al pagar. ${this.regla()}${CLUB.tope ? ` Se puede pagar con puntos ${CLUB.tope}.` : ''}</p>${r && r.caducidad_meses ? `<p class="mt info">${r.caducidad_por_punto ? `Cada punto caduca a los ${r.caducidad_meses} meses de ganarlo.` : `Los puntos caducan si pasas ${r.caducidad_meses} meses sin comprar.`}</p>` : ''}</div></section>`; },
+  regla(dias) { const d = this.descuento(); return !d ? '' : `${this.gana(dias)} Con ${num(d.puntos)}\u00a0puntos tienes ${euros(d.cent(d.puntos))} de descuento.`; },
+  como() { const r = this.D.reglas; return `<section class="caja"><div class="b"><h2>Cómo funciona</h2><p class="mt">Enseña tu código al pagar. ${this.regla(true)}${CLUB.tope ? ` Se puede pagar con puntos ${CLUB.tope}.` : ''}</p>${r && r.caducidad_meses ? `<p class="mt info">${r.caducidad_por_punto ? `Cada punto caduca a los ${r.caducidad_meses} meses de ganarlo.` : `Los puntos caducan si pasas ${r.caducidad_meses} meses sin comprar.`}</p>` : ''}</div></section>`; },
   proximo() { // el siguiente premio que aún no alcanza; si no hay premios, el siguiente descuento
     const p = this.yo.puntos, x = (this.D.premios || []).find((y) => y.puntos > p && y.stock > 0); if (x) return { n: x.puntos, t: x.nombre, f: x.foto_url };
     const d = this.descuento(); if (!d) return null; const n = p < d.puntos ? d.puntos : (Math.floor(p / d.paso) + 1) * d.paso; return { n, t: `${euros(d.cent(n))} de descuento`, desde: p < d.puntos ? 0 : n - d.paso };
