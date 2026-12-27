@@ -61,7 +61,7 @@ const Pedir = {
   // «Hazlo menú por 1 € más»: pasa lo que ya ha elegido
   alMenu(p) {
     const m = p.menu && Carta.plato(p.menu.ref); if (!m || Carta.agotado(m) || !Carta.enciende) return ''; const l = Carta.linea({ ref: m.ref, n: 1, op: p.menu.op || {} }), d = l.p - p.precio, s = Carta.seccion(m.seccion);
-    return d > 0 ? `<button class="alm" data-p="menu">${this.img(l.f)}<span><b>Hazlo menú por ${euros(d)} más</b>${s && s.nota ? `<small>${esc(s.nota)}</small>` : ''}</span>${ico('va')}</button>` : '';
+    return d >= 0 ? `<button class="alm" data-p="menu">${this.img(l.f)}<span><b>Hazlo menú por ${d ? euros(d) + ' más' : 'el mismo precio'}</b>${s && s.nota ? `<small>${esc(s.nota)}</small>` : ''}</span>${ico('va')}</button>` : '';
   },
   // Los precios de un plato según lo que se elija: [qué, nota, precio]. Si dos cosas cambian el precio (los tacos: carne y tamaño) salen todas las parejas
   tabla(p) {
