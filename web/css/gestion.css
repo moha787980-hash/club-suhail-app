@@ -88,6 +88,8 @@ h2.t{letter-spacing:-.01em}.hint b{color:var(--ink)}
 .g-gy span{position:absolute;left:calc(100% + 7px);font-weight:600;font-size:12px;color:var(--mut);white-space:nowrap;transform:translateY(-50%);font-variant-numeric:tabular-nums}.g-gy span:nth-child(1){top:0}.g-gy span:nth-child(2){top:50%}.g-gy span:nth-child(3){top:100%}
 .g-gb{position:absolute;inset:0;display:flex;touch-action:pan-y;cursor:default}.g-gb i{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}.g-gb u{display:block;width:100%;max-width:24px;border-radius:4px 4px 0 0;background:var(--blue);text-decoration:none}.g-gb .on{background:rgba(30,79,168,.08)}.g-gb .on u{background:#0F3478}.g-gb:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
 .g-gx{display:flex;margin:7px 46px 0 0}.g-gx span{flex:1;width:0;display:flex;justify-content:center;font-weight:600;font-size:12px;color:var(--mut);white-space:nowrap}
+/* con «40 mil €» o «1,5 mil €» el eje necesita más sitio, para no acabar pegado al borde */
+.g-gm>.g-gz,.g-gm>.g-gx{margin-right:62px}
 .g-g+details.mas{margin-top:8px}
 /* una casilla se toca en todo su renglón */
 .chk{align-items:center;min-height:44px;margin-top:8px;cursor:pointer}.chk input{margin-top:0}.chk.largo{align-items:flex-start;padding:3px 0}
