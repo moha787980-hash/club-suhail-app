@@ -1,15 +1,16 @@
 /* Prueba la muestra como la va a tocar el encargado: dentro de un marco cerrado, con su política de contenido y con los botones de la guía.
-     node herramientas/muestra/prueba.cjs <kebab|super> <movil|ancha> [carpeta de capturas]
+     node herramientas/muestra/prueba.cjs <kebab|super> <movil|ancha|todo> [carpeta de capturas]
+       movil y ancha: lo importante, de principio a fin, a 390x844 y a 1280x800. todo: pasa por todas las pantallas y mira que no falte ninguna foto
      DIAS=9 node … prueba.cjs …      como si la muestra se abriera nueve días después de montarla
    Sirve lo último que haya dejado monta.mjs (ver sitios.cjs) en los puertos 8990 y 8991. Sale con error si algo no pasa. */
 const { chromium } = require('playwright'), fs = require('fs'), sirve = require('./servidor-marco.cjs'), { salida } = require('./sitios.cjs');
-const cual = process.argv[2], ancha = process.argv[3] === 'ancha', SITIO = `${salida}/sitio-${cual}`, FOTOS = process.argv[4] || salida + '/capturas', PUERTO = +process.env.PUERTO || 8990;
-if (!/^(kebab|super)$/.test(cual) || !/^(movil|ancha)$/.test(process.argv[3])) { console.error('Uso: node prueba.cjs <kebab|super> <movil|ancha> [carpeta de capturas]'); process.exit(2); }
+const cual = process.argv[2], ancha = process.argv[3] === 'ancha', todo = process.argv[3] === 'todo', SITIO = `${salida}/sitio-${cual}`, FOTOS = process.argv[4] || salida + '/capturas', PUERTO = +process.env.PUERTO || 8990;
+if (!/^(kebab|super)$/.test(cual) || !/^(movil|ancha|todo)$/.test(process.argv[3])) { console.error('Uso: node prueba.cjs <kebab|super> <movil|ancha|todo> [carpeta de capturas]'); process.exit(2); }
 if (!fs.existsSync(SITIO + '/index.html')) { console.error(`No está montada. Primero: node ${__dirname}/monta.mjs ${cual}`); process.exit(2); }
 
 let mal = 0, n = 0, p, F, M, T, G; const raros = [], t0 = Date.now();
 const bien = (que, ok, detalle) => { if (!ok) mal++; console.log(`${ok ? 'bien ' : 'MAL  '} ${que}${ok || detalle === undefined ? '' : ' -> ' + String(detalle).replace(/\s+/g, ' ').slice(0, 300)}`); return ok; };
-const foto = async (x) => p.waitForTimeout(350).then(() => p.screenshot({ path: `${FOTOS}/${cual}-${ancha ? 'ancha' : 'movil'}-${String(++n).padStart(2, '0')}-${x}.png` }));
+const foto = async (x) => todo || p.waitForTimeout(350).then(() => p.screenshot({ path: `${FOTOS}/${cual}-${ancha ? 'ancha' : 'movil'}-${String(++n).padStart(2, '0')}-${x}.png` }));
 const ve = (l, ms = 6000) => l.first().waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
 const texto = async (l) => (await l.first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim(), dice = () => texto(F.locator('#dice'));
 const pestana = async (k) => { if (!(await F.locator('#' + k + '.se-ve').count())) await F.locator(`[data-ve=${k}]`).click(); };
@@ -83,8 +84,37 @@ async function supermercado() {
   await pestana('tienda'); return async () => { if (!(await ve(M.locator('#fEntrar #aN')))) return false; await M.locator('.ahorano').click(); await M.locator('.nav [data-ve=ofertas]').click(); await ve(M.locator('.of2')); const z = await ofertas(); return z.length === 5 && z.some((x) => /asad/i.test(x) && x.includes('19,99')); };
 }
 
+// ---------- Todas las pantallas, una detrás de otra ----------
+async function todas() {
+  const visto = { movil: 0, gestion: 0, tienda: 0 }, malas = [];
+  // dentro de la pantalla: espera a que se pinte y a sus fotos, y dice qué ve mal y a dónde se puede ir desde ella
+  const mira = (L) => L.locator('body').evaluate(async (b) => {
+    const espera = (ms) => new Promise((si) => { setTimeout(si, ms); }), fin = Date.now() + 2500, faltan = () => [...document.images].filter((i) => i.getAttribute('src') && !i.complete).length; await espera(90);
+    for (const i of document.images) i.loading = 'eager'; while (Date.now() < fin && (faltan() || /Cargando/.test(b.innerText))) await espera(50);
+    const rotas = [...document.images].filter((i) => i.getAttribute('src') && i.complete && !i.naturalWidth && i.offsetWidth).map((i) => 'foto rota ' + i.getAttribute('src')), raro = /.{0,30}(\bundefined\b|\bNaN\b|\[object|\bnull\b).{0,30}/.exec(b.innerText), de = document.scrollingElement;
+    return { mal: [...new Set(rotas), ...(raro ? ['pone «' + raro[0] + '»'] : []), ...(/Cargando/.test(b.innerText) ? ['se queda cargando'] : []), ...(de.scrollWidth > innerWidth + 1 ? [`se sale: ${de.scrollWidth} de ${innerWidth}`] : [])],
+      ve: [...document.querySelectorAll('[data-ve]')].map((x) => x.dataset.ve), ir: [...document.querySelectorAll('#tabs [data-t], [data-ir], [data-cli], [data-g^="ir:"]')].map((x) => x.dataset.t || x.dataset.ir || (x.dataset.cli ? 'cliente-' + x.dataset.cli : x.dataset.g.slice(3))), paginas: [...document.querySelectorAll('a[href]')].map((x) => x.getAttribute('href')).filter((x) => /^[\w-]+\.html$/.test(x)) };
+  });
+  const sigue = async (k, L, primera, lleva, sale, tope) => {                               // de una pantalla a todas las que se llega desde ella; de cada clase, las que diga «tope»
+    const cola = [primera], ya = new Set(cola), clases = {}; await pestana(k);
+    while (cola.length) {
+      const x = cola.shift(); await L.locator('body').evaluate(lleva, x); const r = await mira(L); visto[k]++; for (const m of r.mal) malas.push(`${k} ${x}: ${m}`);
+      for (const f of r.paginas) if (!fs.existsSync(`${SITIO}/app/${f}`) && !/^(index|kebab|caja|admin)\.html$/.test(f)) malas.push(`${k} ${x}: lleva a ${f} y no está`);
+      for (const y of r[sale]) { const c = y.split('-')[0]; if (!ya.has(y) && y && (y === c || (clases[c] = (clases[c] || 0) + 1) <= tope)) { ya.add(y); cola.push(y); } }
+    }
+  };
+  const aGestion = (_, x) => { Gestion.ir(x); }, movil = (tope) => sigue('movil', M, 'inicio', (_, x) => { Club.ve(x); }, 've', tope);
+  await movil(2); const sinCuenta = visto.movil;                                            // primero sin cuenta, y luego con ella
+  await M.locator('body').evaluate(() => { Club.ve('entrar'); }); const nueva = M.locator('[data-alta=nueva]'); if (await nueva.count()) await nueva.click();
+  await M.locator('#aN').fill('Marina'); await M.locator('#aT').fill('600 000 999'); await M.locator('#aC').check({ force: true }); await M.locator('#fEntrar .cta').click(); bien('Se crea una cuenta', await ve(M.locator('text=/Ya eres socio|Hola, Marina/')), await texto(M.locator('body'))); await espera(600);
+  await M.locator('body').evaluate(() => { cerrarModal(); }); await movil(400); bien(`El móvil: ${sinCuenta} pantallas sin cuenta y ${visto.movil - sinCuenta} con ella`, visto.movil - sinCuenta > 8, visto.movil);
+  await sigue('gestion', G, 'hoy', aGestion, 'ir', 12); bien(`Gestión: ${visto.gestion} pantallas`, visto.gestion > 12, visto.gestion);
+  await pestana('tienda'); for (const b of cual === 'kebab' ? await T.locator('[data-tab]').all() : []) { await b.click(); visto.tienda++; for (const m of (await mira(T)).mal) malas.push('tienda: ' + m); } if (cual === 'kebab') bien(`La tienda: ${visto.tienda} pantallas`, visto.tienda > 2, visto.tienda);
+  bien('Ninguna se queda a medias, sin foto ni más ancha que el móvil', !malas.length, malas.join(' | '));
+}
+
 (async () => {
-  fs.mkdirSync(FOTOS, { recursive: true }); for (const f of fs.readdirSync(FOTOS)) if (f.startsWith(`${cual}-${ancha ? 'ancha' : 'movil'}-`)) fs.unlinkSync(`${FOTOS}/${f}`);
+  fs.mkdirSync(FOTOS, { recursive: true }); for (const f of fs.readdirSync(FOTOS)) if (f.startsWith(`${cual}-${ancha ? 'ancha' : 'movil'}-`) && !todo) fs.unlinkSync(`${FOTOS}/${f}`);
   const s = await sirve(SITIO, PUERTO), b = await chromium.launch(), reloj = setTimeout(() => { console.log('MAL   Ha pasado un minuto'); process.exit(1); }, 58000);
   const c = await b.newContext({ viewport: ancha ? { width: 1280, height: 800 } : { width: 390, height: 844 }, isMobile: !ancha, hasTouch: !ancha, locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block' });
   await c.route((u) => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && /^http/.test(u.protocol), (r) => r.abort());                     // lo que se pruebe no sale a internet
@@ -94,12 +124,12 @@ async function supermercado() {
     await p.goto(s.url); F = p.frameLocator('#artifact'); M = F.frameLocator('#movil iframe'); T = F.frameLocator('#tienda iframe'); G = F.frameLocator('#gestion iframe');
     bien('Abre', await ve(F.locator('#empezar'), 25000), await texto(F.locator('#entrada'))); await foto('entrada'); await F.locator('#empezar').click(); await espera(800); await foto('inicio');
     const cabe = await F.locator('main').evaluate((m) => [...m.querySelectorAll('section.se-ve')].every((x) => { const r = x.getBoundingClientRect(); return r.width > 300 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })); bien('Las pantallas caben enteras', cabe);
-    const comoAntes = await (cual === 'kebab' ? kebab : supermercado)();
+    const comoAntes = await (todo ? todas : cual === 'kebab' ? kebab : supermercado)();
     // ---- empezar de cero ----
-    await F.locator('#ayuda').click(); await F.locator('#cero').click(); await foto('ayuda'); await F.locator('#si').click(); await F.locator('#entrada').waitFor({ state: 'hidden' }); await espera(900);
-    bien('Empezar de cero deja todo como al principio', await comoAntes(), await texto(M.locator('body'))); await foto('de-cero');
+    if (!todo) { await F.locator('#ayuda').click(); await F.locator('#cero').click(); await foto('ayuda'); await F.locator('#si').click(); await F.locator('#entrada').waitFor({ state: 'hidden' }); await espera(900);
+    bien('Empezar de cero deja todo como al principio', await comoAntes(), await texto(M.locator('body'))); await foto('de-cero'); }
   } catch (e) { bien('El recorrido entero', false, e.message.split('\n').slice(0, 3).join(' ')); await foto('fallo').catch(() => {}); }
   bien('Sin errores ni nada que salga fuera', !raros.length, [...new Set(raros)].join(' | ')); bien('No falta ningún archivo', !s.faltan.length, s.faltan.join(', '));
   const usa = [...s.pedidos.keys()]; if (process.env.USO) fs.writeFileSync(process.env.USO, JSON.stringify(usa));
-  console.log(`${mal ? mal + ' MAL' : 'Todo bien'} en ${((Date.now() - t0) / 1000).toFixed(0)} s. Capturas en ${FOTOS}`); clearTimeout(reloj); await b.close(); s.cierra(); process.exit(mal ? 1 : 0);
+  console.log(`${mal ? mal + ' MAL' : 'Todo bien'} en ${((Date.now() - t0) / 1000).toFixed(0)} s.${todo ? '' : ' Capturas en ' + FOTOS}`); clearTimeout(reloj); await b.close(); s.cierra(); process.exit(mal ? 1 : 0);
 })();
