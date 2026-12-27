@@ -400,7 +400,7 @@ const Club = {
   },
   async dentro(tarjeta) {
     const nueva = this.alta === 'nueva'; document.activeElement.blur(); await this.trae(true); const va = this.tras; this.tras = null; this.ve(va || 'inicio');
-    if (nueva && tarjeta && !va && !this.cerrado) modal(`<h3>Ya eres socio</h3>${CLUB.tarjeta ? `${CLUB.tarjeta(this.yo.nombre, tarjeta)}<p>Esta es tu tarjeta. Nuestra caja ya la conoce: enséñala al pagar y suma puntos.</p>` : '<p>Enseña tu código al pagar y suma puntos.</p>'}<p>Para entrar desde otro móvil: tu teléfono y estas 4 cifras, <b>${esc(tarjeta.slice(-4))}</b>.</p><button class="cta" onclick="cerrarModal();Club.abreCodigo()">Ver mi código</button>`);
+    if (nueva && tarjeta && !va && !this.cerrado) modal(`<h3>Ya eres socio</h3>${CLUB.tarjeta ? `${CLUB.tarjeta(this.yo.nombre, tarjeta)}<p>Esta es tu tarjeta. Nuestra caja ya la conoce: enséñala al pagar y suma puntos.</p>` : '<p>Enseña tu código al pagar y suma puntos.</p>'}<p>Para entrar desde otro móvil: tu teléfono y estas 4 cifras, <b>${esc(tarjeta.slice(-4))}</b>.</p><button class="cta" onclick="cerrarModal();Club.abreCodigo()">Ver mi código</button>${this.instalar ? '<button class="cta dos" onclick="this.remove()" data-instala>Poner en la pantalla de inicio</button>' : ''}`);
   },
 
   // ---- avisos en el móvil ----
