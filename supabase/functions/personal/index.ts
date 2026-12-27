@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
     }
     const { error: e2 } = await db.from("staff").insert({ user_id: n.user.id, nombre, rol, negocio });
     if (e2) { await db.auth.admin.deleteUser(n.user.id); throw e2; }   // si se quedara a medias, ese correo ya no se podría volver a usar
-    await db.from("auditoria").insert({ usuario: u.user.id, accion: "alta_personal", detalle: { email, rol, negocio } });
+    await db.from("auditoria").insert({ usuario: u.user.id, accion: "alta_personal", detalle: { nombre, rol, negocio } });
     return json({ ok: true, user_id: n.user.id });
   } catch (e) { console.error("personal", e); return mal("No se ha podido crear. Prueba en un minuto", 500); }
 });

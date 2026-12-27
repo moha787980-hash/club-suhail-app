@@ -144,7 +144,7 @@ Club.P.ofertas=function(){const o=this.D.ofertas,cu=cupones(this),of=promos(this
 const premios=Club.P.premios;Club.P.premios=function(){const n=[],y=this.yo;let h=premios.call(this).replace(/<div class="nivel"><b>([\d.]+)<\/b>/g,(t,x)=>{n.push(x);return `<div class="nivel" id="n${x}"><b>${x}</b>`});h=h.replace(/^<h1>[^<]*<\/h1>/,`<h1>Ofertas y premios</h1>${pestanas(this,'p')}${y?`<p class="info" style="margin:-6px 0 12px">Tienes ${plural(y.puntos,'punto','puntos')}.</p>`:''}`);return n.length>2?h.replace(/<div class="nivel"/,`<div class="filtros">${n.map(x=>`<button data-nivel="${x}">${x} puntos</button>`).join('')}</div><div class="nivel"`):h};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');if(b)document.getElementById('n'+b.dataset.nivel).scrollIntoView({behavior:quieto()?'auto':'smooth'})});
 // Un cupón que descuenta solo se puede usar también en el pedido de la app
-const boton=Club.botonCupon;Club.botonCupon=function(o){const k=this.yo&&this.yo.canjes.find(x=>x.oferta_id===o.id&&x.estado==='entregado');return o.cupon&&o.dto_tipo&&Carta.enciende&&!k&&!(this.yo&&this.yo.ha_comprado===false&&!['nuevos','cliente'].includes(o.segmento))?`<button class="cta" data-p="usa:${o.id}">Usar</button>`:boton.call(this,o)};
+const boton=Club.botonCupon;Club.botonCupon=function(o){const k=this.yo&&this.yo.canjes.find(x=>x.oferta_id===o.id&&(x.estado==='entregado'||this.enPedido(x)));return o.cupon&&o.dto_tipo&&Carta.enciende&&!k&&!this.primera(o)?`<button class="cta" data-p="usa:${o.id}">Usar</button>`:boton.call(this,o)};
 Pedir.empieza();Club.empieza();
 }
 </script>

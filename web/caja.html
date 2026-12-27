@@ -164,7 +164,7 @@ async function buscar(){
     if(r.tipo==='desconocido'){
       // no trae el código: se busca por su nombre o por su teléfono. Salen 8 como mucho, y puede haber más con ese nombre
       const l=/^\d{13}$/.test(c)?[]:await Api.rpc('caja_buscar',{p_texto:c,p_negocio:neg});
-      if(l.length){$('#cli').innerHTML=`<p class="sub">Pregunta el nombre y el final del teléfono.${l.length>7?' Si no está aquí, búscalo por su teléfono.':''}</p>`+l.map(s=>`<div class="listo"><span>${esc(s.nombre)} · acaba&nbsp;en&nbsp;${esc(s.fin)}</span><button class="sm" data-soc="${esc(s.codigo)}">Elegir</button></div>`).join('');$$('[data-soc]').forEach(b=>b.onclick=()=>{$('#code').value=b.dataset.soc;buscar()});return}
+      if(l.length){$('#cli').innerHTML=`<p class="sub">Pregunta el nombre y el final del teléfono.${l.length>7?' Si no está aquí, búscalo por su teléfono.':''}</p>`+l.map(s=>`<div class="listo"><span>${esc(s.nombre)}${s.fin?` · acaba&nbsp;en&nbsp;${esc(s.fin)}`:''}</span><button class="sm" data-soc="${esc(s.codigo)}">Elegir</button></div>`).join('');$$('[data-soc]').forEach(b=>b.onclick=()=>{$('#code').value=b.dataset.soc;buscar()});return}
       $('#cErr').textContent=neg!=='kebab'&&/^963\d{10}$/.test(c)?'Es una tarjeta del Kebab. Aquí no vale.':neg==='kebab'&&/^962\d{10}$/.test(c)?'Es una tarjeta del Supermercado. Aquí no vale.':/^\d{13}$/.test(c)?'Código no reconocido en esta tienda.':(/^[\d +().-]+$/.test(c)?c.replace(/\D/g,'').length<4:c.length<3)?'Escribe tres letras del nombre o las cuatro últimas cifras del teléfono.':'No hay ningún cliente ni código así en esta tienda.';return}
     if(r.tipo==='bloqueada'){$('#cErr').textContent='Tarjeta bloqueada (perdida o cambiada por otra). No suma puntos.';return}
     if(r.tipo==='canje'){
