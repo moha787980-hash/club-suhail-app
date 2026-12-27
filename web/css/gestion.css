@@ -81,6 +81,8 @@ h2.t{letter-spacing:-.01em}.hint b{color:var(--ink)}
 .g-dia{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.g-dia>b{flex:1;font-weight:700}.g-dia select{height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:11px;background:#fff;font-size:15px}.g-dia span{flex-basis:100%;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--mut)}.g-dia input{flex:1;height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:11px;font-size:16px;background:#fff}.g-dia[data-n="0"] span,.g-dia[data-n="1"] span:last-child{display:none}
 .g-falta{border-left:5px solid #FCCE06}
 
+.nb{white-space:nowrap}
+
 /* ventas */
 .stat span{display:block;margin-top:2px;color:var(--mut);font-weight:600;font-size:13px}.stat small{text-transform:none;font-size:13.5px}
 .g-gl{min-height:42px;margin:0 0 10px;font-weight:600;font-size:14px;line-height:1.35;color:var(--mut)}.g-gl b{display:block;font-weight:800;font-size:21px;line-height:1.2;color:var(--ink)}
