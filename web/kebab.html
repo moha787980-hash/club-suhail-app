@@ -17,6 +17,7 @@
 --txt:var(--letra);--h1:800 30px/1.06 var(--letra);--h1c:var(--ink);--h2:800 22px/1.12 var(--letra);--h2c:var(--ink);--num:700 18px/1 var(--letra);--precio:700 26px/1 var(--letra);--cifra:800 68px/.95 var(--letra);--cifrac:var(--ink);
 --nav:#fff;--nav-ink:var(--gris);--nav-on:var(--rojo);--nav-borde:1px solid var(--linea);--cod:var(--rojo);--cod-ink:#fff;--fiesta:var(--rojo);--fiesta-n:var(--oro)}
 body{-webkit-font-smoothing:antialiased;overflow-x:clip}h1,h2,.sheet h3{letter-spacing:-.025em}
+/* con la letra del móvil muy grande nada se sale ni se monta: lo que no cabe baja a otra línea */ .app{overflow-wrap:break-word}.sobre{flex-wrap:wrap;gap:0 12px}.cta.sec{white-space:normal}
 /* arriba: el logo a un lado y tus puntos al otro */
 .cab{justify-content:space-between;margin:0;padding:calc(8px + env(safe-area-inset-top)) 0 6px;min-height:62px}.cab img{height:48px}
 .pill{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 17px;border-radius:99px;background:var(--dorado);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}.pill.entrar{background:none;box-shadow:inset 0 0 0 1.5px var(--linea);font-weight:600}
@@ -34,10 +35,10 @@ body{-webkit-font-smoothing:antialiased;overflow-x:clip}h1,h2,.sheet h3{letter-s
 body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not(.para){margin-top:-8px;padding:0;background:none;color:var(--gris);font-weight:400}
 /* portada: el plato en grande sobre color. La foto ocupa lo que dejan el nombre y el precio: nunca se pisan */
 .hero{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding:0 16px}.hero::-webkit-scrollbar{display:none}
-.hs{position:relative;flex:0 0 calc(100% - 22px);height:min(346px,44vh);min-height:312px;border-radius:28px;overflow:hidden;scroll-snap-align:start;background:var(--rojo);color:#fff;text-align:left;display:flex;flex-direction:column;align-items:flex-start;padding:22px 20px 18px}.hs:only-child{flex-basis:100%}
+.hs{position:relative;flex:0 0 calc(100% - 22px);min-height:clamp(312px,44vh,346px);border-radius:28px;overflow:hidden;scroll-snap-align:start;background:var(--rojo);color:#fff;text-align:left;display:flex;flex-direction:column;align-items:flex-start;padding:22px 20px 18px}.hs:only-child{flex-basis:100%}
 .hs b{font:800 34px/1 var(--letra);letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}.hs small{font-size:16px;line-height:1.28;margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.hs .ft{position:relative;flex:1;align-self:stretch;min-height:0;margin:8px -12px 12px}.hs img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}.hs em{position:absolute;z-index:1;left:12px;top:0;font:600 14px/1 var(--letra);background:#fff;color:var(--azul);border-radius:99px;padding:7px 12px}
-.hs .ab{display:flex;align-items:center;justify-content:space-between;width:100%}.hs .ab u{text-decoration:none;font:800 32px/1 var(--letra);letter-spacing:-.035em}.hs .ab u i{font:400 17px/1 var(--letra);letter-spacing:0}.hs .ab u s{font:400 18px/1 var(--letra);opacity:.8;margin-left:6px}.hs .cta{width:auto;margin:0;padding:0 30px;background:#fff;color:var(--tinta)}
+.hs .ft{position:relative;flex:1;align-self:stretch;min-height:84px;margin:8px -12px 12px}.hs img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}.hs em{position:absolute;z-index:1;left:12px;top:0;font:600 14px/1 var(--letra);background:#fff;color:var(--azul);border-radius:99px;padding:7px 12px}
+.hs .ab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%}.hs .ab u{text-decoration:none;font:800 32px/1 var(--letra);letter-spacing:-.035em}.hs .ab u i{font:400 17px/1 var(--letra);letter-spacing:0}.hs .ab u s{font:400 18px/1 var(--letra);opacity:.8;margin-left:6px}.hs .cta{width:auto;margin:0;padding:0 30px;background:#fff;color:var(--tinta)}
 .hs.h1{background:var(--azul)}.hs.h2{background:var(--dorado);color:var(--tinta)}.hs.h2 .cta{background:var(--rojo);color:#fff}.hs.h2 em{background:var(--azul);color:#fff}.hs.h3{background:var(--grana)}
 .dots{display:flex;justify-content:center;gap:7px;margin:12px 0 2px}.dots i{width:7px;height:7px;border-radius:9px;background:#c9cdd6;transition:width .25s var(--sale),background .2s}.dots .on{width:22px;background:var(--rojo)}
 /* apartados con su foto */
@@ -48,7 +49,7 @@ body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not
 .saldo .barra{background:rgba(22,24,29,.14);height:9px;margin:12px 0 9px}.saldo .barra i{background:var(--rojo)}.saldo .prox{font-weight:500}.saldo .cad{background:none;padding:0 0 8px}.saldo .ir{display:flex;align-items:center;justify-content:space-between;min-height:28px;margin-top:8px;font-weight:700}.saldo svg{width:22px;height:22px}
 .club .f{display:flex;align-items:center;gap:10px}.club .f>div{flex:1}.club .f img{flex:none;width:118px;height:96px;object-fit:contain;margin-right:-8px}
 /* dónde estamos */
-.donde{border-radius:24px;background:var(--azul);color:#fff;padding:20px 20px 18px;margin:20px 0 16px}.donde h2{color:#fff;font-size:24px}.donde p{margin-top:7px}.donde .info{color:#dbe3fb}.donde .cta.linea{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}.dosb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.donde{border-radius:24px;background:var(--azul);color:#fff;padding:20px 20px 18px;margin:20px 0 16px}.donde h2{color:#fff;font-size:24px}.donde p{margin-top:7px}.donde .info{color:#dbe3fb}.donde .cta.linea{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}.dosb{display:flex;flex-wrap:wrap;gap:0 10px;margin-top:6px}.dosb .cta{flex:1 1 118px;width:auto}
 /* entrada y tarjeta */
 .portada{margin:0 -16px 18px;padding:26px 20px 20px;background:var(--rojo);color:#fff;border-radius:0 0 28px 28px}.portada h1{color:#fff;font-size:34px;line-height:1.02;letter-spacing:-.035em;margin:0;max-width:9em}.portada p{margin-top:8px;font-size:17px}.portada img{display:block;width:100%;height:170px;object-fit:contain;margin:10px 0 -4px}body[data-en=tarjeta] .portada{padding:20px 20px 14px}body[data-en=tarjeta] .portada img{height:124px}
 .guardada{text-align:center;font-size:18px;margin:2px 0 18px;text-wrap:balance}.guardada b{display:block}.ya{margin-top:14px}
@@ -116,6 +117,9 @@ CLUB.miCuenta=C=>{const y=C.yo,L=C.D.comandas||[],n=L.length;
   if(!Carta.enciende&&!n)return '';
   return y?misPedidos(n&&L[0].creado,'Aún no has pedido nada')
     :C.cerrado?`<section class="club"><div class="f"><div><h2>Crea tu cuenta</h2><p>Para pedir y para repetir tus pedidos con un toque.</p></div><img src="img/k/kebab-pollo-t.webp" alt=""></div><button class="cta" data-ve="entrar">Crear mi cuenta</button></section>`:''};
+
+// «Se borran tus datos»: también lo pedido, que con el kiosco está guardado en el móvil
+const olvida=Club.olvida;Club.olvida=function(){Cesta.olvida();return olvida.call(this)};
 
 // ---- barra de abajo ----
 CLUB.padres.premios='ofertas';
