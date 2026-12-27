@@ -17,8 +17,9 @@ const ICO = {
 };
 const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 
-// «1 L» o «500 g» no se parten en dos líneas
-const uni = (t) => esc(t).replace(/(\d) (?=(?:[€%]|(?:L|l|kg|g|ml|und\.|unidades|puntos?)(?![\wáéíóúñ])))/g, '$1\u00a0');
+// «1 L», «500 g» o «Goul-Ih» no se parten en dos líneas
+const uni = (t) => esc(t).replace(/(\d) (?=(?:[€%]|(?:L|l|kg|g|ml|und\.|unidades|puntos?)(?![\wáéíóúñ])))/g, '$1\u00a0')
+  .replace(/(^|\s)([^\s<>]{1,9}-[^\s<>]{1,9})(?=\s|$)/g, '$1<span class="nb">$2</span>');
 // Las páginas legales son de cada tienda. En la app de Android o iPhone se abren en la web, que siempre tiene la última versión.
 const legal = (p) => `${window.Capacitor ? 'https://clubsuhail.com/' : ''}${p}-${CLUB.club === 'kebab' ? 'kebab' : 'supermercado'}.html`;
 const enlaza = (p, t) => `<a href="${legal(p)}" target="_blank" rel="noopener">${t}</a>`;
