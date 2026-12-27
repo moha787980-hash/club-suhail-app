@@ -17,6 +17,7 @@ const Carta = {
         else if (!['menus', 'bebidas'].includes(p.seccion) && !/bebida|lata/i.test(p.nombre + p.detalle) && this.grupos(p).some((g) => g.ref === 'bebida' && g.min && g.opciones.every((o) => !o.suma))) p.detalle = p.detalle ? p.detalle + ', con bebida' : 'Con bebida';
     }
     if (this.fuera.has('pollo') || this.fuera.has('ternera')) this.fuera.add('mixto');       // el mixto lleva las dos
+    if (this.fuera.has('patatas')) this.fuera.add('l-patatas').add('menu-patatas');          // y el taco L y el taco en menú, las patatas
   },
   // Pregunta si hay algo nuevo. Si la carta es la misma, la base contesta con dos palabras
   async trae() {

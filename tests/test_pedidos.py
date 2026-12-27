@@ -71,8 +71,8 @@ for s, l in {'Menús': {'Alitas de pollo (5 und.)': 'menu-alitas', 'Falafel': 'm
     for n, r in l.items(): igual(r, fila(s, n)[0])
 igual('salsa', fila('Extras', 'Salsa blanca')[0], cual='salsa-blanca'); igual('salsa', fila('Extras', 'Otras salsas')[0], cual='samurai')
 for k in ('Pollo', 'Ternera'):
-    for t, x, y in zip(('m', 'l', 'xl'), fila('Tacos franceses', k), (100, 100, 200)):
-        igual('taco-frances', x, carne=k.lower(), tamano=t); igual('taco-frances', f'{cent(x) / 100 + y / 100:.2f}'.replace('.', ','), carne=k.lower(), tamano=t, **{'en-menu': 'menu'})
+    for t, x, y in zip(('m', 'l-patatas', 'xl'), fila('Tacos franceses', k), (100, 100, 200)):
+        igual('taco-frances', x, carne=k.lower(), tamano=t); igual('taco-frances', f'{cent(x) / 100 + y / 100:.2f}'.replace('.', ','), carne=k.lower(), tamano=t, **{'en-menu': 'menu-patatas'})
 check('los precios de la app son los de la carta impresa, plato a plato', not malos, malos)
 lin = lambda x: su("select comanda_linea('kebab',%s)", json.dumps(x))
 def mala(x):
@@ -125,6 +125,7 @@ print('Agotado y pausa')
 q(bilal, "select caja_agotado('kebab','ternera')"); a = q(nadie, "select app_catalogo('kebab')"); check('se acaba la ternera: sale en la carta y la versión cambia', a['agotados'] == ['ternera'] and a['version'] != cat['version'])
 check('no deja pedir nada que la lleve', 'agotado' in mala(KT) and 'agotado' in mala({'ref': 'menu-kebab', 'n': 1, 'op': {'carne': ['ternera'], 'pan': ['pita'], 'bebida': ['fanta']}}) and lin({'ref': 'menu-kebab', 'n': 1, 'op': {'carne': ['pollo'], 'pan': ['pita'], 'bebida': ['fanta']}})['p'] == 600)
 check('ni el mixto, que lleva las dos carnes', 'agotado' in mala({'ref': 'menu-kebab', 'n': 1, 'op': {'carne': ['mixto'], 'pan': ['pita'], 'bebida': ['fanta']}}) and 'agotado' in mala({'ref': 'kebab-mixto', 'n': 1, 'op': {'pan': ['pita'], 'bebida': ['fanta']}}))
+TA = lambda t, m: mala({'ref': 'taco-frances', 'n': 1, 'op': {'carne': ['pollo'], 'tamano': [t], 'en-menu': [m]}}); era = [TA('l-patatas', 'solo'), TA('m', 'menu-patatas')]; q(bilal, "select caja_agotado('kebab','patatas')"); check('sin patatas tampoco sale el taco que las lleva, y el que no, sí', era == ['', ''] and 'agotado: L' in TA('l-patatas', 'solo') and 'agotado: En menú' in TA('m', 'menu-patatas') and TA('m', 'solo') == '' and TA('xl', 'solo') == ''); q(bilal, "select caja_agotado('kebab','patatas','no')")
 q(bilal, "select caja_agotado('kebab','alitas')"); check('sin alitas no se puede pedir un pack que las lleva', 'agotado' in mala({'ref': 'pack-mix', 'n': 1, 'op': minimo(prod['pack-mix'])}) and 'agotado' in mala({'ref': 'pack-pollo', 'n': 1, 'op': minimo(prod['pack-pollo'])}) and mala(KP) == '')
 su("update cat_agotados set hasta = hoy() - 1"); check('al día siguiente vuelve sola', mala(KT) == ''); q(bilal, "select caja_agotado('kebab','cebolla','siempre')"); check('sin cebolla se puede seguir pidiendo «sin cebolla»', mala({**KP, 'op': {'pan': ['pita'], 'sin': ['cebolla']}}) == '')
 q(bilal, "select caja_agotado('kebab','cebolla','no')"); check('solo cosas de la carta, y solo en su tienda', 'no está' in err(bilal, "select caja_agotado('kebab','x; drop')") and 'sin permiso' in err(sara, "select caja_agotado('kebab','ternera')") and 'sin permiso' in err(ana, "select caja_agotado('kebab','ternera')"))
