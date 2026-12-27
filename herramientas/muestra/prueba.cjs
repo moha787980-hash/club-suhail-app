@@ -2,12 +2,14 @@
      node herramientas/muestra/prueba.cjs <kebab|super> <movil|ancha|todo> [carpeta de capturas]
        movil y ancha: lo importante, de principio a fin, a 390x844 y a 1280x800. todo: pasa por todas las pantallas y mira que no falte ninguna foto
      DIAS=9 node … prueba.cjs …      como si la muestra se abriera nueve días después de montarla
+     CERRADO=1 node … prueba.cjs …   con el marco cerrado del todo (ver servidor-marco.cjs)
    Sirve lo último que haya dejado monta.mjs (ver sitios.cjs) en los puertos 8990 y 8991. Sale con error si algo no pasa. */
 const { chromium } = require('playwright'), fs = require('fs'), sirve = require('./servidor-marco.cjs'), { salida } = require('./sitios.cjs');
 const cual = process.argv[2], ancha = process.argv[3] === 'ancha', todo = process.argv[3] === 'todo', SITIO = `${salida}/sitio-${cual}`, FOTOS = process.argv[4] || salida + '/capturas', PUERTO = +process.env.PUERTO || 8990;
 if (!/^(kebab|super)$/.test(cual) || !/^(movil|ancha|todo)$/.test(process.argv[3])) { console.error('Uso: node prueba.cjs <kebab|super> <movil|ancha|todo> [carpeta de capturas]'); process.exit(2); }
 if (!fs.existsSync(SITIO + '/index.html')) { console.error(`No está montada. Primero: node ${__dirname}/monta.mjs ${cual}`); process.exit(2); }
 
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';       // el encargado la abre en su iPhone, y la app no dice lo mismo en cada móvil
 let mal = 0, n = 0, p, F, M, T, G; const raros = [], t0 = Date.now();
 const bien = (que, ok, detalle) => { if (!ok) mal++; console.log(`${ok ? 'bien ' : 'MAL  '} ${que}${ok || detalle === undefined ? '' : ' -> ' + String(detalle).replace(/\s+/g, ' ').slice(0, 300)}`); return ok; };
 const foto = async (x) => todo || p.waitForTimeout(350).then(() => p.screenshot({ path: `${FOTOS}/${cual}-${ancha ? 'ancha' : 'movil'}-${String(++n).padStart(2, '0')}-${x}.png` }));
@@ -17,36 +19,62 @@ const pestana = async (k) => { if (!(await F.locator('#' + k + '.se-ve').count()
 const boton = async (t) => { const b = F.locator('#paso button', { hasText: t }); if (!(await ve(b))) throw new Error(`La guía no tiene el botón «${t}». Dice: ${await dice()}`); await b.first().click(); };
 const espera = (ms) => p.waitForTimeout(ms);
 const euros = (t) => { const m = /(\d+)(?:,(\d\d))?\s*€/.exec(t); return m ? m[1] * 100 + +(m[2] || 0) : null; };
+// ¿Lleva el logo la foto de la tarjeta? Lo demás de la foto es blanco y negro: si donde va el logo no hay color, ha salido sin él
+const conLogo = () => M.locator('.lafoto').evaluate(async (i) => {
+  await i.decode(); const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = i.naturalWidth; c.height = i.naturalHeight; x.drawImage(i, 0, 0);
+  const d = x.getImageData(340, 30, 400, 260).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2]) > 60) n++; return n > 5000 ? 'sí' : `no: ${n} puntos de color`;
+});
+const guardaLaFoto = async () => {
+  await boton('Guardarla'); bien('La foto de la tarjeta sale en grande', await ve(M.locator('.lafoto'), 9000), await texto(M.locator('#mod'))); const logo = await conLogo(); bien('Y con su logo', logo === 'sí', logo); await espera(150); await foto('foto');
+  bien('La guía dice cómo se guarda en la app de verdad', (ancha ? /se descarga sola/ : /«Guardar imagen»/).test(await dice()), await dice()); await boton('Seguir'); bien('Y se cierra', await M.locator('.lafoto').waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false));
+};
 
 async function kebab() {
-  // ---- un pedido en el móvil ----
+  const M1 = M.locator('#pantalla'), alMovil = async () => { await boton('Verlo en el móvil'); await espera(600); };
+  // ---- elegir en el móvil, con el dedo ----
+  bien('La guía empieza por elegir un menú', /^Elige un menú/.test(await dice()), await dice());
   await M.locator('.nav [data-ve=carta]').click(); bien('El cliente abre la carta', await ve(M.locator('[data-ve="plato-menu-kebab"]')));
-  await M.locator('[data-ve="plato-menu-kebab"]').first().click(); await ve(M.locator('#fiC')); const antes = euros(await texto(M.locator('#fiC'))); await foto('plato');
+  await M.locator('[data-ve="plato-menu-kebab"]').first().click(); await ve(M.locator('#fiC')); const antes = euros(await texto(M.locator('#fiC'))); await espera(150); await foto('plato');
+  bien('La guía le acompaña: que toque la carne, el pan y la bebida', /la carne, el pan y la bebida/.test(await dice()), await dice());
   for (const g of await M.locator('.gr:has(.op[role=radio])').all()) await g.locator('.op').first().click();
-  await M.locator('#fiC').click(); bien('El menú, con su carne, su pan y su bebida, va a la bolsa', await ve(M.locator('#barra')), await texto(M.locator('body')));
-  await M.locator('#barra').click(); await ve(M.locator('#pN')); await foto('bolsa');
-  await M.locator('#pN').fill('Marina'); await M.locator('#pT').fill('600 000 999'); await M.locator('#pC').check({ force: true }); await M.locator('#pB').click();
-  bien('Pide y le sale su número', await ve(M.locator('.com-n')), await texto(M.locator('#pE'))); const numero = (await texto(M.locator('.com-n'))).replace(/\D/g, ''); await foto('pedido');
-  // ---- la tienda lo cobra, lo prepara y lo entrega ----
-  await espera(400); bien('La guía dice que el pedido ya está en la tienda', (await dice()).includes(numero) && /Marina/.test(await dice()), await dice());
-  if (!ancha) bien('Y la pestaña de la tienda avisa', await F.locator('[data-ve=tienda] i').isVisible());
-  await pestana('tienda'); const suyo = T.locator('.cm', { hasText: 'Marina' }); bien('El pedido sale en la pantalla de la tienda', await ve(suyo), await texto(T.locator('body'))); await foto('tienda');
-  await boton(/código|Cobrar/); bien('Al pasar su código sale el cobro', await ve(T.locator('#coS')), await texto(T.locator('body'))); await foto('cobro'); await T.locator('#coS').click(); await espera(500);
-  await pestana('movil'); bien('El móvil dice que lo están preparando', await ve(M.locator('text=/prepar/i')), await texto(M.locator('#pantalla'))); await foto('preparando'); await espera(1800); await foto('preparando-despues');
-  // en una pantalla estrecha los pedidos van por pestañas: cobrar, cocina y entregar
-  const toca = async (que, col) => { const b = T.locator('.cm', { hasText: 'Marina' }).locator(`[data-c^="${que}:"]`); if (!(await ve(b, 1500))) await T.locator(`[data-c="col:${col}"]`).click(); await b.first().click(); await espera(400); };
-  await pestana('tienda'); await T.locator('body').evaluate(() => { window.avisos = []; const req = Api.req; Api.req = (...a) => { const r = req.apply(Api, a); if (/enviar-push/.test(a[1])) r.then((x) => avisos.push('bien ' + JSON.stringify(x)), (e) => avisos.push('mal ' + e.message)); return r; }; });
-  await toca('listo', 'preparando');
-  await pestana('movil'); bien('El móvil avisa: ¡Está listo!', await ve(M.locator('text=¡Está listo!')), await texto(M.locator('body'))); await foto('listo');
-  await espera(2300); await foto('listo-despues'); const avisos = await T.locator('body').evaluate(() => window.avisos); bien('El aviso que manda la tienda al móvil se contesta sin error', avisos.length > 0 && avisos.every((x) => x.startsWith('bien')), JSON.stringify(avisos));
-  await pestana('tienda'); await toca('da', 'listo');
-  bien('La guía cuenta los puntos que ha ganado', new RegExp(`${Math.floor(antes / 100)} puntos`).test(await dice()), await dice());
-  await pestana('movil'); await M.locator('.nav [data-ve=inicio]').click(); bien('Los puntos están en el móvil', await ve(M.locator('.pill', { hasText: `${Math.floor(antes / 100)} puntos` })), await texto(M.locator('.cab'))); await foto('puntos');
-  // ---- el encargado cambia un precio ----
-  await boton('Cambiar un precio'); bien('Gestión abre el menú que se ha pedido', await ve(G.locator('#pP'), 9000), await texto(G.locator('body'))); await foto('gestion');
-  await G.locator('#pP').fill('9,75'); await G.locator('#ok').click(); await espera(700); await boton('Verlo en el móvil'); await espera(700);
-  bien('El cliente ve el precio nuevo', (await texto(M.locator('#pantalla'))).includes('9,75'), await texto(M.locator('#pantalla'))); await foto('precio');
-  return async () => { await M.locator('.nav [data-ve=carta]').click(); await M.locator('[data-ve="plato-menu-kebab"]').first().click(); await ve(M.locator('#fiC')); return euros(await texto(M.locator('#fiC'))) === antes; };
+  await espera(200); bien('Y cuando está elegido, que toque «Añadir»', /«Añadir»/.test(await dice()), await dice());
+  await M.locator('#fiC').click(); bien('Queda en «Mi pedido», abajo', await ve(M.locator('#barra', { hasText: 'Mi pedido' })), await texto(M.locator('body')));
+  await M.locator('#barra').click(); const kio = M.locator('.cta[data-ve=kiosco]'); bien('Y dentro está «Ya estoy en el kiosco»', await ve(kio) && /Ya estoy en el kiosco/.test(await texto(kio)), await texto(M1)); await espera(150); await foto('mi-pedido');
+  // ---- delante del kiosco ----
+  await kio.click(); await ve(M.locator('.kl')); const lista = await texto(M1); await espera(150); await foto('kiosco');
+  bien('Delante del kiosco lleva la lista de lo que tiene que tocar, con lo que ha elegido', /Menú kebab/.test(lista) && /Pita/.test(lista) && /0 de 1/.test(lista), lista);
+  bien('Y le dice que la app no ha pedido nada: pide y paga él allí', /no ha pedido nada/.test(lista) && /en el kiosco/i.test(lista), lista);
+  await M.locator('.kl').first().click(); await espera(500); bien('Marca lo que ya ha tocado', /1 de 1/.test(await texto(M1)), await texto(M1)); await foto('marcado');
+  await M.locator('#kB').click(); const repite = M.locator('[data-p^="repite:"]'); bien('«Ya he pedido» lo deja en Mis pedidos', await ve(repite) && /Menú kebab/.test(await texto(M1)), await texto(M1)); await espera(500); await foto('mis-pedidos');
+  bien('La guía dice que se puede repetir otro día', /repetirlo/.test(await dice()), await dice()); await repite.first().click(); bien('Y al repetirlo vuelve a estar todo elegido', await ve(M.locator('.li', { hasText: 'Pita' })), await texto(M1)); await espera(200);
+  // ---- la tarjeta, que es lo que ve quien lee el QR del cartel. Desde aquí, con los botones de la guía ----
+  bien('Ahora toca la tarjeta: lo que sale al leer el QR del cartel', /tarjeta.*QR del cartel/.test(await dice()), await dice()); await boton('Verlo'); bien('Se abre «Tu tarjeta, gratis»', await ve(M.locator('#fEntrar #aN')) && /Tu tarjeta, gratis/.test(await texto(M1)), await texto(M1)); await espera(150); await foto('hacerse-la-tarjeta');
+  await boton('Rellenarlo'); await boton('Crear mi tarjeta'); bien('Se crea y sale su tarjeta', await ve(M.locator('text=Ya tienes tu tarjeta'), 9000), await texto(M.locator('body'))); await espera(500);
+  const numero = await M.locator('body').evaluate(() => Club.numero), suma = [...numero].reduce((s, x, i) => s + x * (i % 2 ? 3 : 1), 0); bien('Con un número como los del kiosco', /^963\d{10}$/.test(numero) && suma % 10 === 0, numero); await foto('tarjeta');
+  bien('La guía ya sabe que la tiene, y falta guardarla', /^Marina ya tiene su tarjeta/.test(await dice()), await dice()); await guardaLaFoto(); await espera(300); await foto('su-tarjeta');
+  // ---- algo se acaba: se marca en la tienda y sale en el móvil ----
+  if (!ancha) await boton('Ir a la tienda'); await espera(300); bien('La tienda solo tiene lo que se acaba y buscar una tarjeta', (await T.locator('[data-tab]').allInnerTexts()).join() === 'Agotado,Tarjetas', (await T.locator('[data-tab]').allInnerTexts()).join());
+  await boton('Las alitas'); await ve(T.locator('#aHoy')); await espera(250); await foto('tienda-alitas'); await boton('Se ha acabado'); const alitas = T.locator('[data-c="ago:alitas"]').first(); bien('En la tienda salen agotadas', await ve(T.locator('[data-c="ago:alitas"]', { hasText: 'Agotado por hoy' })), await texto(alitas));
+  await espera(300); if (!ancha) bien('La pestaña del cliente avisa de que hay algo nuevo', await F.locator('[data-ve=movil] i').isVisible()); await foto('tienda-agotado');
+  await alMovil(); bien('En el móvil las alitas salen agotadas, y no se pueden añadir', /Alitas/.test(await texto(M1)) && /Se ha acabado por hoy/.test(await texto(M1)) && !(await M.locator('#fiC').isVisible()), await texto(M1)); await foto('movil-agotado');
+  await pestana('tienda'); await alitas.click(); await T.locator('#aSi').click(); await espera(500); bien('Si vuelve a haber, se quita igual', /no sale agotado/.test(await dice()), await dice()); await alMovil(); bien('Y en el móvil se pueden volver a añadir', await ve(M.locator('#fiC')), await texto(M1));
+  // ---- un precio ----
+  await boton('Cambiarlo'); bien('Gestión abre el precio del menú kebab', await ve(G.locator('#pP'), 9000), await texto(G.locator('body'))); await espera(300); await foto('gestion-precio'); const nuevo = euros(await texto(F.locator('#haz')));
+  await boton(/^Poner/); await boton(/^Guardar$/); await espera(900); await alMovil(); bien('El cliente ve el precio nuevo', nuevo > antes && euros(await texto(M.locator('#fiC'))) === nuevo, await texto(M1)); await foto('movil-precio');
+  // ---- quién da la tarjeta ----
+  await boton('Ver dónde'); await ve(G.locator('#tmP')); await espera(300); const tm = await texto(G.locator('#tmP')); bien('Gestión: «La tarjeta en el móvil» la da la app, y queda un número menos', /La tarjeta en el móvil/.test(tm) && /La da la app/.test(tm) && /89/.test(tm), tm); await foto('gestion-tarjeta');
+  await boton('Verlo'); const modo = async (x) => { await G.locator(`#mod.on [name=tm][value=${x}]`).check(); }; await ve(G.locator('#mod.on [name=tm]')); await espera(250); bien('Se elige entre tres: solo la de plástico, el kiosco o la app', (await G.locator('#mod.on [name=tm]').count()) === 3, await texto(G.locator('#mod.on'))); await foto('gestion-quien-la-da');
+  await modo('kiosco'); await G.locator('#tmE').fill('https://example.com/tarjeta'); await G.locator('#mod.on #ok').click(); await G.locator('#mod.on button.cta', { hasText: /^Cambiar$/ }).click(); await espera(700); await alMovil();
+  const enlace = M1.locator('a', { hasText: 'Hacerme la tarjeta' }); bien('Con el enlace del kiosco, a un cliente nuevo el botón le lleva allí', await ve(enlace) && (await enlace.first().getAttribute('href')) === 'https://example.com/tarjeta', await texto(M1)); await foto('movil-enlace'); await boton('Seguir');
+  await pestana('gestion'); await G.locator('#tmC').click(); await modo('app'); await G.locator('#mod.on #ok').click(); await G.locator('#mod.on button.cta', { hasText: 'Ya están en el kiosco' }).click(); await espera(700); await alMovil(); bien('Y si la da la app, se apunta aquí', await ve(M.locator('#fEntrar #aN')), await texto(M1));
+  // ---- y en Gestión no hay nada que con el kiosco no existiría ----
+  await pestana('gestion'); await G.locator('body').evaluate(() => { Gestion.ir('hoy'); }); await ve(G.locator('text=Últimos que se han apuntado')); const hoy = await texto(G.locator('body')); bien('Gestión, hoy: Marina se ha apuntado, y ni pedidos ni dinero ni puntos', /Marina/.test(hoy) && !/€|\d+ (puntos?|pedidos?)\b/.test(hoy), hoy); await foto('gestion-hoy');
+  await pestana('movil'); await espera(200); if (!(await F.locator('#haz', { hasText: 'Empezar de cero' }).isVisible())) { await boton('Rellenarlo'); await boton('Crear mi tarjeta'); await ve(M.locator('text=Ya tienes tu tarjeta'), 9000); await espera(400); }      // la del cliente nuevo
+  bien('Al final, la guía ofrece empezar de cero', /Ya lo has visto todo/.test(await dice()), await dice()); await foto('final');
+  return async () => {
+    const guia = await dice(), sin = await ve(M.locator('.cab', { hasText: 'Hacerme la tarjeta' })), si = await T.locator('[data-c="ago:alitas"]').innerText().catch(() => 'aún no'); await M.locator('.nav [data-ve=carta]').click(); await M.locator('[data-ve="plato-menu-kebab"]').first().click(); await ve(M.locator('#fiC'));
+    return /^Elige un menú/.test(guia) && sin && !/Agotado/.test(si) && euros(await texto(M.locator('#fiC'))) === antes;
+  };
 }
 
 async function supermercado() {
@@ -60,7 +88,8 @@ async function supermercado() {
   await M.locator('.nav [data-ve=inicio]').click(); await M.locator('[data-ve=entrar]').first().click(); await M.locator('[data-alta=nueva]').click();
   await M.locator('#aN').fill('Marina'); await M.locator('#aT').fill('600 000 999'); await M.locator('#aC').check({ force: true }); await foto('alta'); await M.locator('#fEntrar .cta').click();
   bien('Se crea la cuenta y sale su tarjeta', await ve(M.locator('text=Ya eres socio')), await texto(M.locator('body'))); await foto('socio'); await espera(500);
-  bien('La guía dice que ya está en la caja', /Marina ya está en tu caja/.test(await dice()), await dice());
+  bien('La guía cuenta que se guarda la tarjeta en el móvil', /^Marina ya tiene su tarjeta/.test(await dice()), await dice()); await guardaLaFoto();
+  bien('Y que ya está en la caja', /Marina ya está en tu caja/.test(await dice()), await dice());
   await boton('Ver la caja'); bien('Sale en la lista de clientes de la caja', await ve(T.locator('.overlay', { hasText: 'Marina' }), 9000), await texto(T.locator('.overlay'))); await foto('caja-socios');
   // ---- se cobra una compra ----
   await boton('Pasar su código'); await espera(900); await pestana('tienda'); bien('La caja la reconoce por su código', await ve(T.locator('body', { hasText: 'Marina' })) && /Marina/.test(await dice()), await dice()); await foto('caja-codigo');
@@ -88,35 +117,38 @@ async function supermercado() {
 async function todas() {
   const visto = { movil: 0, gestion: 0, tienda: 0 }, malas = [];
   // dentro de la pantalla: espera a que se pinte y a sus fotos, y dice qué ve mal y a dónde se puede ir desde ella
-  const mira = (L) => L.locator('body').evaluate(async (b) => {
+  const mira = (L, donde = '') => L.locator('body').evaluate(async (b, donde) => {
     const espera = (ms) => new Promise((si) => { setTimeout(si, ms); }), fin = Date.now() + 2500, faltan = () => [...document.images].filter((i) => i.getAttribute('src') && !i.complete).length; await espera(90);
     for (const i of document.images) i.loading = 'eager'; while (Date.now() < fin && (faltan() || /Cargando/.test(b.innerText))) await espera(50);
     const rotas = [...document.images].filter((i) => i.getAttribute('src') && i.complete && !i.naturalWidth && i.offsetWidth).map((i) => 'foto rota ' + i.getAttribute('src')), raro = /.{0,30}(\bundefined\b|\bNaN\b|\[object|\bnull\b).{0,30}/.exec(b.innerText), de = document.scrollingElement;
-    return { mal: [...new Set(rotas), ...(raro ? ['pone «' + raro[0] + '»'] : []), ...(/Cargando/.test(b.innerText) ? ['se queda cargando'] : []), ...(de.scrollWidth > innerWidth + 1 ? [`se sale: ${de.scrollWidth} de ${innerWidth}`] : [])],
+    // en el Kebab se pide y se paga en el kiosco: en el móvil no puede salir nadie cobrando ni un botón que diga que pide, y en Gestión, ni ventas ni puntos
+    const pide = donde === 'movil' && [...b.querySelectorAll('button,a')].find((x) => x.offsetWidth && /^\s*pedir\b/i.test(x.innerText) && !/Glovo/.test(x.innerText)), dice = (donde === 'movil' ? /.{0,20}(mostrador|\ben caja\b|al recogerlo|al pagar|hiopos|mosaico).{0,20}/i : donde === 'cuentas' ? /.{0,20}(\d\s?€|\d (puntos?|pedidos?|compras?|tickets?)\b).{0,20}/ : /^$/).exec(b.innerText);
+    return { mal: [...new Set(rotas), ...(dice ? ['con el kiosco no puede poner «' + dice[0] + '»'] : []), ...(pide ? ['un botón que no pide dice «' + pide.innerText + '»'] : []), ...(raro ? ['pone «' + raro[0] + '»'] : []), ...(/Cargando/.test(b.innerText) ? ['se queda cargando'] : []), ...(de.scrollWidth > innerWidth + 1 ? [`se sale: ${de.scrollWidth} de ${innerWidth}`] : [])],
       ve: [...document.querySelectorAll('[data-ve]')].map((x) => x.dataset.ve), ir: [...document.querySelectorAll('#tabs [data-t], [data-ir], [data-cli], [data-g^="ir:"]')].map((x) => x.dataset.t || x.dataset.ir || (x.dataset.cli ? 'cliente-' + x.dataset.cli : x.dataset.g.slice(3))), paginas: [...document.querySelectorAll('a[href]')].map((x) => x.getAttribute('href')).filter((x) => /^[\w-]+\.html$/.test(x)) };
-  });
+  }, donde);
   const sigue = async (k, L, primera, lleva, sale, tope) => {                               // de una pantalla a todas las que se llega desde ella; de cada clase, las que diga «tope»
     const cola = [primera], ya = new Set(cola), clases = {}; await pestana(k);
     while (cola.length) {
-      const x = cola.shift(); await L.locator('body').evaluate(lleva, x); const r = await mira(L); visto[k]++; for (const m of r.mal) malas.push(`${k} ${x}: ${m}`);
+      const x = cola.shift(); await L.locator('body').evaluate(lleva, x); const r = await mira(L, cual !== 'kebab' ? '' : k === 'movil' ? k : /^(hoy|pedidos|ventas|clientes|cliente-.*|resumen)$/.test(x) ? 'cuentas' : ''); visto[k]++; for (const m of r.mal) malas.push(`${k} ${x}: ${m}`);
       for (const f of r.paginas) if (!fs.existsSync(`${SITIO}/app/${f}`) && !/^(index|kebab|caja|admin)\.html$/.test(f)) malas.push(`${k} ${x}: lleva a ${f} y no está`);
       for (const y of r[sale]) { const c = y.split('-')[0]; if (!ya.has(y) && y && (y === c || (clases[c] = (clases[c] || 0) + 1) <= tope)) { ya.add(y); cola.push(y); } }
     }
   };
   const aGestion = (_, x) => { Gestion.ir(x); }, movil = (tope) => sigue('movil', M, 'inicio', (_, x) => { Club.ve(x); }, 've', tope);
+  if (cual === 'kebab') { await ve(M.locator('[data-ve^=plato-]')); await M.locator('body').evaluate(() => { const l = { ref: 'alitas-5', n: 2 }; Cesta.pon(l); Cesta.hecho(); Cesta.pon(l); }); }      // con algo elegido y algo ya pedido: si no, «Tu pedido», el kiosco y «Mis pedidos» saldrían vacíos
   await movil(2); const sinCuenta = visto.movil;                                            // primero sin cuenta, y luego con ella
   await M.locator('body').evaluate(() => { Club.ve('entrar'); }); const nueva = M.locator('[data-alta=nueva]'); if (await nueva.count()) await nueva.click();
-  await M.locator('#aN').fill('Marina'); await M.locator('#aT').fill('600 000 999'); await M.locator('#aC').check({ force: true }); await M.locator('#fEntrar .cta').click(); bien('Se crea una cuenta', await ve(M.locator('text=/Ya eres socio|Hola, Marina/')), await texto(M.locator('body'))); await espera(600);
+  await M.locator('#aN').fill('Marina'); await M.locator('#aT').fill('600 000 999'); await M.locator('#aC').check({ force: true }); await M.locator('#fEntrar .cta').click(); bien('Se crea una cuenta', await ve(M.locator('text=/Ya eres socio|Ya tienes tu tarjeta/'), 9000), await texto(M.locator('body'))); await espera(600);
   await M.locator('body').evaluate(() => { cerrarModal(); }); await movil(400); bien(`El móvil: ${sinCuenta} pantallas sin cuenta y ${visto.movil - sinCuenta} con ella`, visto.movil - sinCuenta > (cual === 'kebab' ? 8 : 5), visto.movil);      // la del súper no tiene productos: inicio, ofertas, tickets, premios, lista y cuenta
   await sigue('gestion', G, 'hoy', aGestion, 'ir', 12); bien(`Gestión: ${visto.gestion} pantallas`, visto.gestion > 12, visto.gestion);
-  await pestana('tienda'); for (const b of cual === 'kebab' ? await T.locator('[data-tab]').all() : []) { await b.click(); visto.tienda++; for (const m of (await mira(T)).mal) malas.push('tienda: ' + m); } if (cual === 'kebab') bien(`La tienda: ${visto.tienda} pantallas`, visto.tienda > 2, visto.tienda);
+  await pestana('tienda'); for (const b of cual === 'kebab' ? await T.locator('[data-tab]').all() : []) { await b.click(); visto.tienda++; for (const m of (await mira(T)).mal) malas.push('tienda: ' + m); } if (cual === 'kebab') bien(`La tienda: ${visto.tienda} pantallas`, visto.tienda === 2, visto.tienda);            // con el kiosco: lo que se acaba y buscar una tarjeta
   bien('Ninguna se queda a medias, sin foto ni más ancha que el móvil', !malas.length, malas.join(' | '));
 }
 
 (async () => {
   fs.mkdirSync(FOTOS, { recursive: true }); for (const f of fs.readdirSync(FOTOS)) if (f.startsWith(`${cual}-${ancha ? 'ancha' : 'movil'}-`) && !todo) fs.unlinkSync(`${FOTOS}/${f}`);
   const s = await sirve(SITIO, PUERTO), b = await chromium.launch(), reloj = setTimeout(() => { console.log('MAL   Ha pasado un minuto'); process.exit(1); }, 58000);
-  const c = await b.newContext({ viewport: ancha ? { width: 1280, height: 800 } : { width: 390, height: 844 }, isMobile: !ancha, hasTouch: !ancha, locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block' });
+  const c = await b.newContext({ viewport: ancha ? { width: 1280, height: 800 } : { width: 390, height: 844 }, isMobile: !ancha, hasTouch: !ancha, locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', ...(ancha ? {} : { userAgent: IPHONE }) });
   await c.route((u) => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && /^http/.test(u.protocol), (r) => r.abort());                     // lo que se pruebe no sale a internet
   p = await c.newPage(); if (process.env.DIAS) await p.clock.install({ time: Date.now() + process.env.DIAS * 864e5 }); p.setDefaultTimeout(8000); p.on('pageerror', (e) => raros.push('error: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') raros.push('consola: ' + m.text()); });
   p.on('request', (r) => { if (!/^(blob:|data:|http:\/\/(localhost|127\.0\.0\.1):)/.test(r.url())) raros.push('sale fuera: ' + r.url().slice(0, 90)); }); p.on('dialog', (d) => { raros.push('ventana del navegador: ' + d.message()); d.dismiss(); });
@@ -124,10 +156,14 @@ async function todas() {
     await p.goto(s.url); F = p.frameLocator('#artifact'); M = F.frameLocator('#movil iframe'); T = F.frameLocator('#tienda iframe'); G = F.frameLocator('#gestion iframe');
     bien('Abre', await ve(F.locator('#empezar'), 25000), await texto(F.locator('#entrada'))); await foto('entrada'); await F.locator('#empezar').click(); await espera(800); await foto('inicio');
     const cabe = await F.locator('main').evaluate((m) => [...m.querySelectorAll('section.se-ve')].every((x) => { const r = x.getBoundingClientRect(); return r.width > 300 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })); bien('Las pantallas caben enteras', cabe);
+    // todo lo que va diciendo la guía, para mirarlo al final
+    await F.locator('#paso').evaluate((e) => { window.frases = []; new MutationObserver(() => setTimeout(() => { window.frases.push([e.querySelector('#dice').textContent, [...e.querySelectorAll('button')].filter((x) => !x.hidden).map((x) => x.textContent).join(' / '), e.offsetHeight]); }, 30)).observe(e, { subtree: true, childList: true, characterData: true, attributes: true }); });
     const comoAntes = await (todo ? todas : cual === 'kebab' ? kebab : supermercado)();
     // ---- empezar de cero ----
     if (!todo) { await F.locator('#ayuda').click(); await F.locator('#cero').click(); await foto('ayuda'); await F.locator('#si').click(); await F.locator('#entrada').waitFor({ state: 'hidden' }); await espera(900);
-    bien('Empezar de cero deja todo como al principio', await comoAntes(), await texto(M.locator('body'))); await foto('de-cero'); }
+    bien('Empezar de cero deja todo como al principio', await comoAntes(), await texto(M.locator('body'))); await foto('de-cero');
+    const F2 = [...new Map((await F.locator('#paso').evaluate(() => window.frases)).map((x) => [x[0] + x[1], x])).values()]; if (process.env.FRASES) for (const x of F2) console.log('      ' + x.join('  |  '));
+    if (cual === 'kebab') { const malas = F2.filter(([t, b, alto]) => !t || !b || alto > 62); bien(`La guía: ${F2.length} frases, todas con su botón y en dos líneas como mucho`, F2.length > 20 && !malas.length, malas.map((x) => x.join(' | ')).join(' · ')); } }
   } catch (e) { bien('El recorrido entero', false, e.message.split('\n').slice(0, 3).join(' ')); await foto('fallo').catch(() => {}); }
   bien('Sin errores ni nada que salga fuera', !raros.length, [...new Set(raros)].join(' | ')); bien('No falta ningún archivo', !s.faltan.length, s.faltan.join(', '));
   const usa = [...s.pedidos.keys()]; if (process.env.USO) fs.writeFileSync(process.env.USO, JSON.stringify(usa));
