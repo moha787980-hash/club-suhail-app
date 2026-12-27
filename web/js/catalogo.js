@@ -26,7 +26,9 @@ const Carta = {
     try { localStorage.setItem(this.K, JSON.stringify(this.D)); } catch (e) {}
   },
   get pedidos() { return (this.D && this.D.pedidos) || { modo: 'no' }; },
-  get enciende() { return this.pedidos.modo !== 'no'; },                                     // ¿se puede pedir desde la app?
+  get enciende() { return this.pedidos.modo !== 'no'; },                                     // ¿hay carrito? Para mandarlo a la tienda o para llevarlo preparado al kiosco
+  get kiosco() { return this.pedidos.modo === 'kiosco'; },                                   // se pide y se paga en el kiosco del local: la app no manda nada
+  get manda() { return ['llegar', 'antes'].includes(this.pedidos.modo); },                   // la app manda el pedido y lo cobra una persona
   plato(ref) { return this.P && this.P.get(ref); },
   seccion(ref) { return this.S && this.S.get(ref); },
   familias() { return this.D ? this.D.secciones.filter((s) => this.D.productos.some((p) => p.seccion === s.ref)) : []; }, // un apartado vacío no sale

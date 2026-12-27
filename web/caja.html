@@ -120,7 +120,7 @@ $('#agQ').oninput=()=>Comandas.pintaAgotado();
 
 // El encargado elige tienda; cada trabajador entra directo en la suya. Los clientes de una no existen en la otra.
 async function tienda(n,solo){
-  const x=(await Api.sel('negocios','select=*&id=eq.'+n))[0]||{},puntos=n!=='kebab'||!!x.suma_puntos,pide=!!x.pedidos&&x.pedidos!=='no';if(solo&&aMedias())return;como=firma(yo,x);
+  const x=(await Api.sel('negocios','select=*&id=eq.'+n))[0]||{},puntos=n!=='kebab'||!!x.suma_puntos,pide=['llegar','antes'].includes(x.pedidos);if(solo&&aMedias())return;como=firma(yo,x);
   if($('#nada').hidden)cerrarModal();neg=n;try{localStorage.setItem('clubSuhail.caja',n)}catch(e){}viste(n);$('#sNeg').value=n;limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';$('#apagado').hidden=puntos;$('#tar').classList.toggle('sinp',!puntos);$('#tPasa').textContent=puntos?'1. Pasar tarjeta, móvil o código de premio':'Tarjeta o móvil del cliente';
   tienen=[pide&&puede('pedidos')&&'ped',puede('puntos')&&'tar',n==='kebab'&&x.pedidos&&puede('agotar')&&'ago'].filter(Boolean);visor('Pasa tu tarjeta','¡Gracias!');
   if(!tienen.length)return nada(n==='kebab'&&puede('pedidos')?'Los pedidos de la app están apagados. Cuando se enciendan, salen aquí solos.':'Todavía no tienes permiso para usar la caja. Pídeselo al encargado.',30);

@@ -1391,6 +1391,9 @@ alter table reglas
 
 alter table tarjetas drop constraint if exists tarjetas_serie_check;
 alter table tarjetas add constraint tarjetas_serie_check check (serie in ('supermercado','restaurante','premium','personal','kebab'));
+-- La tarjeta del Kebab en el móvil. Los puntos los lleva su kiosco, y solo conoce los números que se le han cargado: por eso la app no se los puede inventar.
+alter table tarjetas add column if not exists movil boolean not null default false;             -- del Kebab, sin imprimir: la da la app, y su número está también en el kiosco
+alter table negocios add column if not exists tarjeta_movil boolean not null default false;      -- encendido: quien se hace la cuenta en la app recibe uno de esos números
 
 -- La compra guarda con qué regla sumó, para poder deshacerla igual aunque la regla cambie después
 alter table movimientos
@@ -2128,7 +2131,8 @@ language sql stable security definer set search_path = public as $$
     'vuelven_30d', (select count(*) from (select cliente_id from movimientos where tipo='compra' and negocio = p_negocio and fecha > now()-interval '30 days'
                     group by cliente_id having count(distinct (fecha at time zone 'Europe/Madrid')::date) > 1) v),
     'compran_30d', (select count(distinct cliente_id) from movimientos where tipo='compra' and negocio = p_negocio and fecha > now()-interval '30 days'),
-    'tarjetas', (select jsonb_object_agg(estado, n) from (select estado, count(*) n from tarjetas where (serie = 'kebab') = (p_negocio = 'kebab') group by estado) x),
+    'tarjetas', (select jsonb_object_agg(estado, n) from (select estado, count(*) n from tarjetas where (serie = 'kebab') = (p_negocio = 'kebab') and not (movil and estado = 'disponible') group by estado) x),
+    'moviles_libres', (select count(*) from tarjetas where p_negocio = 'kebab' and movil and estado = 'disponible'),
     'ventas_30d_cent', (select coalesce(sum(importe_cent),0) from movimientos where tipo in ('compra','devolucion') and negocio = p_negocio and fecha > now()-interval '30 days'),
     'compras_30d', (select count(*) from movimientos where tipo='compra' and negocio = p_negocio and fecha > now()-interval '30 days'),
     'puntos_vivos', (select coalesce(sum(puntos),0) from clientes where club = p_negocio),
@@ -2311,11 +2315,14 @@ begin
     raise exception 'ese teléfono ya tiene tarjeta. Para darle esta, cámbiala en Gestión, Tarjetas'; end if;
   if cod is null then
     if tel is null then raise exception 'sin tarjeta hace falta el teléfono'; end if;
-    loop
+    if p_negocio = 'kebab' and exists(select 1 from negocios where id = 'kebab' and tarjeta_movil) then   -- de los que también conoce el kiosco
+      select codigo into cod from tarjetas where serie = 'kebab' and movil and estado = 'disponible' order by codigo limit 1 for update skip locked;
+      if not found then raise exception 'no quedan números para el móvil. Se cargan en Gestión, Tarjetas'; end if;
+    else loop
       cod := codigo_digital(p_negocio);
       insert into tarjetas(codigo, serie, estado) values (cod, p_negocio, 'disponible') on conflict do nothing;
       exit when found;
-    end loop;
+    end loop; end if;
   end if;
   select * into t from tarjetas where codigo = cod for update;
   if not found or t.estado <> 'disponible' or (t.serie = 'kebab') <> (p_negocio = 'kebab') then raise exception 'tarjeta no disponible'; end if;
@@ -2718,7 +2725,7 @@ commit;
 -- ===== supabase/migrations/011_productos_y_pedidos.sql =====
 -- CLUB SUHAIL - 011: los productos del Kebab (fotos, precios y opciones) y sus pedidos. Solo añade: no cambia clientes, tarjetas, puntos ni compras.
 -- 1. La carta del Kebab, que se lleva desde Gestión. El súper no tiene: su app no enseña los productos de la tienda.   2. Pedir desde el móvil y llevar los pedidos en la tienda.   3. Cupones que descuentan solos.
--- Los pedidos nacen APAGADOS: el encargado los enciende en Gestión cuando quiera.
+-- En el Kebab se pide y se paga en el kiosco del local: la app ayuda a elegir y no manda nada a la tienda. Mandar pedidos desde la app está hecho pero apagado, para el día que haya una persona que los cobre.
 -- En esta misma base la web de la carnicería tiene su tabla «pedidos» y sus funciones web_… y admin_pedido…: no se tocan. Lo de aquí se llama cat_… y comandas.
 begin;
 
@@ -2901,8 +2908,15 @@ end $$;
 -- =====================================================================
 -- 2. PEDIDOS
 -- =====================================================================
+-- Cómo se pide. no: la app solo enseña la carta · kiosco: el cliente prepara su pedido en la app, y lo pide y lo paga él solo en el kiosco del local. La app no manda nada a la tienda
+-- llegar: la app lo manda, y se prepara cuando el cliente llega y paga a una persona · antes: la app lo manda y se prepara antes de que llegue
+-- En el Kebab hay un kiosco y nadie cobra: nace en «kiosco». Solo la primera vez: si el encargado lo cambia, se queda como él lo deje
+do $$ begin
+  if not exists (select 1 from pg_attribute where attrelid = 'negocios'::regclass and attname = 'pedidos' and not attisdropped) then
+    alter table negocios add column pedidos text not null default 'no' check (pedidos in ('no','kiosco','llegar','antes'));
+    update negocios set pedidos = 'kiosco' where id = 'kebab';
+  end if; end $$;
 alter table negocios
-  add column if not exists pedidos text not null default 'no' check (pedidos in ('no','llegar','antes')),  -- no: apagado · llegar: se prepara cuando el cliente llega y paga · antes: se prepara antes de que llegue
   add column if not exists pedidos_pausa boolean not null default false,                    -- «ahora no cogemos más»: lo pone la tienda
   add column if not exists pedidos_minutos int not null default 15 check (pedidos_minutos between 1 and 180),
   add column if not exists pedidos_max_cent int not null default 10000 check (pedidos_max_cent > 0),
@@ -3140,7 +3154,7 @@ begin
   if found then if k.cliente_id is distinct from c.id then raise exception 'pedido no válido'; end if; return ver_comanda(k); end if;      -- el móvil lo repite porque no le llegó la respuesta
   perform cierra_comandas(p_club);
   select * into n from negocios where id = p_club;
-  if n.pedidos = 'no' then return jsonb_build_object('error', 'Ahora no se puede pedir desde la app.', 'por', 'apagado'); end if;
+  if n.pedidos not in ('llegar', 'antes') then return jsonb_build_object('error', case n.pedidos when 'kiosco' then 'Se pide y se paga en el kiosco del local.' else 'Ahora no se puede pedir desde la app.' end, 'por', 'apagado'); end if;
   if n.pedidos_pausa then return jsonb_build_object('error', 'Ahora mismo no podemos coger más pedidos. Prueba dentro de un rato.', 'por', 'pausa'); end if;
   if (select count(*) from comandas where cliente_id = c.id and estado in ('recibido', 'preparando', 'listo')) >= 2 then return jsonb_build_object('error', 'Ya tienes dos pedidos en marcha.', 'por', 'limite'); end if;
   if (select count(*) from comandas where cliente_id = c.id and creado > now() - interval '24 hours') >= 12 then return jsonb_build_object('error', 'Has hecho muchos pedidos hoy. Pide en el mostrador.', 'por', 'limite'); end if;
@@ -3386,15 +3400,32 @@ $$;
 -- =====================================================================
 -- 3. LO DE ANTES, AMPLIADO
 -- =====================================================================
--- Hacerse la cuenta: también cuando los puntos están apagados pero se puede pedir
+-- Cargar números de tarjeta. Los de la serie «kebab-movil» son del Kebab, no están impresos y se dan en la app: los mismos tienen que estar cargados en el kiosco
+create or replace function admin_importar_tarjetas(p_codigos text[], p_serie text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare x text; ok int := 0; dup int := 0; malos text[] := '{}'; es_movil boolean := p_serie = 'kebab-movil'; s text := case when p_serie = 'kebab-movil' then 'kebab' else p_serie end;
+begin
+  if not es_staff('admin') then raise exception 'solo administrador'; end if;
+  foreach x in array p_codigos loop
+    x := regexp_replace(x, '\D', '', 'g');
+    if x !~ '^[0-9]{13}$' or (es_movil and x !~ '^963') then malos := malos || x; continue; end if;
+    insert into tarjetas(codigo, serie, movil) values (x, s, es_movil) on conflict do nothing;
+    if found then ok := ok + 1; else dup := dup + 1; end if;
+  end loop;
+  perform auditar('importar_tarjetas', jsonb_build_object('serie', p_serie, 'nuevas', ok));
+  return jsonb_build_object('nuevas', ok, 'repetidas', dup, 'revisar', malos);
+end $$;
+
+-- Hacerse la cuenta: con los puntos encendidos; con ellos apagados, para poder pedir o para tener la tarjeta en el móvil.
+-- Con tarjeta_movil, el número no se inventa: sale de los que el encargado ha cargado para los móviles, que son los que conoce el kiosco
 create or replace function app_alta(p_nombre text, p_telefono text, p_acepta_datos boolean, p_acepta_ofertas boolean default false,
                                     p_cumple text default null, p_club text default 'supermercado', p_codigo text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare tel text := normalizar_tel(p_telefono); c clientes; cod text; freno text;
+declare tel text := normalizar_tel(p_telefono); c clientes; n negocios; cod text; freno text;
 begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
-  if not exists(select 1 from negocios n join reglas r on r.negocio = n.id where n.id = p_club and (n.suma_puntos or n.pedidos <> 'no')) then
-    return jsonb_build_object('error', 'Este club todavía no está abierto.'); end if;
+  select x.* into n from negocios x join reglas r on r.negocio = x.id where x.id = p_club and (x.suma_puntos or x.tarjeta_movil or x.pedidos in ('llegar', 'antes'));
+  if not found then return jsonb_build_object('error', 'Este club todavía no está abierto.'); end if;
   if mi_cliente() is not null then return jsonb_build_object('error', 'Este móvil ya tiene una cuenta abierta.'); end if;
   if not coalesce(p_acepta_datos, false) then return jsonb_build_object('error', 'Falta tu permiso para guardar tus datos.'); end if;
   if length(trim(coalesce(p_nombre,''))) not between 2 and 60 then return jsonb_build_object('error', 'Escribe tu nombre.'); end if;
@@ -3410,13 +3441,16 @@ begin
     perform 1 from tarjetas where codigo = p_codigo and serie = 'kebab' and p_club = 'kebab' and estado = 'disponible' for update;
     if not found then
       insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
-      return jsonb_build_object('error', 'Esa tarjeta no se puede usar. Pregunta en el mostrador.'); end if;
+      return jsonb_build_object('error', 'Esa tarjeta no se puede usar. Pregunta en el ' || case p_club when 'kebab' then 'Kebab.' else 'mostrador.' end); end if;
+  elsif n.tarjeta_movil and p_club = 'kebab' then
+    select codigo into cod from tarjetas where serie = 'kebab' and movil and estado = 'disponible' order by codigo limit 1 for update skip locked;
+    if not found then return jsonb_build_object('error', 'Ahora no quedan tarjetas para el móvil. Prueba otro día.', 'por', 'sin_tarjetas'); end if;
   end if;
   insert into clientes(nombre, telefono, tipo, club, cumple, acepta_datos, acepta_ofertas, consent_fecha, ofertas_fecha, textos_version, bienvenida_pendiente)
   values (trim(p_nombre), tel, 'normal', p_club, p_cumple, true, coalesce(p_acepta_ofertas,false), now(), now(), '2026-12',
           (select puntos_bienvenida from reglas where negocio = p_club)) returning * into c;
-  if p_codigo is not null then
-    update tarjetas set estado = 'activa', cliente_id = c.id, asignada = now() where codigo = p_codigo;
+  if coalesce(p_codigo, cod) is not null then
+    update tarjetas set estado = 'activa', cliente_id = c.id, asignada = now() where codigo = coalesce(p_codigo, cod);
   else
     loop
       cod := codigo_digital(p_club);
