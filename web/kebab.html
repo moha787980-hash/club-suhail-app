@@ -110,7 +110,6 @@ CLUB.pantallas.tarjeta=CLUB.pantallas._tarjeta=function(con){
   if(con||!(u||this.movil))return `<h1>${con?'Tu tarjeta de plástico':'Mi tarjeta'}</h1>${CLUB.sinClub('')}`;
   return (u?roja('Tu tarjeta, gratis',gana())+CLUB.hazte(this):this.yo?'<h1>Mi tarjeta</h1><p class="caja nada">Ahora tu cuenta no tiene tarjeta. Pregunta al personal del Kebab.</p>':this.P.entrar.call(this))+plas};
 CLUB.abre.tarjeta=con=>{if(!con){Club.alta='nueva';Club.tras=Club.en==='kiosco'?'kiosco':'tarjeta'}}; // al terminar el alta, su tarjeta; y si estaba delante del kiosco, allí
-const suya=Tarjeta.cuenta;Tarjeta.cuenta=()=>suya.call(Tarjeta).replace('data-ve="tarjeta"','data-ve="tarjeta-plastico"'); // en Mi cuenta, «Tarjeta de plástico» no lleva al alta
 const misPedidos=(f,t)=>`<section class="caja"><button class="fila va" data-ve="pedidos"><div><b>Mis pedidos</b><small>${f?`El último, ${fecha(f)}`:t}</small></div>${ico('va')}</button></section>`;
 CLUB.miCuenta=C=>{const y=C.yo,L=C.D.comandas||[],n=L.length;
   if(Carta.kiosco)return Cesta.H.length?misPedidos(Cesta.H[0].creado):''; // «Hacerme la tarjeta» y su número los pone club.js
