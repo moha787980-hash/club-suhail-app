@@ -289,6 +289,7 @@ const Club = {
   pintaCodigo() {
     const c = $('#codigo'), L = this.listos(); if (this.cual !== 'tarjeta' && !L.some((k) => k.codigo === this.cual)) { this.cual = 'tarjeta'; }
     const k = L.find((x) => x.codigo === this.cual), cod = k ? k.codigo : this.numero, barras = CLUB.barras, y = this.yo;
+    if (!cod) return this.cierraCodigo(); // se ha cerrado la sesión o se han apagado los puntos con el código abierto: no se deja la hoja vacía
     const firma = [cod, L.map((x) => x.codigo), y && y.puntos, this.sinRed, this.nota].join(); if (firma === this.firma && c.firstChild) return; this.firma = firma;
     c.classList.toggle('barras', !!barras);
     const n = cod.length === 13 ? `${cod[0]} ${cod.slice(1, 7)} ${cod.slice(7)}` : cod;

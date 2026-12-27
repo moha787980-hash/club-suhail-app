@@ -54,6 +54,9 @@ h1{margin:14px 0 12px}.tienes{display:none}
 .alta h2{font:800 27px/1.1 Barlow,sans-serif}
 .guardada{text-align:center;font-size:20px;margin:2px 0 18px;text-wrap:balance}
 .mini{display:block;margin:0 auto 14px;padding:0;border-radius:20px;background:#fff;box-shadow:var(--sombra);overflow:hidden;width:min(76vw,290px)}.mini svg{display:block;width:100%}.mini span{display:block;padding:0 0 12px;margin-top:-8px;font-size:21px;letter-spacing:.08em}
+/* la tarjeta que sale al hacerse socio */
+.tj{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 112px;column-gap:14px;max-width:358px;margin:8px auto 16px;padding:14px;border-radius:16px;background:var(--gold);color:var(--ink);text-align:left;box-shadow:var(--sombra)}
+.tj img{height:54px;width:auto}.tj .q{grid-area:1/2/4/3;width:112px;height:112px;border-radius:10px;background:#fff;overflow:hidden}.tj .q svg{display:block;width:100%;height:auto}.tj b{align-self:end;font:800 23px/1.2 Barlow,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tj i{white-space:nowrap;font-style:normal;font-size:17px;line-height:1.3;font-variant-numeric:tabular-nums}
 /* carta */
 .caras{background:#fff;border-radius:14px;box-shadow:var(--sombra);margin-bottom:16px;overflow:hidden}
 .papel{position:relative;perspective:1600px;margin:0 -6px;aspect-ratio:1200/1703;touch-action:pan-y pinch-zoom}
@@ -84,6 +87,7 @@ window.CLUB={pronto:'img/k-rollo.webp',edad:15,club:'kebab',nombre:'Kebab Suhail
 <script>
 {
 pon('clubSuhail.lado','kebab'); // clubsuhail.com abre aquí la próxima vez en este móvil
+CLUB.tarjeta=(nombre,n)=>`<div class="tj"><img src="img/logo-kebab.webp" alt="" width="480" height="283"><span class="q">${codigoQRSVG(n)}</span><b>${esc(nombre)}</b><i>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</i></div>`;
 const cartel=`<div class="f"><p><span>Cada 10 €,</span><span>1 € para ti</span></p><img src="img/kebab-corte.webp" alt=""></div>`;
 CLUB.bienvenida=()=>`<section class="caja alta">${cartel}<div class="b"><h2 role="heading" aria-level="1">Gana puntos con cada pedido</h2><p class="mt">Cada euro es un punto. Con 10 puntos tienes 1 € para tu próximo pedido.</p><button class="cta" data-ve="entrar">Hazte socio gratis</button></div></section>`;
 // Mientras los puntos los lleve solo HioPOS: la tarjeta se guarda en el móvil y se enseña su QR

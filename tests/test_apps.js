@@ -39,7 +39,7 @@ async function kebab() {
   await p.goto(W + 'kebab.html'); check('Kebab: sin cuenta se ve la carta y las ofertas', /Hazte socio gratis/.test(await texto(p)) && await p.locator('.nav button').count() === 5);
   await p.click('.nav [data-codigo]'); check('Kebab: sin cuenta, el botón del código lleva a darse de alta', await ve(p, '#fEntrar'));
   await p.fill('#aN', 'Ana'); await p.fill('#aT', t); await p.click('text=Crear mi cuenta'); check('Kebab: sin aceptar los datos no se crea', !!(await texto(p, '#aE')) && !tarjetaDe(t, 'kebab'));
-  await alta(p, 'kebab.html', 'Ana', t); const cod = tarjetaDe(t, 'kebab');
+  await alta(p, 'kebab.html', 'Ana', t); const cod = tarjetaDe(t, 'kebab'); check('Kebab: al apuntarse sale su tarjeta y la caja ya la lee', /Ana/.test(await texto(p, '.sheet .tj')) && (await leer(p, '.sheet .tj svg', ['QRCode'])).includes(cod));
   await p.click('text=Ver mi código'); await p.waitForSelector('#codigo .qr svg');
   check('Kebab: el QR se lee y lleva su número', (await leer(p, '#codigo .qr', ['QRCode'])).includes(cod), cod); check('Kebab: sin código de barras', await p.locator('#codigo .bar').count() === 0);
   // la caja del Kebab
