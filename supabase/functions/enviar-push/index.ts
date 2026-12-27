@@ -82,5 +82,5 @@ Deno.serve(async (req) => {
     await apunta(r.enviados);
     await db.from("auditoria").insert({ usuario: u.user.id, accion: "enviar_push", detalle: { mensaje: m.id, ...r } });
     return json({ enviados: r.enviados, total });
-  } catch (e) { console.error("enviar-push", e); return json({ error: "Los avisos no funcionan ahora mismo" }, 500); }
+  } catch (e) { console.error("enviar-push", e); return json({ error: "Los avisos no funcionan ahora mismo" }, 409); }  // no un 500: Gestión lo tomaría por un corte y diría que puede estar saliendo
 });

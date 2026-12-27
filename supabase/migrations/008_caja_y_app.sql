@@ -116,6 +116,11 @@ begin
     into l, suma, art from jsonb_array_elements(p_detalle->'l') with ordinality z(x, k);
   tot := (p_detalle->>'total')::int; cup := coalesce((p_detalle->>'cupon')::int, 0); pts := coalesce((p_detalle->>'con_puntos')::int, 0); aho := coalesce((p_detalle->>'ahorro')::int, 0);
   ent := (p_detalle->>'entrega')::int; cam := (p_detalle->>'cambio')::int;
+  -- si la mitad de la compra cae en un número redondo de puntos, hasta aquí no se sabe que la caja descontó unos céntimos más o menos (como mucho, medio punto): vale lo que se cobró
+  if pts > 0 and tot <> m.importe_cent then
+    update movimientos set descuento_cent = pts where negocio = p_negocio and ticket = p_ticket and tipo = 'descuento' and descuento_cent + m.importe_cent = pts + tot and abs(descuento_cent - pts) <= 5;
+    if found then update movimientos set importe_cent = tot where id = m.id returning * into m; end if;
+  end if;
   -- lo que ve el cliente tiene que cuadrar al céntimo con lo que pagó
   if tot is distinct from m.importe_cent or abs(suma - cup - pts - tot) > 2 then raise exception 'el ticket no cuadra con la compra'; end if;
   insert into tickets(movimiento_id, cliente_id, articulos, detalle) values (m.id, m.cliente_id, least(art, 9999), jsonb_strip_nulls(jsonb_build_object(

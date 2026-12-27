@@ -1640,6 +1640,8 @@ begin
       raise exception 'los puntos se canjean de % en %', r.paso_canje_puntos, r.paso_canje_puntos; end if;
     usar := least(usar, greatest(r.minimo_canje_puntos, ceil(p_importe_cent / r.valor_punto_centimos / r.paso_canje_puntos)::int * r.paso_canje_puntos)); -- no gasta más de los que hacen falta
     dto := least(floor(usar * r.valor_punto_centimos)::int, p_importe_cent);
+    -- en ese caso ha descontado justo la mitad de la compra, con sus céntimos, y manda los puntos redondeados: 34 puntos son 3,42 € y no 3,40 €
+    if rol_jwt() = 'service_role' and usar % r.paso_canje_puntos <> 0 and round(p_importe_cent / 2.0 / r.valor_punto_centimos) = usar then dto := round(p_importe_cent / 2.0); end if;
     update clientes set puntos = puntos - usar where id = c.id returning * into c;
     insert into movimientos(cliente_id, negocio, tipo, puntos, importe_cent, descuento_cent, ticket, detalle, usuario)
     values (c.id, p_negocio, 'descuento', -usar, 0, dto, p_ticket, 'Descuento en caja', auth.uid());
@@ -2363,6 +2365,11 @@ begin
     into l, suma, art from jsonb_array_elements(p_detalle->'l') with ordinality z(x, k);
   tot := (p_detalle->>'total')::int; cup := coalesce((p_detalle->>'cupon')::int, 0); pts := coalesce((p_detalle->>'con_puntos')::int, 0); aho := coalesce((p_detalle->>'ahorro')::int, 0);
   ent := (p_detalle->>'entrega')::int; cam := (p_detalle->>'cambio')::int;
+  -- si la mitad de la compra cae en un número redondo de puntos, hasta aquí no se sabe que la caja descontó unos céntimos más o menos (como mucho, medio punto): vale lo que se cobró
+  if pts > 0 and tot <> m.importe_cent then
+    update movimientos set descuento_cent = pts where negocio = p_negocio and ticket = p_ticket and tipo = 'descuento' and descuento_cent + m.importe_cent = pts + tot and abs(descuento_cent - pts) <= 5;
+    if found then update movimientos set importe_cent = tot where id = m.id returning * into m; end if;
+  end if;
   -- lo que ve el cliente tiene que cuadrar al céntimo con lo que pagó
   if tot is distinct from m.importe_cent or abs(suma - cup - pts - tot) > 2 then raise exception 'el ticket no cuadra con la compra'; end if;
   insert into tickets(movimiento_id, cliente_id, articulos, detalle) values (m.id, m.cliente_id, least(art, 9999), jsonb_strip_nulls(jsonb_build_object(
@@ -2722,8 +2729,6 @@ create table if not exists cat_secciones (
   ref      text not null check (ref ~ '^[a-z0-9-]{1,40}$'),            -- no cambia aunque cambie el nombre
   nombre   text not null check (length(trim(nombre)) between 1 and 60),
   corto    text, nota text, foto_url text,
-  tipo     text not null default 'familia' check (tipo in ('familia','conjunto')),  -- conjunto: productos de varias secciones que van juntos. Hoy no hay ninguno
-  refs     text[] not null default '{}',                               -- los productos del conjunto, en su orden
   combina  text[] not null default '{}',                               -- lo que se ofrece al pedir algo de esta sección
   orden    int not null default 0,
   activa   boolean not null default true,
@@ -3110,8 +3115,7 @@ begin
   r := jsonb_build_object('version', ver, 'pedidos', comandas_como(n));
   if p_version = ver then return r || '{"igual":true}'; end if;
   return r || jsonb_build_object(
-    'secciones', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('ref', s.ref, 'nombre', s.nombre, 'corto', s.corto, 'nota', s.nota, 'foto', s.foto_url, 'tipo', s.tipo,
-        'refs', nullif(s.refs, '{}'), 'combina', nullif(s.combina, '{}'))) order by s.orden, s.id) from cat_secciones s where s.negocio = n.id and s.activa), '[]'::jsonb),
+    'secciones', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('ref', s.ref, 'nombre', s.nombre, 'corto', s.corto, 'nota', s.nota, 'foto', s.foto_url, 'combina', nullif(s.combina, '{}'))) order by s.orden, s.id) from cat_secciones s where s.negocio = n.id and s.activa), '[]'::jsonb),
     'grupos', coalesce((select jsonb_object_agg(g.ref, jsonb_build_object('ref', g.ref, 'nombre', g.nombre, 'tipo', g.tipo, 'min', g.min, 'max', g.max, 'repite', g.repite, 'opciones', g.opciones)) from cat_grupos g where g.negocio = n.id), '{}'::jsonb),
     'productos', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('ref', p.ref, 'seccion', p.seccion, 'nombre', p.nombre, 'detalle', p.detalle, 'texto', p.descripcion, 'foto', p.foto_url, 'fotos', nullif(p.fotos, '{}'),
         'precio', h.cent, 'antes', h.antes, 'hasta', h.hasta, 'opciones', nullif(p.opciones, '[]'), 'lleva', nullif(p.lleva, '{}'), 'usa', nullif(p.usa, '{}'), 'saber', p.saber, 'alergenos', p.alergenos,
@@ -3355,7 +3359,8 @@ begin
             from c join tickets t on t.movimiento_id = c.id cross join lateral jsonb_array_elements(t.detalle->'l') x group by 1 order by 3 desc, 4 desc limit 30) z), '[]'::jsonb)));
   end if;
   -- neto: lo cobrado menos lo que se haya devuelto después en «Tarjetas», como en las ventas del súper
-  return (with c as (select * from comandas where negocio = p_negocio and dia >= d), v as (select c.*, total_cent - coalesce((select -sum(x.importe_cent) from movimientos m join movimientos x on x.origen = m.id and x.tipo = 'devolucion' where m.negocio = c.negocio and m.ticket = 'app:' || c.codigo and m.tipo = 'compra'), 0)::int neto from c where cobrado is not null and estado not in ('cancelado', 'no_recogido'))
+  return (with c as (select * from comandas where negocio = p_negocio and dia >= d), dv as (select m.ticket, -sum(x.importe_cent)::int dev from movimientos x join movimientos m on m.id = x.origen where x.negocio = p_negocio and x.tipo = 'devolucion' group by 1),
+      v as (select c.*, total_cent - coalesce(dev, 0) neto from c left join dv on ticket = 'app:' || codigo where cobrado is not null and estado not in ('cancelado', 'no_recogido'))
     select jsonb_build_object('desde', d, 'pedidos', (select count(*) from c), 'cobrados', (select count(*) from v), 'cancelados', (select count(*) from c where estado = 'cancelado'), 'no_recogidos', (select count(*) from c where estado = 'no_recogido'),
       'vendido', (select coalesce(sum(neto), 0) from v), 'medio', (select coalesce(round(avg(neto)), 0) from v), 'clientes', (select count(distinct cliente_id) from v),
       'repiten', (select count(*) from (select cliente_id from v where cliente_id is not null group by 1 having count(*) > 1) z), 'con_cupon', (select count(*) from v where canje is not null), 'descontado', (select coalesce(sum(descuento_cent), 0) from v),
@@ -3494,13 +3499,13 @@ begin
 end $$;
 
 -- Lo que ese cliente suele llevar, para apuntarlo en su lista con un toque: lo que sale en dos tickets suyos o más de los últimos 6 meses.
--- Con otras mayúsculas, tildes o espacios es el mismo producto, y sale escrito como en su último ticket. La bolsa de la caja y lo que la caja mandó sin nombre no son para apuntar
+-- Con otras mayúsculas, tildes o espacios es el mismo producto, y sale escrito como en su último ticket. No son para apuntar la bolsa ni lo que la caja cobró sin decir qué era («Bazar»)
 create or replace function app_habituales() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('n', regexp_replace(n, '\s+', ' ', 'g'), 'veces', veces) order by veces desc, ultima desc, n), '[]'::jsonb)
   from (select (array_agg(n order by creado desc))[1] n, count(distinct movimiento_id) veces, max(creado) ultima
         from (select t.movimiento_id, t.creado, l->>'n' n, translate(lower(l->>'n'), E'áàâäéèêëíìîïóòôöúùûüñç \t\u00a0', 'aaaaeeeeiiiioooouuuunc') k
               from tickets t cross join lateral jsonb_array_elements(t.detalle->'l') l where t.cliente_id = mi_cliente() and t.creado > now() - interval '6 months' offset 0) x   -- offset 0: que cada nombre se arregle una sola vez
-        where k <> 'producto' and (k !~ '^bolsa' or k ~ 'basura|congela|hielo')
+        where k not in ('producto', 'bazar', 'alimentacion', 'perfume', 'carniceria') and (k !~ '^bolsa' or k ~ 'basura|congela|hielo')
         group by k having count(distinct movimiento_id) >= 2 order by 2 desc, 3 desc, 1 limit 12) z;
 $$;
 
@@ -3598,21 +3603,21 @@ from jsonb_array_elements($cat$[
   {"ref": "extras", "nombre": "Ponle más", "tipo": "extra", "min": 0, "max": 6, "repite": true, "opciones": [{"id": "queso", "nombre": "Queso extra", "suma": 100, "foto": "img/k/queso-extra.webp"}, {"id": "carne", "nombre": "Carne extra", "suma": 200, "foto": "img/k/carne-extra.webp"}]},
   {"ref": "salsas", "nombre": "Más salsa", "tipo": "extra", "min": 0, "max": 6, "repite": true, "opciones": [{"id": "ketchup", "nombre": "Kétchup", "suma": 50, "foto": "img/k/ketchup.webp", "nota": "Dulce y de tomate. La clásica, no falla."}, {"id": "mayonesa", "nombre": "Mayonesa", "suma": 50, "foto": "img/k/mayonesa.webp", "nota": "Cremosa, va con todo."}, {"id": "salsa-blanca", "nombre": "Salsa blanca", "suma": 50, "foto": "img/k/salsa-blanca.webp", "nota": "Suave, de yogur y ajo. La de siempre."}, {"id": "salsa-picante", "nombre": "Salsa picante", "suma": 50, "foto": "img/k/salsa-picante.webp", "nota": "Roja y picante. Para quien la quiere con fuerza."}, {"id": "alioli", "nombre": "Alioli", "suma": 100, "foto": "img/k/s-alioli.webp", "nota": "Cremosa, de ajo y aceite."}, {"id": "barbacoa", "nombre": "Barbacoa", "suma": 100, "foto": "img/k/s-barbacoa.webp", "nota": "Ahumada, con un toque dulce."}, {"id": "argelina", "nombre": "Argelina", "suma": 100, "foto": "img/k/s-argelina.webp", "nota": "Pica un poco. Lleva cebolla y especias."}, {"id": "samurai", "nombre": "Samurái", "suma": 100, "foto": "img/k/s-samurai.webp", "nota": "Cremosa y muy picante."}, {"id": "andalouse", "nombre": "Andalouse", "suma": 100, "foto": "img/k/s-andalouse.webp", "nota": "Cremosa, de mayonesa, tomate y especias."}]}
 ]$cat$::jsonb) x on conflict (negocio, ref) do nothing;
-insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, tipo, refs, combina, orden)
-select 'kebab', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url', coalesce(x->>'tipo', 'familia'),
-  array(select jsonb_array_elements_text(coalesce(x->'refs', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10
+insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, combina, orden)
+select 'kebab', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url',
+  array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10
 from jsonb_array_elements($cat$[
-  {"ref": "packs", "nombre": "Packs Suhail", "corto": "Packs", "nota": "Kebab, hamburguesa, alitas y bebida, todo junto", "foto_url": "img/k/pack-mix.webp", "tipo": "familia", "combina": ["dulces", "batido-zaza", "patatas-fritas"]},
-  {"ref": "menus", "nombre": "Menús", "nota": "Con patatas y bebida", "foto_url": "img/k/menu-kebab-ternera.webp", "tipo": "familia", "combina": ["alitas-5", "dulces", "batido-zaza"]},
-  {"ref": "kebabs", "nombre": "Kebabs", "nota": "En pita o en rollo", "foto_url": "img/k/kebabs.webp", "tipo": "familia", "combina": ["patatas-fritas", "lata", "alitas-5", "dulces"]},
-  {"ref": "box", "nombre": "Kebab Box", "corto": "Box", "nota": "La carne sobre patatas, con su bebida", "foto_url": "img/k/box-pollo.webp", "tipo": "familia", "combina": ["alitas-5", "dulces", "batido-zaza"]},
-  {"ref": "tacos", "nombre": "Tacos franceses", "corto": "Tacos", "nota": "M, L o XL", "foto_url": "img/k/tacos-ll.webp", "tipo": "familia", "combina": ["alitas-5", "dulces"]},
-  {"ref": "hamburguesas", "nombre": "Hamburguesas", "nota": "De pollo o de ternera, sencilla o doble", "foto_url": "img/k/hamburguesa-ternera-doble.webp", "tipo": "familia", "combina": ["patatas-fritas", "lata", "alitas-5", "batido-zaza"]},
-  {"ref": "alitas", "nombre": "Alitas de pollo", "corto": "Alitas", "nota": "Crujientes, en su cubo", "foto_url": "img/k/alitas-5.webp", "tipo": "familia", "combina": ["patatas-fritas", "lata", "dulces"]},
-  {"ref": "barbacoa", "nombre": "Barbacoa", "nota": "Hecho a la parrilla", "foto_url": "img/k/pinchitos-pollo.webp", "tipo": "familia", "combina": ["patatas-fritas", "lata", "dulces"]},
-  {"ref": "marroqui", "nombre": "Especialidad marroquí", "corto": "Marroquí", "nota": "Como en Marruecos", "foto_url": "img/k/harira.webp", "tipo": "familia", "combina": ["dulces", "batido-zaza", "harira"]},
-  {"ref": "extras", "nombre": "Patatas y extras", "corto": "Patatas", "foto_url": "img/k/patatas-fritas.webp", "tipo": "familia"},
-  {"ref": "bebidas", "nombre": "Bebidas", "foto_url": "img/k/latas.webp", "tipo": "familia"}
+  {"ref": "packs", "nombre": "Packs Suhail", "corto": "Packs", "nota": "Kebab, hamburguesa, alitas y bebida, todo junto", "foto_url": "img/k/pack-mix.webp", "combina": ["dulces", "batido-zaza", "patatas-fritas"]},
+  {"ref": "menus", "nombre": "Menús", "nota": "Con patatas y bebida", "foto_url": "img/k/menu-kebab-ternera.webp", "combina": ["alitas-5", "dulces", "batido-zaza"]},
+  {"ref": "kebabs", "nombre": "Kebabs", "nota": "En pita o en rollo", "foto_url": "img/k/kebabs.webp", "combina": ["patatas-fritas", "lata", "alitas-5", "dulces"]},
+  {"ref": "box", "nombre": "Kebab Box", "corto": "Box", "nota": "La carne sobre patatas, con su bebida", "foto_url": "img/k/box-pollo.webp", "combina": ["alitas-5", "dulces", "batido-zaza"]},
+  {"ref": "tacos", "nombre": "Tacos franceses", "corto": "Tacos", "nota": "M, L o XL", "foto_url": "img/k/tacos-ll.webp", "combina": ["alitas-5", "dulces"]},
+  {"ref": "hamburguesas", "nombre": "Hamburguesas", "nota": "De pollo o de ternera, sencilla o doble", "foto_url": "img/k/hamburguesa-ternera-doble.webp", "combina": ["patatas-fritas", "lata", "alitas-5", "batido-zaza"]},
+  {"ref": "alitas", "nombre": "Alitas de pollo", "corto": "Alitas", "nota": "Crujientes, en su cubo", "foto_url": "img/k/alitas-5.webp", "combina": ["patatas-fritas", "lata", "dulces"]},
+  {"ref": "barbacoa", "nombre": "Barbacoa", "nota": "Hecho a la parrilla", "foto_url": "img/k/pinchitos-pollo.webp", "combina": ["patatas-fritas", "lata", "dulces"]},
+  {"ref": "marroqui", "nombre": "Especialidad marroquí", "corto": "Marroquí", "nota": "Como en Marruecos", "foto_url": "img/k/harira.webp", "combina": ["dulces", "batido-zaza", "harira"]},
+  {"ref": "extras", "nombre": "Patatas y extras", "corto": "Patatas", "foto_url": "img/k/patatas-fritas.webp"},
+  {"ref": "bebidas", "nombre": "Bebidas", "foto_url": "img/k/latas.webp"}
 ]$cat$::jsonb) with ordinality z(x, k) on conflict (negocio, ref) do nothing;
 insert into cat_productos(negocio, seccion, ref, nombre, detalle, descripcion, foto_url, fotos, precio_cent, opciones, lleva, usa, saber, etiquetas, menu, orden)
 select 'kebab', x->>'seccion', x->>'ref', x->>'nombre', x->>'detalle', x->>'descripcion', x->>'foto_url', coalesce(x->'fotos', '{}'), (x->>'precio_cent')::int, coalesce(x->'opciones', '[]'),

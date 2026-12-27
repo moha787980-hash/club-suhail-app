@@ -13,8 +13,6 @@ create table if not exists cat_secciones (
   ref      text not null check (ref ~ '^[a-z0-9-]{1,40}$'),            -- no cambia aunque cambie el nombre
   nombre   text not null check (length(trim(nombre)) between 1 and 60),
   corto    text, nota text, foto_url text,
-  tipo     text not null default 'familia' check (tipo in ('familia','conjunto')),  -- conjunto: productos de varias secciones que van juntos. Hoy no hay ninguno
-  refs     text[] not null default '{}',                               -- los productos del conjunto, en su orden
   combina  text[] not null default '{}',                               -- lo que se ofrece al pedir algo de esta sección
   orden    int not null default 0,
   activa   boolean not null default true,
@@ -401,8 +399,7 @@ begin
   r := jsonb_build_object('version', ver, 'pedidos', comandas_como(n));
   if p_version = ver then return r || '{"igual":true}'; end if;
   return r || jsonb_build_object(
-    'secciones', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('ref', s.ref, 'nombre', s.nombre, 'corto', s.corto, 'nota', s.nota, 'foto', s.foto_url, 'tipo', s.tipo,
-        'refs', nullif(s.refs, '{}'), 'combina', nullif(s.combina, '{}'))) order by s.orden, s.id) from cat_secciones s where s.negocio = n.id and s.activa), '[]'::jsonb),
+    'secciones', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('ref', s.ref, 'nombre', s.nombre, 'corto', s.corto, 'nota', s.nota, 'foto', s.foto_url, 'combina', nullif(s.combina, '{}'))) order by s.orden, s.id) from cat_secciones s where s.negocio = n.id and s.activa), '[]'::jsonb),
     'grupos', coalesce((select jsonb_object_agg(g.ref, jsonb_build_object('ref', g.ref, 'nombre', g.nombre, 'tipo', g.tipo, 'min', g.min, 'max', g.max, 'repite', g.repite, 'opciones', g.opciones)) from cat_grupos g where g.negocio = n.id), '{}'::jsonb),
     'productos', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('ref', p.ref, 'seccion', p.seccion, 'nombre', p.nombre, 'detalle', p.detalle, 'texto', p.descripcion, 'foto', p.foto_url, 'fotos', nullif(p.fotos, '{}'),
         'precio', h.cent, 'antes', h.antes, 'hasta', h.hasta, 'opciones', nullif(p.opciones, '[]'), 'lleva', nullif(p.lleva, '{}'), 'usa', nullif(p.usa, '{}'), 'saber', p.saber, 'alergenos', p.alergenos,
@@ -646,7 +643,8 @@ begin
             from c join tickets t on t.movimiento_id = c.id cross join lateral jsonb_array_elements(t.detalle->'l') x group by 1 order by 3 desc, 4 desc limit 30) z), '[]'::jsonb)));
   end if;
   -- neto: lo cobrado menos lo que se haya devuelto después en «Tarjetas», como en las ventas del súper
-  return (with c as (select * from comandas where negocio = p_negocio and dia >= d), v as (select c.*, total_cent - coalesce((select -sum(x.importe_cent) from movimientos m join movimientos x on x.origen = m.id and x.tipo = 'devolucion' where m.negocio = c.negocio and m.ticket = 'app:' || c.codigo and m.tipo = 'compra'), 0)::int neto from c where cobrado is not null and estado not in ('cancelado', 'no_recogido'))
+  return (with c as (select * from comandas where negocio = p_negocio and dia >= d), dv as (select m.ticket, -sum(x.importe_cent)::int dev from movimientos x join movimientos m on m.id = x.origen where x.negocio = p_negocio and x.tipo = 'devolucion' group by 1),
+      v as (select c.*, total_cent - coalesce(dev, 0) neto from c left join dv on ticket = 'app:' || codigo where cobrado is not null and estado not in ('cancelado', 'no_recogido'))
     select jsonb_build_object('desde', d, 'pedidos', (select count(*) from c), 'cobrados', (select count(*) from v), 'cancelados', (select count(*) from c where estado = 'cancelado'), 'no_recogidos', (select count(*) from c where estado = 'no_recogido'),
       'vendido', (select coalesce(sum(neto), 0) from v), 'medio', (select coalesce(round(avg(neto)), 0) from v), 'clientes', (select count(distinct cliente_id) from v),
       'repiten', (select count(*) from (select cliente_id from v where cliente_id is not null group by 1 having count(*) > 1) z), 'con_cupon', (select count(*) from v where canje is not null), 'descontado', (select coalesce(sum(descuento_cent), 0) from v),
@@ -785,13 +783,13 @@ begin
 end $$;
 
 -- Lo que ese cliente suele llevar, para apuntarlo en su lista con un toque: lo que sale en dos tickets suyos o más de los últimos 6 meses.
--- Con otras mayúsculas, tildes o espacios es el mismo producto, y sale escrito como en su último ticket. La bolsa de la caja y lo que la caja mandó sin nombre no son para apuntar
+-- Con otras mayúsculas, tildes o espacios es el mismo producto, y sale escrito como en su último ticket. No son para apuntar la bolsa ni lo que la caja cobró sin decir qué era («Bazar»)
 create or replace function app_habituales() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('n', regexp_replace(n, '\s+', ' ', 'g'), 'veces', veces) order by veces desc, ultima desc, n), '[]'::jsonb)
   from (select (array_agg(n order by creado desc))[1] n, count(distinct movimiento_id) veces, max(creado) ultima
         from (select t.movimiento_id, t.creado, l->>'n' n, translate(lower(l->>'n'), E'áàâäéèêëíìîïóòôöúùûüñç \t\u00a0', 'aaaaeeeeiiiioooouuuunc') k
               from tickets t cross join lateral jsonb_array_elements(t.detalle->'l') l where t.cliente_id = mi_cliente() and t.creado > now() - interval '6 months' offset 0) x   -- offset 0: que cada nombre se arregle una sola vez
-        where k <> 'producto' and (k !~ '^bolsa' or k ~ 'basura|congela|hielo')
+        where k not in ('producto', 'bazar', 'alimentacion', 'perfume', 'carniceria') and (k !~ '^bolsa' or k ~ 'basura|congela|hielo')
         group by k having count(distinct movimiento_id) >= 2 order by 2 desc, 3 desc, 1 limit 12) z;
 $$;
 
