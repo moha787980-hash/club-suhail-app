@@ -52,7 +52,7 @@ const S = window.Super = {
   ultima() {
     const m = this.compra(); if (!m) return this.pasos(!Club.yo);
     const u = Club.D.ult, d = u && u.id === m.id ? u.d : null, n = d ? d.l.length : 0, l = d ? d.l.slice(0, n > 4 ? 3 : 4) : [], mas = n - l.length, c = (x) => eur(x).slice(0, -2), art = d ? d.l.reduce((s, x) => s + (x.kg ? 1 : Math.max(1, Math.round(x.q))), 0) : m.articulos;
-    return sobre('Tu última compra', 'tickets') + `<button class="caja uc" data-ve="tickets-${m.id}"><span class="a"><b>${new Date(m.fecha).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</b><b>${eur(m.importe_cent)}</b></span><span class="a"><small>${[art && plural(art, 'producto', 'productos'), Club.devuelto(m.id)].filter(Boolean).join(' · ')}</small>${m.puntos ? `<small class="g">+${plural(m.puntos, 'punto', 'puntos')}</small>` : ''}</span>${n ? `<span class="l">${l.map((x) => `<span>${uni(x.n)}</span><span>${c(x.i - (x.o || 0))}</span>`).join('')}${mas ? `<span class="m">y ${mas} más</span>` : ''}</span>` : ''}${d && d.ahorro ? `<span class="ah">Has ahorrado ${eur(d.ahorro)}</span>` : ''}</button>`;
+    return sobre('Tu última compra', 'tickets') + `<button class="caja uc" data-ve="tickets-${m.id}"><span class="a"><b>${new Date(m.fecha).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</b><b>${eur(d ? d.total : m.importe_cent)}</b></span><span class="a"><small>${[art && plural(art, 'producto', 'productos'), Club.devuelto(m.id)].filter(Boolean).join(' · ')}</small>${m.puntos ? `<small class="g">+${plural(m.puntos, 'punto', 'puntos')}</small>` : ''}</span>${n ? `<span class="l">${l.map((x) => `<span>${uni(bonito(x.n))}</span><span>${c(x.i - (x.o || 0))}</span>`).join('')}${mas ? `<span class="m">y ${mas} más</span>` : ''}</span>` : ''}${d && d.ahorro ? `<span class="ah">Has ahorrado ${eur(d.ahorro)}</span>` : ''}</button>`;
   },
   // se guarda con lo demás, para que salga al abrir y sin internet. Si la caja aún no lo ha mandado, se pregunta otra vez cada poco, un rato
   pideUltima(n = 0) {
@@ -75,7 +75,7 @@ const S = window.Super = {
 Object.assign(CLUB, {
   suyo: ['sueles', 'ult'], // se guardan con lo demás de su cuenta, y al cerrar la sesión se va con ello
   abre: { entrar: (con, vuelve) => { if (!vuelve) Club.alta = S.ya ? 'ya' : 'nueva'; S.ya = false; }, // «Entrar» abre donde se entra y «Crear mi cuenta», donde se crea
-    lista: () => { const y = Club.yo; if (y && Api.ses) Api.rpc('app_habituales').then((l) => { Club.D.sueles = { de: y.id, l: l || [] }; Club.guarda(); if (Club.en === 'lista') Club.pinta(); }, () => {}); } },
+    lista: () => { const y = Club.yo; if (y && Api.ses) Api.rpc('app_habituales').then((l) => { Club.D.sueles = { de: y.id, l: (l || []).map((x) => ({ n: bonito(x.n) })) }; Club.guarda(); if (Club.en === 'lista') Club.pinta(); }, () => {}); } },
   padres: { lista: 'inicio' }, alPintar: { inicio: () => S.pideUltima() },
   pantallas: {
     lista() { // el precio de una oferta sale solo mientras dura

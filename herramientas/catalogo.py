@@ -136,7 +136,7 @@ def fotos_kebab(usadas):
 
 def main():
     platos = [plato(*x) for x in P]; refs = {p['ref'] for p in platos}
-    secs = [{'ref': r, 'nombre': n, 'corto': c, 'nota': t, 'foto_url': foto(f), 'tipo': 'familia', 'refs': [], 'combina': x.split()} for r, n, c, t, f, x in SECCIONES]
+    secs = [{'ref': r, 'nombre': n, 'corto': c, 'nota': t, 'foto_url': foto(f), 'combina': x.split()} for r, n, c, t, f, x in SECCIONES]
     grupos = [dict(zip(('ref', 'nombre', 'tipo', 'min', 'max', 'repite', 'opciones'), g)) for g in GRUPOS]
     for p in platos:
         if p['menu'] and p['menu']['ref'] not in refs: raise SystemExit(p)
@@ -151,9 +151,9 @@ begin;
 insert into cat_grupos(negocio, ref, nombre, tipo, min, max, repite, opciones)
 select 'kebab', x->>'ref', x->>'nombre', x->>'tipo', (x->>'min')::int, (x->>'max')::int, (x->>'repite')::boolean, x->'opciones'
 from jsonb_array_elements($cat${j(grupos)}$cat$::jsonb) x on conflict (negocio, ref) do nothing;
-insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, tipo, refs, combina, orden)
-select 'kebab', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url', coalesce(x->>'tipo', 'familia'),
-  array(select jsonb_array_elements_text(coalesce(x->'refs', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10
+insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, combina, orden)
+select 'kebab', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url',
+  array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10
 from jsonb_array_elements($cat${j(secs)}$cat$::jsonb) with ordinality z(x, k) on conflict (negocio, ref) do nothing;
 insert into cat_productos(negocio, seccion, ref, nombre, detalle, descripcion, foto_url, fotos, precio_cent, opciones, lleva, usa, saber, etiquetas, menu, orden)
 select 'kebab', x->>'seccion', x->>'ref', x->>'nombre', x->>'detalle', x->>'descripcion', x->>'foto_url', coalesce(x->'fotos', '{{}}'), (x->>'precio_cent')::int, coalesce(x->'opciones', '[]'),

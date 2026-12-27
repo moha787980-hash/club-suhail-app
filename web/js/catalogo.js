@@ -29,12 +29,12 @@ const Carta = {
   get enciende() { return this.pedidos.modo !== 'no'; },                                     // ¿se puede pedir desde la app?
   plato(ref) { return this.P && this.P.get(ref); },
   seccion(ref) { return this.S && this.S.get(ref); },
-  familias() { return this.D ? this.D.secciones.filter((s) => s.tipo === 'familia' && this.D.productos.some((p) => p.seccion === s.ref)) : []; }, // un apartado vacío no sale
+  familias() { return this.D ? this.D.secciones.filter((s) => this.D.productos.some((p) => p.seccion === s.ref)) : []; }, // un apartado vacío no sale
   de(sec) { return this.D ? this.D.productos.filter((p) => p.seccion === sec) : []; },
   con(etiqueta) { return this.D ? this.D.productos.filter((p) => (p.etiquetas || []).includes(etiqueta)) : []; },
   quedan(g) { return g.tipo === 'quita' ? g.opciones : g.opciones.filter((o) => !this.fuera.has(o.id)); },
   agotado(p) { return this.fuera.has(p.ref) || (p.usa || []).some((x) => this.fuera.has(x)) || this.grupos(p).some((g) => { const n = this.quedan(g).length; return g.min && (g.repite ? !n : n < g.min); }); }, // también si no queda con qué hacerlo
-  mini: (u) => (u || Carta.logo).replace(/^(img\/(?:k|ideas)\/.+?)(-t)?\.webp$/, '$1-t.webp'),       // la foto pequeña, para las listas
+  mini: (u) => (u || Carta.logo).replace(/^(img\/k\/.+?)(-t)?\.webp$/, '$1-t.webp'),       // la foto pequeña, para las listas
   // Los grupos de opciones de un plato, ya completos
   grupos(p) {
     return (p.opciones || []).map((o) => {

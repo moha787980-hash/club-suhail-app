@@ -123,9 +123,9 @@ check('lo de cada uno es suyo', ah(EVA) == 231 and ah(LUIS) == 0, [ah(EVA), ah(L
 
 print('Lo que suele llevar, para su lista')
 NORA, tn = socia('Nora', '600222333'); hab = lambda c=NORA: q(c, "select app_habituales()"); check('sin compras, la lista llega vacía', hab() == [] and hab(conn(uuid.uuid4())) == [])
-compra(tn, 'n1', 900, nombres=('Leche  Entera', 'leche entera', 'Té verde', 'Pan', 'Pan', 'Bolsas de basura', 'Bolsa', '')); check('lo que solo sale en un ticket no es costumbre, aunque lleve dos', hab() == [], hab())
-compra(tn, 'n2', 900, nombres=(' LECHE ENTERA', 'Bolsas  de basura', 'TE VERDE', 'Bolsa grande', '', 'Huevos')); compra(tn, 'n3', 900, nombres=('Leche entera', 'BOLSA', 'Producto', 'Té  Verde'))
-check('lo que sale en dos tickets o más, de más a menos, una vez cada cosa y escrito como en el último; ni la bolsa de la caja ni lo que no tiene nombre', hab() == [{'n': 'Leche entera', 'veces': 3}, {'n': 'Té Verde', 'veces': 3}, {'n': 'Bolsas de basura', 'veces': 2}], hab())
+compra(tn, 'n1', 900, nombres=('Leche  Entera', 'leche entera', 'Té verde', 'Pan', 'Pan', 'Bolsas de basura', 'Bolsa', '', 'BAZAR', 'Alimentación')); check('lo que solo sale en un ticket no es costumbre, aunque lleve dos', hab() == [], hab())
+compra(tn, 'n2', 900, nombres=(' LECHE ENTERA', 'Bolsas  de basura', 'TE VERDE', 'Bolsa grande', '', 'Huevos')); compra(tn, 'n3', 900, nombres=('Leche entera', 'BOLSA', 'Producto', 'Té  Verde', 'BAZAR', 'ALIMENTACIÓN'))
+check('lo que sale en dos tickets o más, de más a menos, una vez cada cosa y escrito como en el último; ni la bolsa de la caja ni lo que se cobró sin decir qué era', hab() == [{'n': 'Leche entera', 'veces': 3}, {'n': 'Té Verde', 'veces': 3}, {'n': 'Bolsas de basura', 'veces': 2}], hab())
 viejo("update tickets set creado = now() - interval '6 months 1 day' where movimiento_id = (select id from movimientos where ticket='n2')"); check('lo de hace más de 6 meses ya no cuenta', [[x['n'], x['veces']] for x in hab()] == [['Leche entera', 2], ['Té Verde', 2]], hab())
 for t in ('n4', 'n5'): compra(tn, t, 900, nombres=[f'Cosa {k}' for k in range(20)])
 check('como mucho, 12', len(hab()) == 12, len(hab())); check('y lo de los demás no sale', hab(EVA) == [] and [x['n'] for x in hab(ROSA)] == ['Arroz'], [hab(EVA), hab(ROSA)])

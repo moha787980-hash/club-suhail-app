@@ -11,7 +11,7 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 | `web/index.html` | App del **Supermercado**: su código, sus puntos, sus tickets con todo lo que se llevó, premios, ofertas y la lista de la compra |
 | `web/kebab.html` | App del **Kebab**: la carta, pedir para recoger, sus pedidos y, si se encienden, los puntos. No comparte clientes, puntos ni tarjetas con la del súper |
 | `web/caja.html` | La pantalla de las dos tiendas: tarjetas, puntos, premios, altas y devoluciones. En el Kebab, además, los pedidos, lo que se acaba y pausarlos |
-| `web/admin.html` | **Gestión**, la app del encargado: ventas, clientes, pedidos, productos y precios, ofertas, premios, avisos, tarjetas, personal, copias e historial, con cada tienda por separado |
+| `web/admin.html` | **Gestión**, la app del encargado: ventas, clientes, ofertas, premios, avisos, tarjetas, personal, copias e historial, con cada tienda por separado. En el Kebab, además, los pedidos y la carta con sus precios |
 | `web/js/`, `web/css/` | Lo que hacen y cómo se ven. Los precios y los puntos los calcula siempre el servidor |
 | `web/*-supermercado.html`, `web/*-kebab.html` | Ayuda, condiciones, privacidad y cómo borrar la cuenta de cada tienda |
 | `app-movil/` | Las dos apps de Android. Se crean a mano en GitHub (Actions → Apps Android). Son de prueba y no se reparten: falta la firma fija |
@@ -19,7 +19,7 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 | `supabase/publicar/` | Los pasos para publicar, comprobar y volver atrás |
 | `supabase/functions/` | `tpv` (la caja del súper), `personal` (alta de trabajadores) y `enviar-push` (avisos al móvil) |
 | `integracion-caja/` | Lo que une Caja Suhail con la app: socios, tickets, ofertas y copias |
-| `herramientas/catalogo.py` | Hace la lista de productos y precios con la que empieza la base. Después se cambian en Gestión |
+| `herramientas/catalogo.py` | Hace la carta del Kebab, con sus precios y sus fotos, con la que empieza la base. Después se cambia en Gestión. El súper no tiene productos |
 | `tests/` | Pruebas automáticas |
 
 ## Cómo funciona

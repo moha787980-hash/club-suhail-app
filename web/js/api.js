@@ -2,6 +2,7 @@
 const CFG = window.CLUB_CONFIG;
 const SKEY = 'clubSuhail.sesion.' + (CFG.app || 'app');
 
+const bonito = (t) => (/[A-ZÁÉÍÓÚÑ]{2}/.test(t) && t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t); // la caja tiene productos en mayúsculas, y mezclados con los demás parecen gritos
 const plazo = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }; // corta lo que tarda demasiado
 const SIN_RED = 'No hay internet. Prueba otra vez.', NO_VA = 'Ahora no funciona. Prueba en un minuto.', falla = (t, red) => Object.assign(new Error(t), { red: !!red });
 // Lo que solo mira se repite solo si falla. Lo que apunta, cobra o pide, no: eso lo decide cada pantalla

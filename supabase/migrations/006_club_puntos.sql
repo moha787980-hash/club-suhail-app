@@ -280,6 +280,8 @@ begin
       raise exception 'los puntos se canjean de % en %', r.paso_canje_puntos, r.paso_canje_puntos; end if;
     usar := least(usar, greatest(r.minimo_canje_puntos, ceil(p_importe_cent / r.valor_punto_centimos / r.paso_canje_puntos)::int * r.paso_canje_puntos)); -- no gasta más de los que hacen falta
     dto := least(floor(usar * r.valor_punto_centimos)::int, p_importe_cent);
+    -- en ese caso ha descontado justo la mitad de la compra, con sus céntimos, y manda los puntos redondeados: 34 puntos son 3,42 € y no 3,40 €
+    if rol_jwt() = 'service_role' and usar % r.paso_canje_puntos <> 0 and round(p_importe_cent / 2.0 / r.valor_punto_centimos) = usar then dto := round(p_importe_cent / 2.0); end if;
     update clientes set puntos = puntos - usar where id = c.id returning * into c;
     insert into movimientos(cliente_id, negocio, tipo, puntos, importe_cent, descuento_cent, ticket, detalle, usuario)
     values (c.id, p_negocio, 'descuento', -usar, 0, dto, p_ticket, 'Descuento en caja', auth.uid());

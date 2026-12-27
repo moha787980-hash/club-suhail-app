@@ -11,21 +11,21 @@ from jsonb_array_elements($cat$[
   {"ref": "extras", "nombre": "Ponle más", "tipo": "extra", "min": 0, "max": 6, "repite": true, "opciones": [{"id": "queso", "nombre": "Queso extra", "suma": 100, "foto": "img/k/queso-extra.webp"}, {"id": "carne", "nombre": "Carne extra", "suma": 200, "foto": "img/k/carne-extra.webp"}]},
   {"ref": "salsas", "nombre": "Más salsa", "tipo": "extra", "min": 0, "max": 6, "repite": true, "opciones": [{"id": "ketchup", "nombre": "Kétchup", "suma": 50, "foto": "img/k/ketchup.webp", "nota": "Dulce y de tomate. La clásica, no falla."}, {"id": "mayonesa", "nombre": "Mayonesa", "suma": 50, "foto": "img/k/mayonesa.webp", "nota": "Cremosa, va con todo."}, {"id": "salsa-blanca", "nombre": "Salsa blanca", "suma": 50, "foto": "img/k/salsa-blanca.webp", "nota": "Suave, de yogur y ajo. La de siempre."}, {"id": "salsa-picante", "nombre": "Salsa picante", "suma": 50, "foto": "img/k/salsa-picante.webp", "nota": "Roja y picante. Para quien la quiere con fuerza."}, {"id": "alioli", "nombre": "Alioli", "suma": 100, "foto": "img/k/s-alioli.webp", "nota": "Cremosa, de ajo y aceite."}, {"id": "barbacoa", "nombre": "Barbacoa", "suma": 100, "foto": "img/k/s-barbacoa.webp", "nota": "Ahumada, con un toque dulce."}, {"id": "argelina", "nombre": "Argelina", "suma": 100, "foto": "img/k/s-argelina.webp", "nota": "Pica un poco. Lleva cebolla y especias."}, {"id": "samurai", "nombre": "Samurái", "suma": 100, "foto": "img/k/s-samurai.webp", "nota": "Cremosa y muy picante."}, {"id": "andalouse", "nombre": "Andalouse", "suma": 100, "foto": "img/k/s-andalouse.webp", "nota": "Cremosa, de mayonesa, tomate y especias."}]}
 ]$cat$::jsonb) x on conflict (negocio, ref) do nothing;
-insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, tipo, refs, combina, orden)
-select 'kebab', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url', coalesce(x->>'tipo', 'familia'),
-  array(select jsonb_array_elements_text(coalesce(x->'refs', '[]'))), array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10
+insert into cat_secciones(negocio, ref, nombre, corto, nota, foto_url, combina, orden)
+select 'kebab', x->>'ref', x->>'nombre', x->>'corto', x->>'nota', x->>'foto_url',
+  array(select jsonb_array_elements_text(coalesce(x->'combina', '[]'))), k * 10
 from jsonb_array_elements($cat$[
-  {"ref": "packs", "nombre": "Packs Suhail", "corto": "Packs", "nota": "Kebab, hamburguesa, alitas y bebida, todo junto", "foto_url": "img/k/pack-mix.webp", "tipo": "familia", "combina": ["dulces", "batido-zaza", "patatas-fritas"]},
-  {"ref": "menus", "nombre": "Menús", "nota": "Con patatas y bebida", "foto_url": "img/k/menu-kebab-ternera.webp", "tipo": "familia", "combina": ["alitas-5", "dulces", "batido-zaza"]},
-  {"ref": "kebabs", "nombre": "Kebabs", "nota": "En pita o en rollo", "foto_url": "img/k/kebabs.webp", "tipo": "familia", "combina": ["patatas-fritas", "lata", "alitas-5", "dulces"]},
-  {"ref": "box", "nombre": "Kebab Box", "corto": "Box", "nota": "La carne sobre patatas, con su bebida", "foto_url": "img/k/box-pollo.webp", "tipo": "familia", "combina": ["alitas-5", "dulces", "batido-zaza"]},
-  {"ref": "tacos", "nombre": "Tacos franceses", "corto": "Tacos", "nota": "M, L o XL", "foto_url": "img/k/tacos-ll.webp", "tipo": "familia", "combina": ["alitas-5", "dulces"]},
-  {"ref": "hamburguesas", "nombre": "Hamburguesas", "nota": "De pollo o de ternera, sencilla o doble", "foto_url": "img/k/hamburguesa-ternera-doble.webp", "tipo": "familia", "combina": ["patatas-fritas", "lata", "alitas-5", "batido-zaza"]},
-  {"ref": "alitas", "nombre": "Alitas de pollo", "corto": "Alitas", "nota": "Crujientes, en su cubo", "foto_url": "img/k/alitas-5.webp", "tipo": "familia", "combina": ["patatas-fritas", "lata", "dulces"]},
-  {"ref": "barbacoa", "nombre": "Barbacoa", "nota": "Hecho a la parrilla", "foto_url": "img/k/pinchitos-pollo.webp", "tipo": "familia", "combina": ["patatas-fritas", "lata", "dulces"]},
-  {"ref": "marroqui", "nombre": "Especialidad marroquí", "corto": "Marroquí", "nota": "Como en Marruecos", "foto_url": "img/k/harira.webp", "tipo": "familia", "combina": ["dulces", "batido-zaza", "harira"]},
-  {"ref": "extras", "nombre": "Patatas y extras", "corto": "Patatas", "foto_url": "img/k/patatas-fritas.webp", "tipo": "familia"},
-  {"ref": "bebidas", "nombre": "Bebidas", "foto_url": "img/k/latas.webp", "tipo": "familia"}
+  {"ref": "packs", "nombre": "Packs Suhail", "corto": "Packs", "nota": "Kebab, hamburguesa, alitas y bebida, todo junto", "foto_url": "img/k/pack-mix.webp", "combina": ["dulces", "batido-zaza", "patatas-fritas"]},
+  {"ref": "menus", "nombre": "Menús", "nota": "Con patatas y bebida", "foto_url": "img/k/menu-kebab-ternera.webp", "combina": ["alitas-5", "dulces", "batido-zaza"]},
+  {"ref": "kebabs", "nombre": "Kebabs", "nota": "En pita o en rollo", "foto_url": "img/k/kebabs.webp", "combina": ["patatas-fritas", "lata", "alitas-5", "dulces"]},
+  {"ref": "box", "nombre": "Kebab Box", "corto": "Box", "nota": "La carne sobre patatas, con su bebida", "foto_url": "img/k/box-pollo.webp", "combina": ["alitas-5", "dulces", "batido-zaza"]},
+  {"ref": "tacos", "nombre": "Tacos franceses", "corto": "Tacos", "nota": "M, L o XL", "foto_url": "img/k/tacos-ll.webp", "combina": ["alitas-5", "dulces"]},
+  {"ref": "hamburguesas", "nombre": "Hamburguesas", "nota": "De pollo o de ternera, sencilla o doble", "foto_url": "img/k/hamburguesa-ternera-doble.webp", "combina": ["patatas-fritas", "lata", "alitas-5", "batido-zaza"]},
+  {"ref": "alitas", "nombre": "Alitas de pollo", "corto": "Alitas", "nota": "Crujientes, en su cubo", "foto_url": "img/k/alitas-5.webp", "combina": ["patatas-fritas", "lata", "dulces"]},
+  {"ref": "barbacoa", "nombre": "Barbacoa", "nota": "Hecho a la parrilla", "foto_url": "img/k/pinchitos-pollo.webp", "combina": ["patatas-fritas", "lata", "dulces"]},
+  {"ref": "marroqui", "nombre": "Especialidad marroquí", "corto": "Marroquí", "nota": "Como en Marruecos", "foto_url": "img/k/harira.webp", "combina": ["dulces", "batido-zaza", "harira"]},
+  {"ref": "extras", "nombre": "Patatas y extras", "corto": "Patatas", "foto_url": "img/k/patatas-fritas.webp"},
+  {"ref": "bebidas", "nombre": "Bebidas", "foto_url": "img/k/latas.webp"}
 ]$cat$::jsonb) with ordinality z(x, k) on conflict (negocio, ref) do nothing;
 insert into cat_productos(negocio, seccion, ref, nombre, detalle, descripcion, foto_url, fotos, precio_cent, opciones, lleva, usa, saber, etiquetas, menu, orden)
 select 'kebab', x->>'seccion', x->>'ref', x->>'nombre', x->>'detalle', x->>'descripcion', x->>'foto_url', coalesce(x->'fotos', '{}'), (x->>'precio_cent')::int, coalesce(x->'opciones', '[]'),
