@@ -2,11 +2,12 @@
    contesta a lo que piden (servidor.js) y va diciendo qué probar (guia.js). */
 import { baja, abre, preparaDatos } from './base.js';
 import { servidor } from './servidor.js';
-import { COMO_VA, pasoKebab, pasoSuper } from './guia.js';
+import { GUIA } from './guia.js';
 
 const $ = (s) => document.querySelector(s), M = JSON.parse($('#muestra').textContent);              // lo que deja escrito el montador: páginas, pesos, compra…
 const ancha = matchMedia('(min-width:900px)'), PANTALLAS = ['movil', 'tienda', 'gestion'], marcos = {};
-const NADA = { cliente: null, cambio: null, carrito: null, ganados: null, premioLeido: '', cajaVista: false, precioVisto: false, enPrecio: false, listoVisto: null }, E = { ...NADA, compra: M.compra, ajena: M.ajena };   // lo que se lleva hecho
+const guia = GUIA[M.negocio], NADA = () => ({ base: null, cliente: null, cambio: null, hecho: {}, movil: {}, tienda: {}, gestion: {}, carrito: null, ganados: null, premioLeido: '', cajaVista: false, enPrecio: false });
+const E = { ...NADA(), compra: M.compra, ajena: M.ajena };                                               // lo que se sabe: lo que hay en la base, lo que se ve en cada pantalla (movil, tienda, gestion) y lo que ya se ha hecho
 let viendo = 'movil', alLado = 'tienda', usuario = null, dice = null, ServidorListo, S = null, deCero = null;
 const conServidor = new Promise((si) => { ServidorListo = si; });
 
@@ -37,24 +38,19 @@ function mide() {
 }
 
 // ---------- La frase de arriba ----------
-const paso = M.negocio === 'kebab' ? pasoKebab : pasoSuper;
 function pinta() {
-  const [t, a, ha, b, hb] = dice ? [dice] : paso(E, { ve, manda, mira, aviso });
+  const [t, a, ha, b, hb] = dice ? [dice] : guia.paso(E, DEDOS);
   if ($('#dice').textContent !== t) $('#dice').textContent = t;
   for (const [s, r, f] of [['#haz', a, ha], ['#haz2', b, hb]]) { const x = $(s); x.hidden = !r; if (r) x.textContent = r; x.onclick = f ? () => { f(); pinta(); } : null; }
   $('#paso').classList.toggle('dos', !!(a && b));
 }
 const aviso = (t) => { dice = t; pinta(); clearTimeout(aviso.fin); aviso.fin = setTimeout(() => { dice = null; pinta(); }, Math.max(4500, t.length * 75)); };
 const marca = (k) => { if (!mira(k)) $(`[data-ve=${k}] i`).hidden = false; };                               // hay algo nuevo en una pantalla que no se está viendo
+const DEDOS = { ve, manda, mira, aviso, usa: () => viendo, deCero: () => { $('#ayuda').click(); pregunta(true); }, async cambia(sql) { await S.dueno(sql); alEscribir({}); } };   // lo que puede hacer un botón de la guía
 
 async function comoVa() {
-  let c = null; try { c = usuario ? await S.dueno(COMO_VA(usuario)) : null; } catch (e) { console.warn('la guía no sabe cómo va el cliente', e.message); }
-  const de = E.cliente, pedido = (x) => (x && x.pedido ? x.pedido.id + x.pedido.estado : '');
-  if (c && !de) { E.cajaVista = false; if (M.negocio !== 'kebab') { marca('tienda'); marca('gestion'); } }
-  if (c && de && c.compra && c.compra.id !== (de.compra || {}).id) { if (M.negocio !== 'kebab') { E.ganados = c.compra; marca('movil'); } marca('gestion'); }
-  if (c && pedido(c) !== pedido(de)) { if (c.pedido && c.pedido.estado === 'recibido') { marca('tienda'); E.precioVisto = false; } else marca('movil'); }
-  if (!c) Object.assign(E, { ganados: null, carrito: null });
-  E.cliente = c; pinta();
+  const antes = E.base; let b = antes; try { b = await S.dueno(guia.mira(usuario)); } catch (e) { console.warn('la guía no sabe cómo va', e.message); }
+  E.base = b; E.cliente = (b && b.cliente) || null; guia.nota(E, antes || {}, marca); pinta();
 }
 
 // ---------- Lo que pasa en una pantalla se ve al momento en las demás ----------
@@ -72,18 +68,18 @@ async function cambioEnGestion(que, metodo, query) {
   }
   else if (que === 'ofertas' && metodo !== 'DELETE') E.cambio = { t: 'Guardado: ya está cambiado en el móvil.', p: 'ofertas' };
   else return;
-  E.precioVisto = true; E.enPrecio = false; marca('movil'); pinta();
+  E.hecho.precio = true; E.enPrecio = false; marca('movil'); pinta();
 }
 
 // ---------- Lo que dicen las pantallas ----------
 const contesta = {
   async pide(m, k) { return (await conServidor).pide(m, k); },
   async foto(m) { return (await conServidor).foto(m); },
-  // en la muestra no hay cámara: la tienda «lee» lo que enseña el móvil de al lado, y el móvil, una tarjeta de plástico sin usar
+  // en la muestra no hay cámara: la tienda «lee» la tarjeta del móvil de al lado (o la de cualquiera, si aún no tiene), y el móvil, una de plástico sin usar
   async camara(m, k) {
-    if (k === 'movil') { const codigo = await S.dueno(`select codigo from tarjetas where serie = '${M.negocio}' and estado = 'disponible' limit 1`); return { codigo, t: codigo ? 'Aquí no hay cámara: se ha leído una tarjeta de prueba.' : 'En la muestra no hay cámara.' }; }
-    const c = E.cliente, codigo = c && ((c.pedido && c.pedido.estado === 'recibido' && c.pedido.codigo) || (c.premio && c.premio.codigo) || c.tarjeta);
-    return { codigo, t: codigo ? 'Aquí no hay cámara: se ha leído el código del móvil del cliente.' : 'Aquí no hay cámara. Haz antes un pedido en el móvil del cliente.' };
+    if (k === 'movil') { const codigo = await S.dueno(`select codigo from tarjetas where serie = '${M.negocio}' and estado = 'disponible' and not movil limit 1`); return { codigo, t: codigo ? 'Aquí no hay cámara: se ha leído una tarjeta de prueba.' : 'En la muestra no hay cámara.' }; }
+    const c = E.cliente, suya = c && ((c.premio && c.premio.codigo) || c.tarjeta), codigo = suya || await S.dueno("select codigo from tarjetas where estado = 'activa' order by asignada desc limit 1");
+    return { codigo, t: `Aquí no hay cámara: se ha leído ${suya ? 'el código del móvil del cliente' : 'la tarjeta de un cliente de prueba'}.` };
   },
 };
 addEventListener('message', async (e) => {
@@ -94,6 +90,8 @@ addEventListener('message', async (e) => {
   if (m.muestra === 'aviso' && m.t) aviso(m.t);
   if (m.muestra === 've' && PANTALLAS.includes(m.a)) ve(m.a);
   if (m.muestra === 'carrito') { E.carrito = m.carrito; if (m.carrito.socio) E.ganados = null; pinta(); }
+  if (m.muestra === 'como') { E[k] = m.como; guia.ve(E, k); pinta(); }
+  if (m.muestra === 'usa') { if (k === 'movil') E.cambio = null; if (ancha.matches) viendo = k; pinta(); }   // ya está mirando el móvil: no hace falta mandarle a verlo
 });
 
 // ---------- Abrir ----------
@@ -105,7 +103,7 @@ async function arranca() {
   const [pg, m, p, d, h] = await Promise.all([import('../base/pglite/index.js'), baja(motor.url, motor.bytes, llega), baja(piezas.url, piezas.bytes, llega), baja(datos.url, datos.bytes, llega), import('../base/hoy.js')]);
   $('#cuanto').textContent = 'Abriendo…'; await espera(30);                                    // que se pinte antes de que la base ocupe el procesador
   const db = await abre(pg, { motor: m, piezas: p, datos: d }); deCero = await preparaDatos(db, h.default);
-  S = await servidor(db, { alEscribir, aviso, guardaFoto: (f) => URL.createObjectURL(f) }); ServidorListo(S); window.muestraMemoria = db.Module.HEAPU8.length;
+  S = await servidor(db, { alEscribir, aviso, guardaFoto: (f) => URL.createObjectURL(f) }); ServidorListo(S); window.muestraMemoria = db.Module.HEAPU8.length; comoVa();
   $('#carga').hidden = true; $('#empezar').hidden = false;
   if (ancha.matches) { await espera(300); if (!marcos.tienda) pone('tienda'); }
 }
@@ -126,7 +124,7 @@ $('#no').onclick = () => pregunta(false);
 $('#si').onclick = async () => {
   $('#si').disabled = $('#no').disabled = true; for (const k of PANTALLAS) { if (marcos[k]) marcos[k].remove(); delete marcos[k]; }
   try {
-    await espera(30); await deCero(); usuario = null; Object.assign(E, NADA); dice = null;
+    await espera(30); await deCero(); usuario = null; Object.assign(E, NADA()); dice = null; await comoVa();
     viendo = 'movil'; alLado = 'tienda'; for (const i of document.querySelectorAll('[data-ve] i')) i.hidden = true;
     pone('movil'); pone('tienda'); ve('movil'); $('#entrada').hidden = true;
   } catch (e) { falla(e); }

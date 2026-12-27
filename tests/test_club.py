@@ -280,8 +280,14 @@ def fila(cod): return S("select jsonb_build_object('estado',estado,'movil',movil
 def de(tel): return S("select id::text from clientes where telefono=%s and club='kebab'", tel)
 def hay(): return S("select jsonb_build_array((select count(*) from clientes), (select count(*) from accesos), (select count(*) from tarjetas))")
 def libres(): return S("select count(*) from tarjetas where movil and estado='disponible'")
+def con_gente(f):   # con el kiosco, desde la tienda no se apunta a nadie: eso solo pasa si hay quien cobre los pedidos de la app
+    S("update negocios set pedidos='llegar' where id='kebab'")
+    try: return f()
+    finally: S("update negocios set pedidos='kiosco' where id='kebab'")
+def tienda(tel, cod=None): return con_gente(lambda: q(CK, "select caja_alta(%s,'Prueba','',%s,true,false,'kebab')", cod, tel))
+def etienda(tel, cod=None): return con_gente(lambda: err(CK, "select caja_alta(%s,'Prueba','',%s,true,false,'kebab')", cod, tel))
 SIN = {'error': 'Ahora no quedan tarjetas para el móvil. Prueba otro día.', 'por': 'sin_tarjetas'}; ESPERA = {'error': 'Ahora mismo se está apuntando mucha gente. Prueba más tarde.', 'por': 'espera'}
-antes = hay(); s = movil(); r = apunta('691000001', s); e = err(CK, "select caja_alta(null,'Prueba','','691000001',true,false,'kebab')")
+antes = hay(); s = movil(); r = apunta('691000001', s); e = etienda('691000001')
 check('sin números cargados se dice claro, y no queda media cuenta', r == SIN and 'no quedan números para el móvil' in e and hay() == antes, (r, e))
 L5 = [ean(700000000 + i) for i in range(5)]; PLA = ean(600000001); S("insert into tarjetas(codigo,serie) values (%s,'kebab')", PLA); malo = L5[0][:12] + str((int(L5[0][12]) + 1) % 10)
 r = carga([L5[0], f' {L5[1][:4]} {L5[1][4:8]}-{L5[1][8:]} ', *L5[2:], L5[0], PLA, malo, ean(700000009, '962'), L5[2][:12], None])
@@ -298,13 +304,15 @@ n = libres(); rs = juntos([lambda: apunta('692100001') for _ in range(6)]); si =
 check('el mismo teléfono en 6 móviles a la vez: entra uno, los demás leen que ya tiene cuenta, y se gasta un número', len(si) == 1 and sum('ya tiene cuenta' in r.get('error', '') for r in rs) == 5 and libres() == n - 1, rs)
 u = uuid.uuid4(); S("insert into auth.users values (%s,null)", str(u)); m = [conn(u), conn(u)]; rs = juntos([lambda i=i: apunta(f'69220000{i}', m[i]) for i in range(2)])
 check('el mismo móvil con dos teléfonos a la vez: una cuenta, y no queda otra suelta', sum('tarjeta' in r for r in rs) == 1 and any('ya tiene una cuenta abierta' in r.get('error', '') for r in rs) and S("select count(*) from clientes where telefono like '69220000_'") == 1 and libres() == n - 2, rs)
-rs = juntos([lambda: apunta('692300001'), lambda: q(conn(ids['ckebab']), "select caja_alta(null,'Prueba','','692300001',true,false,'kebab')")])
+rs = con_gente(lambda: juntos([lambda: apunta('692300001'), lambda: q(conn(ids['ckebab']), "select caja_alta(null,'Prueba','','692300001',true,false,'kebab')")]))
 check('a la vez en su móvil y en la tienda: entra uno y se gasta un número', sum('tarjeta' in r for r in rs) == 1 and any('ya tiene' in r.get('error', '') for r in rs) and libres() == n - 3, rs)
-r = q(CK, "select caja_alta(null,'Prueba','','692300002',true,false,'kebab')"); check('quien no tiene móvil a mano se apunta en la tienda con un número de la lista', r['tarjeta'] in lista and libres() == n - 4, r)
+r = tienda('692300002'); check('quien no tiene móvil a mano se apunta en la tienda con un número de la lista', r['tarjeta'] in lista and libres() == n - 4, r)
+antes = hay(); es = [err(CK, "select caja_alta(%s,'Prueba','','692300003',true,false,'kebab')", x) for x in (None, PLA, S("select codigo from tarjetas where movil and estado='disponible' limit 1"))]
+check('con el kiosco, desde la tienda no: un trabajador podría gastar la lista en un momento, y aquí nadie apunta a nadie', all('se la hace cada cliente en su móvil' in e for e in es) and hay() == antes and libres() == n - 4 and fila(PLA)['estado'] == 'disponible', es)
 S("update tarjetas set estado='bloqueada' where movil and estado='disponible' and codigo not in (select codigo from tarjetas where movil and estado='disponible' limit 3)"); antes = hay(); rs = juntos([lambda i=i: apunta(f'6930000{i:02d}') for i in range(8)]); d = hay()
 check('quedan 3 números y llegan 8 a la vez: 3 entran, 5 leen que no quedan, y nadie se queda a medias', sum('tarjeta' in r for r in rs) == 3 and rs.count(SIN) == 5 and d == [antes[0] + 3, antes[1] + 3, antes[2]] and libres() == 0, (rs, antes, d))
 S("update negocios set tarjeta_movil=false where id='kebab'"); e = err(CK, "select caja_alta(null,'Prueba','','693100001',true,false,'kebab')")
-check('con todo apagado no se inventan números que el kiosco no conoce', 'pasa la tarjeta del cliente' in e and apunta('693100001').get('error') == 'Este club todavía no está abierto.' and hay() == d, e); S("update negocios set tarjeta_movil=true where id='kebab'")
+check('con todo apagado no se inventan números que el kiosco no conoce', 'se la hace cada cliente en su móvil' in e and apunta('693100001').get('error') == 'Este club todavía no está abierto.' and hay() == d, e); S("update negocios set tarjeta_movil=true where id='kebab'")
 una = S("select codigo from tarjetas where movil and estado='bloqueada' and asignada is null limit 1"); q(A, "select admin_tarjeta(%s,'desbloquear')", una); check('un número bloqueado que nunca fue de nadie se puede desbloquear', fila(una)['estado'] == 'disponible' and libres() == 1)
 S("update tarjetas set estado='disponible' where movil and estado='bloqueada' and asignada is null")
 
@@ -312,7 +320,7 @@ print('El número de quien se va no vuelve a la lista')
 s = movil(); ido = apunta('694000001', s)['tarjeta']; q(s, "select app_borrar_cuenta()"); baja = apunta('694000002')['tarjeta']; q(A, "select admin_baja_cliente(%s)", de('694000002')); n = libres()
 check('si borra su cuenta o le da de baja el encargado, su número queda bloqueado', all(fila(x)['estado'] == 'bloqueada' and fila(x)['asignada'] for x in (ido, baja)) and libres() == n)
 check('y no se le puede dar a otro: ni desbloqueándolo, ni cambiándoselo, ni cargando la lista otra vez, ni en la tienda', all('se dio de baja' in err(A, "select admin_tarjeta(%s,'desbloquear')", x) for x in (ido, baja)) and 'no está disponible' in err(A, "select admin_tarjeta(%s,'sustituir',%s)", S("select codigo from tarjetas where cliente_id=%s", de('691000001')), ido)
-      and carga([ido, baja])['repetidas'] == 2 and 'no disponible' in err(CK, "select caja_alta(%s,'Prueba','','694000003',true,false,'kebab')", ido) and fila(ido)['estado'] == 'bloqueada')
+      and carga([ido, baja])['repetidas'] == 2 and 'no disponible' in etienda('694000003', ido) and fila(ido)['estado'] == 'bloqueada')
 check('ni ponerle otra tarjeta a quien ya se fue', 'se dio de baja' in err(A, "select admin_tarjeta(%s,'sustituir',%s)", ido, L5[4]) and 'se dio de baja' in err(A, "select admin_tarjeta(%s,'sustituir',%s)", ido, PLA))
 S("update clientes set baja=now()-interval '7 years' where id in (select cliente_id from tarjetas where codigo in (%s,%s))", ido, baja); S("select limpia_tickets()")
 check('ni a los 6 años, cuando ya no queda nada de la persona', fila(ido) | {'asignada': 0} == {'estado': 'bloqueada', 'movil': True, 'cliente': None, 'motivo': 'baja del cliente', 'asignada': 0} and 'ya fue de otra persona' in err(A, "select admin_tarjeta(%s,'desbloquear')", ido) and carga([ido])['repetidas'] == 1, fila(ido))
@@ -320,7 +328,7 @@ s2 = apunta('694000001'); check('quien se fue y vuelve estrena número', s2.get(
 
 print('Que nadie vacíe la lista con teléfonos inventados')
 def dados(n, hace='1 minute'):   # como si se hubieran dado n números hace ese rato, a gente que incluso ha borrado ya su cuenta
-    S("update tarjetas set estado='disponible', asignada=null where movil and estado='bloqueada' and motivo='tope'"); S("update tarjetas set asignada=now()-interval '3 days' where movil and asignada is not null")
+    S("update tarjetas set estado='disponible', asignada=null, motivo=null where movil and estado='bloqueada' and motivo='tope'"); S("update tarjetas set asignada=now()-interval '3 days' where movil and asignada is not null")
     S("update tarjetas set estado='bloqueada', motivo='tope', asignada=now()-%s::interval where codigo in (select codigo from tarjetas where movil and estado='disponible' limit %s)", hace, n)
 dados(60); rs = juntos([lambda i=i: apunta(f'6950000{i:02d}') for i in range(8)]); check('60 altas en una hora, y ocho más de golpe: ni se nota', all('tarjeta' in r for r in rs), rs)
 dados(119); r = apunta('695100001'); antes = hay(); n = libres(); rs = [apunta(f'69510001{i}') for i in range(3)]
@@ -328,7 +336,7 @@ check('a las 120 en una hora se para, con un mensaje claro y sin gastar números
 dados(115); rs = juntos([lambda i=i: apunta(f'6952000{i:02d}') for i in range(12)]); check('tampoco se cuela nadie llegando a la vez: entran 5 de 12', sum('tarjeta' in r for r in rs) == 5 and rs.count(ESPERA) == 7, rs)
 s = movil(); r = apunta('695300001', s); borra = [q(c, "select app_borrar_cuenta()") for c in [conn(S("select user_id from accesos where cliente_id=%s", de(f'6952000{i:02d}'))) for i in range(12) if de(f'6952000{i:02d}')]]
 check('borrar las cuentas recién hechas no abre la mano', r == ESPERA and len(borra) == 5 and apunta('695300001', s) == ESPERA)
-r = apunta('695400001', club='supermercado'); r2 = q(CK, "select caja_alta(null,'Prueba','','695400002',true,false,'kebab')"); r3 = apunta('695400003', codigo=PLA)
+r = apunta('695400001', club='supermercado'); r2 = tienda('695400002'); r3 = apunta('695400003', codigo=PLA)
 check('el tope no toca al súper, ni a quien se apunta en la tienda, ni a quien trae su tarjeta de plástico', r.get('tarjeta', '')[:3] == '962' and r2['tarjeta'] in lista and r3.get('tarjeta') == PLA, (r, r2, r3))
 S("update tarjetas set asignada=asignada-interval '61 minutes' where movil and asignada>now()-interval '1 day'"); check('a la hora vuelve a poder', 'tarjeta' in apunta('695300001', s))
 dados(500, '5 hours'); r = apunta('695500001'); S("update tarjetas set asignada=asignada-interval '20 hours' where movil and motivo='tope'"); check('y como mucho 500 en un día', r == ESPERA and 'tarjeta' in apunta('695500001'), r)

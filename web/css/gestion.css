@@ -86,7 +86,7 @@ h2.t{letter-spacing:-.01em}.hint b{color:var(--ink)}
 /* la casilla que va con una de las opciones */
 .sheet .g-ba{margin:-4px 0 14px 35px}
 /* cargar números de tarjeta: lo que ha entrado y lo que hay que revisar */
-#carga{scroll-margin-top:calc(76px + env(safe-area-inset-top))}#imp{width:100%;margin-top:10px;padding:12px;font-size:16px;border-radius:12px;border:1.5px solid var(--line);font-variant-numeric:tabular-nums}
+#carga,#bT{scroll-margin-top:calc(76px + env(safe-area-inset-top))}#ir{scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom))}#imp{width:100%;margin-top:10px;padding:12px;font-size:16px;border-radius:12px;border:1.5px solid var(--line);font-variant-numeric:tabular-nums}
 .g-si{margin-top:14px;font-weight:600;font-size:15px;line-height:1.4}.g-si b{font-weight:800}.g-mal{padding:10px 0;border-top:1px solid var(--line)}.g-si+.g-mal{margin-top:6px}.g-mal b{display:block;font-weight:700;font-size:15px;overflow-wrap:anywhere}.g-mal small{display:block;color:var(--red2);font-weight:600;font-size:13.5px;line-height:1.4}
 
 .nb{white-space:nowrap}

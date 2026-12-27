@@ -70,12 +70,17 @@ const Carta = {
       const ids = sel[g.ref] || []; let hay = 0; if (ids.length < g.min && !falta) falta = g;
       for (const o of g.opciones) { const n = ids.filter((x) => x === o.id).length; if (!n) continue; hay += n;
         if (g.tipo !== 'quita' && this.fuera.has(o.id)) mal = mal || `Se ha acabado: ${o.nombre}`;
-        const s = this.suma(o, c); pu += s * n; op.push({ g: g.ref, t: g.tipo === 'quita' ? 'Sin ' + o.nombre.toLowerCase() : o.nombre, n, s }); }
+        const s = this.suma(o, c); pu += s * n; if (!this.kiosco || o.id !== 'solo') op.push({ g: g.ref, k: g.tipo, t: g.tipo === 'quita' ? 'Sin ' + o.nombre.toLowerCase() : o.nombre, n, s }); } // «Así está bien» (el taco sin menú) no es nada que haya que tocar en el kiosco
       if (hay !== ids.length || ids.length > g.max || (!g.repite && new Set(ids).size < ids.length)) mal = mal || otra;
     }
     return { ref: p.ref, t: p.nombre, n: l.n, p: pu, i: pu * l.n, op, sel, f: this.foto(p, sel), falta, mal };
   },
   resumen: (op) => (op || []).map((x) => ((x.n || 1) > 1 ? `${x.n} ${x.t}` : x.t)).join(', '),
+  // Lo mismo para leerlo delante de la máquina, quizá quien no lo ha elegido: en una línea lo que lleva, en otra lo que se le quita y en otra lo que se le añade. «Samurái» a secas no dice que es una salsa
+  partes(op) {
+    const t = (x) => `${x.n > 1 ? `${x.n} ` : ''}${x.g === 'salsas' && !/^salsa/i.test(x.t) ? `${x.n > 1 ? 'salsas' : 'Salsa'} ` : ''}${x.t}`, de = (k, antes) => op.filter((x) => x.k === k).map((x, i) => (k === 'elige' ? t(x) : i ? t(x).toLowerCase() : antes + t(x)[0] + t(x).slice(1).toLowerCase()));
+    return [['', de('elige')], ['q', de('quita', '')], ['x', de('extra', '+ ')]].filter(([, l]) => l.length);
+  },
 
   // ---- horario: solo si el encargado lo ha puesto ----
   ahora() { const h = this.pedidos.ahora; return h ? new Date(new Date(h + ':00Z').getTime() + Date.now() - (this.D.visto || Date.now())) : null; }, // la hora de Madrid, guardada como si fuera UTC, y lo que ha pasado desde que se miró
@@ -119,11 +124,15 @@ const Cesta = {
   // En el kiosco: lo que ya ha tocado allí. Dura tres horas: dar por hecho lo de ayer sería dejarse algo sin pedir. Si la línea cambia, se vuelve a tocar
   hecha: (l) => Date.now() - (l.ok || 0) < 108e5,
   marca(i) { const l = this.L[i]; if (!l) return; if (this.hecha(l)) delete l.ok; else l.ok = Date.now(); this.guarda(); },
-  // «Ya he pedido»: pasa a los 10 últimos, que están solo en este móvil. La app no se entera de lo que se paga en el kiosco
+  // «Ya he pedido»: pasa a los 10 últimos, que están solo en este móvil. La app no se entera de lo que se paga en el kiosco. El último guarda también la lista (era), por si lo ha tocado sin querer
   hecho() {
     const c = this.cuentas(), L = c.lineas.filter((l) => !l.mal).map(({ ref, t, n, p, i, op, sel, f }) => ({ ref, t, n, p, i, op, sel, f }));
-    if (L.length) { this.H = [{ id: Date.now(), creado: new Date().toISOString(), estado: 'entregado', total: c.total, lineas: L }, ...this.H].slice(0, 10); try { localStorage.setItem(this.KH, JSON.stringify(this.H)); } catch (e) {} } this.vacia();
+    if (L.length) { this.H = [{ id: Date.now(), creado: new Date().toISOString(), estado: 'entregado', total: c.total, lineas: L, era: this.L }, ...this.H.map(({ era, ...k }) => k)].slice(0, 10); this.guardaH(); } this.vacia();
   },
+  guardaH() { try { localStorage.setItem(this.KH, JSON.stringify(this.H)); } catch (e) {} },
+  // Aún no había pedido: la lista vuelve como estaba, con lo que ya llevaba tocado. Pasada media hora ya no se ofrece
+  puedeVolver() { const k = this.H[0]; return !!k && Array.isArray(k.era) && Date.now() - k.id < 18e5; },
+  deshace() { if (!this.puedeVolver()) return; const nuevas = this.L; this.L = this.H.shift().era; this.guardaH(); nuevas.forEach((l) => this.pon(l)); this.guarda(); },
   olvida() { this.H = []; try { localStorage.removeItem(this.KH); } catch (e) {} },         // al cerrar la sesión o borrar la cuenta
   // vale: { oferta: {…} } o { premio: {…} }. Lo que quita, con las mismas cuentas que la base
   quita(v, lineas, suma) {
