@@ -140,6 +140,7 @@ const elige=$('#elige'),mira=()=>{const h=location.hash.slice(1);if(h==='super')
   if(!window.Capacitor&&(h==='elige'||(!h&&!lado&&!Api.ses))){$$('[data-src]',elige).forEach(i=>i.src=i.dataset.src);elige.hidden=false}else{elige.hidden=true;lado='super';pon('clubSuhail.lado','super')}};
 mira();addEventListener('hashchange',mira);
 $('.psup').onclick=()=>{elige.hidden=true;lado='super';pon('clubSuhail.lado','super')};
+elige.addEventListener('click',e=>{if(e.target.closest('.pkeb'))history.replaceState(null,'','#elige')}); // al dar atrás desde el Kebab se vuelve a elegir
 
 CLUB.pts=true;
 const moneda='<i class="mon" aria-hidden="true"></i>';
