@@ -118,7 +118,7 @@ function falla(e) {
 $('#empezar').onclick = () => { $('#entrada').hidden = true; if (!marcos[alLado]) setTimeout(() => { if (!marcos[alLado]) pone(alLado); }, 1200); pinta(); };
 $('#otra').onclick = () => location.reload();
 $('#ayuda').onclick = () => { $('#entrada').hidden = false; $('#entrada').classList.add('abierta'); $('#empezar').textContent = 'Seguir'; pregunta(false); };
-const pregunta = (si) => { $('#seguro').hidden = !si; $('#cero').hidden = $('#empezar').hidden = si; };
+const pregunta = (si) => { $('#seguro').hidden = !si; $('#cero').hidden = $('#empezar').hidden = si; if (si) $('#no').scrollIntoView({ block: 'nearest' }); else $('#entrada').scrollTop = 0; };   // en una pantalla baja, que se vea lo que se pregunta
 $('#cero').onclick = () => pregunta(true);
 $('#no').onclick = () => pregunta(false);
 $('#si').onclick = async () => {
