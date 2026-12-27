@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="format-detection" content="telephone=no"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kebab Suhail">
-<meta name="description" content="La app del Kebab Suhail de Fuengirola: la carta con fotos y precios, tus pedidos, tus puntos y tus premios.">
+<meta name="description" content="La app del Kebab Suhail de Fuengirola: la carta con fotos y precios, tu pedido listo para el kiosco y tu tarjeta.">
 <script>/* cada app tiene su propia dirección, para que el móvil no confunda una con otra */if(!window.Capacitor&&!/\.html$/.test(location.pathname))history.replaceState(null,'','kebab.html'+location.hash)</script>
 <link rel="manifest" href="kebab.webmanifest"><link rel="apple-touch-icon" href="img/icon-kebab-192.png"><link rel="icon" href="img/icon-kebab-192.png">
 <link rel="preload" href="img/rubik.woff2" as="font" type="font/woff2" crossorigin>
@@ -50,8 +50,8 @@ body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not
 /* dónde estamos */
 .donde{border-radius:24px;background:var(--azul);color:#fff;padding:20px 20px 18px;margin:20px 0 16px}.donde h2{color:#fff;font-size:24px}.donde p{margin-top:7px}.donde .info{color:#dbe3fb}.donde .cta.linea{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}.dosb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 /* entrada y tarjeta */
-.portada{margin:0 -16px 18px;padding:26px 20px 20px;background:var(--rojo);color:#fff;border-radius:0 0 28px 28px}.portada h1{color:#fff;font-size:34px;line-height:1.02;letter-spacing:-.035em;margin:0;max-width:9em}.portada p{margin-top:8px;font-size:17px}.portada img{display:block;width:100%;height:170px;object-fit:contain;margin:10px 0 -4px}
-.guardada{text-align:center;font-size:18px;margin:2px 0 18px;text-wrap:balance}
+.portada{margin:0 -16px 18px;padding:26px 20px 20px;background:var(--rojo);color:#fff;border-radius:0 0 28px 28px}.portada h1{color:#fff;font-size:34px;line-height:1.02;letter-spacing:-.035em;margin:0;max-width:9em}.portada p{margin-top:8px;font-size:17px}.portada img{display:block;width:100%;height:170px;object-fit:contain;margin:10px 0 -4px}body[data-en=tarjeta] .portada{padding:20px 20px 14px}body[data-en=tarjeta] .portada img{height:124px}
+.guardada{text-align:center;font-size:18px;margin:2px 0 18px;text-wrap:balance}.guardada b{display:block}.ya{margin-top:14px}
 .mini{display:block;margin:0 auto 14px;padding:0;border-radius:20px;background:#fff;box-shadow:var(--sombra);overflow:hidden;width:min(76vw,290px)}.mini svg{display:block;width:100%}.mini span{display:block;padding:0 0 12px;margin-top:-8px;font-size:20px;letter-spacing:.06em}
 .tj{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 112px;column-gap:14px;max-width:358px;margin:8px auto 16px;padding:14px;border-radius:18px;background:var(--dorado);color:var(--ink);text-align:left}
 .tj img{height:54px;width:auto}.tj .q{grid-area:1/2/4/3;width:112px;height:112px;border-radius:10px;background:#fff;overflow:hidden}.tj .q svg{display:block;width:100%;height:auto}.tj b{align-self:end;font:700 22px/1.2 var(--letra);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tj i{white-space:nowrap;font-style:normal;font-size:16px;line-height:1.3;font-variant-numeric:tabular-nums}
@@ -64,7 +64,7 @@ body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not
 <div class="app"><header class="cab"><img src="img/logo-kebab.webp" alt="Kebab Suhail" width="480" height="283"></header></div>
 <script>
 window.CLUB_CONFIG_APP='kebab';
-window.CLUB={pronto:'img/k/alitas-5.webp',edad:15,club:'kebab',nombre:'Kebab Suhail',barras:false,ensena:'Pásalo por el lector al pedir',condiciones:'Condiciones',avisos:'De tus pedidos y tus puntos. Las ofertas, solo si las quieres',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
+window.CLUB={pronto:'img/k/alitas-5.webp',edad:15,club:'kebab',nombre:'Kebab Suhail',barras:false,get ensena(){return Club.cerrado?'Pásala por el lector del kiosco':'Pásalo por el lector al pedir'},condiciones:'Condiciones',avisos:'De tus pedidos y tus puntos. Las ofertas, solo si las quieres',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
   guarda:['img/rubik.woff2','img/icon-kebab-192.png','kebab.webmanifest','js/lector/zxing.js','img/k/kebabs.webp','img/k/box-pollo.webp']};
 </script>
 <script src="js/config.js"></script><script src="js/api.js?2"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script><script src="js/cartera.js"></script><script src="js/catalogo.js"></script><script src="js/pedir.js"></script>
@@ -87,23 +87,42 @@ const pide=()=>Pedir.no?!Pedir.no():Carta.enciende&&!Carta.pedidos.pausa; // la 
 // ---- la tarjeta y la cuenta ----
 CLUB.tarjeta=(nombre,n)=>`<div class="tj"><img src="img/logo-kebab.webp" alt="" width="480" height="283"><span class="q">${codigoQRSVG(n)}</span><b>${esc(nombre)}</b><i>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</i></div>`;
 CLUB.bienvenida=()=>`<section class="club"><div class="f"><div><h2>Cada 10&nbsp;€, 1&nbsp;€ para&nbsp;ti</h2><p>Un punto por cada euro que gastas.</p></div><img src="img/k/kebab-pollo-t.webp" alt=""></div><button class="cta" data-ve="entrar">Hazte socio gratis</button></section>`;
-CLUB.alta=(C,nueva)=>[`<div class="portada"><h1>${nueva?(C.cerrado?'Crea tu cuenta y pide':'Gana puntos con cada pedido'):'Entra en tu cuenta'}</h1>${nueva&&!C.cerrado?'<p>Cada 10&nbsp;€, 1&nbsp;€ para&nbsp;ti.</p>':''}<img src="img/k/kebabs.webp" alt=""></div><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya tengo cuenta</button></div><section class="caja">`,'</section>'];
-// Mientras los puntos los lleve solo HioPOS: la tarjeta de plástico se guarda en el móvil y se enseña su QR
-CLUB.sinClub=n=>{if(n)return `<button class="mini" data-codigo aria-label="Ver el código en grande">${codigoQRSVG(n)}<span>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</span></button><p class="guardada">Pásala por el lector del kiosco al pedir. <b>Cada 10&nbsp;€, 1&nbsp;€ para&nbsp;ti.${sinCard()}</b></p>`;
-  const iphone=/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone;
-  return `<section class="caja"><div class="b">${iphone?'<p class="aviso" style="margin:0 0 14px">En iPhone, primero pon la app en la pantalla de inicio: botón Compartir y «Añadir a pantalla de inicio». Ábrela desde ahí y guarda la tarjeta. Así no se borra.</p>':''}<h2>Tu tarjeta, en el móvil</h2><p class="mt">Guárdala una vez y pásala por el lector del kiosco al pedir. Cada 10&nbsp;€, 1&nbsp;€ para&nbsp;ti.${sinCard()}</p>
+// ¿El alta es para tener la tarjeta o para mandar pedidos? Con el kiosco, para la tarjeta
+const porTarjeta=C=>C.cerrado&&(C.en==='tarjeta'||!Carta.manda);
+const roja=(t,p)=>`<div class="portada"><h1>${t}</h1>${p?`<p>${p}</p>`:''}<img src="img/k/kebabs.webp" alt=""></div>`,gana=()=>`Cada 10&nbsp;€, 1&nbsp;€ para&nbsp;ti.${sinCard()}`;
+CLUB.alta=(C,nueva)=>{const tj=porTarjeta(C);return [`${roja(!nueva?(tj?'Recupera tu tarjeta':'Entra en tu cuenta'):tj?'Tu tarjeta, gratis':C.cerrado?'Crea tu cuenta y pide':'Gana puntos con cada pedido',!nueva?'':tj?gana():C.cerrado?'':'Cada 10&nbsp;€, 1&nbsp;€ para&nbsp;ti.')}<div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya tengo cuenta</button></div><section class="caja">`,'</section>']};
+/* De dónde sale la tarjeta lo elige el encargado: (1) solo la de plástico, que se escanea; (2) la da el kiosco, en su enlace; (3) la da la app, con el alta.
+   El botón de hacérsela, según el caso. Vacío si ya la tiene o si solo hay de plástico */
+CLUB.hazte=(C,c)=>{const u=enl(C,'tarjeta');return !C.cerrado||!C.D.negocio||C.numero?'':u?fuera(u,'Hacerme la tarjeta',c):C.movil&&!C.yo?`<button class="cta ${c||''}" data-ve="tarjeta">Hacerme la tarjeta</button>`:''};
+// La tarjeta que lleva en el móvil, o cómo guardar la de plástico
+CLUB.sinClub=n=>{if(n)return `<button class="mini" data-codigo aria-label="Ver el código en grande">${codigoQRSVG(n)}<span>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</span></button><p class="guardada">Pásala por el lector del kiosco. <b>${gana()}</b></p>`;
+  const h=CLUB.hazte(Club,'dos');
+  return `<section class="caja"><div class="b"><h2>Llévala en el móvil</h2><p class="mt">Guárdala una vez y pásala por el lector del kiosco. ${gana()}</p>
     <button class="cta" data-kb="camara">Escanear el QR de la tarjeta</button><label class="fld"><span>O escribe el número que hay debajo del QR</span><input data-kbn inputmode="numeric" autocomplete="off" maxlength="17" placeholder="9 630000 000000"></label><button class="cta sec" data-kb="guardar">Guardar tarjeta</button><p class="info mt">El número se guarda solo en este móvil. ${enlaza('privacidad','Privacidad')}</p>
-    <p class="info mt">¿Aún no tienes tarjeta? Pídela en el Kebab.</p></div></section>`};
-CLUB.pantallas.tarjeta=function(){return `<h1>${this.numero?'Tu tarjeta':'Mi tarjeta'}</h1>${Tarjeta.inicio()}`};
-CLUB.miCuenta=C=>{const y=C.yo,L=C.D.comandas||[],n=L.length;if(!Carta.enciende&&!n)return '';
-  return y?`<section class="caja"><button class="fila va" data-ve="pedidos"><div><b>Mis pedidos</b><small>${n?`El último, ${fecha(L[0].creado)}`:'Aún no has pedido nada'}</small></div>${ico('va')}</button></section>`
+    ${h?'':'<p class="info mt">¿Aún no tienes tarjeta? Pídela en el Kebab.</p>'}</div></section>${h?`<p class="info centro">¿Aún no tienes tarjeta?</p>${h}`:''}`};
+/* #tarjeta es la dirección del QR de los carteles: tiene que valer en los tres casos. #tarjeta-plastico: «Ya tengo una de plástico» */
+CLUB.pantallas.tarjeta=CLUB.pantallas._tarjeta=function(con){
+  const n=this.numero,u=enl(this,'tarjeta'),plas='<p class="centro ya"><button class="enlace" data-ve="tarjeta-plastico">Ya tengo una de plástico</button></p>';
+  if(!this.cerrado)return this.P.inicio.call(this); // con los puntos de la app encendidos, la tarjeta es «Mi código»
+  if(n)return `<h1>Tu tarjeta</h1>${CLUB.sinClub(n)}${Cartera.boton(n,(this.yo||{}).nombre)}`;
+  if(!this.D.negocio)return '<h1>Tu tarjeta</h1><p class="caja nada">Cargando…</p>';
+  if(con||!(u||this.movil))return `<h1>${con?'Tu tarjeta de plástico':'Mi tarjeta'}</h1>${CLUB.sinClub('')}`;
+  return (u?roja('Tu tarjeta, gratis',gana())+CLUB.hazte(this):this.yo?'<h1>Mi tarjeta</h1><p class="caja nada">Ahora tu cuenta no tiene tarjeta. Pregunta al personal del Kebab.</p>':this.P.entrar.call(this))+plas};
+CLUB.abre.tarjeta=con=>{if(!con){Club.alta='nueva';Club.tras=Club.en==='kiosco'?'kiosco':'tarjeta'}}; // al terminar el alta, su tarjeta; y si estaba delante del kiosco, allí
+const suya=Tarjeta.cuenta;Tarjeta.cuenta=()=>suya.call(Tarjeta).replace('data-ve="tarjeta"','data-ve="tarjeta-plastico"'); // en Mi cuenta, «Tarjeta de plástico» no lleva al alta
+const misPedidos=(f,t)=>`<section class="caja"><button class="fila va" data-ve="pedidos"><div><b>Mis pedidos</b><small>${f?`El último, ${fecha(f)}`:t}</small></div>${ico('va')}</button></section>`;
+CLUB.miCuenta=C=>{const y=C.yo,L=C.D.comandas||[],n=L.length;
+  if(Carta.kiosco)return Cesta.H.length?misPedidos(Cesta.H[0].creado):''; // «Hacerme la tarjeta» y su número los pone club.js
+  if(!Carta.enciende&&!n)return '';
+  return y?misPedidos(n&&L[0].creado,'Aún no has pedido nada')
     :C.cerrado?`<section class="club"><div class="f"><div><h2>Crea tu cuenta</h2><p>Para pedir y para repetir tus pedidos con un toque.</p></div><img src="img/k/kebab-pollo-t.webp" alt=""></div><button class="cta" data-ve="entrar">Crear mi cuenta</button></section>`:''};
 
 // ---- barra de abajo ----
 CLUB.padres.premios='ofertas';
 CLUB.nav=(C,b)=>{const l=C.listos().length;return `${b('inicio','Inicio')}${b('ofertas','Ofertas')}<button class="cod" data-ve="carta"><span>${ico(pide()?'pedir':'carta')}</span>${pide()?'Pedir':'Carta'}</button><button data-codigo>${ico('codigo')}${C.cerrado?'Mi tarjeta':'Mi código'}${l?`<i aria-label="${l} por usar">${l}</i>`:''}</button>${b('cuenta','Mi cuenta')}`};
-// arriba a la derecha: los puntos, o entrar
-CLUB.arriba=C=>{const y=C.yo,t=y?(C.cerrado?'':plural(y.puntos,'punto','puntos')):C.cuentas&&C.D.negocio&&C.en!=='entrar'?'Entrar':'';let b=$('.pill');if(!t){if(b)b.remove()}else{if(!b){b=document.createElement('button');$('.cab').append(b)}b.className='pill'+(y?'':' entrar');b.dataset.ve=y?'premios':'entrar';b.textContent=t}Pedir.barra()};
+// arriba a la derecha: los puntos, o entrar. Con los puntos en el kiosco, hacerse la tarjeta
+CLUB.arriba=C=>{const y=C.yo,tj=C.cerrado&&!Carta.manda,va=y?'premios':tj?'tarjeta':'entrar',t=y?(C.cerrado?'':plural(y.puntos,'punto','puntos')):C.en===va?'':tj?(CLUB.hazte(C)?'Hacerme la tarjeta':''):C.cuentas&&C.D.negocio?'Entrar':'';
+  let b=$('.pill');if(!t){if(b)b.remove()}else{if(!b){b=document.createElement('button');$('.cab').append(b)}b.className='pill'+(va==='entrar'?' entrar':'');b.dataset.ve=va;b.textContent=t}Pedir.barra();Pedir.luz()};
 
 // ---- inicio: la foto y pedir, lo tuyo, lo que vendemos y la tienda. Cada plato sale una sola vez, y lo que no tiene nada dentro no sale ----
 // Debajo del nombre, qué es o qué lleva: lo escrito en Gestión; si no, la primera frase del plato o la nota de su apartado
@@ -117,10 +136,10 @@ const cats=()=>`<div class="cats" role="group" aria-label="La carta">${Carta.fam
 const saldo=C=>{const y=C.yo,x=C.proximo(),ya=x?Math.min(100,Math.max(3,(y.puntos-(x.desde||0))/(x.n-(x.desde||0))*100)):0;
   return `<button class="club saldo" data-ve="premios">${y.caduca_pronto?`<span class="cad">${plural(y.caduca_puntos,'punto caduca','puntos caducan')} el ${dia(y.caduca)}. Úsalos antes.</span>`:''}<span class="n"><b>${num(y.puntos)}</b>${y.puntos===1?'punto':'puntos'}${y.puntos?`<small>Valen ${eur(y.valor_cent)}</small>`:''}</span>
     ${x?`<span class="barra" aria-hidden="true"><i style="width:${ya}%"></i></span><span class="prox">Te ${x.n-y.puntos===1?'falta':'faltan'} ${plural(x.n-y.puntos,'punto','puntos')} para ${uni(x.t)}</span>`:''}<span class="ir">Ver los premios ${ico('va')}</span></button>`};
-const plastico=C=>`<section class="club"><div class="f"><div><h2>Cada 10&nbsp;€, 1&nbsp;€ para&nbsp;ti</h2><p>${C.numero?'Pasa tu tarjeta por el lector del kiosco.':'Lleva la tarjeta del Kebab en el móvil.'}${sinCard()}</p></div><img src="img/k/kebab-pollo-t.webp" alt=""></div><button class="cta blanca" data-codigo>${C.numero?'Ver mi tarjeta':'Guardar mi tarjeta'}</button></section>`;
+const plastico=C=>{const h=CLUB.hazte(C,'blanca');return `<section class="club"><div class="f"><div><h2>Cada 10&nbsp;€, 1&nbsp;€ para&nbsp;ti</h2><p>${C.numero?'Pasa tu tarjeta por el lector del kiosco.':h?'Con tu tarjeta. Es gratis.':'Lleva la tarjeta del Kebab en el móvil.'}${sinCard()}</p></div><img src="img/k/kebab-pollo-t.webp" alt=""></div>${h||`<button class="cta blanca" data-ve="tarjeta">${C.numero?'Ver mi tarjeta':'Guardar mi tarjeta'}</button>`}</section>`};
 const espera='<div class="hero"><div class="hs esq" style="background-color:var(--claro)"></div></div><div class="cats">'+'<button disabled><span class="esq"></span></button>'.repeat(5)+'</div>';
 // Sin puntos, un cupón solo vale si descuenta él solo en el pedido de la app
-const cupones=C=>(C.D.ofertas||[]).filter(o=>o.cupon&&(!C.cerrado||(o.dto_tipo&&Carta.enciende))),promos=C=>(C.D.ofertas||[]).filter(o=>!o.cupon);
+const cupones=C=>(C.D.ofertas||[]).filter(o=>o.cupon&&(!C.cerrado||(o.dto_tipo&&Carta.manda))),promos=C=>(C.D.ofertas||[]).filter(o=>!o.cupon);
 // Si la carta no se ha podido traer, o no tiene nada, ni el inicio ni la carta se quedan en «Cargando»: se dice y se puede probar otra vez
 const sinCarta=C=>C.sinRed?'<p class="caja nada">Necesitas internet para ver la carta la primera vez.</p>':'<div class="caja nada"><p>Ahora no se puede ver la carta.</p><button class="enlace" data-otra>Probar otra vez</button></div>',toda=CLUB.pantallas.carta;
 CLUB.pantallas.carta=function(){return Carta.familias().length||!(Carta.D||Carta.fallo)?toda.call(this):`<h1>¿Qué te apetece?</h1>${sinCarta(this)}`};
@@ -128,7 +147,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,hola=`<h1>${y?`Hola, ${esc(y.n
   if(!Carta.D&&!Carta.fallo&&!this.sinRed)return hola+espera;
   const hay=Carta.familias().length,l=enPortada(),vistos=new Set(l.map(p=>p.ref)),como=Pedir.como(),top=(Carta.D&&Carta.D.vendidos||[]).map(r=>Carta.plato(r)).filter(Boolean),cu=cupones(this),of=[...cu,...promos(this)].slice(0,8);
   const fila=(t,l)=>{l=l.filter(p=>!vistos.has(p.ref)&&!Carta.agotado(p)).slice(0,8);if(l.length<2)return '';l.forEach(p=>vistos.add(p.ref));return Pedir.fila(t,l.map(p=>p.seccion==='menus'&&!p.detalle?{...p,detalle:(Carta.seccion('menus')||{}).nota}:p))}; // fuera de su apartado, un menú tiene que decir qué lleva
-  return hola+(/ para"/.test(como)||!(D.comandas||[]).length?como:'')+(hay?portada(l)+cats():sinCarta(this))+(Carta.enciende?'':CLUB.donde(this))
+  return hola+(Carta.kiosco||/ para"/.test(como)||!(D.comandas||[]).length?como:'')+(hay?portada(l)+cats():sinCarta(this))+(Carta.enciende?'':CLUB.donde(this))
     +(y?this.avisos().map(m=>`<section class="caja" style="margin-top:20px"><div class="b"><p class="info">${dia(m.creado)}</p><h2>${esc(m.titulo)}</h2><p class="mt" style="white-space:pre-line">${esc(m.texto)}</p></div></section>`).join(''):'')
     +Pedir.repite(this)+(!D.negocio?'':this.cerrado?plastico(this):y?saldo(this):CLUB.bienvenida(this)) // la primera vez sin internet no se sabe si hay puntos: no se dice nada
     +(of.length?`<div class="sobre"><h2>${cu.length?'Cupones y ofertas':'Ofertas'}</h2><button class="enlace" data-ve="ofertas">Ver todo</button></div><div class="tira">${of.map(o=>this.oferta(o)).join('')}</div>`:'')
@@ -144,7 +163,7 @@ Club.P.ofertas=function(){const o=this.D.ofertas,cu=cupones(this),of=promos(this
 const premios=Club.P.premios;Club.P.premios=function(){const n=[],y=this.yo;let h=premios.call(this).replace(/<div class="nivel"><b>([\d.]+)<\/b>/g,(t,x)=>{n.push(x);return `<div class="nivel" id="n${x}"><b>${x}</b>`});h=h.replace(/^<h1>[^<]*<\/h1>/,`<h1>Ofertas y premios</h1>${pestanas(this,'p')}${y?`<p class="info" style="margin:-6px 0 12px">Tienes ${plural(y.puntos,'punto','puntos')}.</p>`:''}`);return n.length>2?h.replace(/<div class="nivel"/,`<div class="filtros">${n.map(x=>`<button data-nivel="${x}">${x} puntos</button>`).join('')}</div><div class="nivel"`):h};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');if(b)document.getElementById('n'+b.dataset.nivel).scrollIntoView({behavior:quieto()?'auto':'smooth'})});
 // Un cupón que descuenta solo se puede usar también en el pedido de la app
-const boton=Club.botonCupon;Club.botonCupon=function(o){const k=this.yo&&this.yo.canjes.find(x=>x.oferta_id===o.id&&(x.estado==='entregado'||this.enPedido(x)));return o.cupon&&o.dto_tipo&&Carta.enciende&&!k&&!this.primera(o)?`<button class="cta" data-p="usa:${o.id}">Usar</button>`:boton.call(this,o)};
+const boton=Club.botonCupon;Club.botonCupon=function(o){const k=this.yo&&this.yo.canjes.find(x=>x.oferta_id===o.id&&(x.estado==='entregado'||this.enPedido(x)));return o.cupon&&o.dto_tipo&&Carta.manda&&!k&&!this.primera(o)?`<button class="cta" data-p="usa:${o.id}">Usar</button>`:boton.call(this,o)};
 Pedir.empieza();Club.empieza();
 }
 </script>

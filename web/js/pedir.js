@@ -1,4 +1,5 @@
-/* Pedir desde el móvil (Kebab): la carta con sus fotos, cada plato con sus opciones, el carrito y el pedido en marcha.
+/* El pedido del Kebab: la carta con sus fotos, cada plato con sus opciones y el carrito.
+   Lo normal es el kiosco (Carta.kiosco): aquí se elige con calma y allí se pide y se paga; la app no manda nada. Con Carta.manda lo manda ella, y sigue cómo va.
    Necesita catalogo.js (la carta y las cuentas) y club.js (pantallas y sesión). Los toques de aquí llevan data-p="acción:dato". */
 const Pedir = {
   MARCHA: ['recibido', 'preparando', 'listo'],
@@ -22,7 +23,9 @@ const Pedir = {
   antes: () => Carta.pedidos.modo === 'antes' && (Club.D.comandas || []).filter((k) => k.estado === 'no_recogido' && Date.now() - Date.parse(k.creado) < 15552e6).length < 2,
   // Cómo va lo de pedir, en una frase
   como() {
-    const p = Carta.pedidos; if (!Carta.enciende) return ''; if (p.pausa) return '<p class="estado para">Ahora mismo no cogemos pedidos por la app. Pide en el mostrador o prueba en un rato.</p>';
+    const p = Carta.pedidos; if (!Carta.enciende) return '';
+    if (Carta.kiosco) { const abre = Carta.cuandoAbre(), cierra = Carta.cierra(); return `<p class="estado lin">Elige aquí con calma. Pides y pagas en el kiosco.${Carta.abierto() === false ? ` <b>Ahora está cerrado.${abre ? ` ${abre}.` : ''}</b>` : cierra ? ` <b>Cerramos a las ${cierra}.</b>` : ''}</p>`; }
+    if (p.pausa) return '<p class="estado para">Ahora mismo no cogemos pedidos por la app. Pide en el mostrador o prueba en un rato.</p>';
     if (Carta.abierto() === false) { const abre = Carta.cuandoAbre(); return `<p class="estado para">Ahora está cerrado.${abre ? ` ${abre}.` : ''}${this.no() ? '' : ' Puedes dejarlo pedido.'}</p>`; }
     const cierra = Carta.cierra(); return `<p class="estado">${cierra ? `Cerramos a las ${cierra}. ` : ''}${this.antes() ? `Lo tienes en unos ${p.minutos} minutos. Pagas al recogerlo.` : 'Pide aquí y paga en el mostrador. Lo preparamos cuando llegues.'}</p>`;
   },
@@ -73,16 +76,18 @@ const Pedir = {
   // Cuando no se puede pedir desde la app salen a la vista en el plato
   precios(p) { const L = this.tabla(p); return L.length ? `<ul class="precios">${L.map(([t, nota, x]) => `<li><span>${esc(t)}${nota ? `<small>${esc(nota)}</small>` : ''}</span><b>${x}</b></li>`).join('')}</ul>` : ''; },
   ALERGENOS: { gluten: 'Gluten', crustaceos: 'Crustáceos', huevo: 'Huevo', pescado: 'Pescado', cacahuetes: 'Cacahuetes', soja: 'Soja', lacteos: 'Lácteos', frutos: 'Frutos secos', apio: 'Apio', mostaza: 'Mostaza', sesamo: 'Sésamo', sulfitos: 'Sulfitos', altramuces: 'Altramuces', moluscos: 'Moluscos' },
-  alergias(p) { const a = p.alergenos; return `<p class="info aler">${a ? (a.length ? `<b>Alérgenos:</b> ${a.map((x) => esc(this.ALERGENOS[x] || x)).join(', ').toLowerCase()}. ¿Dudas? Pregunta en el mostrador.` : 'No lleva ninguno de los 14 alérgenos que hay que declarar. ¿Dudas? Pregunta en el mostrador.') : '¿Tienes alguna alergia? Pregunta en el mostrador antes de pedir.'}</p>`; },
+  pregunta: () => (Carta.kiosco ? 'Pregunta al personal' : 'Pregunta en el mostrador'),       // con el kiosco no hay nadie en un mostrador
+  alergia() { return `<p class="info aler">¿Tienes alguna alergia? ${this.pregunta()} antes de pedir.</p>`; },
+  alergias(p) { const a = p.alergenos; return a ? `<p class="info aler">${a.length ? `<b>Alérgenos:</b> ${a.map((x) => esc(this.ALERGENOS[x] || x)).join(', ').toLowerCase()}.` : 'No lleva ninguno de los 14 alérgenos que hay que declarar.'} ¿Dudas? ${this.pregunta()}.</p>` : this.alergia(); },
   plato(ref) {
     const p = Carta.plato(ref), P = Pedir; if (p && P.P.ref !== ref) P.empiezaPlato(ref); if (!p) return `<button class="redondo suelto" data-vuelve aria-label="Volver">${ico('volver')}</button><p class="caja nada">${Carta.D ? 'Ese plato ya no está en la carta.' : 'Cargando…'}</p><button class="cta" data-ve="carta">Ver la carta</button>`;
     const fuera = Carta.agotado(p), pide = Carta.enciende && !fuera && p.precio != null, s = Carta.seccion(p.seccion);
     return `<div class="fi"><div class="fi-f${P.llena(p.foto)}"><img id="fiF" src="${esc(p.foto || '')}" alt="${esc(p.nombre)}" width="960" height="768"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button></div>
       <h1>${uni(p.nombre)}</h1>${p.descripcion || p.texto ? `<p class="fi-q">${uni(p.texto)}</p>` : ''}${p.lleva && !p.texto ? `<p class="fi-q">${p.lleva.map(uni).join(', ')}.</p>` : ''}
       <p class="fi-p"><b>${pide ? euros(p.precio) : P.precio(p)}</b>${p.antes ? `<s>${euros(p.antes)}</s><small>Precio más bajo de los últimos 30 días: ${euros(p.antes)}</small>` : ''}</p>
-      ${fuera ? '<p class="estado para">Se ha acabado por hoy.</p>' : pide && Carta.pedidos.pausa ? P.como() : ''}${pide ? P.alMenu(p) + Carta.grupos(p).map((g) => P.grupo(g)).join('') : P.precios(p)}
+      ${fuera ? '<p class="estado para">Se ha acabado por hoy.</p>' : pide && Carta.manda && Carta.pedidos.pausa ? P.como() : ''}${pide ? P.alMenu(p) + Carta.grupos(p).map((g) => P.grupo(g)).join('') : P.precios(p)}
       ${p.saber ? `<section class="saber"><h2>${esc(p.saber.t)}</h2><p>${esc(p.saber.x)}</p></section>` : ''}${P.alergias(p)}
-      ${pide ? `<div class="pie"><span class="cuenta g"><button data-p="n:-1" aria-label="Uno menos">${ico('menos')}</button><b id="fiN" aria-live="polite">1</b><button data-p="n:1" aria-label="Uno más">${ico('mas')}</button></span><button class="cta" id="fiC" data-p="echa">Añadir</button></div>` : fuera ? '' : CLUB.sinPedir ? CLUB.sinPedir(this) : ''}</div>`;
+      ${pide ? `<div class="pie"><span class="cuenta g"><button data-p="n:-1" aria-label="Uno menos">${ico('menos')}</button><b id="fiN" aria-live="polite">1</b><button data-p="n:1" aria-label="Uno más">${ico('mas')}</button></span><button class="cta" id="fiC" data-p="echa">Añadir</button></div>` : fuera ? '' : Carta.kiosco ? '<p class="info">Mira su precio en el kiosco.</p>' : CLUB.sinPedir ? CLUB.sinPedir(this) : ''}</div>`;
   },
   // Pone en la pantalla lo elegido, sin volver a dibujarla: ni parpadea la foto ni se mueve nada
   refresca() {
@@ -153,24 +158,51 @@ const Pedir = {
   },
   // La hora que eligió ya no vale: se dice. Cambiarla por «cuanto antes» sin avisar es hacerle la comida cuando no está
   horaAlDia() { if (!Cesta.para || !Cesta.n || !Carta.D || (this.antes() && this.horas().some((h) => h.iso.slice(0, 16) === Cesta.para.slice(0, 16)))) return; const t = this.hora(Cesta.para); Cesta.para = null; Cesta.guarda(); if (this.antes()) toast(`Para ${t} ya no da tiempo. Elige otra hora.`, true); },
+  nada: () => '<section class="vacio"><img src="img/k/kebabs.webp" alt="" width="960" height="768"><h2>Aún no has puesto nada</h2><p>Elige en la carta y lo verás aquí.</p><button class="cta" data-ve="carta">Ver la carta</button></section>',
+  sumas: (c) => `<section class="caja sumas"><p><span>${plural(c.lineas.reduce((s, l) => s + (l.mal ? 0 : l.n), 0), 'producto', 'productos')}</span><span>${eur(c.suma)}</span></p>${c.dto ? `<p class="dto"><span>Descuento</span><span>−${eur(c.dto)}</span></p>` : ''}<p class="tot"><span>Total</span><span>${eur(c.total)}</span></p><p class="info">${Carta.kiosco ? 'El precio final es el del kiosco.' : `${Club.yo ? `A nombre de ${esc(Club.yo.nombre)}. ` : ''}Se paga en el mostrador.`}</p></section>`,
   // El botón lleva puesto el total que enseña: si al tocarlo la cuenta ya es otra, no se pide y se dice
   boton() { const no = this.no(), t = Cesta.cuentas().total; return `<button class="cta" id="pB" data-p="pide:${t}"${this.enviando || no ? ' disabled' : ''}><span>${this.enviando ? 'Enviando…' : no || 'Pedir'}</span><b>${euros(t)}</b></button>`; },
   carrito() {
-    const P = Pedir; P.alDia(); P.horaAlDia(); const c = Cesta.cuentas(), y = this.yo, m = Carta.pedidos, cab = `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>Tu pedido</h1></header>`;
-    if (!c.n) return `${cab}<section class="vacio"><img src="img/k/kebabs.webp" alt="" width="960" height="768"><h2>Aún no has puesto nada</h2><p>Elige en la carta y lo verás aquí.</p><button class="cta" data-ve="carta">Ver la carta</button></section>${P.repite(this)}`;
-    const v = Cesta.vale, hay = P.vales(c.suma, c.lineas), comb = P.combina(c), H = P.antes() ? P.horas() : [], ya = Carta.abierto() !== false, es = (h) => h.iso.slice(0, 16) === (Cesta.para || '').slice(0, 16), junto = ya && H.length && !es(H[0]) && H[0].en - Carta.ahora() < (m.minutos + 15) * 6e4, valen = hay.filter((x) => !x.no).length;
-    return `${cab}${P.vivas(this).length > 1 ? `<p class="estado para">Ya tienes dos pedidos en marcha. Cuando recojas uno, podrás hacer otro.</p>${P.activa(this)}` : P.como() || '<p class="estado para">Ahora no se puede pedir desde la app. Pide en el mostrador.</p>'}<section class="caja lis">${c.lineas.map((l, i) => P.linea(l, i)).join('')}<button class="fila mas" data-ve="carta">${ico('mas')}<b>Añadir algo más</b></button></section>
-      ${comb.length ? `<div class="sobre"><h2>¿Te falta algo?</h2></div><div class="tira pls">${comb.map((p) => P.tarjeta(p)).join('')}</div>` : ''}
+    const P = Pedir; if (!Carta.kiosco) { P.alDia(); P.horaAlDia(); } const c = Cesta.cuentas(), y = this.yo, m = Carta.pedidos, cab = `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>Tu pedido</h1></header>`;
+    if (!c.n) return `${cab}${P.nada()}${P.repite(this)}`;
+    const comb = P.combina(c), lista = `<section class="caja lis">${c.lineas.map((l, i) => P.linea(l, i)).join('')}<button class="fila mas" data-ve="carta">${ico('mas')}<b>Añadir algo más</b></button></section>
+      ${comb.length ? `<div class="sobre"><h2>¿Te falta algo?</h2></div><div class="tira pls">${comb.map((p) => P.tarjeta(p)).join('')}</div>` : ''}`;
+    if (Carta.kiosco) return `${cab}${P.como()}${lista}${P.sumas(c)}${P.alergia()}<div class="pie"><button class="cta kio" data-ve="kiosco">Ya estoy en el kiosco</button></div>`;
+    const v = Cesta.vale, hay = P.vales(c.suma, c.lineas), H = P.antes() ? P.horas() : [], ya = Carta.abierto() !== false, es = (h) => h.iso.slice(0, 16) === (Cesta.para || '').slice(0, 16), junto = ya && H.length && !es(H[0]) && H[0].en - Carta.ahora() < (m.minutos + 15) * 6e4, valen = hay.filter((x) => !x.no).length;
+    return `${cab}${P.vivas(this).length > 1 ? `<p class="estado para">Ya tienes dos pedidos en marcha. Cuando recojas uno, podrás hacer otro.</p>${P.activa(this)}` : P.como() || '<p class="estado para">Ahora no se puede pedir desde la app. Pide en el mostrador.</p>'}${lista}
       ${v ? `<section class="caja"><div class="fila val"><div><b>${esc(v.oferta ? v.oferta.titulo : v.premio.nombre)}</b><small>${c.dto ? `Te quita ${euros(c.dto)}` : esc((hay.find((x) => x.id === P.cual(v)) || {}).no || 'No vale para este pedido')}</small></div><button class="enlace" data-p="quitavale">Quitar</button></div></section>` : hay.length ? `<section class="caja"><button class="fila va" data-p="vales"><div><b>Usar un cupón${Club.cerrado ? '' : ' o un premio'}</b><small>${valen ? `${plural(valen, 'vale', 'valen')} para este pedido` : 'Mira cuáles tienes'}</small></div>${ico('va')}</button></section>` : ''}
       ${H.length ? `<label class="fld"><span>¿Cuándo vienes?</span><select id="pH">${ya ? `<option value="">Cuanto antes, en unos ${m.minutos} min</option>` : ''}${H.slice(junto ? 1 : 0).map((h) => `<option value="${h.iso.slice(0, 16)}"${es(h) ? ' selected' : ''}>${h.t}</option>`).join('')}</select></label>` : ''}
       <label class="fld"><span>¿Algo que tengamos que saber?</span><textarea id="pNota" rows="2" maxlength="200" placeholder="Por ejemplo: la carne muy hecha">${esc(Cesta.nota)}</textarea></label><p class="info">Si tienes una alergia, dilo en el mostrador.</p>
       ${y ? '' : `<section class="caja datos"><div class="b"><h2>Tus datos</h2><p class="info">Para llamarte por tu nombre cuando esté listo.</p><label class="fld"><span>Nombre</span><input id="pN" autocomplete="given-name" maxlength="60"></label><label class="fld"><span>Teléfono móvil</span><input id="pT" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></label>
         <label class="chk"><input type="checkbox" id="pC"><span>Tengo ${CLUB.edad} años o más y acepto las ${enlaza('condiciones', 'condiciones')}.</span></label><label class="chk"><input type="checkbox" id="pO"><span>Quiero recibir ofertas de ${esc(CLUB.nombre)} en la app y por WhatsApp. Puedo quitarlo cuando quiera.</span></label>
         <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre, tu teléfono y tus pedidos para prepararlos. ${enlaza('privacidad', 'Privacidad')}</p><p class="mt"><button class="enlace" data-p="tengo">Ya tengo cuenta</button></p></div></section>`}
-      <section class="caja sumas"><p><span>${plural(c.lineas.reduce((s, l) => s + (l.mal ? 0 : l.n), 0), 'producto', 'productos')}</span><span>${eur(c.suma)}</span></p>${c.dto ? `<p class="dto"><span>Descuento</span><span>−${eur(c.dto)}</span></p>` : ''}<p class="tot"><span>Total</span><span>${eur(c.total)}</span></p><p class="info">${y ? `A nombre de ${esc(y.nombre)}. ` : ''}Se paga en el mostrador.</p></section>
+      ${P.sumas(c)}
       <p class="err" id="pE" role="alert"></p>
       <div class="pie">${P.boton()}</div>`;
   },
+
+  // ---- delante del kiosco, con el móvil en la mano: el QR para el lector y lo que hay que tocar en la pantalla. La app no puede mandar el pedido, y hay que dejarlo claro ----
+  kiosco() {
+    const P = Pedir, c = Cesta.cuentas(), n = this.numero, cab = `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>En el kiosco</h1></header>`;
+    if (!Carta.kiosco) { setTimeout(() => { if (Club.en === 'kiosco' && Carta.D && !Carta.kiosco) Club.ve('pedido', true); }); return `${cab}<p class="caja nada">Cargando…</p>`; } // un enlace viejo, con otra forma de pedir puesta
+    if (!c.n) return cab + P.nada();
+    return `${cab}${n ? `<section class="kq">${codigoQRSVG(n)}<p>Pásala por el lector del kiosco</p></section>` : `<section class="kq sin"><p>¿Tienes tarjeta? Pásala por el lector del kiosco.</p>${CLUB.hazte ? CLUB.hazte(this, 'dos') : ''}</section>`}
+      <div class="sobre kt"><h2>Toca esto en el kiosco</h2><b id="kN" aria-live="polite"></b></div><p class="kd"><b>La app no ha pedido nada.</b> Pides y pagas tú en el kiosco.</p>
+      ${c.lineas.map((l, i) => { const x = l.mal || (l.falta ? `Te falta elegir: ${l.falta.nombre}` : ''), t = `${P.img(l.f || Carta.logo)}<span><b><i>${l.n}×</i> ${uni(l.t)}</b>${l.op.length ? `<small>${esc(Carta.resumen(l.op))}</small>` : ''}${x ? `<em>${esc(x)}</em>` : ''}</span>`; return l.mal ? `<div class="kl mal">${t}</div>` : `<button class="kl" role="checkbox" aria-checked="false" data-i="${i}" data-p="hecha:${i}">${t}<u>${ico('ok')}</u></button>`; }).join('')}
+      ${P.sumas(c)}<button class="cta" id="kB" data-p="hecho">Ya he pedido</button>`;
+  },
+  // Lo ya tocado se marca sin volver a dibujar la pantalla: ni parpadean las fotos ni se mueve la lista
+  marcas() {
+    const e = $('#kN'); if (!e) return; const L = $$('.kl[data-i]'), ya = L.filter((b) => { const si = Cesta.hecha(Cesta.L[+b.dataset.i] || {}); b.setAttribute('aria-checked', si); return si; }).length;
+    e.textContent = `${ya} de ${L.length}`; $('#kB').classList.toggle('dos', ya < L.length);
+  },
+  // Y la pantalla no se apaga, como cuando se enseña el código. El móvil la suelta al cambiar de app: al volver se pide otra vez
+  async luz() {
+    const si = Club.en === 'kiosco' && !document.hidden, viva = Club.luz && !Club.luz.released; if (this.pidiendo || Club.abierto) return;
+    if (si && !viva) { this.vela = this.pidiendo = true; await Club.despierta(); this.pidiendo = false; if (Club.en !== 'kiosco') this.luz(); }
+    else if (Club.en !== 'kiosco' && this.vela) { this.vela = false; Club.brillo(false); if (viva) Club.luz.release().catch(() => {}); Club.luz = null; }
+  },
+
   async pide(visto) {
     if (this.enviando) return; if (document.activeElement) document.activeElement.blur(); // en iPhone el teclado sigue abierto, y con él abierto no se repinta
     const er = (x) => { const e = $('#pE'); if (!e) return x && toast(x, true); e.textContent = x; if (x) e.scrollIntoView({ block: 'center' }); }, c = Cesta.cuentas(), s = $('#pH'), h = s && s.value && this.horas().find((x) => x.iso.slice(0, 16) === s.value); er('');
@@ -242,10 +274,13 @@ const Pedir = {
   mensaje: (k) => `Hola, soy ${Club.yo ? Club.yo.nombre : ''}. Mi pedido de la app es el ${k.numero} (${k.codigo}):\n${k.lineas.map((l) => `${l.n} ${l.t}${l.op ? ` (${Carta.resumen(l.op)})` : ''}`).join('\n')}\nTotal: ${eur(k.total)}`,
   ficha(k) {
     const viva = this.MARCHA.includes(k.estado), q = k.lineas.map((l) => (l.n > 1 ? `${l.n} ${l.t}` : l.t)).join(', ');
-    return `<article class="caja hi"><button class="hi-v" data-ve="comanda-${k.id}"><span class="hi-f">${k.lineas.slice(0, 3).map((l) => this.img(l.f || 'img/logo-kebab.webp')).join('')}</span><span><b>${esc(q)}</b><small>${fecha(k.creado).replace(`/${new Date().getFullYear()}`, '')} · ${eur(k.total)}${k.estado === 'entregado' ? '' : ` · ${{ recibido: 'en marcha', preparando: 'en cocina', listo: 'listo', cancelado: 'cancelado', no_recogido: 'no recogido' }[k.estado]}`}</small></span></button>${viva ? '' : `<button class="boton" data-p="repite:${k.id}">Repetir</button>`}</article>`;
+    const v = Carta.kiosco ? ['div class="hi-v"', 'div'] : [`button class="hi-v" data-ve="comanda-${k.id}"`, 'button']; // lo pedido en el kiosco no tiene más que ver: se repite y ya está
+    return `<article class="caja hi"><${v[0]}><span class="hi-f">${k.lineas.slice(0, 3).map((l) => this.img(l.f || 'img/logo-kebab.webp')).join('')}</span><span><b>${esc(q)}</b><small>${fecha(k.creado).replace(`/${new Date().getFullYear()}`, '')} · ${eur(k.total)}${k.estado === 'entregado' ? '' : ` · ${{ recibido: 'en marcha', preparando: 'en cocina', listo: 'listo', cancelado: 'cancelado', no_recogido: 'no recogido' }[k.estado]}`}</small></span></${v[1]}>${viva ? '' : `<button class="boton" data-p="repite:${k.id}">Repetir</button>`}</article>`;
   },
-  repite(C) { const k = (C.D.comandas || []).find((x) => x.estado === 'entregado'); return k && Carta.enciende ? `<div class="sobre"><h2>Repite tu pedido</h2><button class="enlace" data-ve="pedidos">Ver todos</button></div>${this.ficha(k)}` : ''; },
-  historial() { const L = this.D.comandas; return `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>Mis pedidos</h1></header>${L && L.length ? L.map((k) => Pedir.ficha(k)).join('') : `<section class="vacio"><img src="img/k/box-pollo.webp" alt="" width="960" height="768"><h2>${L || !this.yo ? 'Aún no has pedido nada' : 'Cargando…'}</h2><button class="cta" data-ve="carta">Ver la carta</button></section>`}`; },
+  // Con el kiosco, lo que él dijo que había pedido, guardado en este móvil. Si no, los pedidos de la base
+  suyos: (C) => (Carta.kiosco ? Cesta.H : C.D.comandas),
+  repite(C) { const k = (this.suyos(C) || []).find((x) => x.estado === 'entregado'); return k && Carta.enciende ? `<div class="sobre"><h2>Repite tu pedido</h2><button class="enlace" data-ve="pedidos">Ver todos</button></div>${this.ficha(k)}` : ''; },
+  historial() { const L = Pedir.suyos(this); return `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>Mis pedidos</h1></header>${L && L.length ? L.map((k) => Pedir.ficha(k)).join('') : `<section class="vacio"><img src="img/k/box-pollo.webp" alt="" width="960" height="768"><h2>${L || !this.yo ? 'Aún no has pedido nada' : 'Cargando…'}</h2><button class="cta" data-ve="carta">Ver la carta</button></section>`}`; },
 
   // ---- toda la carta en una lista, para ver los precios de un vistazo ----
   lista() {
@@ -255,7 +290,7 @@ const Pedir = {
   carta() {
     const F = Carta.familias().map((s) => [s, Carta.de(s.ref)]).filter(([, l]) => l.length); if (!F.length) return `<h1>¿Qué te apetece?</h1><p class="caja nada">${this.sinRed ? 'Necesitas internet para ver la carta la primera vez.' : 'Cargando la carta…'}</p>`;
     return `<h1>¿Qué te apetece?</h1>${Pedir.como()}<div class="rail" role="navigation" aria-label="Apartados de la carta">${F.map(([s]) => `<button data-p="fam:${s.ref}">${Pedir.img(s.foto)}<span>${esc(s.corto || s.nombre)}</span></button>`).join('')}</div>
-      ${F.map(([s, l]) => `<section class="fam" id="f-${s.ref}"><h2>${esc(s.nombre)}</h2>${s.nota ? `<p class="info">${esc(s.nota)}</p>` : ''}<div class="platos">${l.map((p) => Pedir.tarjeta(p)).join('')}</div></section>`).join('')}<button class="cta dos" data-ve="precios">Ver todos los precios en una lista</button><p class="info aler">¿Tienes alguna alergia? Pregunta en el mostrador antes de pedir.</p>${CLUB.sinPedir ? CLUB.sinPedir(this) : ''}`;
+      ${F.map(([s, l]) => `<section class="fam" id="f-${s.ref}"><h2>${esc(s.nombre)}</h2>${s.nota ? `<p class="info">${esc(s.nota)}</p>` : ''}<div class="platos">${l.map((p) => Pedir.tarjeta(p)).join('')}</div></section>`).join('')}<button class="cta dos" data-ve="precios">Ver todos los precios en una lista</button>${Pedir.alergia()}${CLUB.sinPedir ? CLUB.sinPedir(this) : ''}`;
   },
   // Al bajar por la carta se marca el apartado en el que se está
   espia() {
@@ -269,13 +304,13 @@ const Pedir = {
   // ---- la barra del carrito, siempre a mano ----
   barra() {
     let b = $('#barra'); if (!b) { b = document.createElement('button'); b.id = 'barra'; b.dataset.ve = 'pedido'; $('.app').append(b); }
-    const n = Cesta.n, ve = n && Carta.enciende && !/^(pedido|plato|comanda|entrar)/.test(Club.en); document.body.classList.toggle('con-barra', !!ve); b.hidden = !ve;
-    if (ve) { const t = `<u>${n}</u><span>Ver pedido</span><b>${euros(Cesta.cuentas().total)}</b>`; if (b.innerHTML !== t) { b.innerHTML = t; b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); } }
+    const n = Cesta.n, ve = n && Carta.enciende && !/^(pedido|plato|comanda|entrar|kiosco)/.test(Club.en) && !$('#fEntrar'); document.body.classList.toggle('con-barra', !!ve); b.hidden = !ve;
+    if (ve) { const t = `<u>${n}</u><span>${Carta.kiosco ? 'Mi' : 'Ver'} pedido</span><b>${euros(Cesta.cuentas().total)}</b>`; if (b.innerHTML !== t) { b.innerHTML = t; b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); } }
   },
 
   // ---- mientras hay un pedido en marcha se pregunta cómo va. Y en el carrito con los pedidos parados, si ya se puede ----
   vigila() {
-    clearTimeout(this.reloj); const v = Api.ses ? this.vivas(Club) : [], parado = Club.en === 'pedido' && Carta.pedidos.pausa; if (!v.length && !parado) return;
+    clearTimeout(this.reloj); const v = Api.ses ? this.vivas(Club) : [], parado = Club.en === 'pedido' && Carta.manda && Carta.pedidos.pausa; if (!v.length && !parado) return;
     this.reloj = setTimeout(async () => {
       if (!document.hidden && !Club.sinRed) { // sin internet ya prueba Club, cada vez más despacio
         if (!v.length || Date.now() - (Club.D.cuando || 0) > 60000) await Club.trae(true);    // todo, una vez por minuto: así la base cierra también el que nadie ha atendido
@@ -319,10 +354,13 @@ const Pedir = {
       let x; try { x = await Api.rpc('app_comanda_cancela', { p_id: +a }); } catch (e) { if (!e.red) { cerrarModal(); Club.trae(true); } throw e; } // ya está en cocina: se cierra la pregunta y se ve cómo va
       Club.D.comandas = Club.D.comandas.map((y) => (y.id === x.id ? x : y)); Club.guarda(); Club.pinta();
     });
+    if (q === 'hecha') { Cesta.marca(+a); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} return this.marcas(); }
+    if (q === 'hecho') { Cesta.hecho(); const B = document.body.style; B.pointerEvents = 'none'; setTimeout(() => { B.pointerEvents = ''; }, 400); Club.ve('pedidos', true); return toast('Que aproveche. Lo tienes aquí para repetirlo.'); } // el segundo toque de quien toca dos veces no cae en «Repetir»
     if (q === 'repite') {
-      const k = Club.D.comandas.find((x) => x.id === +a), cuantas = (o) => Object.values(o || {}).flat().length; let fuera = 0, mira = 0;
-      for (const l of k.lineas) { const p = Carta.plato(l.ref), op = p && this.hoy(p, l.sel); if (!p || Carta.linea({ ref: l.ref, n: l.n, op }).mal) { fuera++; continue; } if (cuantas(op) < cuantas(l.sel)) mira++; this.mete({ ref: l.ref, n: l.n, op }); }
-      if (fuera || mira) toast(fuera === k.lineas.length ? 'Hoy no hay nada de eso' : fuera ? 'Hay algo que hoy no está. Lo demás ya lo tienes puesto.' : 'Hay algo que hoy no queda. Míralo antes de pedir.', true); if (Cesta.n) Club.ve('pedido'); return;
+      const k = (this.suyos(Club) || []).find((x) => x.id === +a), cuantas = (o) => Object.values(o || {}).flat().length; if (!k) return; let fuera = 0, mira = 0, antes = 0, ahora = 0;
+      for (const l of k.lineas) { const p = Carta.plato(l.ref), op = p && this.hoy(p, l.sel), x = p && Carta.linea({ ref: l.ref, n: l.n, op }); if (!p || x.mal) { fuera++; continue; } if (cuantas(op) < cuantas(l.sel)) mira++; antes += l.i; ahora += x.i; this.mete({ ref: l.ref, n: l.n, op }); }
+      if (fuera || mira) toast(fuera === k.lineas.length ? 'Hoy no hay nada de eso' : fuera ? 'Hay algo que hoy no está. Lo demás ya lo tienes puesto.' : 'Hay algo que hoy no queda. Míralo antes de pedir.', true);
+      else if (Carta.kiosco && antes !== ahora) toast(`El precio ha cambiado: antes ${eur(antes)}, ahora ${eur(ahora)}`); if (Cesta.n) Club.ve('pedido'); return;
     }
     if (q === 'avisame') return seguro(async () => { await Club.push.activa(); toast('Te avisaremos cuando esté listo'); Club.pinta(); }, b);
   },
@@ -331,20 +369,21 @@ const Pedir = {
     Carta.abre(CLUB.club); Cesta.abre(); Cesta.cambia = () => this.barra();
     document.addEventListener('click', (e) => this.toca(e));
     document.addEventListener('input', (e) => { const i = e.target, l = i.closest('.mal2'); if (l) l.classList.remove('mal2'); if (i.closest('.datos')) this.F[i.id] = i.type === 'checkbox' ? i.checked : i.value; if (e.target.id === 'pNota') { Cesta.nota = e.target.value.slice(0, 200); Cesta.guarda(); } });
-    addEventListener('storage', (e) => { if (e.key !== Cesta.K || this.enviando) return; Object.assign(Cesta, { L: [], vale: null, nota: '', para: null, duda: null, dudaDe: null }); Cesta.abre(); this.barra(); Club.pinta(); }); // la misma app abierta en dos sitios: es un solo carrito
+    document.addEventListener('visibilitychange', () => this.luz());
+    addEventListener('storage', (e) => { if (![Cesta.K, Cesta.KH].includes(e.key) || this.enviando) return; Object.assign(Cesta, { L: [], vale: null, nota: '', para: null, duda: null, dudaDe: null }); Cesta.abre(); this.barra(); Club.pinta(); this.marcas(); }); // la misma app abierta en dos sitios: es un solo carrito
     document.addEventListener('change', (e) => { if (e.target.id === 'pH') { const h = Carta.huecos().find((x) => x.iso.slice(0, 16) === e.target.value); Cesta.para = h ? h.iso : null; Cesta.guarda(); } });
   }
 };
 Object.assign(CLUB, {
-  suyo: ['comandas'], padres: { plato: 'carta', pedido: 'carta', comanda: 'pedidos', pedidos: 'cuenta', precios: 'carta', ...CLUB.padres },
-  pantallas: { ...CLUB.pantallas, carta: Pedir.carta, precios: Pedir.lista, _plato: Pedir.plato, pedido: Pedir.carrito, pedidos: Pedir.historial, _comanda: Pedir.comanda },
+  suyo: ['comandas'], padres: { plato: 'carta', pedido: 'carta', kiosco: 'pedido', comanda: 'pedidos', pedidos: 'cuenta', precios: 'carta', ...CLUB.padres },
+  pantallas: { ...CLUB.pantallas, carta: Pedir.carta, precios: Pedir.lista, _plato: Pedir.plato, pedido: Pedir.carrito, kiosco: Pedir.kiosco, pedidos: Pedir.historial, _comanda: Pedir.comanda },
   abre: { entrar: (con, atras) => { if (!atras) { Club.alta = 'nueva'; Club.tras = null; } }, plato: (ref, atras) => Pedir.empiezaPlato(ref, atras), comanda: () => setTimeout(() => Pedir.vigila()), pedido: () => setTimeout(() => Pedir.vigila()) },
-  alPintar: { ...CLUB.alPintar, plato: () => Pedir.refresca(), carta: () => Pedir.espia(), pedido: () => { for (const id in Pedir.F) { const i = $('#' + id); if (i && !i.checked && (i.type === 'checkbox' || !i.value)) i[i.type === 'checkbox' ? 'checked' : 'value'] = Pedir.F[id]; } } },
+  alPintar: { ...CLUB.alPintar, plato: () => Pedir.refresca(), carta: () => Pedir.espia(), kiosco: () => Pedir.marcas(), pedido: () => { for (const id in Pedir.F) { const i = $('#' + id); if (i && !i.checked && (i.type === 'checkbox' || !i.value)) i[i.type === 'checkbox' ? 'checked' : 'value'] = Pedir.F[id]; } } },
   async trae(C) {
     const cuenta = () => { const c = Cesta.cuentas(); return [JSON.stringify([Cesta.L, Cesta.vale, c.lineas.map((x) => !!x.mal)]), c.total]; }, [que, total] = cuenta(), [, l] = await Promise.all([Carta.trae(), (async () => {
       const id = await Pedir.llego(), l = Api.ses ? await Api.rpc('app_comandas') : []; if (id) setTimeout(() => { toast('Tu pedido sí que llegó'); C.ve('comanda-' + id); }); return l;
     })()]);
-    const [ahora, son] = cuenta(); if (C.en === 'pedido' && !Pedir.enviando && ahora === que && son !== total) toast(`El precio ha cambiado: ahora son ${eur(son)}`); // lo mismo de antes, a otro precio
+    const [ahora, son] = cuenta(); if (['pedido', 'kiosco'].includes(C.en) && !Pedir.enviando && ahora === que && son !== total) toast(`El precio ha cambiado: ahora son ${eur(son)}`); // lo mismo de antes, a otro precio
     const eran = C.D.comandas || []; C.D.comandas = l; Promise.resolve(C.trayendo).then(() => { for (const x of l) Pedir.noticia(eran.find((k) => k.id === x.id), x); Pedir.vigila(); }); // después de los puntos: que esté listo es lo último que se tiene que ver
     return { comandas: l };
   }
