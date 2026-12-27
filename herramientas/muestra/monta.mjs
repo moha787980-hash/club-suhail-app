@@ -4,12 +4,13 @@
 //
 // Deja una carpeta con todo, lista para abrir: sitio-kebab o sitio-super. Tarda unos segundos. Dónde la deja, y de dónde coge PGlite y la caja, está en sitios.cjs.
 // Las páginas del proyecto no se copian a mano ni se cambian por dentro: se les pone delante muestra/marco.js, que es quien hace de internet y de móvil.
+// Al lado deja la lista de sus archivos lista para enviarla (sitio-….envio-1.json, y otra más si pasan de 256).
 // Si algo de lo que busca ya no está, se para y dice qué; la muestra que hubiera antes se queda como estaba.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { haceBase, empaqueta, lee } from './monta/base.mjs'; import { ponPglite } from './monta/pglite.mjs'; import { montaCaja, secretos, nombres } from './monta/caja.mjs'; import sitios from './sitios.cjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), F = AQUI + '/fuente', CAJA = sitios.caja, PGLITE = [sitios.pglite + '/dist', sitios.pglite].find((d) => fs.existsSync(d + '/pglite.wasm')), VERSION = '0.6.4';
-const NOTA = 'no llega a nadie y se borra al cerrar.';
+const TOPE = 256, NOTA = 'no llega a nadie y se borra al cerrar.';
 
 const TIENDAS = {
   kebab: {
@@ -131,6 +132,7 @@ function repasa(caja, legales) {
   for (const [f, n, que] of AYUDA) if (!app(f).includes(n)) avisos.push(`en web/${f} ya no está «${n}»: puede no ir ${que}. Se arregla en muestra/marco.js`);
   const DICE = caja ? [] : [['js/comandas.js', 'Está listo', 'Entregado', "'Cobrar'", "'Cocina'", "'Entregar'"], ['caja.html', "'Entregar'"]]; for (const [f, ...frases] of DICE) for (const x of frases) if (!app(f).includes(x)) avisos.push(`la guía dice «${x}» y en web/${f} ya no pone eso`);
   const servidor = lee(F + '/muestra/servidor.js'); for (const [f, t] of texto) if (/^app\//.test(f)) for (const x of new Set([...t.matchAll(/\/functions\/v1\/([\w-]+)/g)].map((m) => m[1]))) if (!servidor.includes(`/functions/v1/${x}'`)) avisos.push(`${f} llama a «${x}» y la muestra no sabe contestarle: hay que ponerlo en muestra/servidor.js`);
+  const acciones = caja && [...lee(P + '/supabase/functions/tpv/index.ts').matchAll(/case "(\w+)"/g)].map((m) => m[1]).filter((x) => !new RegExp(`\\b${x}(\\(|:)`).test(servidor)); if (acciones && acciones.length) avisos.push(`la función «tpv» de la caja hace ahora «${acciones.join('», «')}» y la de la muestra no: hay que ponerlo en muestra/servidor.js`);
   // nada que no pueda ir: claves, la dirección de la base de verdad, nombres, teléfonos o correos de personas
   const config = lee(WEB + '/js/config.js'), prohibido = [...config.matchAll(/['"]([^'"\s]{20,})['"]/g)].map((m) => m[1]), deVerdad = /https:\/\/([a-z0-9]{15,})\.supabase/.exec(config); if (deVerdad) prohibido.push(deVerdad[1]);
   const gente = caja ? [...nombres(lee(CAJA)), 'supabase\\.co'] : []; if (caja) prohibido.push(...secretos(lee(CAJA)));
@@ -155,9 +157,12 @@ function repasa(caja, legales) {
 function resumen(base, motor, caja, faltan) {
   const L = todos(FIN).map((f) => [f, fs.statSync(`${FIN}/${f}`).size]), MB = (n) => (n / 1e6).toFixed(2).replace('.', ',') + ' MB', suma = (r) => L.filter(([f]) => r.test(f)).reduce((n, [, x]) => n + x, 0);
   const d = base.datos, may = [...L].sort((a, b) => b[1] - a[1])[0];
+  const turno = (f) => (f === 'index.html' ? 0 : /\/img\/productos\//.test(f) ? 2 : 1), orden = L.map(([f]) => f).sort((a, b) => turno(a) - turno(b)), envios = [],        // en el primer envío, todo lo que hace falta para que ya funcione; si sobra algo, que sean fotos
+    al = path.dirname(FIN) + '/'; for (const f of fs.readdirSync(al)) if (f.startsWith(T.sitio + '.envio-')) fs.rmSync(al + f);
+  for (let i = 0; i < orden.length; i += TOPE) { envios.push(`${FIN}.envio-${envios.length + 1}.json`); fs.writeFileSync(envios.at(-1), JSON.stringify(orden.slice(i, i + TOPE).map((f) => ({ as: f, path: `${FIN}/${f}` })), null, 1)); }
   console.log(`${FIN}\n  ${L.length} archivos, ${MB(suma(/./))}: motor de la base ${MB(suma(/^base\/pglite/))}, datos ${MB(suma(/datos\.bin/))}, fotos y letras ${MB(suma(/\/img\/|\/letras\//))}, lo demás ${MB(suma(/\.(html|css|js)$/) - suma(/^base\/pglite\/.*\.js$/))}`);
-  console.log(`  El más grande, ${may[0]}: ${MB(may[1])}. ${L.length > 256 ? `Van más de 256: hay que mandarlo en ${Math.ceil(L.length / 256)} envíos, el primero con index.html` : 'Cabe en un solo envío'}`);
-  console.log(`  Base: ${base.orden.length} archivos SQL del proyecto, ${d.clientes} clientes inventados, ${d.pedidos ? d.pedidos + ' pedidos' : d.compras + ' compras'}, ${d.ofertas.length} ofertas. De PGlite, ${motor.archivos[0]} de ${motor.archivos[1]} archivos`);
+  console.log(`  El más grande, ${may[0]}: ${MB(may[1])}. ${envios.length > 1 ? `Van más de ${TOPE}: hay que mandarlo en ${envios.length} envíos, el primero con index.html` : 'Cabe en un solo envío'}: ${envios.map((f) => path.basename(f)).join(' y ')}`);
+  console.log(`  Base: ${base.orden.length} archivos SQL del proyecto, ${d.clientes} clientes inventados, ${d.pedidos ? d.pedidos + ' pedidos' : d.compras + ' compras'}, ${d.ofertas.length} ${d.ofertas.length === 1 ? 'oferta' : 'ofertas'}. De PGlite, ${motor.archivos[0]} de ${motor.archivos[1]} archivos`);
   if (caja && caja.puesto) console.log('  La caja no llevaba el enlace del proyecto: se le ha puesto el de integracion-caja/enlace-app.js');
   for (const a of avisos) console.log('  AVISO: ' + a);
   if (faltan) process.exitCode = 1;
