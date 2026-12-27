@@ -31,7 +31,7 @@ s = su.cursor()
 for u, e in [(admin,'a@x.es'),(cajero,'c@x.es'),(cli_user,'cliente@x.es'),(intruso,'i@x.es')]:
     s.execute("insert into auth.users values (%s,%s)", (str(u), e))
 s.execute("insert into staff values (%s,'Encargado','admin','supermercado',true,now())", (str(admin),))
-s.execute("insert into staff values (%s,'Hakim','cajero','supermercado',true,now())", (str(cajero),))
+s.execute("insert into staff values (%s,'Irene','cajero','supermercado',true,now())", (str(cajero),))
 
 A, C, U, X = conn(admin), conn(cajero), conn(cli_user), conn(intruso)
 anon = conn(role='anon')

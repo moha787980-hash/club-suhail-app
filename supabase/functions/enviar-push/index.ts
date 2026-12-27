@@ -26,11 +26,12 @@ const plazo = <T>(p: Promise<T>, ms = 8000) => { let t: ReturnType<typeof setTim
 // Veinticinco a la vez: uno detrás de otro, con muchos socios, la página del encargado se cansaba de esperar. El móvil que ya no existe se borra.
 // Cada cien dice por cuántos va: Supabase para la función cuando lleva dos segundos de procesador, y así lo apuntado es lo que de verdad ha salido
 async function manda(moviles: Movil[], aviso: Record<string, string>, como = {}, van: (n: number) => PromiseLike<unknown> = async () => {}) {
-  webpush.setVapidDetails("mailto:" + (Deno.env.get("VAPID_EMAIL") ?? "club@clubsuhail.com"), CLAVE!, Deno.env.get("VAPID_PRIVATE")!);
+  // La firma dice a Google, a Apple o a Mozilla de quién es el aviso y vale para todos sus móviles: se hace una para cada uno y no una por móvil, que es lo que más cuesta
+  const firmas = new Map<string, string>(), firma = (e: string) => { const de = new URL(e).origin; let f = firmas.get(de); if (!f) firmas.set(de, f = webpush.getVapidHeaders(de, "mailto:" + (Deno.env.get("VAPID_EMAIL") ?? "club@clubsuhail.com"), CLAVE!, Deno.env.get("VAPID_PRIVATE")!, "aes128gcm").Authorization as string); return f; };
   let enviados = 0, caducadas = 0; const texto = JSON.stringify(aviso), cola = [...moviles];
   await Promise.all(Array.from({ length: 25 }, async () => {
     for (let m; (m = cola.shift());) {
-      try { await plazo(webpush.sendNotification({ endpoint: m.endpoint, keys: { p256dh: m.p256dh, auth: m.auth } }, texto, como)); if (++enviados % 100 === 0) await van(enviados); }
+      try { await plazo(webpush.sendNotification({ endpoint: m.endpoint, keys: { p256dh: m.p256dh, auth: m.auth } }, texto, { ...como, headers: { Authorization: firma(m.endpoint) } })); if (++enviados % 100 === 0) await van(enviados); }
       catch (e) {
         const { statusCode: n, message } = e as { statusCode?: number; message: string };
         if (n === 404 || n === 410) { await db.from("push_subs").delete().eq("endpoint", m.endpoint); caducadas++; } else console.error("aviso sin enviar", n ?? "", message);
