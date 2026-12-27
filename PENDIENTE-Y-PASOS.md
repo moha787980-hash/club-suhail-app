@@ -74,7 +74,7 @@ Si Mosaico te dio un enlace, los pasos 2 y 3 son los de su página. **Cuando el 
 **Si la tarjeta del Kebab la da la app, y un cliente…**
 
 - **ha cambiado de móvil:** entra con su teléfono y las 4 últimas cifras de su tarjeta. Si no las sabe, el personal lo busca en `caja.html` → «Tarjetas» y le da un código.
-- **ha perdido la tarjeta:** Gestión → Clientes → su nombre → «Cambiar o bloquear» → «Cambiar por otra». Los puntos se pasan en el kiosco.
+- **ha perdido la tarjeta:** Gestión → Más → Clientes → su nombre → «Cambiar o bloquear» → «Cambiar por otra». Los puntos se pasan en el kiosco.
 - **se equivocó de teléfono:** en su ficha, «Corregir sus datos».
 - **quiere borrarse:** lo hace él en la app, o tú en su ficha con «Dar de baja». En el kiosco se borra aparte, con el número de su tarjeta: apúntalo antes.
 - **lee «Ahora mismo se está apuntando mucha gente»:** la app da como mucho 120 tarjetas en una hora y 500 en un día. Que pruebe más tarde.
