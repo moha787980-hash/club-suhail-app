@@ -17,7 +17,7 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 | `app-movil/` | Las dos apps de Android. Se crean a mano en GitHub (Actions → Apps Android). Son de prueba y no se reparten: falta la firma fija |
 | `supabase/migrations/` | La base de datos, en orden: tablas, permisos y funciones. `INSTALAR_TODO.sql` las lleva juntas, con las tarjetas impresas (`seed.sql`), para un servidor nuevo |
 | `supabase/publicar/` | Los pasos para publicar, comprobar y volver atrás |
-| `supabase/functions/` | `tpv` (la caja del súper), `personal` (alta de trabajadores) y `enviar-push` (avisos al móvil) |
+| `supabase/functions/` | `tpv` (la caja del súper), `personal` (alta de trabajadores), `enviar-push` (avisos al móvil) y `cartera` (la tarjeta en Apple Wallet y Google Wallet: hecha y apagada) |
 | `integracion-caja/` | Lo que une Caja Suhail con la app: socios, tickets, ofertas y copias |
 | `herramientas/catalogo.py` | Hace la carta del Kebab, con sus precios y sus fotos, con la que empieza la base. Después se cambia en Gestión. El súper no tiene productos: se quitaron el 27-12-2026, y están en el commit `b9e97c7` |
 | `herramientas/numeros.py` | Hace números de tarjeta del Kebab para dar en el móvil. Lo que saca no se sube nunca aquí |
@@ -93,6 +93,29 @@ Un 400 es un no: esa compra no se repite. Con un 5xx, un 401 o un 429, la caja l
 Las del Kebab no se mezclan con las del supermercado. Sus números no están aquí, porque este repositorio lo puede ver cualquiera: se añaden en Gestión → Tarjetas, y los mismos en el kiosco.
 
 Antes de encargar las de plástico: pide 5 o 10 a la imprenta y pásalas por el lector. Las del súper, en `/caja.html`: haz el alta de una, cobra 40 € y mira que da 8 puntos. Las del Kebab, en el kiosco.
+
+## La cartera del móvil, el día que haya cuenta
+
+La función `cartera` mete la tarjeta en Apple Wallet o en Google Wallet. No mira la base ni guarda nada. Cada una se enciende por su lado, y sin sus secretos contesta que todavía no se puede.
+
+1. **La función:** despliega `cartera` con todos sus archivos `.ts` y sin *Verify JWT*, porque la abre un enlace.
+2. **Apple:** con la cuenta de desarrollador, crea un *Pass Type ID* y su certificado ([los pasos](https://developer.apple.com/help/account/capabilities/create-wallet-identifiers-and-certificates)), y baja el certificado intermedio [WWDR **G4**](https://www.apple.com/certificateauthority/).
+3. **Google:** crea la cuenta de emisor en la *Google Pay & Wallet Console*. En Google Cloud activa la *Google Wallet API*, crea una cuenta de servicio con una clave JSON y dale acceso en la consola, en *Users*. Empieza en modo de prueba: solo la pueden guardar los correos que pongas. Con la ficha del negocio completa y una tarjeta ya hecha, pide [el acceso para publicar](https://developers.google.com/wallet/retail/loyalty-cards/test-and-go-live/request-publishing-access) y espera su respuesta.
+4. **Los secretos**, en *Edge Functions → Secrets*:
+
+| Secreto | Qué se pega |
+|---|---|
+| `APPLE_PASS_TIPO` | El *Pass Type ID*: empieza por `pass.` |
+| `APPLE_EQUIPO` | El *Team ID* de la cuenta |
+| `APPLE_CERTIFICADO` y `APPLE_WWDR` | El certificado del pase y el intermedio, los dos en PEM: `openssl x509 -inform der -in archivo.cer` |
+| `APPLE_CLAVE` | La clave con la que se pidió el certificado, sin contraseña: `openssl pkcs8 -topk8 -nocrypt -in clave.pem` |
+| `GOOGLE_EMISOR` | El *Issuer ID* |
+| `GOOGLE_CLAVE` | El archivo `.json` de la cuenta de servicio, entero |
+
+5. **Pruébala** en un iPhone y en un Android de verdad, abriendo `…/functions/v1/cartera?en=apple&n=NÚMERO&de=Ana` (o `en=google`).
+6. **En la app:** en `web/js/config.js`, `wallet`, pon `true` en la que funcione. El botón sale solo.
+
+El certificado de Apple caduca: apunta la fecha. Al pedir otro se cambian `APPLE_CERTIFICADO` y `APPLE_CLAVE`. Las tarjetas ya guardadas siguen valiendo.
 
 ## Seguridad y datos (RGPD)
 
