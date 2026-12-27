@@ -24,15 +24,15 @@ const Pedir = {
   como() {
     const p = Carta.pedidos; if (!Carta.enciende) return ''; if (p.pausa) return '<p class="estado para">Ahora mismo no cogemos pedidos por la app. Pide en el mostrador o prueba en un rato.</p>';
     if (Carta.abierto() === false) { const abre = Carta.cuandoAbre(); return `<p class="estado para">Ahora está cerrado.${abre ? ` ${abre}.` : ''}${this.no() ? '' : ' Puedes dejarlo pedido.'}</p>`; }
-    return `<p class="estado">${this.antes() ? `Lo tienes en unos ${p.minutos} minutos. Pagas al recogerlo.` : 'Pide aquí y paga en el mostrador. Lo preparamos cuando llegues.'}</p>`;
+    const cierra = Carta.cierra(); return `<p class="estado">${cierra ? `Cerramos a las ${cierra}. ` : ''}${this.antes() ? `Lo tienes en unos ${p.minutos} minutos. Pagas al recogerlo.` : 'Pide aquí y paga en el mostrador. Lo preparamos cuando llegues.'}</p>`;
   },
 
   // A qué horas puede venir. Recién abierto aún no da tiempo a prepararlo
-  horas() { const d = +Carta.ahora() - Date.now(), hace = Carta.pedidos.minutos * 6e4; return Carta.huecos().filter((h) => Carta.abierto(new Date(Date.parse(h.iso) + d - hace)) !== false); },
+  horas() { return Carta.huecos().filter((h) => Carta.abierto(new Date(h.en - Carta.pedidos.minutos * 6e4)) !== false); },
   // Por qué no se puede pedir ahora mismo. Vacío: sí se puede
   no() {
     const m = Carta.pedidos; if (!Carta.enciende || m.pausa) return 'Ahora no cogemos pedidos'; if (this.vivas(Club).length > 1) return 'Ya tienes dos en marcha'; if (Carta.abierto() !== false) return '';
-    const h = this.horas()[0]; return h && (this.antes() || Date.parse(h.iso) - Date.now() < 216e5) ? '' : 'Ahora está cerrado'; // cerrado, solo si abre pronto: el que se paga al llegar se borra solo a las 12 horas
+    const h = this.horas()[0]; return h && (this.antes() || h.en - Carta.ahora() < 216e5) ? '' : 'Ahora está cerrado'; // cerrado, solo si abre pronto: el que se paga al llegar se borra solo a las 12 horas
   },
 
   // ---- un plato, con sus opciones ----
@@ -101,7 +101,7 @@ const Pedir = {
     }
     const f = $('#fiF'); if (f.getAttribute('src') !== l.f) { const i = new Image(); i.onload = () => { if (this.P.ref === p.ref && $('#fiF')) $('#fiF').src = l.f; }; i.src = l.f; }
     $('#fiN').textContent = S.n; $('#fiC').innerHTML = `<span>${l.falta ? 'Falta elegir' : Cesta.L.includes(S.en) ? 'Guardar' : 'Añadir'}</span><b>${euros(l.i)}</b>`;
-    $('[data-p="n:-1"]').disabled = S.n <= 1; $('[data-p="n:1"]').disabled = S.n >= 20; S.antes.set(S.ref, { ref: S.ref, sel: structuredClone(S.sel), n: S.n, en: S.en, de: S.de });
+    $('[data-p="n:-1"]').disabled = S.n <= 1; $('[data-p="n:1"]').disabled = S.n >= 20; S.antes.set(S.ref, { ref: S.ref, sel: JSON.parse(JSON.stringify(S.sel)), n: S.n, en: S.en, de: S.de });
   },
   elige(gr, id, quita) {
     const S = this.P, p = Carta.plato(S.ref); if (!p) return Club.pinta(); const g = Carta.grupos(p).find((x) => x.ref === gr), l = [...(S.sel[gr] || [])], i = l.lastIndexOf(id); if (!g) return;
@@ -119,7 +119,7 @@ const Pedir = {
     const S = this.P, l = Carta.linea({ ref: S.ref, n: S.n, op: S.sel });
     if (l.falta) return this.senala($(`#g-${l.falta.ref}`));
     if (l.mal) return toast(l.mal, true);
-    const en = Cesta.L.indexOf(S.en), cambia = en >= 0; if (!this.mete({ ref: S.ref, n: S.n, op: S.sel }, cambia ? en : null)) return; S.antes.delete(S.ref); this.di(cambia ? 'Cambiado' : `Añadido: ${l.t}`); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} if (S.de && (history.state || {}).n > 1) history.go(-2); else Club.vuelve(); // desde «Hazlo menú» se salta la ficha del plato suelto
+    const en = Cesta.L.indexOf(S.en), cambia = en >= 0; if (!this.mete({ ref: S.ref, n: S.n, op: S.sel }, cambia ? en : null)) return; S.antes.delete(S.ref); const B = document.body.style; B.pointerEvents = 'none'; setTimeout(() => { B.pointerEvents = ''; }, 400); this.di(cambia ? 'Cambiado' : `Añadido: ${l.t}`); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} if (S.de && (history.state || {}).n > 1) history.go(-2); else Club.vuelve(); // desde «Hazlo menú» se salta la ficha del plato suelto. El segundo toque de quien toca dos veces no cae en lo que sale debajo
   },
 
   // ---- el carrito ----
@@ -133,6 +133,7 @@ const Pedir = {
     for (const l of c.lineas) { const p = Carta.plato(l.ref), s = p && Carta.seccion(p.seccion); for (const r of (s && s.combina) || []) { const x = Carta.plato(r); if (x && !hay.has(r) && !Carta.agotado(x) && !L.includes(x) && !(r === 'lata' && bebe)) L.push(x); } }
     return L.slice(0, 6);
   },
+  F: {}, // lo que ha escrito de sus datos: si sale a mirar la carta y vuelve, sigue puesto
   // Los cupones y premios que se pueden meter en el pedido
   cupon: (o) => ({ oferta: { id: o.id, titulo: o.titulo, foto: o.foto_url, dto_tipo: o.dto_tipo, dto_valor: o.dto_valor, dto_minimo: o.dto_minimo, dto_producto: o.dto_producto } }),
   cual: (v) => (v.oferta ? 'o' + v.oferta.id : 'p' + v.premio.id),
@@ -150,19 +151,21 @@ const Pedir = {
     const v = Cesta.vale; if (!v || !Club.D.ofertas) return; const c = Cesta.cuentas(), x = this.vales(c.suma, c.lineas).find((y) => y.id === this.cual(v)); if (x && JSON.stringify(x.v) === JSON.stringify(v)) return;
     Cesta.vale = x ? x.v : null; Cesta.guarda(); if (!x) toast(`${v.oferta ? 'Ese cupón' : 'Ese premio'} ya no está`, true);
   },
+  // La hora que eligió ya no vale: se dice. Cambiarla por «cuanto antes» sin avisar es hacerle la comida cuando no está
+  horaAlDia() { if (!Cesta.para || !Cesta.n || !Carta.D || (this.antes() && this.horas().some((h) => h.iso.slice(0, 16) === Cesta.para.slice(0, 16)))) return; const t = this.hora(Cesta.para); Cesta.para = null; Cesta.guarda(); if (this.antes()) toast(`Para ${t} ya no da tiempo. Elige otra hora.`, true); },
   // El botón lleva puesto el total que enseña: si al tocarlo la cuenta ya es otra, no se pide y se dice
   boton() { const no = this.no(), t = Cesta.cuentas().total; return `<button class="cta" id="pB" data-p="pide:${t}"${this.enviando || no ? ' disabled' : ''}><span>${this.enviando ? 'Enviando…' : no || 'Pedir'}</span><b>${euros(t)}</b></button>`; },
   carrito() {
-    const P = Pedir; P.alDia(); const c = Cesta.cuentas(), y = this.yo, m = Carta.pedidos, cab = `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>Tu pedido</h1></header>`;
+    const P = Pedir; P.alDia(); P.horaAlDia(); const c = Cesta.cuentas(), y = this.yo, m = Carta.pedidos, cab = `<header class="alto"><button class="redondo" data-vuelve aria-label="Volver">${ico('volver')}</button><h1>Tu pedido</h1></header>`;
     if (!c.n) return `${cab}<section class="vacio"><img src="img/k/kebabs.webp" alt="" width="960" height="768"><h2>Aún no has puesto nada</h2><p>Elige en la carta y lo verás aquí.</p><button class="cta" data-ve="carta">Ver la carta</button></section>${P.repite(this)}`;
-    const v = Cesta.vale, hay = P.vales(c.suma, c.lineas), comb = P.combina(c), H = P.antes() ? P.horas() : [], ya = Carta.abierto() !== false, valen = hay.filter((x) => !x.no).length;
+    const v = Cesta.vale, hay = P.vales(c.suma, c.lineas), comb = P.combina(c), H = P.antes() ? P.horas() : [], ya = Carta.abierto() !== false, es = (h) => h.iso.slice(0, 16) === (Cesta.para || '').slice(0, 16), junto = ya && H.length && !es(H[0]) && H[0].en - Carta.ahora() < (m.minutos + 15) * 6e4, valen = hay.filter((x) => !x.no).length;
     return `${cab}${P.vivas(this).length > 1 ? `<p class="estado para">Ya tienes dos pedidos en marcha. Cuando recojas uno, podrás hacer otro.</p>${P.activa(this)}` : P.como() || '<p class="estado para">Ahora no se puede pedir desde la app. Pide en el mostrador.</p>'}<section class="caja lis">${c.lineas.map((l, i) => P.linea(l, i)).join('')}<button class="fila mas" data-ve="carta">${ico('mas')}<b>Añadir algo más</b></button></section>
       ${comb.length ? `<div class="sobre"><h2>¿Te falta algo?</h2></div><div class="tira pls">${comb.map((p) => P.tarjeta(p)).join('')}</div>` : ''}
       ${v ? `<section class="caja"><div class="fila val"><div><b>${esc(v.oferta ? v.oferta.titulo : v.premio.nombre)}</b><small>${c.dto ? `Te quita ${euros(c.dto)}` : esc((hay.find((x) => x.id === P.cual(v)) || {}).no || 'No vale para este pedido')}</small></div><button class="enlace" data-p="quitavale">Quitar</button></div></section>` : hay.length ? `<section class="caja"><button class="fila va" data-p="vales"><div><b>Usar un cupón${Club.cerrado ? '' : ' o un premio'}</b><small>${valen ? `${plural(valen, 'vale', 'valen')} para este pedido` : 'Mira cuáles tienes'}</small></div>${ico('va')}</button></section>` : ''}
-      ${H.length ? `<label class="fld"><span>¿Cuándo vienes?</span><select id="pH">${ya ? `<option value="">Cuanto antes, en unos ${m.minutos} min</option>` : ''}${H.slice(ya ? 1 : 0).map((h) => `<option value="${h.iso.slice(0, 16)}"${(Cesta.para || '').slice(0, 16) === h.iso.slice(0, 16) ? ' selected' : ''}>${h.t}</option>`).join('')}</select></label>` : ''}
+      ${H.length ? `<label class="fld"><span>¿Cuándo vienes?</span><select id="pH">${ya ? `<option value="">Cuanto antes, en unos ${m.minutos} min</option>` : ''}${H.slice(junto ? 1 : 0).map((h) => `<option value="${h.iso.slice(0, 16)}"${es(h) ? ' selected' : ''}>${h.t}</option>`).join('')}</select></label>` : ''}
       <label class="fld"><span>¿Algo que tengamos que saber?</span><textarea id="pNota" rows="2" maxlength="200" placeholder="Por ejemplo: la carne muy hecha">${esc(Cesta.nota)}</textarea></label><p class="info">Si tienes una alergia, dilo en el mostrador.</p>
       ${y ? '' : `<section class="caja datos"><div class="b"><h2>Tus datos</h2><p class="info">Para llamarte por tu nombre cuando esté listo.</p><label class="fld"><span>Nombre</span><input id="pN" autocomplete="given-name" maxlength="60"></label><label class="fld"><span>Teléfono móvil</span><input id="pT" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></label>
-        <label class="chk"><input type="checkbox" id="pC"><span>Tengo ${CLUB.edad} años o más y acepto las ${enlaza('condiciones', 'condiciones')}.</span></label><label class="chk"><input type="checkbox" id="pO"><span>Quiero recibir ofertas de ${esc(CLUB.nombre)}. Lo puedo quitar cuando quiera.</span></label>
+        <label class="chk"><input type="checkbox" id="pC"><span>Tengo ${CLUB.edad} años o más y acepto las ${enlaza('condiciones', 'condiciones')}.</span></label><label class="chk"><input type="checkbox" id="pO"><span>Quiero recibir ofertas de ${esc(CLUB.nombre)} en la app, con avisos en el móvil y por WhatsApp. Puedo quitarlo cuando quiera en Mi cuenta.</span></label>
         <p class="info mt">${esc(CLUB.titular || CLUB.nombre)} usa tu nombre, tu teléfono y tus pedidos para prepararlos. ${enlaza('privacidad', 'Privacidad')}</p><p class="mt"><button class="enlace" data-p="tengo">Ya tengo cuenta</button></p></div></section>`}
       <section class="caja sumas"><p><span>${plural(c.n, 'producto', 'productos')}</span><span>${eur(c.suma)}</span></p>${c.dto ? `<p class="dto"><span>Descuento</span><span>−${eur(c.dto)}</span></p>` : ''}<p class="tot"><span>Total</span><span>${eur(c.total)}</span></p><p class="info">${y ? `A nombre de ${esc(y.nombre)}. ` : ''}Se paga en el mostrador.</p></section>
       <p class="err" id="pE" role="alert"></p>
@@ -181,9 +184,10 @@ const Pedir = {
       await this.mira; if (!Cesta.n) return;                                          // el de antes sí que llegó: ya se está enseñando
       if (Club.yo && !Api.ses) throw new Error('Tu sesión ha caducado.');
       if (!Club.yo && !await this.crea(er)) return;
+      if (Cesta.cuentas().total !== visto) { Club.pinta(); return er(`El precio ha cambiado. Ahora son ${eur(Cesta.cuentas().total)}: míralo y toca «Pedir» otra vez.`); } // al crear la cuenta se vuelve a leer la carta
       const r = await Cesta.pide(); if (r.error) return await this.noPudo(r, er);
       if (r.ya) await Club.trae(true); else { await Club.trayendo; Club.D.comandas = [r, ...(Club.D.comandas || []).filter((k) => k.id !== r.id)]; Club.guarda(); } // lo que ya se estaba leyendo no lo trae: se espera, para que no lo borre
-      Club.ve('comanda-' + r.id, true); if (r.ya) toast('Tu pedido ya había llegado'); else Club.trae(true);
+      Club.ve('comanda-' + r.id, true); if (r.ya) toast('Tu pedido ya había llegado. Lo que has cambiado después no va en él.', true); else Club.trae(true);
     } catch (e) {
       corte = e.red; if (!e.red && Club.yo && !Api.ses) { await Club.trae(true); er('Tu sesión ha caducado. Toca «Ya tengo cuenta» para entrar.'); }
       else er(e.red ? `${/internet/.test(e.message) ? 'Se ha cortado internet.' : 'Ahora no funciona.'} Toca «Pedir» otra vez: si ya nos ha llegado, no sale dos veces.` : e.message);
@@ -200,9 +204,10 @@ const Pedir = {
     const falta = v('pN').trim().length < 2 ? ['Escribe tu nombre.', 'pN'] : tel.length < 9 ? ['Escribe tu teléfono, con sus 9 cifras.', 'pT'] : !$('#pC').checked ? ['Acepta las condiciones para seguir.', 'pC'] : null;
     if (falta) { const c = $('#' + falta[1]), l = c.closest('label'); l.classList.add('mal2'); l.dataset.falta = falta[0]; this.di(falta[0]); c.focus({ preventScroll: true }); l.scrollIntoView({ block: 'center', behavior: quieto() ? 'auto' : 'smooth' }); return false; }
     if (!Api.ses) await Api.entrarAnonimo();
-    const r = await Api.rpc('app_alta', { p_nombre: v('pN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#pO').checked, p_cumple: null, p_club: CLUB.club, p_codigo: (!Club.cerrado && Tarjeta.numero) || null });
-    if (r.error) { er(r.error.replace('ya tiene tarjeta. Entra con «Ya tengo tarjeta»', 'ya tiene cuenta. Toca «Ya tengo cuenta»')); if (!/ya tiene una cuenta/i.test(r.error)) return false; }
-    document.activeElement.blur(); await Club.trae(true); return !!Club.yo;
+    const r = await Api.rpc('app_alta', { p_nombre: v('pN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#pO').checked, p_cumple: null, p_club: CLUB.club, p_codigo: (!Club.cerrado && Club.plast) || null });
+    if (r.error && Club.plast && /tarjeta no se puede usar/.test(r.error)) { Club.plastico = null; er('Tu tarjeta de plástico no se puede usar. Toca «Pedir» otra vez para seguir sin ella, y pregunta en el mostrador.'); return false; }
+    if (r.error) { er(r.error); if (!/ya tiene una cuenta/i.test(r.error)) return false; }
+    document.activeElement.blur(); await Club.trae(true); if (Club.yo) this.F = {}; else er('Se ha cortado internet. Toca «Pedir» otra vez.'); return !!Club.yo;
   },
   async noPudo(r, er) {
     if (r.por === 'cupon') Cesta.vale = null; if (r.por === 'hora' || r.por === 'cerrado') Cesta.para = null; Cesta.guarda(); await Club.trae(true); // la carta, el horario y lo suyo, como están ahora
@@ -291,6 +296,7 @@ const Pedir = {
   avisa: () => Club.push.vale() && Notification.permission === 'default',
   async toca(e) {
     const b = e.target.closest('[data-p]'); if (!b || b.disabled) return; const [q, a, z] = b.dataset.p.split(':'), S = this.P;
+    if (this.enviando && ['mas', 'ln', 'cambia', 'echa', 'usa', 'vale', 'quitavale', 'repite'].includes(q)) return toast('Espera, estamos enviando tu pedido'); // lo que se añadiera ahora no iría en él
     if (q === 'mas') { const p = Carta.plato(a), op = p && this.directo(p); if (!p) return; if (!op) return Club.ve('plato-' + a); if (!this.mete({ ref: a, n: 1, op })) return; this.di(`Añadido: ${p.nombre}`); b.classList.add('ya'); setTimeout(() => b.classList.remove('ya'), 700); if (Club.en === 'pedido') this.pinta(); return; }
     if (q === 'fam') { if (Club.en !== 'carta') { Club.ve('carta'); return requestAnimationFrame(() => this.vaA(a)); } return this.vaA(a); }
     if (q === 'op' || q === 'qt') return this.elige(a, z, q === 'qt');
@@ -306,7 +312,7 @@ const Pedir = {
       const o = (Club.D.ofertas || []).find((x) => x.id === +a); if (!o) return; Cesta.vale = this.cupon(o); cerrarModal();
       const p = Carta.plato(o.dto_producto); if (p && !Cesta.L.some((l) => l.ref === p.ref)) { Cesta.guarda(); toast('Cupón puesto. Añade el plato y se descuenta solo.'); return Club.ve('plato-' + p.ref); } Cesta.guarda(); if (Cesta.n) return Club.ve('pedido'); toast('Cupón puesto. Se descuenta solo al pedir.'); return Club.ve('carta');
     }
-    if (q === 'tengo') { Club.alta = 'ya'; Club.tras = 'pedido'; return Club.ve('entrar'); }
+    if (q === 'tengo') { Club.ve('entrar'); Club.alta = 'ya'; Club.tras = 'pedido'; return Club.pinta(); }
     if (q === 'pide') return this.pide(+a);
     if (q === 'aqui') return seguro(async () => { this.cambia(await Api.rpc('app_comanda_aqui', { p_id: +a })); toast('Ya saben que has llegado'); }, b);
     if (q === 'cancela') return Club.pregunta('¿Cancelar el pedido?', 'Aún no lo hemos empezado. No tienes que pagar nada.', 'Sí, cancelar', async () => {
@@ -324,18 +330,18 @@ const Pedir = {
   empieza() {
     Carta.abre(CLUB.club); Cesta.abre(); Cesta.cambia = () => this.barra();
     document.addEventListener('click', (e) => this.toca(e));
-    document.addEventListener('input', (e) => { const l = e.target.closest('.mal2'); if (l) l.classList.remove('mal2'); if (e.target.id === 'pNota') { Cesta.nota = e.target.value.slice(0, 200); Cesta.guarda(); } });
+    document.addEventListener('input', (e) => { const i = e.target, l = i.closest('.mal2'); if (l) l.classList.remove('mal2'); if (i.closest('.datos')) this.F[i.id] = i.type === 'checkbox' ? i.checked : i.value; if (e.target.id === 'pNota') { Cesta.nota = e.target.value.slice(0, 200); Cesta.guarda(); } });
     addEventListener('storage', (e) => { if (e.key !== Cesta.K || this.enviando) return; Object.assign(Cesta, { L: [], vale: null, nota: '', para: null, duda: null, dudaDe: null }); Cesta.abre(); this.barra(); Club.pinta(); }); // la misma app abierta en dos sitios: es un solo carrito
-    document.addEventListener('change', (e) => { if (e.target.id === 'pH') { const h = Carta.huecos().find((x) => x.iso.slice(0, 16) === e.target.value); Cesta.para = h ? h.iso : null; } });
+    document.addEventListener('change', (e) => { if (e.target.id === 'pH') { const h = Carta.huecos().find((x) => x.iso.slice(0, 16) === e.target.value); Cesta.para = h ? h.iso : null; Cesta.guarda(); } });
   }
 };
 Object.assign(CLUB, {
   suyo: ['comandas'], padres: { plato: 'carta', pedido: 'carta', comanda: 'pedidos', pedidos: 'cuenta', precios: 'carta', ...CLUB.padres },
   pantallas: { ...CLUB.pantallas, carta: Pedir.carta, precios: Pedir.lista, _plato: Pedir.plato, pedido: Pedir.carrito, pedidos: Pedir.historial, _comanda: Pedir.comanda },
-  abre: { plato: (ref, atras) => Pedir.empiezaPlato(ref, atras), comanda: () => setTimeout(() => Pedir.vigila()), pedido: () => setTimeout(() => Pedir.vigila()) },
-  alPintar: { ...CLUB.alPintar, plato: () => Pedir.refresca(), carta: () => Pedir.espia() },
+  abre: { entrar: (con, atras) => { if (!atras) { Club.alta = 'nueva'; Club.tras = null; } }, plato: (ref, atras) => Pedir.empiezaPlato(ref, atras), comanda: () => setTimeout(() => Pedir.vigila()), pedido: () => setTimeout(() => Pedir.vigila()) },
+  alPintar: { ...CLUB.alPintar, plato: () => Pedir.refresca(), carta: () => Pedir.espia(), pedido: () => { for (const id in Pedir.F) { const i = $('#' + id); if (i && !i.checked && (i.type === 'checkbox' || !i.value)) i[i.type === 'checkbox' ? 'checked' : 'value'] = Pedir.F[id]; } } },
   async trae(C) {
-    const cuenta = () => { const c = Cesta.cuentas(); return [JSON.stringify([Cesta.L, Cesta.vale, c.lineas.map((x) => !!x.mal)]), c.total]; }, [que, total] = cuenta(), [, l] = await Promise.all([Carta.trae().then(() => { if (Pedir.P.ref && C.en.startsWith('plato-') && !Object.keys(Pedir.P.sel).length) Pedir.empiezaPlato(C.en.slice(6)); }), (async () => {
+    const cuenta = () => { const c = Cesta.cuentas(); return [JSON.stringify([Cesta.L, Cesta.vale, c.lineas.map((x) => !!x.mal)]), c.total]; }, [que, total] = cuenta(), [, l] = await Promise.all([Carta.trae(), (async () => {
       const id = await Pedir.llego(), l = Api.ses ? await Api.rpc('app_comandas') : []; if (id) setTimeout(() => { toast('Tu pedido sí que llegó'); C.ve('comanda-' + id); }); return l;
     })()]);
     const [ahora, son] = cuenta(); if (C.en === 'pedido' && !Pedir.enviando && ahora === que && son !== total) toast(`El precio ha cambiado: ahora son ${eur(son)}`); // lo mismo de antes, a otro precio

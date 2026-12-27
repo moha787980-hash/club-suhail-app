@@ -62,7 +62,18 @@ async function tamanos(pag, nombre) {
 }
 
 const K = ['kebab.html', 'kebab', 'Kebab'], S = ['', 'supermercado', 'Súper'];
+// El botón de atrás del móvil cierra lo que hay encima y nada más: ni cambia de pantalla ni echa de la app. Y lo que se cierra con su botón no deja un «atrás» de más
+async function atras() {
+  const donde = (p) => p.evaluate(() => `${Club.en}${$('#mod.on') ? ' ventana' : ''}${$('#codigo').hidden ? '' : ' código'}`), espera = (p, x) => p.waitForFunction((x) => `${Club.en}${$('#mod.on') ? ' ventana' : ''}${$('#codigo').hidden ? '' : ' código'}` === x, x, { timeout: 5000 }).then(() => true, () => false);
+  const vuelve = async (p, x) => { await p.waitForTimeout(80); await p.evaluate(() => history.back()); const ok = await espera(p, x); await p.waitForTimeout(150); return ok && await donde(p) === x; }; // y se queda ahí
+  const p = await movil(); await alta(p, 'index.html', 'Vera', tel()); await p.evaluate(() => cerrarModal()); await espera(p, 'inicio'); await p.click('.nav [data-ve=ofertas]'); await p.click('.of2 >> nth=0'); check('Atrás: cierra la oferta y sigue en las ofertas', await espera(p, 'ofertas ventana') && await vuelve(p, 'ofertas'));
+  await p.click('.nav [data-codigo]'); check('Atrás: cierra el código y sigue en la misma pantalla', await espera(p, 'ofertas código') && await vuelve(p, 'ofertas'));
+  await p.click('.of2 >> nth=0'); await espera(p, 'ofertas ventana'); await p.click('#mod .cta:has-text("Cerrar")'); await espera(p, 'ofertas'); await p.click('.nav [data-codigo]'); await espera(p, 'ofertas código'); await p.click('[data-cierra]'); await espera(p, 'ofertas'); check('Atrás: lo que se cierra con su botón no cuenta, y vuelve al inicio a la primera', await vuelve(p, 'inicio'));
+  await p.click('.tar [data-codigo] >> nth=0'); await espera(p, 'inicio código'); await p.reload(); await p.waitForSelector('.tar'); await p.click('.nav [data-ve=tickets]'); await espera(p, 'tickets'); check('Atrás: si se recarga con el código abierto, sigue bien', await vuelve(p, 'inicio'));
+  const q = await movil(); await q.goto(W + 'kebab.html'); await q.waitForSelector('.nav [data-ve=carta]'); await q.click('.nav [data-ve=carta]'); await espera(q, 'carta'); await q.evaluate(() => modal('<h3>Prueba</h3><button class="cta" onclick="cerrarModal()" data-ve="ofertas">Ver las ofertas</button>')); await q.click('#mod .cta'); check('Atrás en el Kebab: de una ventana a otra pantalla, y vuelve a la de antes', await espera(q, 'ofertas') && await vuelve(q, 'carta'));
+}
+
 module.exports = {
   corteK: () => corte(...K), corteS: () => corte(...S), sinK: () => sinInternet(...K), sinS: () => sinInternet(...S), tamK: () => tamanos(K[0], K[2]), tamS: () => tamanos(S[0], S[2]),
-  rapidez: async () => { await rapidez(K[0], K[2]); await rapidez(S[0], S[2]); },
+  atras, rapidez: async () => { await rapidez(K[0], K[2]); await rapidez(S[0], S[2]); },
 };

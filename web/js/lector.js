@@ -14,7 +14,7 @@ const Camara = {
   cierra(valor) {
     if (this.flujo) this.flujo.getTracks().forEach((t) => t.stop()); this.flujo = null;
     const c = $('#cam'); if (c) { c.hidden = true; $('video', c).srcObject = null; }
-    const f = this.fin, a = this.antes; this.fin = this.antes = null; if (a && a.isConnected) a.focus({ preventScroll: true }); if (f) f(valor || null);
+    const f = this.fin, a = this.antes; this.fin = this.antes = null; if (a && a.isConnected) a.focus({ preventScroll: true }); if (f) f(valor || null); Capas.cierra();
   }
 };
 function leerQR(titulo, valida, aMano) {
@@ -22,7 +22,7 @@ function leerQR(titulo, valida, aMano) {
   // el pie lleva aquí su sitio y no la clase .pie: en el Kebab es la barra blanca del pedido, y salía partido
   if (!c) { c = document.createElement('div'); c.id = 'cam'; c.hidden = true; c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.innerHTML = '<video playsinline muted></video><div class="marco"></div><div style="position:absolute;left:0;right:0;bottom:0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));background:rgba(0,0,0,.6);color:#fff;font-size:20px;text-align:center"><div role="status"></div><button class="cta">Cerrar la cámara</button></div>'; document.body.append(c); $('button', c).onclick = () => Camara.cierra(); }
   if (!c.hidden) return Promise.resolve(null);
-  const v = $('video', c), t = $('[role=status]', c); Camara.antes = document.activeElement; c.setAttribute('aria-label', titulo); c.hidden = false; t.textContent = 'Abriendo la cámara…'; $('button', c).focus();
+  const v = $('video', c), t = $('[role=status]', c); Camara.antes = document.activeElement; c.setAttribute('aria-label', titulo); c.hidden = false; Capas.abre(); t.textContent = 'Abriendo la cámara…'; $('button', c).focus();
   return new Promise((fin) => { Camara.fin = fin; (async () => {
     try {
       if (!navigator.mediaDevices) throw new Error();

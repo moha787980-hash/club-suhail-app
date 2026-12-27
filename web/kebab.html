@@ -101,7 +101,7 @@ CLUB.miCuenta=C=>{const y=C.yo,L=C.D.comandas||[],n=L.length;if(!Carta.enciende&
 
 // ---- barra de abajo ----
 CLUB.padres.premios='ofertas';
-CLUB.nav=(C,b)=>{const l=C.listos().length;return `${b('inicio','Inicio')}${b('ofertas','Ofertas')}<button class="cod" data-ve="carta"><span>${ico(pide()?'pedir':'carta')}</span>${pide()?'Pedir':'Carta'}</button><button data-codigo>${ico('codigo')}${C.cerrado?'Mi tarjeta':'Mi código'}${l?`<i aria-label="${l} por usar">${l}</i>`:''}</button>${b('cuenta','Cuenta')}`};
+CLUB.nav=(C,b)=>{const l=C.listos().length;return `${b('inicio','Inicio')}${b('ofertas','Ofertas')}<button class="cod" data-ve="carta"><span>${ico(pide()?'pedir':'carta')}</span>${pide()?'Pedir':'Carta'}</button><button data-codigo>${ico('codigo')}${C.cerrado?'Mi tarjeta':'Mi código'}${l?`<i aria-label="${l} por usar">${l}</i>`:''}</button>${b('cuenta','Mi cuenta')}`};
 // arriba a la derecha: los puntos, o entrar
 CLUB.arriba=C=>{const y=C.yo,t=y?(C.cerrado?'':plural(y.puntos,'punto','puntos')):C.cuentas&&C.D.negocio&&C.en!=='entrar'?'Entrar':'';let b=$('.pill');if(!t){if(b)b.remove()}else{if(!b){b=document.createElement('button');$('.cab').append(b)}b.className='pill'+(y?'':' entrar');b.dataset.ve=y?'premios':'entrar';b.textContent=t}Pedir.barra()};
 
@@ -129,7 +129,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,hola=`<h1>${y?`Hola, ${esc(y.n
   const hay=Carta.familias().length,l=enPortada(),vistos=new Set(l.map(p=>p.ref)),como=Pedir.como(),top=(Carta.D&&Carta.D.vendidos||[]).map(r=>Carta.plato(r)).filter(Boolean),cu=cupones(this),of=[...cu,...promos(this)].slice(0,8);
   const fila=(t,l)=>{l=l.filter(p=>!vistos.has(p.ref)&&!Carta.agotado(p)).slice(0,8);if(l.length<2)return '';l.forEach(p=>vistos.add(p.ref));return Pedir.fila(t,l.map(p=>p.seccion==='menus'&&!p.detalle?{...p,detalle:(Carta.seccion('menus')||{}).nota}:p))}; // fuera de su apartado, un menú tiene que decir qué lleva
   return hola+(/ para"/.test(como)||!(D.comandas||[]).length?como:'')+(hay?portada(l)+cats():sinCarta(this))+(Carta.enciende?'':CLUB.donde(this))
-    +(y?(D.mensajes||[]).filter(m=>Date.now()-new Date(m.creado)<13e8).slice(0,2).map(m=>`<section class="caja" style="margin-top:20px"><div class="b"><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'') // los avisos de la tienda, dos semanas
+    +(y?this.avisos().map(m=>`<section class="caja" style="margin-top:20px"><div class="b"><p class="info">${dia(m.creado)}</p><h2>${esc(m.titulo)}</h2><p class="mt">${esc(m.texto)}</p></div></section>`).join(''):'')
     +Pedir.repite(this)+(!D.negocio?'':this.cerrado?plastico(this):y?saldo(this):CLUB.bienvenida(this)) // la primera vez sin internet no se sabe si hay puntos: no se dice nada
     +(of.length?`<div class="sobre"><h2>${cu.length?'Cupones y ofertas':'Ofertas'}</h2><button class="enlace" data-ve="ofertas">Ver todo</button></div><div class="tira">${of.map(o=>this.oferta(o)).join('')}</div>`:'')
     +((top.length>=4&&fila('Los más pedidos',top))||fila('Te recomendamos',Carta.con('recomendado')))+fila('Novedades',Carta.con('novedad'))
