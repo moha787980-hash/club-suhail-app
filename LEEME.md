@@ -21,6 +21,8 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 | `integracion-caja/` | Lo que une Caja Suhail con la app: socios, tickets, ofertas y copias |
 | `herramientas/catalogo.py` | Hace la carta del Kebab, con sus precios y sus fotos, con la que empieza la base. Después se cambia en Gestión. El súper no tiene productos: se quitaron el 27-12-2026, y están en el commit `b9e97c7` |
 | `herramientas/numeros.py` | Hace números de tarjeta del Kebab para dar en el móvil. Lo que saca no se sube nunca aquí |
+| `herramientas/carteles/` | Los carteles con el QR de cada tienda. `node herramientas/carteles/hacer.cjs <carpeta>` los saca en PDF |
+| `herramientas/muestra/` | Las apps metidas en una sola página, con datos inventados, para tocarlas antes de publicar |
 | `tests/` | Pruebas automáticas |
 
 ## Cómo funciona
@@ -113,7 +115,7 @@ La función `cartera` mete la tarjeta en Apple Wallet o en Google Wallet. No mir
 | `GOOGLE_CLAVE` | El archivo `.json` de la cuenta de servicio, entero |
 
 5. **Pruébala** en un iPhone y en un Android de verdad, abriendo `…/functions/v1/cartera?en=apple&n=NÚMERO&de=Ana` (o `en=google`).
-6. **En la app:** en `web/js/config.js`, `wallet`, pon `true` en la que funcione. El botón sale solo.
+6. **En la app:** baja el botón oficial de cada una, en español, y ponlo en `web/img` como `wallet-apple.svg` y `wallet-google.svg`. Después, en `web/js/config.js`, `wallet`, pon `true` en la que funcione.
 
 El certificado de Apple caduca: apunta la fecha. Al pedir otro se cambian `APPLE_CERTIFICADO` y `APPLE_CLAVE`. Las tarjetas ya guardadas siguen valiendo.
 

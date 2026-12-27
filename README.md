@@ -1,6 +1,6 @@
 # Club Suhail
 
-Las dos apps de la tienda (Supermercado y Kebab), la pantalla de la caja y la app del encargado, con su base de datos.
+Las dos apps para clientes (Supermercado y Kebab), la pantalla de la tienda y la app del encargado, con su base de datos.
 
 - **PENDIENTE-Y-PASOS.md**: qué falta y cómo se publica.
 - **RECUPERAR.md**: qué hacer si se borra algo o se rompe algo.
