@@ -110,7 +110,7 @@ begin
   if jsonb_typeof(p_detalle) is distinct from 'object' or jsonb_typeof(p_detalle->'l') is distinct from 'array' then raise exception 'ticket no válido'; end if;
   if jsonb_array_length(p_detalle->'l') not between 1 and 400 or length(p_detalle::text) > 80000 then raise exception 'ticket demasiado largo'; end if;
   select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('n', left(coalesce(nullif(trim(x->>'n'), ''), 'Producto'), 80), 'q', round((x->>'q')::numeric, 3), 'kg', case when x->>'kg' = 'true' then true end,
-             'p', (x->>'p')::int, 'i', (x->>'i')::int, 'o', nullif((x->>'o')::int, 0))) order by k),
+             'p', (x->>'p')::int, 'i', (x->>'i')::int, 'o', nullif((x->>'o')::int, 0), 'e', case when x->>'e' ~ '^\d{8,14}$' then x->>'e' end)) order by k),   -- e: el código de barras, si la caja lo manda
          coalesce(sum((x->>'i')::int - coalesce((x->>'o')::int, 0)), 0),
          coalesce(sum(case when x->>'kg' = 'true' then 1 else greatest(1, round((x->>'q')::numeric)) end), 0)
     into l, suma, art from jsonb_array_elements(p_detalle->'l') with ordinality z(x, k);

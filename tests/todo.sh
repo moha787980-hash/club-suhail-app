@@ -1,7 +1,7 @@
 #!/bin/sh
 # Todas las pruebas, varias a la vez: cada una con su base de datos y su puerto. Al final dice cuántas van bien y enseña solo los fallos.
 # Uso: sh tests/todo.sh            todas          sh tests/todo.sh kebab db caja     solo esas          J=2 sh tests/todo.sh    dos a la vez
-LISTA="db club caja vuelta_atras servidor_nuevo migracion publicar publicar_solo kebab supermercado tickets gestion corteK corteS sinK sinS tamK tamS apagado"
+LISTA="db club caja pedidos vuelta_atras servidor_nuevo migracion publicar publicar_solo kebab supermercado tickets gestion corteK corteS sinK sinS tamK tamS apagado"
 if [ "$1" = --una ]; then N=$2; Q=$3; export BD=prueba_${PREFIJO}$N PUERTO=$((${PUERTO0:-8800} + N)) PYTHONDONTWRITEBYTECODE=1 NO_PROXY=127.0.0.1,localhost; F="$SALE/$Q.txt"; A=$(date +%s)
   case $Q in
     db|club|caja|pedidos|seguridad) sh tests/reset_db.sh 2>/dev/null && python3 tests/test_$Q.py ;;

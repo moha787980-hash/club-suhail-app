@@ -8,6 +8,12 @@ do $$ declare t text; begin
   drop trigger if exists z_baja_tickets on clientes;
   begin execute $c$select cron.unschedule('club-suhail-tickets')$c$; exception when others then null; end;   -- la 010, si está puesta
 end $$;
+-- lo de la 011: la carta y los pedidos guardados se quedan en sus tablas, sin usarse. Se quitan los avisos entre tablas que dependen de funciones nuevas
+do $$ declare f record; begin
+  for f in select t.tgname, t.tgrelid::regclass tabla from pg_trigger t join pg_proc p on p.oid = t.tgfoid join pg_class c on c.oid = t.tgrelid
+      where not t.tgisinternal and p.pronamespace = 'public'::regnamespace and c.relnamespace = 'public'::regnamespace and p.proname !~ '^(web_|admin_pedido)' and p.oid::regprocedure::text not in (select firma from copia_club.funciones) loop
+    execute format('drop trigger if exists %I on %s', f.tgname, f.tabla); end loop;
+end $$;
 -- los premios pedidos y aún sin entregar no habían quitado puntos: se anulan para que nadie se los lleve gratis
 update canjes set estado = 'anulado' where estado = 'pendiente' and not cobrado;
 do $$ declare f record; r text; quien text; begin
