@@ -276,7 +276,7 @@ const Pedir = {
   },
   mensaje: (k) => `Hola, soy ${Club.yo ? Club.yo.nombre : ''}. Mi pedido de la app es el ${k.numero} (${k.codigo}):\n${k.lineas.map((l) => `${l.n} ${l.t}${l.op ? ` (${Carta.resumen(l.op)})` : ''}`).join('\n')}\nTotal: ${eur(k.total)}`,
   ficha(k) {
-    const viva = this.MARCHA.includes(k.estado), q = k.lineas.map((l) => (l.n > 1 ? `${l.n} ${l.t}` : l.t)).join(', ');
+    const viva = this.MARCHA.includes(k.estado), q = k.lineas.map((l) => (l.n > 1 ? `${l.n}\u00a0${l.t}` : l.t)).join(', '); // el número, siempre pegado a su plato
     const v = Carta.kiosco ? ['div class="hi-v"', 'div'] : [`button class="hi-v" data-ve="comanda-${k.id}"`, 'button']; // lo pedido en el kiosco no tiene más que ver: se repite y ya está
     return `<article class="caja hi"><${v[0]}><span class="hi-f">${k.lineas.slice(0, 3).map((l) => this.img(l.f || 'img/logo-kebab.webp')).join('')}</span><span><b>${esc(q)}</b><small>${fecha(k.creado).replace(`/${new Date().getFullYear()}`, '')} · ${eur(k.total)}${k.estado === 'entregado' ? '' : ` · ${{ recibido: 'en marcha', preparando: 'en cocina', listo: 'listo', cancelado: 'cancelado', no_recogido: 'no recogido' }[k.estado]}`}</small></span></${v[1]}>${viva ? '' : `<button class="boton" data-p="repite:${k.id}">Repetir</button>`}</article>`;
   },
