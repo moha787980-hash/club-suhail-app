@@ -5,6 +5,7 @@
 //   panelGuarda: lo que se cambia se guarda como se ha puesto. El cupón regalado sigue siendo de uno solo, el descuento cambiado se anuncia, un precio 0 no entra, el teléfono corregido vale para entrar, y lo que está a medias no se pierde sin preguntar.
 //   panelDos: dos personas a la vez. Lo que otro cambia mientras una ficha está abierta no se pierde al guardarla, y lo devuelto de un pedido no cuenta como vendido.
 //   panelTarjeta: de dónde sale la tarjeta del Kebab en el móvil, y los números que da la app: los buenos, los repetidos y los malos. Lo que queda en la base y lo que le sale después al cliente. Menos de 30 segundos.
+//   panelPapel: los pasos de PENDIENTE-Y-PASOS.md que hace el encargado, seguidos a la letra en un iPhone. Menos de 20 segundos.
 //   panelKiosco: Gestión con el Kebab como está, en el kiosco: los avisos de «Hoy», los pedidos, las ventas, los permisos y los puntos. Menos de 40 segundos.
 //   panelMedidas: en un móvil estrecho todo se lee y se toca bien: nada partido, cortado ni repetido, y las fotos enteras. Menos de 30 segundos.
 //   Lo que pasa cuando se corta internet está en panelCortes.js.
@@ -365,6 +366,30 @@ async function panelTarjeta() {
   sql(`delete from tarjetas where cliente_id in (select id from clientes where nombre='PK Karim')`); vuelve(); await a.close(); await cli.close();
 }
 
+// El papel que sigue el encargado con Mosaico delante (PENDIENTE-Y-PASOS.md). Cada nombre que pone entre «» se busca en la pantalla, en su orden, y se toca. Si aquí falla, o ha cambiado un botón o el papel dice otra cosa
+async function panelPapel() {
+  const vuelve = comoEstaba(), papel = fs.readFileSync('PENDIENTE-Y-PASOS.md', 'utf8'), trozo = (de, a) => ((papel.split(de)[1] || '').split(a)[0]), nombres = (t) => [...t.matchAll(/«([^»]+)»/g)].map((m) => m[1]), E = 'https://mosaico.example/alta?t=suhail', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'numeros-')); execFileSync('python3', ['herramientas/numeros.py', '1000', dir]);
+  conKiosco(); const iP = { viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }, a = await movil(iP); await entra(a, 'admin.html', 'encargado@x.es'); await a.waitForSelector('.stats');
+  let paso = '', ya = false; const busca = async (n) => { const re = new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?$'); for (let i = 0; i < 40; i++) { const e = a.locator(await a.isVisible('#mod.on') ? '#mod' : 'body').getByText(re).locator('visible=true').first(); if (await e.count()) return e; await a.waitForTimeout(100); } return null; };
+  // lo que se hace en cada nombre es tocarlo. El archivo se elige, y «Probarlo» abre otra página: se mira a dónde lleva
+  const sigue = async (l) => { for (const n of l) { const e = await busca(n); if (!e) { paso = 'no está «' + n + '»'; return false; } if (n === 'Para el móvil') ya = await e.getAttribute('aria-pressed') === 'true'; if (n === 'Probarlo') { paso = await e.getAttribute('href'); continue; }
+    if (/archivo/.test(n)) { await e.evaluate((x) => x.scrollIntoView({ block: 'center' })); const [f] = await Promise.all([a.waitForEvent('filechooser'), e.click({ force: true })]); await f.setFiles(path.join(dir, 'Numeros-tarjetas-movil.csv')); await a.waitForSelector('#csvT:has-text("1000 líneas leídas")'); } else await e.click();
+    if (n === 'La da el kiosco') await a.evaluate((t) => { const d = new DataTransfer(); d.setData('text/plain', t); document.querySelector('#tmE').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, `Hola, este es el enlace: ${E}\nUn saludo`); } return l.length > 0; };
+  const llega = await sigue(nombres(trozo('En tu iPhone abre', 'En el ordenador'))), A = await sigue(nombres(trozo('**A. Te han dado un enlace**', '**B.'))); check('Papel: con el enlace de Mosaico, los pasos que dice llevan a tenerlo puesto', llega && A && paso === E && sql("select tarjeta_movil||' '||(enlaces->>'tarjeta') from negocios where id='kebab'") === 'false ' + E, paso);
+  const B = await sigue(nombres(trozo('**B. Han cargado', 'La lista de plástico no se carga'))), fin = B && await a.waitForSelector('#mod.on', { state: 'hidden' }).then(() => true, () => false); check('Papel: con los números de Mosaico, los pasos que dice llevan a que la app dé la tarjeta, y «Para el móvil» sale ya elegido', fin && ya && sql("select tarjeta_movil||' '||coalesce(enlaces->>'tarjeta','sin enlace')||' '||(select count(*) from tarjetas where movil and estado='disponible') from negocios where id='kebab'") === 'true sin enlace 1000', [paso, ya]);
+
+  // lo que dice que verá un cliente en cada móvil
+  const t = tel(), cuatro = trozo('## 4.', 'Si Mosaico te dio'), linea = (x) => nombres(cuatro.split('\n').find((l) => l.includes(`**${x}:**`)) || ''), An = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
+  const cliente = async (op, tl, prepara) => { const c = await movil(op); if (prepara) await c.addInitScript(prepara); await c.goto(W + 'kebab.html#tarjeta'); await c.fill('#aN', 'PK Papel'); await c.fill('#aT', tl); await c.check('#aC'); const b = nombres(cuatro)[0], hay = await c.locator(`#fEntrar .cta:text-is("${b}")`).count(); if (!hay) { await c.close(); return 'no está «' + b + '»'; } await c.click('#fEntrar .cta'); await c.waitForSelector('#mod.on .guarda'); const x = await texto(c, '#mod .guarda'); await c.close(); return x; };
+  const ip = await cliente(iP, t, () => { navigator.canShare = () => true; navigator.share = async () => {}; }), si = await cliente({ ...iP, userAgent: An }, tel(), () => addEventListener('load', () => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => {}; e.userChoice = new Promise(() => {}); dispatchEvent(e); })), no = await cliente({ ...iP, userAgent: An }, tel()), [i1, i2] = linea('iPhone'), [a1, a2] = linea('Android');
+  check('Papel: en el iPhone salen los dos nombres que dice, y en Android el de poner la app o, si no se puede, el otro', !!i1 && !!i2 && !!a1 && !!a2 && ip.includes(i1) && ip.includes(i2) && si.includes(a1) && !si.includes(a2) && no.includes(a2) && !no.includes(a1), [ip, si, no]);
+
+  // y lo que dice para el primer día, en la ficha de ese cliente y en la pantalla de la tienda
+  const cinco = trozo('**Si la tarjeta del Kebab la da la app', '## 6.'), [tj, cambia, otra, datos, baja, gente] = nombres(cinco); await a.evaluate(() => Gestion.ir('clientes')); await a.waitForFunction(() => document.querySelector('#body').dataset.k === 'kebabclientes'); await a.fill('#q', t); await a.click('[data-cli]'); await a.waitForSelector('[data-tj]'); const fi = await texto(a, '#body'); await (await busca(cambia)).click(); const alli = !!await busca(otra);
+  const o = await movil(iP); await entra(o, 'caja.html', 'oscar@x.es'); await o.waitForSelector('#vCaja:not([hidden])'); const tienda = await texto(o, '#tabs'); await o.close(); check('Papel: lo del primer día está donde dice', [cambia, datos, baja].every((x) => fi.includes(x)) && alli && tienda.includes(tj) && sql("select prosrc from pg_proc where proname='app_alta' limit 1").includes(gente), [nombres(cinco), fi, alli, tienda]);
+  fs.rmSync(dir, { recursive: true }); sql("delete from tarjetas where cliente_id in (select id from clientes where nombre='PK Papel')"); vuelve(); await a.close();
+}
+
 async function panelKiosco() {
   const vuelve = comoEstaba(), N = Array.from({ length: 50 }, (_, i) => ean(810000001 + i)), libres = (n) => sql(`update tarjetas set estado=case when codigo in ('${N.slice(0, n).join("','")}') then 'disponible' else 'bloqueada' end where codigo like '9638%'`), t = tel(), oscar = () => sql("select coalesce(permisos::text,'todos') from staff where nombre='Oscar'"); sql("update staff set permisos=null where nombre='Oscar'");
   conKiosco(true); carga(N); sql("update negocios set pedidos_pausa=true where id='kebab'"); libres(49); const a = await gestionKebab();
@@ -408,4 +433,4 @@ async function panelKiosco() {
   vuelve(); await a.close();
 }
 
-module.exports = { gestion, panelSuper, panel, panelGuarda, panelDos, panelTarjeta, panelKiosco, panelMedidas };
+module.exports = { gestion, panelSuper, panel, panelGuarda, panelDos, panelTarjeta, panelPapel, panelKiosco, panelMedidas };
