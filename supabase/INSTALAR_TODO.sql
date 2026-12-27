@@ -3073,7 +3073,8 @@ language sql stable set search_path = public as $$
       'suma', k.suma_cent, 'descuento', nullif(k.descuento_cent, 0), 'total', k.total_cent, 'vale', (select nombre_canje(z) from canjes z where z.codigo = k.canje), 'nota', k.nota, 'para', k.para,
       'lista_para', k.lista_para, 'aqui', k.aqui, 'cobrado', k.cobrado, 'motivo', k.motivo, 'creado', k.creado, 'pasos', k.pasos))
     || case when p_tienda then jsonb_strip_nulls(jsonb_build_object('nombre', coalesce(k.nombre, 'Cliente'), 'telefono', (select telefono from clientes where id = k.cliente_id),
-      'veces', (select count(*) from comandas z where z.cliente_id = k.cliente_id and z.estado = 'entregado'), 'plantones', nullif((select count(*) from comandas z where z.cliente_id = k.cliente_id and z.estado = 'no_recogido' and z.creado > now() - interval '180 days'), 0))) else '{}'::jsonb end;
+      'veces', (select count(*) from comandas z where z.cliente_id = k.cliente_id and z.estado = 'entregado'), 'plantones', nullif((select count(*) from comandas z where z.cliente_id = k.cliente_id and z.estado = 'no_recogido' and z.creado > now() - interval '180 days'), 0),
+      'devuelto', (select nullif(-sum(d.importe_cent), 0) from movimientos m join movimientos d on d.origen = m.id and d.tipo = 'devolucion' where m.negocio = k.negocio and m.ticket = 'app:' || k.codigo and m.tipo = 'compra'))) else '{}'::jsonb end; -- lo que ya se le dio en Tarjetas
 $$;
 
 -- Los que nadie ha terminado se cierran solos. Se mira cada vez que alguien abre los pedidos. Uno para la noche no se cierra antes de su hora
@@ -3206,7 +3207,8 @@ begin
   if not puede(p_negocio, 'pedidos') then raise exception 'sin permiso'; end if;
   perform cierra_comandas(p_negocio);
   select * into n from negocios where id = p_negocio;
-  m := coalesce(to_char((select max(cambio) from comandas where negocio = p_negocio) at time zone 'UTC', 'YYMMDDHH24MISSUS'), '0') || '.' || coalesce((select version from cat_versiones where negocio = p_negocio), 0) || '.' || n.pedidos || n.pedidos_pausa || n.pedidos_minutos || '.' || hoy();
+  m := coalesce(to_char((select max(cambio) from comandas where negocio = p_negocio) at time zone 'UTC', 'YYMMDDHH24MISSUS'), '0') || '.' || coalesce((select version from cat_versiones where negocio = p_negocio), 0) || '.' || n.pedidos || n.pedidos_pausa || n.pedidos_minutos || '.' || hoy()
+    || coalesce((select '.' || max(fecha) from movimientos where negocio = p_negocio and tipo = 'devolucion'), '');
   if m = p_marca then return jsonb_build_object('marca', m, 'igual', true); end if;
   r := jsonb_build_object('marca', m, 'pedidos', comandas_como(n), 'agotados', coalesce((select jsonb_agg(jsonb_build_object('que', a.que, 'hasta', a.hasta)) from cat_agotados a where a.negocio = n.id and (a.hasta is null or a.hasta >= hoy())), '[]'::jsonb),
     'vivas', coalesce((select jsonb_agg(ver_comanda(k, true) order by k.id) from comandas k where k.negocio = p_negocio and k.estado in ('recibido', 'preparando', 'listo')), '[]'::jsonb),
