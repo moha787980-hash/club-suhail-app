@@ -9,10 +9,10 @@
 <body>
 <div class="login" id="vLogin" hidden>
   <div class="lg"><img src="img/logo-super.webp" alt="Supermercado Suhail"><img src="img/logo-kebab.webp" alt="Kebab Suhail"></div>
-  <div><h1>Entra en tu caja</h1>
-  <label class="fld"><span>Tu correo</span><input id="lEmail" type="email" autocomplete="username"></label>
+  <form id="fLogin" novalidate><h1>Entra en tu caja</h1>
+  <label class="fld"><span>Tu correo</span><input id="lEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
   <label class="fld"><span>Tu contraseña</span><input id="lPass" type="password" autocomplete="current-password"></label>
-  <button class="cta" id="bLogin">Entrar</button><div class="err" id="lErr" role="alert"></div></div>
+  <button class="cta" id="bLogin">Entrar</button><div class="err" id="lErr" role="alert"></div></form>
 </div>
 <div id="vCaja" hidden>
   <header class="dh"><img id="logo" src="img/logo-super.webp" alt=""><h1 id="tit">Caja</h1>
@@ -21,9 +21,10 @@
     <button class="ico soloancho" id="bImp" data-c="papel:1" hidden></button><button class="ico" id="bSon" data-c="son:1" hidden></button>
     <button class="boton soloancho" id="bVisor">Pantalla del cliente</button><span class="who" id="who"></span><button class="boton" id="bSalir">Salir</button></header>
   <main class="desk">
+    <section id="nada" class="nada" role="status" hidden><p id="nadaT"></p><button class="boton" id="bOtra">Probar otra vez</button></section>
     <section id="ped" hidden>
-      <p id="pdVoz" class="solo-voz" aria-live="assertive"></p><p id="pdMal" role="alert" hidden></p>
-      <div class="pdA"><div id="pdE"></div><input id="pdB" type="search" placeholder="Número, nombre o código" aria-label="Buscar un pedido" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"><div class="pdQ" id="pdQ" role="tablist"></div></div>
+      <p id="pdVoz" class="solo-voz" aria-live="assertive"></p><p id="pdMal" role="alert" hidden></p><button id="pdSon" hidden>Toca la pantalla para que suenen los pedidos nuevos</button>
+      <div class="pdA"><div id="pdE"></div><div class="pdBu"><input id="pdB" type="search" placeholder="Número o nombre" aria-label="Buscar un pedido por su número, el nombre o el código" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"><button class="ico" id="pdCam" aria-label="Leer el código del cliente con la cámara"></button></div><div class="pdQ" id="pdQ" role="tablist"></div></div>
       <div class="cols" id="pdCols"></div>
     </section>
     <section id="ago" hidden><input id="agQ" type="search" placeholder="Busca un plato, una bebida…" aria-label="Buscar en la carta" autocomplete="off"><div id="agL"></div></section>
@@ -32,16 +33,16 @@
       <div class="avisa" id="pend" role="alert" hidden></div>
       <div class="dos-c">
         <div>
-          <div class="panel"><h3>1. Pasar tarjeta, móvil o código de premio</h3>
+          <div class="panel"><h3 id="tPasa"></h3>
             <div class="scan"><input id="code" placeholder="Tarjeta o código" aria-label="Tarjeta o código" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bBuscar">Buscar</button><button id="bCam">Cámara</button></div>
             <div class="err" id="cErr" role="alert"></div><div id="cli"></div></div>
-          <div class="panel"><h3>2. Cobrar</h3>
+          <div class="panel conp"><h3>2. Cobrar</h3>
             <div class="f2"><label class="fld"><span>Total del ticket (€)</span><input id="amt" inputmode="decimal" autocomplete="off"></label>
               <label class="fld"><span>Usar puntos del cliente</span><select id="usar"></select></label></div>
             <label class="fld"><span>Nº de ticket del TPV (opcional)</span><input id="tk" autocomplete="off" placeholder="Si lo dejas vacío se crea uno"></label>
             <button class="cta" id="bCobrar" disabled>Cobrar y sumar puntos</button></div>
         </div>
-        <div>
+        <div class="conp">
           <div class="panel"><h3 id="tUlt"></h3><div id="ult"></div></div>
           <div class="panel soloancho"><h3>Pantalla del cliente</h3><div class="visor" id="visor"></div></div>
           <div class="panel soloancho"><h3>Texto para el ticket</h3><div class="ticket" id="ticket"></div><button class="boton" id="bCopiar" style="margin-top:10px">Copiar texto</button></div>
@@ -68,28 +69,40 @@ const nuevaRef=p=>p+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().
 const cent=t=>{t=String(t||'').replace(/[\s€]/g,'');if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t))t=t.replace(/\./g,'');return /^\d+([.,]\d{1,2})?$/.test(t)?Math.round(parseFloat(t.replace(',','.'))*100):NaN};
 // La venta que se quedó sin respuesta se guarda aquí: se repite con su mismo número y no suma dos veces
 const Pend={get k(){return 'clubSuhail.cobro.'+neg},get v(){try{return JSON.parse(localStorage.getItem(this.k))}catch(e){return null}},set v(x){try{x?localStorage.setItem(this.k,JSON.stringify(x)):localStorage.removeItem(this.k)}catch(e){}}};
-if(location.hash==='#visor'){document.body.classList.add('vmode');let vuelve=null;const f=$('#visorFull');
+const esVisor=location.hash==='#visor';
+if(esVisor){document.body.classList.add('vmode');let vuelve=null;const f=$('#visorFull');
   if(canal)canal.onmessage=e=>{const d=e.data;document.body.dataset.neg=d.neg||'supermercado';
     if(d.tablero){$('#vtP').textContent=d.tablero.cocina.join(' ');$('#vtL').textContent=d.tablero.listos.join(' ');$('#vtP').innerHTML=d.tablero.cocina.map(n=>`<span>${+n}</span>`).join('');$('#vtL').innerHTML=d.tablero.listos.map(n=>`<span>${+n}</span>`).join('');if(!vuelve)f.classList.add('tablero');return}
     f.classList.remove('tablero');$('#vf1').textContent=d.l1;$('#vf2').textContent=d.l2;$('#vLogo').src=d.logo;clearTimeout(vuelve);vuelve=d.hayTablero?setTimeout(()=>{vuelve=null;f.classList.add('tablero')},9000):null};
   if(canal)canal.postMessage({hola:1})}
-else init();
-function visor(l1,l2){$('#visor').innerHTML=esc(l1)+'<b>'+esc(l2)+'</b>';if(canal)canal.postMessage({neg,l1,l2,logo:LOGO[neg],hayTablero:tienen.includes('ped')})}
+let dicho=['Pase su tarjeta','¡Gracias!'];
+function visor(l1,l2){dicho=[l1,l2];$('#visor').innerHTML=esc(l1)+'<b>'+esc(l2)+'</b>';if(canal)canal.postMessage({neg,l1,l2,logo:LOGO[neg],hayTablero:tienen.includes('ped')})}
 // los números de los pedidos, para la pantalla que mira la gente
 function numeros(){if(!canal||!tienen.includes('ped')||!Comandas.D)return;const n=q=>Comandas.D.vivas.filter(k=>k.estado===q).map(k=>k.numero);canal.postMessage({neg,tablero:{cocina:n('preparando'),listos:n('listo')}})}
-if(canal&&location.hash!=='#visor')canal.onmessage=e=>{if(e.data.hola)numeros()};
+if(canal&&!esVisor)canal.onmessage=e=>{if(e.data.hola&&tienen.length)tienen.includes('ped')?numeros():visor(...dicho)};
+const viste=n=>{document.body.dataset.neg=n;$('#logo').src=LOGO[n]},ultima=()=>{try{return localStorage.getItem('clubSuhail.caja')==='kebab'?'kebab':'supermercado'}catch(e){return 'supermercado'}};
 
+// Sin sesión: la entrada. Con sesión pero sin poder trabajar (no hay internet, o no tiene permisos): se dice por qué y se vuelve a probar solo
+let otraVez=0,como='';
+function entrada(t){clearTimeout(otraVez);yo=null;Comandas.cierra();cerrarModal();$('#vCaja').hidden=true;$('#vLogin').hidden=false;$('#lErr').textContent=t||''}
+function nada(t,seg){Comandas.cierra();tienen=[];pintaTabs();viste(ultima());for(const k of ['ped','tar','ago'])$('#'+k).hidden=true;$('#bSon').hidden=$('#bImp').hidden=$('#bVisor').hidden=true;$('#vLogin').hidden=true;$('#vCaja').hidden=false;$('#nada').hidden=false;$('#nadaT').textContent=t;clearTimeout(otraVez);otraVez=setTimeout(init,seg*1000)}
 async function init(){
-  if(!Api.ses){$('#vLogin').hidden=false;$('#vCaja').hidden=true;return}
-  try{const st=await Api.sel('staff','select=*&user_id=eq.'+Api.ses.user.id);yo=st[0];if(!yo||!yo.activo)throw new Error('Este usuario no es trabajador de la caja')}
-  catch(e){if(!e.red)await Api.salir();$('#vLogin').hidden=false;$('#lErr').textContent=e.message;return}
-  $('#vLogin').hidden=true;$('#vCaja').hidden=false;$('#who').textContent=yo.nombre+(yo.rol==='admin'?' (encargado)':'');
-  let n=yo.negocio==='kebab'?'kebab':'supermercado';if(yo.rol==='admin')try{if(localStorage.getItem('clubSuhail.caja')==='kebab')n='kebab'}catch(e){}
-  $('#sNeg').hidden=yo.rol!=='admin';await seguro(()=>tienda(n));
+  clearTimeout(otraVez);if(!Api.ses)return entrada();
+  try{
+    yo=(await Api.sel('staff','select=*&user_id=eq.'+Api.ses.user.id))[0];if(!yo||!yo.activo){await Api.salir();return entrada('Este correo no puede entrar en la caja. Habla con el encargado.')}
+    $('#who').textContent=yo.nombre+(yo.rol==='admin'?' (encargado)':'');$('#sNeg').hidden=yo.rol!=='admin';
+    await tienda(yo.rol==='admin'?ultima():yo.negocio==='kebab'?'kebab':'supermercado');
+  }catch(e){if(!Api.ses)entrada(e.message);else nada(e.red?'No hay internet. En cuanto vuelva, la caja se abre sola.':e.message,e.red?4:30)}
 }
-$('#bLogin').onclick=e=>seguro(async()=>{await Api.entrarPassword($('#lEmail').value.trim(),$('#lPass').value);await init()},e.target);
-$('#lPass').onkeydown=e=>{if(e.key==='Enter')$('#bLogin').click()};
-$('#bSalir').onclick=()=>Api.salir().then(()=>location.reload());
+$('#bOtra').onclick=e=>{e.target.disabled=true;init().finally(()=>{$('#bOtra').disabled=false})};
+$('#fLogin').onsubmit=async e=>{e.preventDefault();const m=$('#lEmail').value.trim(),p=$('#lPass').value,b=$('#bLogin'),er=$('#lErr');if(!m||!p){er.textContent='Escribe tu correo y tu contraseña.';return}
+  er.textContent='';b.disabled=true;try{await Api.entrarPassword(m,p);$('#lPass').value='';await init()}catch(x){er.textContent=x.message}finally{b.disabled=false}};
+$('#bSalir').onclick=()=>{const s=modal(`<h3>¿Salir de la caja?</h3><p class="sub">${tienen.includes('ped')?'En esta pantalla dejarán de sonar los pedidos.':'Para volver hacen falta el correo y la contraseña.'}</p><button class="cta" id="ok">Salir</button><button class="cta ghost" onclick="cerrarModal()">Volver</button>`);$('#ok',s).onclick=()=>{yo=null;Api.salir().then(()=>location.reload())}};
+setInterval(()=>{if(yo&&!Api.ses)entrada('La sesión ha caducado. Entra otra vez.')},1000);
+// Si el encargado enciende los pedidos o cambia los permisos con la caja abierta, se nota solo en un minuto
+const firma=(u,x)=>JSON.stringify([u.activo,u.rol,u.negocio,u.permisos,x.pedidos,x.suma_puntos]);
+setInterval(async()=>{if(!yo||!Api.ses||!tienen.length||cobrando||actual||$('#mod.on'))return;try{const [[u],[x]]=await Promise.all([Api.sel('staff','select=*&user_id=eq.'+Api.ses.user.id),Api.sel('negocios','select=pedidos,suma_puntos&id=eq.'+neg)]);if(!u||firma(u,x)!==como)init()}catch(e){}},60000);
+addEventListener('keydown',e=>{if(e.key==='Escape')cerrarModal()});
 $('#bVisor').onclick=()=>window.open(location.pathname+'#visor','visor','width=900,height=600');
 $('#bCopiar').onclick=()=>navigator.clipboard.writeText($('#ticket').textContent).then(()=>toast('Copiado'),()=>toast('No se pudo copiar',true));
 
@@ -97,20 +110,21 @@ $('#bCopiar').onclick=()=>navigator.clipboard.writeText($('#ticket').textContent
 const puede=q=>!!yo&&(yo.rol==='admin'||!yo.permisos||yo.permisos.includes(q));
 const dib=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TABS={ped:['Pedidos',dib('<path d="M5 8h14l-1 12H6z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>')],tar:['Tarjetas',dib('<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18"/>')],ago:['Agotado',dib('<circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/>')]};
-function pintaTabs(){const n=Comandas.D?Comandas.D.vivas.length:0;$('#tabs').hidden=tienen.length<2;$('#tabs').innerHTML=tienen.map(k=>`<button data-tab="${k}"${k===tab?' aria-current="page"':''}>${TABS[k][1]}${TABS[k][0]}${k==='ped'&&n?` <b>${n}</b>`:''}</button>`).join('')}
-function abreTab(t){tab=t;for(const k of ['ped','tar','ago'])$('#'+k).hidden=k!==t;pintaTabs();$('#bSon').hidden=$('#bImp').hidden=t!=='ped';if(t==='ped'){Comandas.pinta();Comandas.boton()}if(t==='ago')seguro(()=>Comandas.agotado());if(t==='tar'&&matchMedia('(min-width:901px)').matches)$('#code').focus()}
+function pintaTabs(){const n=Comandas.D?Comandas.D.vivas.length:0;const h=tienen.map(k=>`<button data-tab="${k}"${k===tab?' aria-current="page"':''}>${TABS[k][1]}${TABS[k][0]}${k==='ped'&&n?` <b>${n}</b>`:''}</button>`).join(''),e=$('#tabs');e.hidden=tienen.length<2;if(e._h!==h){e._h=h;e.innerHTML=h}}
+function abreTab(t){tab=t;$('#nada').hidden=true;$('#bVisor').hidden=!tienen.includes('ped')&&!tienen.includes('tar');for(const k of ['ped','tar','ago'])$('#'+k).hidden=k!==t;pintaTabs();$('#bSon').hidden=$('#bImp').hidden=t!=='ped';if(t==='ped'){Comandas.pinta();Comandas.boton()}if(t==='ago')seguro(()=>Comandas.agotado());if(t==='tar'&&matchMedia('(min-width:901px)').matches)$('#code').focus()}
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){abreTab(b.dataset.tab);scrollTo(0,0)}};
-$('#agQ').oninput=()=>seguro(()=>Comandas.agotado());
+$('#agQ').oninput=()=>Comandas.pintaAgotado();
 
 // El encargado elige tienda; cada trabajador entra directo en la suya. Los clientes de una no existen en la otra.
 async function tienda(n){
-  neg=n;try{localStorage.setItem('clubSuhail.caja',n)}catch(e){}document.body.dataset.neg=n;$('#sNeg').value=n;$('#logo').src=LOGO[n];limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';visor('Pase su tarjeta','¡Gracias!');
-  const x=(await Api.sel('negocios','select=*&id=eq.'+n))[0]||{},puntos=n!=='kebab'||!!x.suma_puntos,pide=!!x.pedidos&&x.pedidos!=='no';$('#apagado').hidden=puntos;Comandas.cierra();
-  tienen=[pide&&puede('pedidos')&&'ped',(puntos||!pide)&&puede('puntos')&&'tar',n==='kebab'&&x.pedidos&&puede('agotar')&&'ago'].filter(Boolean);if(!tienen.length)throw new Error('El encargado todavía no te ha dado permisos');
-  if(tienen.includes('ped')||tienen.includes('ago')&&puede('pedidos'))await Comandas.abre(n,puede,()=>{pintaTabs();numeros()}).catch(e=>{if(!e.red)toast(e.message,true)});
-  abreTab(tienen[0]);if(tienen[0]==='ped')Comandas.despierta();pendiente();if(tienen.includes('tar'))await ultimas();
+  const x=(await Api.sel('negocios','select=*&id=eq.'+n))[0]||{},puntos=n!=='kebab'||!!x.suma_puntos,pide=!!x.pedidos&&x.pedidos!=='no';como=firma(yo,x);
+  neg=n;try{localStorage.setItem('clubSuhail.caja',n)}catch(e){}viste(n);$('#sNeg').value=n;limpiar();$('#code').value='';$('#cErr').textContent='';$('#ticket').textContent='';$('#apagado').hidden=puntos;$('#tar').classList.toggle('sinp',!puntos);$('#tPasa').textContent=puntos?'1. Pasar tarjeta, móvil o código de premio':'Tarjeta o móvil del cliente';
+  tienen=[pide&&puede('pedidos')&&'ped',(puntos||!pide)&&puede('puntos')&&'tar',n==='kebab'&&x.pedidos&&puede('agotar')&&'ago'].filter(Boolean);visor('Pase su tarjeta','¡Gracias!');
+  if(!tienen.length)return nada('Todavía no tienes permiso para usar la caja. Pídeselo al encargado.',30);
+  const abre=Comandas.abre(n,{mira:tienen.includes('ped'),puede,puntos:!!x.suma_puntos,al:()=>{pintaTabs();numeros()},echa:()=>{if(Api.ses)init()}});
+  $('#vLogin').hidden=true;$('#vCaja').hidden=false;abreTab(tienen[0]);if(tienen[0]==='ped')Comandas.despierta();pendiente();if(tienen.includes('tar'))ultimas();await abre;
 }
-$('#sNeg').onchange=e=>seguro(()=>tienda(e.target.value));
+$('#sNeg').onchange=e=>seguro(()=>tienda(e.target.value)).then(()=>{$('#sNeg').value=neg});
 
 // ---- el lector: se puede pasar un código en cualquier pantalla, sin tocar antes ninguna casilla ----
 async function leido(c){c=c.trim().toUpperCase();if(!c)return;
@@ -124,7 +138,7 @@ $('#pdB').onkeydown=e=>{if(e.key!=='Enter')return;const v=e.target.value.trim(),
 // ---- últimas compras y devoluciones ----
 async function ultimas(){
   $('#tUlt').textContent=actual?'Compras de '+actual.c.nombre:'Últimas compras con tarjeta';
-  const cs=await Api.rpc('caja_ultimas',{p_negocio:neg,p_cliente:actual?actual.c.id:null});
+  let cs;try{cs=await Api.rpc('caja_ultimas',{p_negocio:neg,p_cliente:actual?actual.c.id:null})}catch(e){$('#ult').innerHTML=`<p class="sub">${esc(e.message)}</p>`;return}
   $('#ult').innerHTML=cs.map(m=>{const v=m.devuelto,q=m.importe_cent-v;
     return `<div class="ult"><div><b>${esc(m.nombre)} · ${eur(m.importe_cent)}</b><small>${fechaHora(m.fecha)} · +${num(m.puntos)} puntos${v&&q>0?' · devuelto '+eur(v):''}</small></div>${m.hay_devolucion&&q<=0?'<span class="pill p-gr">Devuelta</span>':`<button class="sm r" data-dev="${esc(m.ticket)}" data-q="${q}">Devolver</button>`}</div>`}).join('')||'<p class="sub">Todavía no hay compras.</p>';
 }
@@ -163,17 +177,17 @@ async function buscar(){
 function ponerCliente(codigo,c){
   if(!ref||!actual||actual.codigo!==codigo)ref=nuevaRef('WEB');
   actual={codigo,c};
-  $('#cli').innerHTML=`<div class="cli"><div class="av">${esc((c.nombre||'?')[0])}</div><div><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b><small>Tarjeta ${esc(codigo)}${c.tipo!=='normal'?' · '+esc(c.tipo):''}</small></div><div class="s"><small>Puntos</small><b>${num(c.puntos)}</b><small>${eur(c.canjeable_cent)} para usar</small></div></div><p style="margin-top:10px"><button class="sm" id="bApp">Código para entrar en la app</button></p>`+
+  $('#cli').innerHTML=`<div class="cli"><div class="av">${esc((c.nombre||'?')[0])}</div><div><b>${esc(c.nombre)} ${esc(c.apellidos||'')}</b><small>Tarjeta ${esc(codigo)}${c.tipo!=='normal'?' · '+esc(c.tipo):''}</small></div><div class="s conp"><small>Puntos</small><b>${num(c.puntos)}</b><small>${eur(c.canjeable_cent)} para usar</small></div></div><p style="margin-top:10px"><button class="sm" id="bApp">Código para entrar en la app</button></p>`+
     (c.listos||[]).map(k=>`<div class="listo"><span>${k.cupon?'Cupón':'Premio'}: ${esc(k.nombre)}</span><button class="sm" data-listo="${esc(k.codigo)}">${k.cupon?'Usar':'Entregar'}</button></div>`).join('');
   $('#bApp').onclick=ev=>seguro(async()=>{const x=await Api.rpc('caja_codigo_app',{p_codigo:codigo,p_negocio:neg});
-    modal(`<h3>Código para ${esc(c.nombre)}</h3><p class="sub">En la app: «Ya soy socio», su teléfono y este código. Vale una vez y dura ${x.minutos} minutos. Dáselo solo a la persona de la tarjeta.</p><p id="cApp" style="font-weight:800;font-size:54px;letter-spacing:.08em;text-align:center;margin:14px 0">${esc(x.codigo)}</p><button class="cta" onclick="cerrarModal()">Hecho</button>`)},ev.target);
+    modal(`<h3>Código para ${esc(c.nombre)}</h3><p class="sub">En la app: «${neg==='kebab'?'Ya tengo cuenta':'Ya soy socio'}», su teléfono y este código. Vale una vez y dura ${x.minutos} minutos. Dáselo solo a la persona de la tarjeta.</p><p id="cApp" style="font-weight:800;font-size:54px;letter-spacing:.08em;text-align:center;margin:14px 0">${esc(x.codigo)}</p><button class="cta" onclick="cerrarModal()">Hecho</button>`)},ev.target);
   $$('[data-listo]').forEach(b=>b.onclick=()=>entregar(b.dataset.listo,codigo,b));
   const o=['<option value="0">No usar puntos</option>'];
   for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${num(k)} puntos = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
-  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;pendiente();visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();ultimas().catch(()=>{});
+  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;pendiente();if($('#apagado').hidden)visor('¡Hola, '+c.nombre+'!',num(c.puntos)+' puntos');$('#amt').focus();ultimas();
 }
 $('#bBuscar').onclick=buscar;$('#code').onkeydown=e=>{if(e.key==='Enter')buscar()};
-$('#bCam').onclick=async()=>{const x=await leerQR('Enfoca el código del cliente',t=>{const v=t.trim().toUpperCase();if(!/^(\d{13}|[A-Z0-9]{6,7})$/.test(v))throw new Error('Ese código no es del Club');return v});if(x)leido(x)};
+$('#bCam').onclick=$('#pdCam').onclick=async()=>{const x=await leerQR('Enfoca el código del cliente',t=>{const v=t.trim().toUpperCase();if(!/^(\d{13}|[A-Z0-9]{6,7})$/.test(v))throw new Error('Ese código no es del Club');return v});if(x)leido(x)};
 
 // ---- cobrar ----
 $('#bCobrar').onclick=async e=>{
@@ -202,7 +216,7 @@ async function cobra(v,btn){
       '¡Has conseguido '+r.ganados+' puntos!',r.regalo?'Regalo: '+r.regalo+' puntos':null,'Puntos acumulados: '+num(c.puntos),'Tu saldo equivale a '+eur(c.valor_cent),'para futuras compras.',raya].filter(Boolean).join('\n');
     visor('¡Has conseguido '+(r.ganados+(r.regalo||0))+' puntos!',num(c.puntos)+' puntos · '+eur(c.valor_cent));
     toast(r.repetido?'Este ticket ya estaba apuntado: no suma otra vez':'Cobrado '+eur(r.total_cent)+'. +'+(r.ganados+(r.regalo||0))+' puntos',r.repetido);
-    limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';$('#code').focus();ultimas().catch(()=>{});
+    limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';$('#code').focus();ultimas();
   }catch(err){if(!err.red)Pend.v=null;toast(err.message,true);btn.disabled=false} // si contesta que no, no se ha apuntado nada; sin respuesta, no se sabe
   finally{cobrando=false;pendiente()}
 }
@@ -225,6 +239,7 @@ function alta(codigo){
     seguro(async()=>{const c=await Api.rpc('caja_alta',{p_codigo:codigo,p_nombre:$('#aN',s).value,p_apellidos:$('#aA',s).value,p_telefono:t,p_acepta_datos:true,p_acepta_ofertas:$('#aO',s).checked,p_negocio:neg});
       cerrarModal();toast('Socio creado');ponerCliente(codigo,c)},ev.target)};
 }
+if(!esVisor)init();
 }
 </script>
 </body></html>
