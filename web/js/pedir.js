@@ -31,7 +31,7 @@ const Pedir = {
   horas() { return Carta.huecos().filter((h) => Carta.abierto(new Date(h.en - Carta.pedidos.minutos * 6e4)) !== false); },
   // Por qué no se puede pedir ahora mismo. Vacío: sí se puede
   no() {
-    const m = Carta.pedidos; if (!Carta.enciende || m.pausa) return 'Ahora no cogemos pedidos'; if (this.vivas(Club).length > 1) return 'Ya tienes dos en marcha'; if (Carta.abierto() !== false) return '';
+    const m = Carta.pedidos; if (!Carta.manda || m.pausa) return 'Ahora no cogemos pedidos'; if (this.vivas(Club).length > 1) return 'Ya tienes dos en marcha'; if (Carta.abierto() !== false) return '';
     const h = this.horas()[0]; return h && (this.antes() || h.en - Carta.ahora() < 216e5) ? '' : 'Ahora está cerrado'; // cerrado, solo si abre pronto: el que se paga al llegar se borra solo a las 12 horas
   },
 
