@@ -82,7 +82,7 @@ CLUB.donde=C=>{const b=C.D.negocio||{},[calle,ciudad]=(b.direccion||'C/ Jacinto 
 CLUB.llegar=C=>fuera(maps(C),'Cómo llegar','dos');
 // Donde no se puede pedir desde la app: Glovo y cómo llegar. Al final de la carta, si sí se puede, Glovo no compite: se queda en una línea
 CLUB.sinPedir=C=>{const g=enl(C,'glovo')||CLUB.glovo;return C.en==='carta'&&Carta.enciende?`<p class="info centro">¿Lo quieres en casa? <a href="${esc(g)}" target="_blank" rel="noopener">Pide por Glovo</a></p>`:`<div class="mt">${fuera(g,'Pedir por Glovo')}${fuera(maps(C),'Cómo llegar','dos')}</div>`};
-const pide=()=>Carta.enciende&&!Carta.pedidos.pausa; // en pausa la carta se mira, pero ningún botón promete lo que no va a hacer
+const pide=()=>Pedir.no?!Pedir.no():Carta.enciende&&!Carta.pedidos.pausa; // la portada y el carrito dicen lo mismo: en pausa o cerrado la carta se mira, pero ningún botón promete lo que no va a hacer
 
 // ---- la tarjeta y la cuenta ----
 CLUB.tarjeta=(nombre,n)=>`<div class="tj"><img src="img/logo-kebab.webp" alt="" width="480" height="283"><span class="q">${codigoQRSVG(n)}</span><b>${esc(nombre)}</b><i>${n[0]} ${n.slice(1,7)} ${n.slice(7)}</i></div>`;
