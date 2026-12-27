@@ -230,6 +230,15 @@ begin
   return new;
 end $$;
 create or replace trigger b_horas before insert or update of horas on negocios for each row execute function trg_horas();
+-- Los enlaces los abre la app con un toque: de https:// y nada más («javascript:» y «data:» son código, no una página). El WhatsApp vale también como número. Lo que ya estaba puesto no se mira
+create or replace function trg_enlaces() returns trigger language plpgsql set search_path = public as $$
+begin
+  if jsonb_typeof(new.enlaces) <> 'object' or exists (select 1 from jsonb_each(new.enlaces) e(k, v) where (tg_op = 'INSERT' or v is distinct from old.enlaces->k)
+       and (jsonb_typeof(v) <> 'string' or length(v #>> '{}') > 2000 or v #>> '{}' !~ '^(https://[^\s"<>]+|[0-9]{9,15})?$')) then
+    raise exception 'ese enlace no vale: tiene que empezar por https:// y no llevar espacios'; end if;
+  return new;
+end $$;
+create or replace trigger b_enlaces before insert or update of enlaces on negocios for each row execute function trg_enlaces();
 
 create table if not exists comandas (
   id          bigint generated always as identity primary key,
@@ -682,6 +691,7 @@ language plpgsql security definer set search_path = public as $$
 declare x text; ok int := 0; dup int := 0; malos text[] := '{}'; es_movil boolean := p_serie = 'kebab-movil'; s text := case when p_serie = 'kebab-movil' then 'kebab' else p_serie end;
 begin
   if not es_staff('admin') then raise exception 'solo administrador'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('cargar tarjetas', 0));   -- dos con la misma lista en otro orden se esperaban el uno al otro, y uno acababa en error
   foreach x in array coalesce(p_codigos, '{}') loop
     x := regexp_replace(coalesce(x, ''), '\D', '', 'g');
     if x !~ '^[0-9]{13}$' or (es_movil and (x !~ '^963' or right(x, 1) <> cifra_control(left(x, 12)))) then malos := malos || x; continue; end if;
@@ -798,22 +808,27 @@ begin
 end $$;
 
 -- Quien no trae el código: por su nombre (desde el principio de una palabra) o por su teléfono, entero o las 4 últimas cifras. Ocho como mucho, primero los últimos en apuntarse, y del teléfono solo se ve el final.
--- Con tope, 60 veces por hora y 200 al día cada trabajador: nadie se va a llevar la lista de clientes a base de probar
+-- Con tope, 60 veces por hora y 200 al día cada trabajador: nadie se va a llevar la lista de clientes a base de probar.
+-- En el Kebab con el kiosco, 20 y 40, y queda apuntado quién ha mirado a quién: allí se paga con el número, y lo que se gasta no pasa por aquí
 create or replace function caja_buscar(p_texto text, p_negocio text default 'supermercado') returns jsonb language plpgsql security definer set search_path = public as $$
-declare t text := trim(left(coalesce(p_texto, ''), 60)); q text := translate(lower(t), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc'); tel text := normalizar_tel(t); es_tel boolean := t ~ '^[0-9 +().-]+$'; yo text := 'buscar:' || auth.uid(); hora int; dia int;
+declare t text := trim(left(coalesce(p_texto, ''), 60)); q text := translate(lower(t), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc'); tel text := normalizar_tel(t); es_tel boolean := t ~ '^[0-9 +().-]+$'; yo text := 'buscar:' || auth.uid(); hora int; dia int; r jsonb;
+  kio boolean := p_negocio = 'kebab' and not exists(select 1 from negocios where id = 'kebab' and (suma_puntos or pedidos in ('llegar', 'antes')));
 begin
   if not puede_caja_en(p_negocio) then raise exception 'sin permiso'; end if;
   if (es_tel and length(tel) < 4) or length(replace(q, ' ', '')) < 3 then return '[]'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(yo, 0));   -- de una en una: pidiendo treinta a la vez se saltaba el tope
   select count(*) filter (where fecha > now() - interval '1 hour'), count(*) into hora, dia from intentos_vincular where telefono = yo and fecha > now() - interval '1 day';
-  if hora >= 60 or dia >= 200 then raise exception 'has buscado muchas veces: pide su código o prueba más tarde'; end if;
+  if hora >= (case when kio then 20 else 60 end) or dia >= (case when kio then 40 else 200 end) then raise exception 'has buscado muchas veces: pide su código o prueba más tarde'; end if;
   insert into intentos_vincular(telefono) values (yo);
-  return coalesce((select jsonb_agg(x) from (
+  select coalesce(jsonb_agg(x), '[]') into r from (
     select j.codigo, trim(c.nombre || ' ' || coalesce(c.apellidos, '')) nombre, coalesce(right(c.telefono, 3), '') fin
     from clientes c join lateral (select codigo from tarjetas where cliente_id = c.id and estado = 'activa' order by asignada desc limit 1) j on true
     where c.club = p_negocio and c.baja is null and case when es_tel then right(c.telefono, length(tel)) = tel
       else not exists(select 1 from unnest(string_to_array(q, ' ')) w -- cada palabra, en el orden que se escriba: vale «lopez ana»
                       where position(' ' || w in ' ' || translate(lower(c.nombre || ' ' || coalesce(c.apellidos, '')), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc')) = 0) end
-    order by c.alta desc limit 8) x), '[]'::jsonb);
+    order by c.alta desc limit 8) x;
+  if kio and r <> '[]' then perform auditar('cliente_buscado', (select jsonb_build_object('motivo', 'salen ' || count(*), 'clientes', jsonb_agg(t.cliente_id)) from jsonb_array_elements(r) e join tarjetas t on t.codigo = e->>'codigo')); end if;
+  return r;
 end $$;
 
 -- Lo que ese cliente suele llevar, para apuntarlo en su lista con un toque: lo que sale en dos tickets suyos o más de los últimos 6 meses.
@@ -894,7 +909,7 @@ do $$ declare t text; begin
 end $$;
 drop policy if exists staff_ofertas_sel on ofertas;                                                    -- un trabajador no tiene por qué ver las que no han salido ni los cupones de una sola persona (en caja se ven por el código)
 revoke execute on function trg_cumple(), normalizar_tel(text) from public, anon, authenticated;
-revoke execute on function trg_cat_version(), trg_cat_opciones(), trg_cat_precio(), trg_cat_foto(), trg_horas(), trg_comanda(), trg_baja_comandas(), cat_mira_opciones(jsonb), cat_precio(cat_productos), cat_grupos_de(cat_productos), puede(text,text), abierto(jsonb,timestamptz),
+revoke execute on function trg_cat_version(), trg_cat_opciones(), trg_cat_precio(), trg_cat_foto(), trg_horas(), trg_enlaces(), trg_comanda(), trg_baja_comandas(), cat_mira_opciones(jsonb), cat_precio(cat_productos), cat_grupos_de(cat_productos), puede(text,text), abierto(jsonb,timestamptz),
   comanda_linea(text,jsonb), comanda_descuento(text,text,int,int,text,jsonb,int), ver_comanda(comandas,boolean), cierra_comandas(text), comandas_como(negocios), comanda_cobra(comandas), cat_mira_vendidos(text), destinatarios_comanda(bigint),
   app_catalogo(text,text), app_comanda(text,jsonb,uuid,int,text,timestamptz,bigint,bigint), app_comandas(), app_comanda_ver(bigint), app_comanda_cancela(bigint), app_comanda_aqui(bigint), app_habituales(),
   caja_comandas(text,text), caja_comanda_ver(text,text), caja_comanda(bigint,text,int,text), caja_agotado(text,text,text), caja_comandas_pausa(text,boolean,int), caja_buscar(text,text), admin_ventas(text,int), admin_comandas(text,date,bigint) from public, anon, authenticated;
