@@ -28,6 +28,7 @@ const plazo = <T>(p: Promise<T>, ms = 8000) => { let t: ReturnType<typeof setTim
 async function manda(moviles: Movil[], aviso: Record<string, string>, como = {}, van: (n: number) => PromiseLike<unknown> = async () => {}) {
   // La firma dice a Google, a Apple o a Mozilla de quién es el aviso y vale para todos sus móviles: se hace una para cada uno y no una por móvil, que es lo que más cuesta
   const firmas = new Map<string, string>(), firma = (e: string) => { const de = new URL(e).origin; let f = firmas.get(de); if (!f) firmas.set(de, f = webpush.getVapidHeaders(de, "mailto:" + (Deno.env.get("VAPID_EMAIL") ?? "club@clubsuhail.com"), CLAVE!, Deno.env.get("VAPID_PRIVATE")!, "aes128gcm").Authorization as string); return f; };
+  firma("https://fcm.googleapis.com"); // con las claves mal puestas se para aquí y se dice: móvil a móvil parecería que nadie tiene los avisos activados
   let enviados = 0, caducadas = 0; const texto = JSON.stringify(aviso), cola = [...moviles];
   await Promise.all(Array.from({ length: 25 }, async () => {
     for (let m; (m = cola.shift());) {

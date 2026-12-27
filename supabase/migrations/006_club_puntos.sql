@@ -275,7 +275,8 @@ begin
   if usar > 0 then
     if p_importe_cent = 0 then raise exception 'no se pueden usar puntos en un ticket de 0 €'; end if;
     if usar > c.puntos then raise exception 'puntos insuficientes'; end if;
-    if usar < r.minimo_canje_puntos or usar % r.paso_canje_puntos <> 0 then
+    -- la caja del súper manda lo que ya ha descontado: si se quita un producto después de elegir los puntos deja de ser redondo, y rechazarlo perdería la compra
+    if rol_jwt() <> 'service_role' and (usar < r.minimo_canje_puntos or usar % r.paso_canje_puntos <> 0) then
       raise exception 'los puntos se canjean de % en %', r.paso_canje_puntos, r.paso_canje_puntos; end if;
     usar := least(usar, greatest(r.minimo_canje_puntos, ceil(p_importe_cent / r.valor_punto_centimos / r.paso_canje_puntos)::int * r.paso_canje_puntos)); -- no gasta más de los que hacen falta
     dto := least(floor(usar * r.valor_punto_centimos)::int, p_importe_cent);

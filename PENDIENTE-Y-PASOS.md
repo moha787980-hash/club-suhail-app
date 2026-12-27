@@ -13,7 +13,7 @@
 | El producto gratis de cada semana o cada mes, con su foto | Tú | Gestión → Premios |
 | Las fotos de las ofertas de la caja que no tienen: sin foto no salen | Tú | Gestión → Ofertas y cupones |
 | El cartel de privacidad en la caja | Tú y tu gestor | LEEME.md, «Seguridad y datos» |
-| Los avisos al móvil | Se hace al publicar | Paso 5. En la app de Android falta además Firebase, que es gratis |
+| Los avisos al móvil | Se hace al publicar | Paso 5. En la app de Android falta además Firebase, que es gratis. Un aviso para todos aguanta unos 800 móviles de una vez (Supabase corta la función a los 2 segundos de cálculo). Antes de llegar a esos socios con avisos hay que mandarlo por partes |
 
 ## Publicar, en orden
 
