@@ -416,15 +416,15 @@ drop function if exists frena_intentos(text);
 drop function if exists frena_intentos(text, boolean);
 create or replace function frena_intentos(p_tel text, p_caja boolean default false, p_club text default 'supermercado') returns text
 language plpgsql security definer set search_path = public as $$
-declare h int; d int; m int; a text := case p_club when 'kebab' then 'al personal' else 'en caja' end;
+declare h int; d int; m int; k boolean := p_club = 'kebab';   -- en el Kebab no hay caja: las dudas, al personal
 begin
   perform pg_advisory_xact_lock(hashtextextended('intentos:' || auth.uid()::text, 0));
   if p_tel is not null then perform pg_advisory_xact_lock(hashtextextended('intentos:' || p_tel, 0)); end if;
   select count(*) filter (where fecha > now() - interval '1 hour'), count(*) filter (where fecha > now() - interval '1 day'), count(*) filter (where telefono = p_tel)
     into h, d, m from intentos_vincular where (telefono = p_tel or (not p_caja and user_id = auth.uid())) and fecha > now() - interval '30 days';
-  if m >= 20 then return 'Demasiados intentos. Pide ' || a || ' un código para entrar.'; end if;
-  if d >= 10 then return 'Demasiados intentos. Prueba mañana o pide ' || a || ' un código.'; end if;
-  if h >= 5 then return 'Demasiados intentos. Prueba dentro de una hora o pide ' || a || ' un código.'; end if;
+  if m >= 20 then return 'Demasiados intentos. ' || case when k then 'Pregunta al personal del Kebab.' else 'Pide en caja un código para entrar.' end; end if;
+  if d >= 10 then return 'Demasiados intentos. Prueba mañana o ' || case when k then 'pregunta al personal del Kebab.' else 'pide en caja un código.' end; end if;
+  if h >= 5 then return 'Demasiados intentos. Prueba dentro de una hora o ' || case when k then 'pregunta al personal del Kebab.' else 'pide en caja un código.' end; end if;
   return null;
 end $$;
 
@@ -470,7 +470,7 @@ begin
   end if;
   if not vale then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
-    return jsonb_build_object('error', 'Los datos no coinciden. Pide ' || case p_club when 'kebab' then 'al personal' else 'en caja' end || ' un código para entrar.');
+    return jsonb_build_object('error', 'Los datos no coinciden. ' || case p_club when 'kebab' then 'Pregunta al personal del Kebab.' else 'Pide en caja un código para entrar.' end);
   end if;
   insert into accesos(user_id, cliente_id) values (auth.uid(), c.id)
   on conflict (user_id) do update set cliente_id = excluded.cliente_id, creado = now();
