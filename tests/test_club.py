@@ -254,6 +254,8 @@ g.execute("update movimientos set fecha=fecha-interval '12 days' where cliente_i
 check('lo que no se ha avisado se avisa con unos 15 días', r3[0] == 1 and r4[0] == 2, (r3, r4))
 g.execute("update clientes set aviso_caducidad=null where id=%s", (av,)); g.execute("select caducidad_meses from reglas where negocio='kebab'"); mm = g.fetchone()[0]; g.execute("update reglas set caducidad_meses=0 where negocio='kebab'"); CK.commit(); r5 = avisa(); g.execute("update reglas set caducidad_meses=%s where negocio='kebab'", (mm,)); CK.commit()
 check('si los puntos no caducan nunca, no se avisa', r5[0] == 2, r5)
+g.execute("update negocios set suma_puntos=false where id='kebab'"); CK.commit(); r6 = avisa(); g.execute("update negocios set suma_puntos=true where id='kebab'"); CK.commit(); r7 = avisa(); CK.commit()
+check('con los puntos apagados tampoco: la app no los enseña, y pensaría que son los del kiosco. Al encenderlos, sí', r6[0] == 2 and r7[0] == 3, (r6, r7))
 g = CK.cursor(); g.execute("set role postgres"); g.execute("select count(*) from auditoria"); n0 = g.fetchone()[0]
 g.execute("insert into ofertas(titulo,negocio) values ('Vista','kebab') returning id"); vi = g.fetchone()[0]
 g.execute("update ofertas set vistas=vistas+1 where id=%s", (vi,)); g.execute("update ofertas set clics=clics+1 where id=%s", (vi,)); g.execute("update ofertas set titulo='Otra' where id=%s", (vi,)); g.execute("delete from ofertas where id=%s", (vi,))
