@@ -342,8 +342,8 @@ const Club = {
     const c = $('#codigo'), L = this.listos(); if (this.cual !== 'tarjeta' && !L.some((k) => k.codigo === this.cual)) { this.cual = 'tarjeta'; }
     const k = L.find((x) => x.codigo === this.cual), cod = k ? k.codigo : this.numero, barras = CLUB.barras, y = this.yo;
     if (!cod) return this.cierraCodigo(); // se ha cerrado la sesión o se han apagado los puntos con el código abierto: no se deja la hoja vacía
-    const g = k ? '' : Cartera.boton(cod, y && y.nombre), firma = [cod, L.map((x) => x.codigo), y && y.puntos, this.sinRed, this.nota, g].join(); if (firma === this.firma && c.firstChild) return; this.firma = firma;
-    c.classList.toggle('barras', !!barras);
+    const g = k || this.nota ? '' : Cartera.boton(cod, y && y.nombre), firma = [cod, L.map((x) => x.codigo), y && y.puntos, this.sinRed, this.nota, g].join(); if (firma === this.firma && c.firstChild) return; this.firma = firma;
+    c.classList.toggle('barras', !!barras); // al ir a usar los puntos no sale el botón de guardarla: está en la caja, y sin él cabe todo
     redibuja(c, `<div class="arr"><h2>${k ? 'Enseña este código' : this.cerrado ? 'Mi tarjeta' : 'Mi código'}</h2><button class="x" data-cierra aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
       ${L.length ? `<div class="cuales" role="tablist"><button role="tab" data-cual="tarjeta" aria-selected="${!k}">Sumar puntos</button>${L.map((x) => `<button role="tab" data-cual="${esc(x.codigo)}" aria-selected="${k === x}">${esc(x.recompensa.replace('Cupón: ', ''))}</button>`).join('')}</div>` : ''}
       <div class="qr">${codigoQRSVG(cod)}<p class="num${k ? ' letras' : ''}">${esc(separa(cod))}</p>${barras ? `<div class="bar">${codigoBarrasSVG(cod)}</div>` : ''}
