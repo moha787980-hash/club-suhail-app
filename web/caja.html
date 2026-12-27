@@ -37,10 +37,10 @@
             <div class="scan"><input id="code" placeholder="Código, nombre o teléfono" aria-label="Código, nombre o teléfono" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bBuscar">Buscar</button><button id="bCam">Cámara</button></div>
             <div class="err" id="cErr" role="alert"></div><div id="cli"></div></div>
           <div class="panel conp"><h3>2. Cobrar</h3>
-            <div class="f2"><label class="fld"><span>Total del ticket (€)</span><input id="amt" inputmode="decimal" autocomplete="off"></label>
-              <label class="fld"><span>Usar puntos del cliente</span><select id="usar"></select></label></div>
-            <label class="fld"><span>Nº de ticket del TPV (opcional)</span><input id="tk" autocomplete="off" placeholder="Si lo dejas vacío se crea uno"></label>
-            <button class="cta" id="bCobrar" disabled>Cobrar y sumar puntos</button></div>
+            <div class="f2"><label class="fld"><span>Total del ticket (€)</span><input id="amt" inputmode="decimal" enterkeyhint="go" autocomplete="off"></label>
+              <label class="fld"><span>Usar puntos del cliente</span><select id="usar"></select></label>
+              <label class="fld"><span>Nº de ticket del TPV (opcional)</span><input id="tk" autocomplete="off" placeholder="Si lo dejas vacío se crea uno"></label>
+              <button class="cta" id="bCobrar" disabled>Cobrar y sumar puntos</button></div></div>
         </div>
         <div class="conp">
           <div class="panel"><h3 id="tUlt"></h3><div id="ult"></div></div>
@@ -65,7 +65,7 @@ const LOGO={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp'};
 const canal=('BroadcastChannel' in window)?new BroadcastChannel('club-suhail-visor'):null;
 let actual=null,yo=null,cobrando=false,neg='supermercado',ref='',tab='tar',tienen=['tar'];
 const nuevaRef=p=>p+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
-const pts=n=>num(n)+(n===1?' punto':' puntos');
+const pts=n=>num(n)+(n===1?' punto':' puntos'),cuando=f=>fecha(f).slice(-4)===fecha(new Date()).slice(-4)?fechaHora(f):fecha(f); // lo de otro año, con su año
 // «12,50», «12.50», «1.234,50» y «1.234» (los puntos de tres en tres son miles). Cualquier otra cosa no vale.
 const cent=t=>{t=String(t||'').replace(/[\s€]/g,'');if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t))t=t.replace(/\./g,'');return /^\d+([.,]\d{1,2})?$/.test(t)?Math.round(parseFloat(t.replace(',','.'))*100):NaN};
 // Lo que se puede repetir sin miedo (lleva su número, o la base sabe que ya está): si se corta un momento, se repite solo una vez
@@ -136,9 +136,12 @@ async function leido(c){c=limpio(c);if(!c)return;
   if(/^P[A-Z0-9]{6}$/.test(c)&&tienen.includes('ped')){if(tab!=='ped')abreTab('ped');return seguro(()=>Comandas.busca1(c))}
   if(tienen.includes('tar')){if(tab!=='tar')abreTab('tar');$('#code').value=c;return buscar()}
   toast('Aquí solo se leen los códigos de los pedidos',true)}
-// Escribe muy deprisa y acaba con Intro. Al pasar una tarjeta el cursor se queda en el total: el cupón o la tarjeta siguiente se escribían ahí y no se leían. Si es un código del Club se lee, y la casilla se deja como estaba
-let rafaga='';{let u=0,era='';addEventListener('keydown',e=>{const m=e.target.closest('input,select,textarea');if(m&&!['amt','usar','tk','pdB'].includes(m.id)||e.ctrlKey||e.metaKey)return;const a=Date.now();if(a-u>120){rafaga='';era=m?m.value:''}u=a;
-  if(e.key==='Enter'){if(m?m.id!=='pdB'&&/^(96\d{11}|(?=.*[A-Z])P?[A-HJ-NP-Z2-9]{6})$/i.test(rafaga):rafaga.length>5){e.preventDefault();const c=rafaga;rafaga='';if(m)m.value=era;if(tienen.length&&!$('#vCaja').hidden)leido(c)}}else if(e.key.length===1)rafaga+=e.key},true)}
+// Escribe muy deprisa y acaba con Intro. Al pasar una tarjeta el cursor se queda en el total: el cupón o la tarjeta siguiente se escribían ahí y no se leían. En el total y en los puntos no va ningún código: se lee, y la casilla se queda como estaba.
+// En el número de ticket sí puede ir el del propio ticket (empieza por 98): ese se queda escrito. El Intro del lector nunca cobra
+let rafaga='';{let u=0,era='';const CODIGO=/^(\d{8,}|(?=.*[A-Z])[A-Z\d]{6,})$/i,CLUB=/^((?!98)\d{13}|(?=.*[A-Z])P?[A-HJ-NP-Z2-9]{6})$/i;
+addEventListener('keydown',e=>{const m=e.target.closest('input,select,textarea');if(m&&!['amt','usar','tk','pdB'].includes(m.id)||e.ctrlKey||e.metaKey)return;const a=e.timeStamp;if(a-u>120){rafaga='';era=m?m.value:''}u=a;
+  if(e.key!=='Enter'){if(e.key.length===1)rafaga+=e.key;return}if(m&&m.id==='pdB'||rafaga.length<6)return;const tk=m&&m.id==='tk';if(tk&&!CLUB.test(rafaga))return e.preventDefault();
+  if(!m||tk||CODIGO.test(rafaga)){e.preventDefault();const c=rafaga;rafaga='';if(m)m.value=era;if(tienen.length&&!$('#vCaja').hidden)leido(c)}},true)}
 $('#code').onclick=e=>{if(actual)e.target.select()}; // el número de la tarjeta de antes sigue escrito: lo siguiente va en su sitio, no detrás
 $('#pdB').oninput=e=>{Comandas.busca=e.target.value;Comandas.pinta()};
 $('#pdB').onkeydown=e=>{if(e.key!=='Enter')return;const v=limpio(e.target.value),l=Comandas.D?Comandas.D.vivas.filter(k=>Comandas.coincide(k)):[];if(/^P[A-Z0-9]{6}$/i.test(v)||/^\d{13}$/.test(v)){leido(v)}else if(l.length===1)Comandas.ficha(l[0]);else if(!l.length&&/^[A-HJ-NP-Z2-9]{6}$/i.test(rafaga))leido(rafaga);else return;e.target.value='';Comandas.busca='';Comandas.pinta()};
@@ -147,9 +150,9 @@ $('#pdB').onkeydown=e=>{if(e.key!=='Enter')return;const v=limpio(e.target.value)
 // Lo que conteste tarde, cuando ya se ha pasado otra tarjeta, no se pinta encima
 let Ult=[],vezU=0;
 async function traeUltimas(){
-  const n=++vezU;$('#tUlt').textContent=actual?'Compras de '+actual.c.nombre:'Últimas compras con tarjeta';const cs=await Api.rpc('caja_ultimas',{p_negocio:neg,p_cliente:actual?actual.c.id:null});if(n!==vezU)return cs;
+  const n=++vezU,de=actual;$('#tUlt').textContent=de?'Compras de '+de.c.nombre:'Últimas compras con tarjeta';const cs=await Api.rpc('caja_ultimas',{p_negocio:neg,p_cliente:de?de.c.id:null});if(n!==vezU)return cs;
   Ult=cs;$('#ult').innerHTML=cs.map(m=>{const v=m.devuelto,q=m.importe_cent-v;
-    return `<div class="ult"><div><b>${esc(m.nombre)} · ${eur(m.importe_cent)}</b><small>${fechaHora(m.fecha)} · +${pts(m.puntos)}${v&&q>0?' · devuelto '+eur(v):''}</small></div>${m.hay_devolucion&&q<=0?'<span class="pill p-gr">Devuelta</span>':`<button class="sm r" data-dev="${esc(m.ticket)}" data-q="${q}">Devolver</button>`}</div>`}).join('')||'<p class="sub">Todavía no hay compras.</p>';return cs;
+    return `<div class="ult"><div><b>${de?'':esc(m.nombre)+' · '}${eur(m.importe_cent)}</b><small>${cuando(m.fecha)} · +${pts(m.puntos)}${v&&q>0?' · devuelto '+eur(v):''}</small></div>${m.hay_devolucion&&q<=0?'<span class="pill p-gr">Devuelta</span>':`<button class="sm r" data-dev="${esc(m.ticket)}" data-q="${q}">Devolver</button>`}</div>`}).join('')||'<p class="sub">Todavía no hay compras.</p>';return cs;
 }
 const ultimas=()=>{const n=vezU+1;return traeUltimas().catch(e=>{if(n===vezU)$('#ult').innerHTML=`<p class="sub">${esc(e.message)}</p>`})};
 // Si se pierde la respuesta al devolver, no se sabe si quedó apuntado. De esa compra se guarda qué se mandó y con qué número: repetido no resta dos veces, y antes de mandar otra cosa se mira en la lista
@@ -166,7 +169,7 @@ async function devolver(t){
 }
 
 // ---- pasar tarjeta o código ----
-const NO={entregado:r=>`Ya se usó${r.entregado?' ('+fechaHora(r.entregado)+')':''}. No vale dos veces.`,caducado:()=>'El código ha caducado. Que lo pida otra vez en la app.',anulado:()=>'El cliente lo canceló.',
+const NO={entregado:r=>`Ya se usó${r.entregado?' ('+cuando(r.entregado)+')':''}. No vale dos veces.`,caducado:()=>'El código ha caducado. Que lo pida otra vez en la app.',anulado:()=>'El cliente lo canceló.',
   sin_puntos:()=>'Al cliente ya no le quedan puntos para este premio.',agotado:()=>'Este premio está agotado.'};
 const porque=r=>(NO[r.estado]||(()=>'Este código no vale.'))(r);
 let vez=0,olvida=null; // vez cambia con cada tarjeta que se pasa: lo que conteste tarde de la de antes ya no cuenta
@@ -197,7 +200,7 @@ async function buscar(){
       $('#bAlta').onclick=()=>alta(r.codigo);return}
     ponerCliente(r.codigo,r.cliente);
   });
-  if(n===vez&&!actual){$('#code').select();if(antes&&!$('#bEnt')){ultimas();if($('#apagado').hidden)visor('Pasa tu tarjeta','¡Gracias!')}} // lo del cliente anterior no se queda a la vista, menos si se le está dando su premio
+  if(n===vez&&!actual){scrollTo(0,0);$('#code').select();if(antes&&!$('#bEnt')){ultimas();if($('#apagado').hidden)visor('Pasa tu tarjeta','¡Gracias!')}} // lo del cliente anterior no se queda a la vista, menos si se le está dando su premio
 }
 function ponerCliente(codigo,c){
   if(!ref||!actual||actual.codigo!==codigo)ref=nuevaRef('WEB');
@@ -209,13 +212,16 @@ function ponerCliente(codigo,c){
   $$('[data-listo]').forEach(b=>b.onclick=()=>entregar(c.listos.find(k=>k.codigo===b.dataset.listo),codigo,b));
   const o=['<option value="0">No usar puntos</option>'];
   for(let k=c.paso_canje;k<=c.canjeable_puntos;k+=c.paso_canje)if(k>=c.minimo_canje)o.push(`<option value="${k}">${pts(k)} = −${eur(Math.floor(k*c.valor_punto_centimos))}</option>`);
-  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;pendiente();if($('#apagado').hidden)visor('¡Hola, '+c.nombre+'!',pts(c.puntos));$('#amt').focus();$('#amt').select();ultimas(); // si hay un total escrito de antes, lo que se escriba va en su sitio y no detrás
+  $('#usar').innerHTML=o.join('');$('#bCobrar').disabled=!$('#apagado').hidden;pendiente();if($('#apagado').hidden)visor('¡Hola, '+c.nombre+'!',pts(c.puntos));ultimas();
+  $('#amt').focus({preventScroll:true});$('#amt').select(); // si hay un total escrito de antes, lo que se escriba va en su sitio y no detrás
+  $('#bCobrar').scrollIntoView({block:'nearest'});$('#cli .cli').scrollIntoView({block:'nearest'}); // que se vea el botón; y si no cabe todo, quién es
   for(const {k,tarjeta} of Object.values(Ent))if(tarjeta===codigo&&dudoso(k.codigo)&&!(c.listos||[]).some(l=>l.codigo===k.codigo))Api.rpc('caja_identificar',{p_codigo:k.codigo,p_negocio:neg}).then(r=>{if(r.estado==='entregado'&&dudoso(k.codigo))dado(k)}).catch(()=>{}); // el que se quedó en duda ya no está pendiente: se mira si es que entró
 }
 $('#bBuscar').onclick=buscar;$('#code').onkeydown=e=>{if(e.key==='Enter')buscar()};
 $('#bCam').onclick=$('#pdCam').onclick=async()=>{const x=await leerQR('Enfoca el código del cliente',t=>{const v=t.trim().toUpperCase();if(!/^(\d{13}|[A-Z0-9]{6,7})$/.test(v))throw new Error('Ese código no es del Club');return v});if(x)leido(x)};
 
 // ---- cobrar ----
+$('#amt').onkeydown=$('#tk').onkeydown=e=>{if(e.key==='Enter'&&!e.defaultPrevented)$('#bCobrar').click()};
 $('#bCobrar').onclick=async e=>{
   if(!actual||cobrando)return;const {codigo,c}=actual,amt=cent($('#amt').value),usar=+$('#usar').value,quien=(c.nombre+' '+(c.apellidos||'')).trim();
   if(!(amt>=0)){toast('Escribe bien el total, por ejemplo 12,50',true);return}
@@ -245,7 +251,7 @@ async function cobra(v,btn){
       r.ganados?'¡Has conseguido '+pts(r.ganados)+'!':null,r.regalo?'Regalo: '+pts(r.regalo):null,'Puntos acumulados: '+num(c.puntos),'Tu saldo equivale a '+eur(c.valor_cent),'para futuras compras.',raya].filter(Boolean).join('\n');
     toast(r.repetido?'Este ticket ya estaba apuntado: no suma otra vez':'Cobrado '+eur(r.total_cent)+'. +'+pts(g),r.repetido);
     if(n!==vez||actual&&actual.codigo!==v.codigo){ultimas();return} // mientras contestaba se ha pasado la tarjeta del siguiente: lo suyo no se borra
-    visor(g?'¡Has conseguido '+pts(g)+'!':'¡Gracias por tu compra!',pts(c.puntos)+' · '+eur(c.valor_cent));limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';$('#code').focus();ultimas();
+    visor(g?'¡Has conseguido '+pts(g)+'!':'¡Gracias por tu compra!',pts(c.puntos)+' · '+eur(c.valor_cent));limpiar();$('#code').value='';$('#amt').value='';$('#tk').value='';scrollTo(0,0);$('#code').focus();ultimas();
   }catch(err){if(!err.red)Pend.v=null;toast(err.message,true);btn.disabled=!actual} // si contesta que no, no se ha apuntado nada; sin respuesta, no se sabe
   finally{$('#sNeg').disabled=cobrando=false;pendiente()}
 }

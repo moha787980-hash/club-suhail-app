@@ -162,7 +162,7 @@ const Comandas = window.Comandas = {
   },
   acepta(k, cambia) {
     const de = this.mirando(k, 'acepta'), suyo = this.D.pedidos.minutos, M = [...new Set([5, 10, 15, 20, 30, 45, suyo])].sort((a, b) => a - b);
-    const s = modal(`<div class="fk" ${de}><h3>${cambia ? `Pedido ${k.numero}: ¿cuánto le falta?` : `Pedido ${k.numero}: ¿en cuánto está?`}</h3><p class="info">${k.para && !cambia ? `Lo quiere a las ${HORA(k.para)}.` : 'Se lo decimos al cliente en la app.'}</p>${k.para && !cambia ? `<button class="cta" data-m="">Para las ${HORA(k.para)}</button>` : ''}<div class="mins">${M.map((m) => `<button data-m="${m}"${m === suyo && !k.para && !cambia ? ' class="si"' : ''}><b>${m}</b> min</button>`).join('')}</div><button class="cta dos" onclick="cerrarModal()">Cancelar</button></div>`);
+    const s = modal(`<div class="fk" ${de}><h3>${cambia ? `Pedido ${k.numero}: ¿cuánto le falta?` : `Pedido ${k.numero}: ¿en cuánto está?`}</h3><p class="info">${k.para && !cambia ? `Lo quiere a las ${HORA(k.para)}.` : 'Se lo decimos al cliente en la app.'}</p>${k.para && !cambia ? `<button class="cta" data-m="">Para las ${HORA(k.para)}</button>` : ''}<div class="mins">${M.map((m) => `<button data-m="${m}"${m === suyo && !k.para && !cambia ? ' class="si"' : ''}><b>${m}</b> min</button>`).join('')}</div><button class="cta dos" onclick="cerrarModal()">Volver</button></div>`);
     $$('[data-m]', s).forEach((b) => { b.onclick = () => { this.haz(k.id, cambia ? 'minutos' : 'aceptar', b.dataset.m ? { p_minutos: +b.dataset.m } : null, b, (r) => { if (!cambia) this.avisa(r); this.quita(r.id); this.hecho(`Pedido ${k.numero} para las ${HORA(r.lista_para)}`); }); }; });
   },
   noPuede(k) {
