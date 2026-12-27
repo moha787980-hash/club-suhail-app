@@ -17,7 +17,7 @@ const acepta = async (p) => { await p.waitForSelector('#mod.on #no'); await p.cl
 const fotoNueva = async (p, id = '#f') => { await p.setInputFiles(id, 'web/img/polvorones.webp'); await p.click('text=Usar esta foto'); await p.waitForFunction((x) => document.querySelector(x + 'U').value, id); };
 
 async function gestion() {
-  const m = await movil(); await entra(m, 'admin.html', 'oscar@x.es'); check('Gestión: un cajero no entra', await ve(m, 'text=Solo el administrador'));
+  const m = await movil(); await entra(m, 'admin.html', 'oscar@x.es'); check('Gestión: un cajero no entra', await ve(m, 'text=Solo el encargado'));
   const t = tel(), t2 = tel(), cli = await movil(), a = await movil({ viewport: { width: 1200, height: 900 } }); await alta(cli, '', 'Karim', t); const cod = tarjetaDe(t, 'supermercado');
   await entra(a, 'admin.html', 'encargado@x.es'); await a.waitForSelector('.stats');
   for (const n of ['kebab', 'supermercado']) { await a.click(`[data-neg=${n}]`); for (const x of ['hoy', 'resumen', 'clientes', 'tarjetas', 'reglas', 'premios', 'ofertas', 'negocios', 'mensajes', 'personal', 'copias', 'historial', 'ventas']) { await a.click(`[data-t=${x}]`); await a.waitForFunction(() => !/Cargando/.test(document.querySelector('#body').innerText)); if (await a.locator('#body > .err').count()) check(`Gestión ${n}: ${x}`, false, await texto(a, '#body')); } check(`Gestión ${n}: abren las 13 partes`, true); }
