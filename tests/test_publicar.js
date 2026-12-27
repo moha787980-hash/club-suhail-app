@@ -2,8 +2,8 @@
    1) la web de ANTES con la base nueva   2) un cliente con la app de antes pasa a la nueva   3) se vuelve a la web de antes
    Uso: sh tests/test_publicar.sh */
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), fs = require('fs');
-const W = 'http://localhost:8788/', [ANTES, NUEVA, SITIO] = process.argv.slice(2);
-const sql = (q) => execFileSync('psql', ['-h', '/tmp', '-p', '5499', '-U', 'postgres', '-d', 'club', '-Atqc', q]).toString().trim();
+const BD = process.env.BD || 'club', W = `http://localhost:${process.env.PUERTO || 8788}/`, [ANTES, NUEVA, SITIO] = process.argv.slice(2);
+const sql = (q) => execFileSync('psql', ['-h', '/tmp', '-p', '5499', '-U', 'postgres', '-d', BD, '-Atqc', q]).toString().trim();
 const caja = (q) => sql(`begin;set local request.jwt.claim.role='service_role';select ${q};commit`);
 const pon = (d) => { fs.rmSync(SITIO, { force: true }); fs.symlinkSync(d, SITIO); };
 let mal = 0; const check = (n, ok, x) => { console.log(ok ? '  OK  ' : '  FALLO', n, ok ? '' : x ?? ''); if (!ok) mal++; };

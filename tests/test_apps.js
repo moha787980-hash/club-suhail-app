@@ -1,10 +1,11 @@
 /* Recorrido entero en un navegador de verdad: las dos apps, la caja y la gestión, contra la base de pruebas.
    Uso:  sh tests/reset_db.sh && psql -h /tmp -p 5499 -U postgres -d club -q -f tests/demo.sql
          python3 tests/mock_supabase.py &        (deja el servidor en http://localhost:8787)
-         node tests/test_apps.js                 (necesita Playwright)                                              */
+         node tests/test_apps.js                 (necesita Playwright)
+   Con BD=otra y PUERTO=otro en los tres pasos caben varias a la vez.                                             */
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), fs = require('fs'), path = require('path');
-const W = 'http://localhost:8787/';
-const sql = (q) => execFileSync('psql', ['-h', '/tmp', '-p', '5499', '-U', 'postgres', '-d', 'club', '-Atqc', q]).toString().trim();
+const BD = process.env.BD || 'club', W = `http://localhost:${process.env.PUERTO || 8787}/`;
+const sql = (q) => execFileSync('psql', ['-h', '/tmp', '-p', '5499', '-U', 'postgres', '-d', BD, '-Atqc', q]).toString().trim();
 const caja = (q) => sql(`begin;set local request.jwt.claim.role='service_role';select ${q};commit`);
 let bien = 0, mal = 0; const errores = [];
 const check = (n, ok, extra) => { if (ok) { bien++; console.log('  OK  ', n); } else { mal++; console.log('  FALLO', n, extra ?? ''); } };

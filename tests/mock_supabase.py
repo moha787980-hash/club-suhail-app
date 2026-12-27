@@ -1,13 +1,13 @@
 """Servidor de PRUEBAS que imita lo justo de Supabase (Auth + PostgREST + Storage + funciones)
 sobre el PostgreSQL local, para probar las páginas web de punta a punta con las reglas de seguridad reales (RLS).
-NO es para producción. Uso: python3 tests/mock_supabase.py  → http://localhost:8787"""
+NO es para producción. Uso: python3 tests/mock_supabase.py  → http://localhost:8787   (con BD=otra PUERTO=otro caben varios a la vez)"""
 import json, os, re, uuid, psycopg2, psycopg2.extras, mimetypes
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qsl, unquote
-DSN = "host=/tmp port=5499 user=postgres dbname=club"
+BD = os.environ.get('BD') or 'club'; DSN = "host=/tmp port=5499 user=postgres dbname=" + BD
 WEB = os.environ.get('WEB') or os.path.join(os.path.dirname(__file__), '..', 'web')
 mimetypes.add_type('image/webp', '.webp'); mimetypes.add_type('font/woff2', '.woff2'); mimetypes.add_type('application/wasm', '.wasm')
-UP = '/tmp/club_uploads'; os.makedirs(UP, exist_ok=True)
+UP = '/tmp/club_uploads' + ('' if BD == 'club' else '_' + BD); os.makedirs(UP, exist_ok=True)
 EMBEDS = {('clientes', 'tarjetas'): "(select coalesce(jsonb_agg(jsonb_build_object({cols})),'[]') from tarjetas e where e.cliente_id = m.id)",
           ('movimientos', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)",
           ('tarjetas', 'clientes'): "(select jsonb_build_object({cols}) from clientes e where e.id = m.cliente_id)"}
@@ -192,4 +192,4 @@ class H(BaseHTTPRequestHandler):
         return self.send(200, {'ok': True})
 
 if __name__ == '__main__':
-    print('http://localhost:8787'); ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('PUERTO') or 8787)), H).serve_forever()
+    P = int(os.environ.get('PUERTO') or 8787); print(f'http://localhost:{P}'); ThreadingHTTPServer(('127.0.0.1', P), H).serve_forever()

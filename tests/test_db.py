@@ -1,7 +1,7 @@
 """Pruebas de la base de datos de Club Suhail contra un PostgreSQL local con el 'shim' de Supabase.
 Uso: python3 tests/test_db.py  (necesita la base 'club' ya creada con shim + migración + seed)"""
-import psycopg2, uuid, threading, sys
-DSN = "host=/tmp port=5499 user=postgres dbname=club"
+import psycopg2, uuid, threading, sys, os
+DSN = "host=/tmp port=5499 user=postgres dbname=" + os.environ.get("BD", "club")
 ok = fails = 0
 
 def conn(uid=None, role='authenticated'):

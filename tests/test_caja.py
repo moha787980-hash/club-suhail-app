@@ -1,7 +1,7 @@
 """Pruebas de la caja unida a la app (008) y de las copias (009): socios que salen solos en la caja, tickets con sus productos,
 ofertas de la caja, alta sin tarjeta y recuperar una copia. Uso: sh tests/reset_db.sh && python3 tests/test_caja.py"""
-import psycopg2, uuid, sys, json, time
-DSN = "host=/tmp port=5499 user=postgres dbname=club"
+import psycopg2, uuid, sys, json, time, os
+DSN = "host=/tmp port=5499 user=postgres dbname=" + os.environ.get("BD", "club")
 ok = fails = 0
 def conn(uid=None, role='authenticated'):
     c = psycopg2.connect(DSN); cur = c.cursor(); cur.execute(f"set role {role}")

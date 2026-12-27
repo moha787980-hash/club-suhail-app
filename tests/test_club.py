@@ -1,7 +1,7 @@
 """Pruebas del club de puntos (migración 006): los dos clubes, alta desde el móvil, premios que caducan, cupones,
 devoluciones, regalos, caducidad y permisos. Uso: sh tests/reset_db.sh && python3 tests/test_club.py"""
-import psycopg2, uuid, threading, sys, datetime
-DSN = "host=/tmp port=5499 user=postgres dbname=club"
+import psycopg2, uuid, threading, sys, datetime, os
+DSN = "host=/tmp port=5499 user=postgres dbname=" + os.environ.get("BD", "club")
 ok = fails = 0
 def conn(uid=None, role='authenticated'):
     c = psycopg2.connect(DSN); cur = c.cursor(); cur.execute(f"set role {role}")
