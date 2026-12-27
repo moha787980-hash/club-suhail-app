@@ -427,8 +427,8 @@ V.copias=async()=>{const cs=await Api.rpc('admin_copias'),cuanto=c=>`${num(c.soc
    <div class="panel"><h3>Traer la copia de la caja</h3><p class="hint">Solo si aquí se ha perdido todo. En el ordenador de la caja, en Descargas, elige el archivo «copia-caja-suhail» más nuevo.</p>
    <label class="foto"><b id="arT">Elegir el archivo</b><input type="file" id="ar" accept=".json,application/json"></label></div>`;
   const rec=c=>{const s=modal(`<h3>Recuperar la copia del ${fechaHora(c.hecha)}</h3><p class="info">${cuanto(c)}</p>
-     <label class="chk"><input type="radio" name="q" value="" checked> <span><b>Volver a poner lo que falte.</b> Lo que hay ahora no se toca.</span></label>
-     <label class="chk"><input type="radio" name="q" value="1"> <span><b>Dejarlo todo como estaba.</b> Lo de después de esa hora se quita: clientes nuevos, compras, pedidos, precios y todo lo que hayas cambiado, en las dos tiendas. Los trabajadores se quedan como están ahora.</span></label>
+     <label class="chk largo"><input type="radio" name="q" value="" checked> <span><b>Volver a poner lo que falte.</b> Lo que hay ahora no se toca.</span></label>
+     <label class="chk largo"><input type="radio" name="q" value="1"> <span><b>Dejarlo todo como estaba.</b> Lo de después de esa hora se quita: clientes nuevos, compras, pedidos, precios y todo lo que hayas cambiado, en las dos tiendas. Los trabajadores se quedan como están ahora.</span></label>
      <label class="chk" id="si" hidden><input type="checkbox" id="siC"> <span>Sí, quitar todo lo de después</span></label>
      <p class="info" style="margin-top:12px">Antes se guarda otra copia de lo que hay ahora: se puede deshacer.</p><button class="cta" id="ok">Recuperar</button><button class="cta ghost" onclick="cerrarModal()">Cancelar</button>`);
     const todo=()=>!!$('[name=q]:checked',s).value;$$('[name=q]',s).forEach(i=>i.onchange=()=>{$('#si',s).hidden=!todo()});
