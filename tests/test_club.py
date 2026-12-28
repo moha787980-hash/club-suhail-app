@@ -367,4 +367,27 @@ check('en el súper no hay números de estos, y sus tarjetas se cuentan como sie
 S("update negocios set suma_puntos=true where id='kebab'"); q(T, "select caja_compra(%s,3000,'DM1',0,'kebab')", fila(PL2) and S("select codigo from tarjetas where cliente_id=%s and estado='activa'", id1)); q(T, "select caja_compra(%s,500,'DM2',10,'kebab')", S("select codigo from tarjetas where cliente_id=%s and estado='activa'", id1))
 S("update clientes set puntos=puntos+10 where telefono='600111222' and club='supermercado'"); q(CS, "select caja_compra(%s,500,'DM3',10)", ts)
 check('el descuento con puntos: en el súper «en caja», en el Kebab no', S("select detalle from movimientos where ticket='DM2' and tipo='descuento'") == 'Descuento con puntos' and S("select detalle from movimientos where ticket='DM3' and tipo='descuento'") == 'Descuento en caja'); S("update negocios set suma_puntos=false where id='kebab'")
+
+print('Quien se apuntó antes con el teléfono de otra persona')
+S("delete from intentos_vincular"); dentro = lambda *m: [q(x, "select app_yo()") is not None for x in m]; codigo = lambda t, club='supermercado': q(CK if club == 'kebab' else CS, "select caja_codigo_app(%s,%s)", t, club)['codigo']
+def abre(tel, club='supermercado'): c = movil(); return c, apunta(tel, c, club)['tarjeta']
+def pasa(cif, tel, club='supermercado', c=None): c = c or movil(); return c, q(c, "select app_vincular(%s,%s,%s)", tel, cif, club)
+x, t = abre('698000001'); x2, _ = pasa(t[-4:], '698000001'); a, _ = pasa('000000', '698000001'); k = codigo(t); S("update codigos_app set expira=now()-interval '1 second'"); b, _ = pasa(k, '698000001')
+check('ni las 4 cifras, ni un código malo, ni uno caducado echan a nadie', dentro(x, x2, a, b) == [True, True, False, False]); v, r = pasa(codigo(t), '698000001')
+check('con el código de la caja y nada apuntado entra la dueña, y se quedan fuera los que ya estaban', 'nombre' in r and dentro(x, x2, v) == [False, False, True], (r, dentro(x, x2, v)))
+r = pasa(codigo(t), '698000001', c=v)[1]; check('si lo repite en su propio móvil, no se echa a sí misma', 'nombre' in r and dentro(v) == [True], r)
+r = []
+for i, algo in enumerate(("select caja_compra(%s,100,'IN1')", "select admin_ajuste((select cliente_id from tarjetas where codigo=%s),5,'Prueba')")): x, t = abre(f'69810000{i}'); q(A, algo, t); r += dentro(x, pasa(codigo(t), f'69810000{i}')[0])
+check('con una compra, aunque no dé puntos, o con un ajuste, el código no echa a nadie: es la familia', r == [True] * 4, r)
+x, t = abre('698100002'); k = codigo(t); v = movil(); g = T.cursor(); g.execute("select caja_compra(%s,1000,'IN2')", (t,)); h = threading.Thread(target=lambda: pasa(k, '698100002', c=v)); h.start(); time.sleep(.3); T.commit(); h.join()
+check('ni si la compra se está apuntando en ese momento', dentro(x, v) == [True, True], dentro(x, v))
+x, t = abre('698100003', 'kebab'); v, r = pasa(codigo(t, 'kebab'), '698100003', 'kebab'); check('en el Kebab las compras están en el kiosco y aquí no se sabe si las hay: no se echa a nadie', dentro(x, v) == [True, True], r)
+
+print('Apuntarse y borrarse sin parar con el mismo móvil')
+def vueltas(n, c, desde): return [('tarjeta' in r and q(c, "select app_borrar_cuenta()") is not None, r.get('error', '')) for r in (apunta(f'6982{desde + i:05d}', c, 'supermercado') for i in range(n))]
+m = movil(); n = hay()[0]; r = vueltas(7, m, 0); check('cinco cuentas en una hora y se para', [x[0] for x in r] == [True] * 5 + [False] * 2 and 'dentro de una hora' in r[-1][1] and hay()[0] == n + 5, r)
+x, t = abre('698300001'); check('aun así entra con el código de la caja', 'nombre' in pasa(codigo(t), '698300001', c=m)[1]); q(m, "select app_borrar_cuenta()")
+S("update intentos_vincular set fecha=fecha-interval '61 minutes'"); r = vueltas(6, m, 10); S("update intentos_vincular set fecha=fecha-interval '61 minutes'"); r += vueltas(1, m, 20); check('a la hora puede otra vez, y diez en un día', [x[0] for x in r] == [True] * 5 + [False] * 2 and 'mañana' in r[-1][1], r)
+m = movil(); r = [apunta(*x, 'supermercado') for x in (('600111222', m), ('600111222', m), ('698300002', m))]; q(m, "select app_borrar_cuenta()"); r += [apunta('698300002', m, 'supermercado')]; q(m, "select app_borrar_cuenta()"); r += [apunta('698300002', movil(), 'supermercado')]
+check('quien se equivoca dos veces, se apunta, se borra y vuelve no nota nada, ni con la misma sesión ni con la nueva que abre la app', ['tarjeta' in x for x in r] == [False, False, True, True, True], r)
 print(f'\n{ok} correctas, {fails} fallos'); sys.exit(1 if fails else 0)
