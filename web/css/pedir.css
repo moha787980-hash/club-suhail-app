@@ -21,8 +21,9 @@
 /* cómo va lo de pedir, en una frase */
 .estado{padding:12px 16px;border-radius:14px;background:#eaf0fb;color:var(--azul);font-weight:500;font-size:16px;line-height:1.3;margin-bottom:16px}.estado.para{background:#fdecec;color:var(--grana)}.estado.lin{padding:0;background:none;color:var(--gris);font-weight:400}.estado.lin span{display:inline-block}.estado.lin b{display:block;text-wrap:balance;color:var(--tinta);font-weight:600}
 
-/* los apartados: siempre a mano al bajar por la carta */
-.rail{position:sticky;top:0;z-index:14;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 6px;padding:calc(8px + env(safe-area-inset-top)) 12px 0;background:#fff;box-shadow:0 1px 0 var(--linea)}.rail::-webkit-scrollbar{display:none}
+/* los apartados: siempre a mano al bajar por la carta. En la app de iPhone la hora va encima de la página: los platos pasan por debajo de una franja blanca, y los apartados se paran justo debajo */
+[data-en=carta]::before{content:"";position:fixed;top:0;left:0;right:0;z-index:14;height:env(safe-area-inset-top);background:#fff}
+.rail{position:sticky;top:env(safe-area-inset-top);z-index:14;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 6px;padding:8px 12px 0;background:#fff;box-shadow:0 1px 0 var(--linea)}.rail::-webkit-scrollbar{display:none}
 .rail button{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:86px;padding:0 2px 11px;font-weight:500;font-size:14px;line-height:1.1;color:var(--gris)}
 .rail img{width:72px;height:56px;border-radius:16px;background:var(--claro);object-fit:contain;padding:6px}.rail img[src*="-ll"]{object-fit:cover;padding:0}
 .rail button::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--rojo);transform:scaleX(0);transition:transform .2s var(--sale)}.rail [aria-current]{color:var(--tinta);font-weight:700}.rail [aria-current]::after{transform:none}
@@ -104,4 +105,6 @@ body[data-en=plato] .nav,body[data-en=pedido] .nav,body[data-en=kiosco] .nav,bod
 /* con la página ampliada (letra grande de Android) la pantalla mide la mitad: manda el texto. Con la foto al lado salía una letra por línea */
 @media(max-width:299px){.kl{grid-template-columns:minmax(0,1fr) 34px}.li,.kl.mal{grid-template-columns:minmax(0,1fr)}.kl>img,.li>img{display:none}}
 @media(max-width:259px){.platos{grid-template-columns:minmax(0,1fr)}.platos .pl-f{aspect-ratio:1.95}#barra b,.pie .cta>b,.alm>img{display:none}.pie .cta{padding:0 10px}.cuenta.g button{width:34px}}
+/* iOS hasta 14 y Chrome hasta 87 no entienden aspect-ratio y las fotos de la carta medían 0 de alto: el hueco lo hace un relleno, que va por el ancho (100 / 1.14 y 100 / 1.95) */
+@supports not (aspect-ratio:1){.pl-f::before{content:"";display:block;padding-top:87.7%}.platos>:last-child:nth-child(odd) .pl-f::before{padding-top:51.3%}@media(max-width:259px){.platos .pl-f::before{padding-top:51.3%}}}
 @media(prefers-reduced-motion:reduce){.pasos .va i,.esq,.mira{animation:none!important}}

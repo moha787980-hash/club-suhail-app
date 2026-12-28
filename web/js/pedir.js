@@ -240,7 +240,7 @@ const Pedir = {
     const v = (id) => ($('#' + id) || {}).value || '', tel = v('pT').replace(/\D/g, '');
     const falta = v('pN').trim().length < 2 ? ['Escribe tu nombre.', 'pN'] : tel.length < 9 ? ['Escribe tu teléfono, con sus 9 cifras.', 'pT'] : !$('#pC').checked ? ['Acepta las condiciones para seguir.', 'pC'] : null;
     if (falta) { const c = $('#' + falta[1]), l = c.closest('label'); l.classList.add('mal2'); l.dataset.falta = falta[0]; this.di(falta[0]); c.focus({ preventScroll: true }); l.scrollIntoView({ block: 'center', behavior: quieto() ? 'auto' : 'smooth' }); return false; }
-    if (!Api.ses) await Api.entrarAnonimo();
+    await Api.refreshIfNeeded(true); if (!Api.ses) await Api.entrarAnonimo(); // como en Club.entra(): una sesión que ya no se renueva no sirve para abrir la cuenta
     const r = await Api.rpc('app_alta', { p_nombre: v('pN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#pO').checked, p_cumple: null, p_club: CLUB.club, p_codigo: (!Club.cerrado && Club.plast) || null });
     if (r.error && Club.plast && /tarjeta no se puede usar/.test(r.error)) { Club.plastico = null; er('Tu tarjeta de plástico no se puede usar. Toca «Pedir» otra vez para seguir sin ella, y pregunta en el mostrador.'); return false; }
     if (r.error) { er(r.error); if (!/ya tiene una cuenta/i.test(r.error)) return false; }
@@ -304,7 +304,8 @@ const Pedir = {
     this.ojo = new IntersectionObserver((es) => { const v = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (v && !this.salta) marca(v.target.id.slice(2)); }, { rootMargin: '-170px 0px -60% 0px' });
     $$('.fam').forEach((s) => this.ojo.observe(s)); this.marca = marca; if (!$('[aria-current]', rail)) marca($('.fam').id.slice(2));
   },
-  vaA(ref) { const s = $('#f-' + ref); if (!s) return; this.salta = true; if (this.marca) this.marca(ref); s.scrollIntoView({ behavior: quieto() || Math.abs(s.getBoundingClientRect().top) > 3000 ? 'auto' : 'smooth' }); clearTimeout(this.ts); this.ts = setTimeout(() => { this.salta = false; }, 900); },
+  // con scrollTo y no con scrollIntoView: en Chrome hasta el 88, el movimiento de la tira cortaba el de la página y no se bajaba. Y iOS hasta 14.4 no entiende scroll-margin
+  vaA(ref) { const s = $('#f-' + ref); if (!s) return; this.salta = true; if (this.marca) this.marca(ref); const y = s.getBoundingClientRect().top - (parseFloat(getComputedStyle(s).scrollMarginTop) || 86); scrollTo({ top: scrollY + y, behavior: quieto() || Math.abs(y) > 3000 ? 'auto' : 'smooth' }); clearTimeout(this.ts); this.ts = setTimeout(() => { this.salta = false; }, 900); },
 
   // ---- la barra del carrito, siempre a mano ----
   barra() {
