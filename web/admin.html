@@ -66,14 +66,14 @@ button.it::after,a.it::after{content:"";flex:none;width:8px;height:8px;margin:0 
 <link rel="stylesheet" href="css/gestion.css"></head>
 <body>
 <div class="login" id="vLogin" hidden>
-  <img src="img/logo-super.webp" alt="Supermercado Suhail"><h2 class="t" style="text-align:center">Gestión · Club Suhail</h2>
+  <img src="img/logo-super.svg" alt="Supermercado Suhail"><h2 class="t" style="text-align:center">Gestión · Club Suhail</h2>
   <form id="fLogin" novalidate><label class="fld"><span>Correo</span><input id="lEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
   <label class="fld"><span>Contraseña</span><input id="lPass" type="password" autocomplete="current-password"></label>
   <button class="cta" id="bLogin">Entrar</button><div class="err" id="lErr" role="alert"></div></form>
 </div>
-<div class="login" id="vNada" role="status" hidden><img src="img/logo-super.webp" alt="Supermercado Suhail"><p class="empty" id="nadaT"></p><button class="cta ghost" id="bOtra">Probar otra vez</button></div>
+<div class="login" id="vNada" role="status" hidden><img src="img/logo-super.svg" alt="Supermercado Suhail"><p class="empty" id="nadaT"></p><button class="cta ghost" id="bOtra">Probar otra vez</button></div>
 <div class="desk" id="vAdmin" hidden>
-  <div class="dh"><img id="logo" src="img/logo-super.webp" alt=""><h1>Gestión</h1><div id="sNeg" role="group" aria-label="Tienda"><button data-neg="supermercado">Supermercado</button><button data-neg="kebab">Kebab</button></div><span class="sp"></span><a class="sm" id="aCaja" href="caja.html">Ir a la caja</a><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
+  <div class="dh"><img id="logo" src="img/logo-super.svg" alt=""><h1>Gestión</h1><div id="sNeg" role="group" aria-label="Tienda"><button data-neg="supermercado">Supermercado</button><button data-neg="kebab">Kebab</button></div><span class="sp"></span><a class="sm" id="aCaja" href="caja.html">Ir a la caja</a><span class="who" id="who"></span><button class="sm r" id="bSalir">Salir</button></div>
   <div class="tabs" id="tabs"></div>
   <button class="atras" id="volver" hidden></button>
   <div id="body"></div>
@@ -96,7 +96,7 @@ const leeHash=()=>{try{return decodeURIComponent(location.hash.slice(1))||'hoy'}
 let tab=leeHash(),yo=null,neg='supermercado';try{if(localStorage.getItem('clubSuhail.gestion')==='kebab')neg='kebab'}catch(e){}
 // Solo se va a lo que hay en la tienda elegida: una dirección vieja, o de la otra tienda, lleva a «Hoy»
 const sitio=t=>t==='mas'||t.startsWith('cliente-')||TABS.some(([k,v,solo])=>v&&k===t&&(!solo||solo===neg))||neg==='kebab'&&/^(producto-|apartados$|listas$)/.test(t)?t:'hoy',pone=t=>{const s=sitio(t);if(s!==t)history.replaceState(null,'','#'+s);return s};tab=pone(tab);
-const LOGO={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp'},NOMBRE={supermercado:'Supermercado',kebab:'Kebab'};
+const LOGO={supermercado:'img/logo-super.svg',kebab:'img/logo-kebab.webp'},NOMBRE={supermercado:'Supermercado',kebab:'Kebab'};
 const mio=x=>(x==='kebab')===(neg==='kebab');
 const B=()=>$('#body');
 // Quien ya había entrado no tiene que poner la contraseña porque falle internet: se le dice, y se vuelve a probar sola, como la caja

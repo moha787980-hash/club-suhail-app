@@ -8,14 +8,14 @@
 </head>
 <body>
 <div class="login" id="vLogin" hidden>
-  <div class="lg"><img src="img/logo-super.webp" alt="Supermercado Suhail"><img src="img/logo-kebab.webp" alt="Kebab Suhail"></div>
+  <div class="lg"><img src="img/logo-super.svg" alt="Supermercado Suhail"><img src="img/logo-kebab.webp" alt="Kebab Suhail"></div>
   <form id="fLogin" novalidate><h1>Entra en tu tienda</h1>
   <label class="fld"><span>Tu correo</span><input id="lEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
   <label class="fld"><span>Tu contraseña</span><input id="lPass" type="password" autocomplete="current-password"></label>
   <button class="cta" id="bLogin">Entrar</button><div class="err" id="lErr" role="alert"></div></form>
 </div>
 <div id="vCaja" hidden>
-  <header class="dh"><img id="logo" src="img/logo-super.webp" alt=""><h1 id="tit">Caja</h1>
+  <header class="dh"><img id="logo" src="img/logo-super.svg" alt=""><h1 id="tit">Caja</h1>
     <nav class="tabs" id="tabs" aria-label="Apartados" hidden></nav><span class="sp"></span>
     <select id="sNeg" aria-label="Tienda" hidden><option value="supermercado">Supermercado</option><option value="kebab">Kebab</option></select>
     <button class="ico soloancho" id="bImp" data-c="papel:1" hidden></button><button class="ico" id="bSon" data-c="son:1" hidden></button>
@@ -51,7 +51,7 @@
     </section>
   </main>
 </div>
-<div id="visorFull"><img id="vLogo" src="img/logo-super.webp" alt=""><div class="l1" id="vf1">Bienvenido</div><div class="l2" id="vf2">Pasa tu tarjeta</div>
+<div id="visorFull"><img id="vLogo" src="img/logo-super.svg" alt=""><div class="l1" id="vf1">Bienvenido</div><div class="l2" id="vf2">Pasa tu tarjeta</div>
   <div class="vt"><section><h2>En cocina</h2><p id="vtP"></p></section><section><h2>Ya puedes recogerlo</h2><p id="vtL"></p></section></div></div>
 <script>window.CLUB_CONFIG_APP='caja'</script>
 <script src="js/config.js"></script>
@@ -61,7 +61,7 @@
 <script src="js/comandas.js"></script>
 <script>
 {
-const LOGO={supermercado:'img/logo-super.webp',kebab:'img/logo-kebab.webp'};
+const LOGO={supermercado:'img/logo-super.svg',kebab:'img/logo-kebab.webp'};
 const canal=('BroadcastChannel' in window)?new BroadcastChannel('club-suhail-visor'):null;
 let actual=null,yo=null,cobrando=null,neg='supermercado',ref='',tab='tar',tienen=['tar'],conPuntos=true,kiosco=false,daApp=false; // kiosco: el Kebab cuando se pide y se paga allí. Aquí no se cobra ni se apuntan puntos: solo se marca lo que se acaba y, si la app da la tarjeta (daApp), se busca a un cliente
 const nuevaRef=p=>p+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
