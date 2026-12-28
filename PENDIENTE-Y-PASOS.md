@@ -21,10 +21,10 @@ Del 1 al 6 es para ti. Lo técnico va al final, para quien publica.
    - **A.** «Se la hace en este enlace». Que te manden el enlace.
    - **B.** «Cargamos vuestros números». Dales la lista del móvil.
    - **C.** Ninguna de las dos cosas. Solo habrá de plástico.
-5. **Prueba antes de que pongan la fecha del 1 de enero:** hasta ese día no suma. Pasa una tarjeta, paga 10 € y mira que salgan 10 puntos. Gástalos en otra compra, devuélvela y mira que vuelvan. Devuelve la primera y mira que se quiten. Primero con una de plástico y después con una del móvil:
+5. **Prueba antes de que pongan la fecha del 1 de enero:** hasta ese día no suma. En el kiosco, como un cliente, pasa una tarjeta, paga 10 € y mira que salgan 10 puntos. Gástalos en otra compra, devuélvela y mira que vuelvan. Devuelve la primera y mira que se quiten. Primero con una de plástico y después con una del móvil:
    - Si es la A, hazte una con su enlace.
    - Si es la B, usa la de prueba que tienes en el chat.
-6. **Que te enseñen dos cosas** que la app promete al cliente: pasar los puntos de una tarjeta perdida a otra, y borrar una tarjeta con sus compras.
+6. **Que te enseñen tres cosas** que la app promete al cliente: ver y corregir los puntos de una tarjeta, pasar los de una perdida a otra, y borrar una tarjeta con sus compras.
 
 ## 3. Después, en Gestión
 
@@ -70,6 +70,7 @@ Si Mosaico te dio un enlace, los pasos 2 y 3 son los de su página. **Cuando el 
 
 - **La caja del súper** suma igual que siempre. Con la 14.6, los socios de la app salen solos en la caja, y los tickets y las ofertas llegan a la app. Con una anterior, no imprimas el papel con el código de socio: dice «1 punto por cada euro».
 - **Quien tiene la tarjeta de plástico del súper** entra en la app con un código que da la caja: se pasa la tarjeta y se toca «App». Vale una vez y dura 15 minutos.
+- **Si a alguien que nunca se ha apuntado le sale «Ese teléfono ya tiene cuenta»**, otra persona escribió su número por error. No le des un código. En Gestión → Clientes, busca ese teléfono: «Corregir sus datos» para poner el de esa persona, o «Dar de baja» si no ha comprado nada. Después, que se apunte.
 - **El personal del Kebab** entra en `clubsuhail.com/caja.html` para marcar lo que se acaba. En el kiosco se marca aparte. Quién entra, en Gestión → Personal.
 - **La carta del Kebab, las fotos, las ofertas y los horarios** los cambias tú en Gestión. Los precios, en Gestión y en el kiosco. Las ofertas del súper, en la caja.
 
@@ -93,7 +94,7 @@ Nada de esto hace falta para empezar.
 
 # Para quien publica
 
-No se publica nada hasta que el encargado lo dice. **El 27-12-2026 se hicieron los pasos 1 a 7 con solo el Supermercado:** la base, las funciones y las tareas ya están puestas, y no se repiten. **Para sacar el Kebab:** poner los datos del titular en sus cuatro páginas, borrar `SOLO_SUPER` y hacer los pasos 0, 7 y 8.
+No se publica nada hasta que el encargado lo dice. **El 27-12-2026 se hicieron los pasos 1 a 7 con solo el Supermercado:** la base, las funciones y las tareas ya están puestas, y no se repiten. **Para sacar el Kebab:** poner los datos del titular en sus cuatro páginas y su nombre en `web/kebab.html` (`titular:`), borrar `SOLO_SUPER` y hacer los pasos 0, 7 y 8.
 
 Lo nuevo está en la rama `claude/super-familias-con-fotos`. Hay dos caminos, con los mismos pasos:
 

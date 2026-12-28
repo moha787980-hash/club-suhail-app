@@ -8,7 +8,7 @@ const sobre = (t, ve) => `<div class="sobre"><h2>${t}</h2>${ve ? `<button class=
 
 // con voz, lo que ha pasado se lee; a la vista, da un salto el número de la lista
 const di = (t) => { let e = $('#dice'); if (!e) { document.body.insertAdjacentHTML('beforeend', '<p id="dice" class="solo-voz" aria-live="polite"></p>'); e = $('#dice'); } e.textContent = ''; setTimeout(() => { e.textContent = t; }, 60); };
-const bota = () => { if (!quieto()) $$('.lis').forEach((b) => b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' })); };
+const bota = () => { if (!quieto()) $$('.lis').forEach((b) => b.animate && b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' })); };
 
 // ---- la lista de la compra ----
 const Lista = window.Lista = {

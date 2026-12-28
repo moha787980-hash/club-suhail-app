@@ -751,6 +751,7 @@ begin
   end if;
   insert into accesos(user_id, cliente_id) values (auth.uid(), c.id)
   on conflict (user_id) do update set cliente_id = excluded.cliente_id, creado = now();
+  insert into intentos_vincular(user_id) values (auth.uid());   -- las altas también cuentan: con una sola sesión se podía apuntar y borrar sin parar, y llenar la base
   return resumen_cliente(c);
 end $$;
 
