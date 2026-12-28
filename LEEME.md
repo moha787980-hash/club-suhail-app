@@ -14,7 +14,7 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 | `web/admin.html` | **Gestión**, la app del encargado: ventas, clientes, ofertas, premios, avisos, tarjetas, personal, copias e historial, con cada tienda por separado. En el Kebab, además, la carta con sus precios y quién da la tarjeta del móvil |
 | `web/js/`, `web/css/` | Lo que hacen y cómo se ven. Los precios y los puntos los calcula siempre el servidor |
 | `web/*-supermercado.html`, `web/*-kebab.html` | Ayuda, condiciones, privacidad y cómo borrar la cuenta de cada tienda |
-| `app-movil/` | Las dos apps de Android. Se crean a mano en GitHub (Actions → Apps Android). Son de prueba y no se reparten: falta la firma fija |
+| `app-movil/` | Las dos apps para instalar, hechas con esta misma web. **iPhone:** los pasos del encargado, los textos y las capturas están en `app-movil/APP-STORE.md`, y se suben en GitHub (Actions → Subir a la App Store). **Android:** las de Actions → Apps Android son de prueba y no se reparten: falta la firma fija. La de Google Play se hace en `app-movil/play/` |
 | `supabase/migrations/` | La base de datos, en orden: tablas, permisos y funciones. `INSTALAR_TODO.sql` las lleva juntas, con las tarjetas impresas (`seed.sql`), para un servidor nuevo |
 | `supabase/publicar/` | Los pasos para publicar, comprobar y volver atrás |
 | `supabase/functions/` | `tpv` (la caja del súper), `personal` (alta de trabajadores), `enviar-push` (avisos al móvil) y `cartera` (la tarjeta en Apple Wallet y Google Wallet: hecha y apagada) |

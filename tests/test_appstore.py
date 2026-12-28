@@ -36,9 +36,15 @@ van = {(APPLE_DICE.get(d, d), 'Sí' if s == 'true' else 'No', frozenset(APPLE_DI
 dice = {(d, s, frozenset(p.split(', '))) for d, p, s in re.findall(r'^\| [\w ]+ \| ([\w ]+) \| ([^|]+) \| (Sí|No) \| (?:Las dos|Solo el Supermercado) \|$', GUIA, re.M)}
 check('los datos de App Privacy son los del manifiesto de la app', len(van) == 7 and van == dice, van ^ dice); check('las compras, solo en el Supermercado', '| Purchase History | App Functionality, Product Personalization | Sí | Solo el Supermercado |' in GUIA and "d !== 'PurchaseHistory' || a.compras" in PREPARA)
 IPHONE = lee('app-movil/iphone.js'); check('la zona de la hora: solo en la app de iPhone, y la entiende un iPhone viejo', "overlaysWebView: sistema === 'ios'" in PREPARA and "if (sistema === 'android') cambia('www/index.html'" in PREPARA and '\nelse { fs.copyFileSync(path.join(aqui, \'iphone.js\')' in PREPARA and not re.search(r'\?\.|\?\?', IPHONE))
+check('en la app de iPhone, dejar el dedo en una foto no saca el menú de Safari: «Guardar en Fotos» la cerraría', "documentElement.style.webkitTouchCallout = 'none'" in IPHONE)
+COLORES = sorted({c for x in PAGINA.values() for l in re.findall(r'theme-color[^;]+;', x) for c in re.findall(r"'(#\w+)'", l)})   # los que ponen arriba las dos páginas: blanco, el rojo de cada una y el dorado de la tarjeta
+IMITA = "const nada = () => {}, puesto = [], color = { content: '' }, e = { style: {}, append: nada }; document = { querySelector: (q) => /theme/.test(q) ? color : null, createElement: () => e, body: e, documentElement: e }; window = { Capacitor: { Plugins: { StatusBar: { setStyle: (x) => puesto.push(x.style) } } } }; MutationObserver = class { constructor(f) { window.mira = f; } observe() {} }; addEventListener = setTimeout = nada; scrollY = 0; color.content = '#FFFFFF';\n"
+r = subprocess.run(['node', '-e', IMITA + IPHONE + f"\nfor (const c of {json.dumps(COLORES)}) {{ color.content = '#FFFFFF'; window.mira(); const n = puesto.length; color.content = c; window.mira(); console.log(c, puesto.length > n ? puesto[puesto.length - 1] : 'LIGHT'); }}"], capture_output=True, text=True); HORA = dict(l.split() for l in r.stdout.splitlines())
+check(f'la hora: en blanco sobre el rojo y en negro sobre el blanco y el dorado ({", ".join(COLORES)})', len(COLORES) >= 3 and all(re.fullmatch(r'#\w{6}', c) and HORA.get(c) == ('DARK' if c.upper() == '#DC121A' else 'LIGHT') for c in COLORES), f'{HORA} {r.stderr[-300:]}')
 S3 = ['APPLE_KEY_P8', 'APPLE_KEY_ID', 'APPLE_ISSUER_ID']; P = re.findall(r"(\w+): '\$\{\{ secrets\.(\w+) \}\}'", TRABAJO)   # cómo lo recibe el paso y cómo se llama en GitHub
 check('los secretos se llaman igual en la guía, en el trabajo y en apple.mjs', {s for _, s in P} == {*S3, 'APPLE_TEAM_ID'} and all(a == b for a, b in P) and len(P) == TRABAJO.count('secrets.') and all(f'| `{s}` |' in GUIA and s in APPLE for s in S3), P)
 check('el trabajo solo se enciende a mano y sin permisos de más', re.search(r'\non:\n  workflow_dispatch:\n', TRABAJO) and not re.search(r'^  (push|pull_request|schedule)', TRABAJO, re.M) and 'permissions: { contents: read }' in TRABAJO)
+USA = re.findall(r'uses: (\S+)', TRABAJO); check('lo de fuera va con su número exacto: con «v7» lo podrían cambiar por otro', USA and all(re.fullmatch(r'actions/[\w-]+@[0-9a-f]{40}', u) for u in USA), USA)
 npm = re.search(r'- name: Preparar y compilar\n.*?(?=\n      - name:)', TRABAJO, re.S)[0]; check('ni npm ni la compilación ven la llave', 'npm ci' in npm and 'secrets.' not in npm and 'secrets.' not in TRABAJO.split('steps:')[0])
 
 print('== Las capturas y los iconos')
@@ -46,6 +52,7 @@ def png(f):   # ancho, alto y si lleva transparencia (por color o apuntada apart
     b = f.read_bytes(); return (*struct.unpack('>II', b[16:24]), bool(b[25] & 4) or b'tRNS' in b[:b.index(b'IDAT')])
 for t in TIENDAS:
     for sub, m in (('', (1320, 2868)), ('mediano', (1206, 2622))): L = [APP / 'capturas' / t / sub / f'{i}.png' for i in range(1, 6)]; check(f'{t}: cinco de {m[0]} × {m[1]}, sin transparencia', all(f.exists() and png(f) == (*m, False) for f in L), [f.name for f in L if not f.exists() or png(f) != (*m, False)])
+    n = {'supermercado': 1, 'kebab': 3}[t]; R = {APP / 'capturas' / t / 'sin-euros' / s / f'{n}.png': m for s, m in (('', (1320, 2868)), ('mediano', (1206, 2622)))}; check(f'{t}: la {n} de repuesto, sin euros, en las dos medidas', all(f.exists() and png(f) == (*m, False) for f, m in R.items()))
     check(f'{t}: icono de 1024 sin transparencia', png(APP / 'iconos' / t / 'icon-only.png') == (1024, 1024, False))
 
 print('== Preguntar a Apple'); r = subprocess.run(['node', RAIZ / 'tests/appstore/apple.cjs'], capture_output=True, text=True, env={**os.environ, 'NO_PROXY': '127.0.0.1,localhost'}); print(r.stdout, end=''); ok += r.stdout.count('  OK  '); fails += r.stdout.count('  FALLO'); check('acaba bien', r.returncode == 0, r.stderr[-800:])
@@ -67,5 +74,7 @@ with tempfile.TemporaryDirectory() as d:
     c, t = sube(DICE='error: exportArchive Team "Pepa Inventada" does not have permission\nerror: Signing Identity: "Apple Distribution: Pepa Inventada (TEAM123456)" pepa@inventado.es'); check('si falla, se para sin enseñar nombres ni correos', c == 1 and '::error::' in t and 'pepa' not in t.lower(), t)
     c, t = sube(DICE='error: exportArchive Cloud signing permission error'); check('llave sin permiso: lo explica', c == 1 and 'Access: Admin' in t, t)
     c, t = sube(DICE='error: exportArchive Error Downloading App Information'); check('sin ficha: lo explica', c == 1 and 'no encuentra la ficha' in t, t)
+    p = d / 'salida/kebab/ios/App/App.xcodeproj'; p.mkdir(parents=True); (p / 'project.pbxproj').write_text('CODE_SIGN_ENTITLEMENTS = App/App.entitlements;'); (d / 'subir.sh').write_text(SUBE); (d / 'xcodebuild').write_text('#!/bin/sh\necho Xcode 26.6\n')
+    r = subprocess.run(['bash', d / 'subir.sh', 'archiva', 'kebab'], capture_output=True, text=True, env={**os.environ, 'PATH': f"{d}:{os.environ['PATH']}", 'RUNNER_TEMP': str(d)}); check('si un día lleva permisos especiales de Apple, se para: archivando sin firmar se perderían', r.returncode == 1 and '.entitlements' in r.stdout, r.stdout + r.stderr)
 
 print(f'\n{ok} bien, {fails} fallos'); sys.exit(1 if fails else 0)

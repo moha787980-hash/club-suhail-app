@@ -21,7 +21,7 @@ const paginas = async () => {
 };
 const S = Object.fromEntries(['APPLE_KEY_P8', 'APPLE_KEY_ID', 'APPLE_ISSUER_ID'].map((k) => [k, (env[k] || '').trim()])), no = Object.keys(S).filter((k) => !S[k]);
 if (no.length) {
-  const t = `${no.length > 1 ? 'Faltan estos secretos' : 'Falta este secreto'} de GitHub: ${no.join(', ')}. Se ponen en Settings → Secrets and variables → Actions → New repository secret. Está explicado en app-movil/APP-STORE.md.`;
+  const t = `${no.length > 1 ? 'Faltan estos secretos' : 'Falta este secreto'} de GitHub: ${no.join(', ')}. Se pone${no.length > 1 ? 'n' : ''} en Settings → Secrets and variables → Actions → New repository secret. Está explicado en app-movil/APP-STORE.md.`;
   if (!ensayo || no.length < 3 || tienda === 'llave') para(t);
   di('Ensayo sin llave: no se ha preguntado nada a Apple.'); await paginas(); sale('1.0');
 }
@@ -34,9 +34,11 @@ if (tienda === 'llave') { fs.rmSync(archivo, { force: true }); fs.writeFileSync(
 await paginas();
 
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
-const pase = () => { const a = Math.floor(Date.now() / 1000) - 30, t = `${b64({ alg: 'ES256', kid: S.APPLE_KEY_ID, typ: 'JWT' })}.${b64({ iss: S.APPLE_ISSUER_ID, iat: a, exp: a + 600, aud: 'appstoreconnect-v1' })}`; return `${t}.${crypto.sign('sha256', Buffer.from(t), { key: llave, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
+// el pase que pide Apple, firmado con la llave: uno para todo y dura diez minutos. No se enseña nunca, pero GitHub aconseja taparlo también, como un secreto más
+const pase = (() => { const a = Math.floor(Date.now() / 1000) - 30, t = `${b64({ alg: 'ES256', kid: S.APPLE_KEY_ID, typ: 'JWT' })}.${b64({ iss: S.APPLE_ISSUER_ID, iat: a, exp: a + 600, aud: 'appstoreconnect-v1' })}`; return `${t}.${crypto.sign('sha256', Buffer.from(t), { key: llave, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; })();
+if (env.GITHUB_ACTIONS) console.log('::add-mask::' + pase);
 const pide = async (ruta, cuerpo) => {
-  const r = await fetch(API + ruta, { method: cuerpo ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + pase(), 'Content-Type': 'application/json' }, body: cuerpo && JSON.stringify(cuerpo) }).catch(() => para('No se ha podido hablar con Apple. Prueba otra vez dentro de un rato.')), j = await r.json().catch(() => ({}));
+  const r = await fetch(API + ruta, { method: cuerpo ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + pase, 'Content-Type': 'application/json' }, body: cuerpo && JSON.stringify(cuerpo) }).catch(() => para('No se ha podido hablar con Apple. Prueba otra vez dentro de un rato.')), j = await r.json().catch(() => ({}));
   if (r.ok) return j.data;
   const e = (j.errors || [])[0] || {};
   if (r.status === 401) para('Apple no reconoce la llave. Los tres datos tienen que ser de la misma llave: APPLE_KEY_P8, APPLE_KEY_ID y APPLE_ISSUER_ID. Si no estás seguro, haz una llave nueva y pega los tres otra vez.');

@@ -2,7 +2,8 @@
 # En un Mac con Xcode 26, después de «node preparar.mjs <tienda> ios»:
 #   bash subir.sh archiva supermercado|kebab     compila la app como la quiere la App Store y la repasa. No habla con Apple ni necesita llave
 #   bash subir.sh sube supermercado|kebab        la firma con la nube de Apple y la manda a App Store Connect. Necesita los tres secretos y EQUIPO
-# Se archiva SIN firmar y se firma al mandarla: para firmar antes, Apple pide un iPhone apuntado en la cuenta (una cuenta nueva no lo tiene) y gasta un certificado cada vez.
+# Se archiva SIN firmar y se firma al mandarla: para firmar antes, Apple pide un iPhone apuntado en la cuenta (una cuenta nueva no lo tiene) y gasta un certificado cada vez. Tauri también lo hace así.
+# A cambio se pierden los permisos especiales de Apple (.entitlements: avisos al móvil, enlaces que abren la app…). Hoy no hay ninguno; si un día lo hay, se para y lo dice: habrá que firmarla antes con un certificado de mentira que los lleve
 set -uo pipefail; cd "$(dirname "$0")"; T=${2:-} D=${RUNNER_TEMP:-/tmp}/app-store; A=$D/App.xcarchive; mkdir -p "$D"
 di(){ echo "$1"; [ -z "${GITHUB_STEP_SUMMARY:-}" ] || printf '%s\n\n' "$1" >>"$GITHUB_STEP_SUMMARY"; }
 para(){ echo "::error::$1"; [ -z "${GITHUB_STEP_SUMMARY:-}" ] || printf '**No se ha subido.** %s\n\n' "$1" >>"$GITHUB_STEP_SUMMARY"; exit 1; }
@@ -25,6 +26,7 @@ X
 }
 archiva(){
   X=$(xcodebuild -version); X=${X%%$'\n'*}; echo "$X"; N=${X#Xcode }; [ "${N%%.*}" -ge 26 ] || para "Apple pide Xcode 26 o más nuevo, y este Mac tiene $X."
+  ! grep -qs CODE_SIGN_ENTITLEMENTS "salida/$T/ios/App/App.xcodeproj/project.pbxproj" || para 'La app lleva ahora permisos especiales de Apple (.entitlements) y así se perderían al firmarla. Lo explica el principio de subir.sh.'
   rm -rf "$A"; (cd "salida/$T/ios/App" && xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$A" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=) >"$D/archiva.txt" 2>&1 || falla archiva compilar
   python3 revisa.py "$A/Products/Applications/App.app" "$T" || para 'La app compilada no pasa el repaso. Arriba pone qué le falta.'
   di "Compilada y repasada: $(python3 revisa.py "$A/Products/Applications/App.app" "$T" nombre)."; [ "${ENSAYO:-}" != true ] || di 'Era un ensayo: no se ha firmado ni subido nada.'

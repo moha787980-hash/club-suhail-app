@@ -17,9 +17,10 @@ jobs:
     env: { TIENDA: '${{ inputs.tienda }}', ENSAYO: '${{ inputs.ensayo }}' }
     defaults: { run: { working-directory: app-movil } }
     steps:
-      - uses: actions/checkout@v4
+      # Con su número exacto y no con «v7», que lo pueden cambiar por otro: es lo único de fuera que corre en el Mac donde luego entra la llave, además de npm
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '22' }
       # La llave solo la ven este paso y el último: ni npm ni la compilación
       - name: Preguntar a Apple

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-// «sobra» es lo que solo usa la otra tienda y «fotos», cómo empiezan las suyas que están sueltas en img/: cada app lleva lo de su tienda y nada más
+// «sobra» es lo que solo usa la otra tienda y «fotos», cómo empiezan las suyas que están sueltas en img/: cada app lleva lo de su tienda y nada más. «corto» es el nombre de debajo del icono: se tiene que parecer al de la ficha, que Apple lo mira (2.3.8)
 const APPS = {
   supermercado: { appId: 'es.suhail.club', compras: true, nombre: 'Supermercado Suhail', corto: 'Súper Suhail', pagina: 'index.html', color: '#FFFFFF', barra: 'LIGHT', sobra: ['kebab.html', 'css/pedir.css', 'js/pedir.js', 'js/catalogo.js', 'js/lector', 'img/k'], fotos: /^(k-|kebab|hamburguesa|patatas|alitas|tacos|carta-|logo-kebab|icon-kebab|rubik)/ },
   kebab: { appId: 'es.suhail.kebab', nombre: 'Kebab Suhail', corto: 'Kebab Suhail', pagina: 'kebab.html', color: '#FFFFFF', barra: 'LIGHT', camara: true, sobra: ['js/compra.js', 'img/ofertas'], fotos: /^(aceite|bissara|cuscus|datil|kurupi|lattafa|manta|ollas|perfume|playadito|polvorones|verdeflor|zumo|tienda-|puerta-|logo-super|compartir|icon-\d|mont)/ },
