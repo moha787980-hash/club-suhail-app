@@ -8,7 +8,7 @@ Qué falta y cómo se publica: `PENDIENTE-Y-PASOS.md`. Si se borra o se rompe al
 
 | Carpeta o archivo | Qué es |
 |---|---|
-| `web/index.html` | App del **Supermercado**: su código, sus puntos, sus tickets con todo lo que se llevó, premios, ofertas y la lista de la compra |
+| `web/index.html` | App del **Supermercado**. Quien no tiene cuenta empieza por la portada roja, «Club SUHAIL» con el logo, que es el diseño del encargado, igual que su tarjeta de plástico. Aquí no se ponen fotos del local (lo pidió él). Dentro: su código, sus puntos, sus tickets con todo lo que se llevó, premios, ofertas y la lista de la compra |
 | `web/kebab.html` | App del **Kebab**: la carta, el pedido preparado con calma para tocarlo en el kiosco, y la tarjeta. No manda el pedido ni cobra. No comparte clientes, puntos ni tarjetas con la del súper |
 | `web/caja.html` | La pantalla de la tienda. En el súper: tarjetas, puntos, premios, altas y devoluciones. En el Kebab, que cobra el kiosco: lo que se acaba y, si la app da la tarjeta, buscar a un cliente y darle el código para volver a entrar. Los pedidos salen aquí solo si un día los manda la app |
 | `web/admin.html` | **Gestión**, la app del encargado: ventas, clientes, ofertas, premios, avisos, tarjetas, personal, copias e historial, con cada tienda por separado. En el Kebab, además, la carta con sus precios y quién da la tarjeta del móvil |

@@ -42,7 +42,7 @@ const Cartera = {
     modal(`<h3>Guarda tu tarjeta</h3><p>${this.apple ? 'Mantén el dedo encima y toca «Guardar en Fotos».' : this.android ? 'Mantén el dedo encima y toca «Descargar imagen». Si no sale nada, haz una captura de pantalla.' : 'Pulsa encima con el botón derecho y elige «Guardar imagen».'}</p><img class="lafoto" src="${u}" alt="Foto de tu tarjeta" width="1080" height="1620"><button class="cta dos" onclick="cerrarModal()">Cerrar</button>`);
   },
 
-  // ---- la foto: blanca, con el código en negro para que lo lea cualquier lector ----
+  // ---- la foto: con el código en negro sobre blanco para que lo lea cualquier lector. Arriba, el logo, o la cabecera que traiga la app (CLUB.cabeza) ----
   hace(n, de) {
     const llave = Club.yo && Club.yo.tarjeta === n ? Club.llave : '', k = [n, de, llave].join('|'); let f = this.F.get(k); if (f) return f;
     this.F.set(k, f = { archivo: null }); f.lista = this.dibuja(n, de, llave).then((b) => (f.archivo = new File([b], `tarjeta-${CLUB.club}-suhail.png`, { type: 'image/png' })));
@@ -50,11 +50,12 @@ const Cartera = {
   },
   async dibuja(n, de, llave, sinLogo) {
     const kebab = CLUB.club === 'kebab', letra = getComputedStyle(document.body).fontFamily, c = document.createElement('canvas'), x = c.getContext('2d'), W = c.width = 1080, H = c.height = 1620;
-    const logo = sinLogo ? null : await new Promise((si) => { const i = new Image(); i.onload = () => si(i.naturalWidth > 9 ? i : null); i.onerror = () => si(null); i.src = kebab ? 'img/logo-kebab.webp' : 'img/logo-super.webp'; });
+    const logo = sinLogo ? null : await new Promise((si) => { const i = new Image(); i.onload = () => si(i.naturalWidth > 9 ? i : null); i.onerror = () => si(null); i.src = kebab ? 'img/logo-kebab.webp' : 'img/logo-super.svg'; });
     await Promise.race([Promise.all([800, 600].map((p) => document.fonts.load(`${p} 50px ${letra}`))), new Promise((si) => setTimeout(si, 3000))]).catch(() => {}); // la letra de la app; si no llega, vale la del móvil
     const pone = (t, y, px, peso) => { do x.font = `${peso} ${px}px ${letra}`; while (x.measureText(t).width > W - 100 && (px -= 2) > 20); x.fillText(t, W / 2, y); };
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#111'; x.textAlign = 'center';
-    if (logo) x.drawImage(logo, W / 2 - 188, 44, 376, Math.round(376 * logo.naturalHeight / logo.naturalWidth)); else pone(CLUB.nombre, 200, 72, 800);
+    if (CLUB.cabeza) CLUB.cabeza(x, W, logo); else if (logo) x.drawImage(logo, W / 2 - 188, 44, 376, Math.round(376 * logo.naturalHeight / logo.naturalWidth)); else pone(CLUB.nombre, 200, 72, 800);
+    x.fillStyle = '#111';
     if (de) pone(de, 362, 62, 800);
     // el QR (con sus 4 cuadros de margen) y las barras son los mismos de la app, punto por punto y en píxeles enteros: así no salen bordes grises
     const m = kebab ? 32 : 26, qx = (W - 29 * m) / 2, qy = 326; for (const [, a, b] of codigoQRSVG(n).matchAll(/M(\d+) (\d+)h1/g)) x.fillRect(qx + a * m, qy + b * m, m, m);

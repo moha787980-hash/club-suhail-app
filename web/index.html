@@ -4,6 +4,7 @@
 <meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Súper Suhail">
 <meta name="description" content="La app del Supermercado Suhail de Fuengirola: tu tarjeta, tus puntos, las ofertas, tus tickets y los premios.">
+<!-- lo que se ve al mandar el enlace por WhatsApp --><meta property="og:type" content="website"><meta property="og:url" content="https://clubsuhail.com/"><meta property="og:title" content="Club Suhail · Supermercado Suhail"><meta property="og:description" content="Tu tarjeta, tus puntos y las ofertas del Supermercado Suhail de Fuengirola."><meta property="og:image" content="https://clubsuhail.com/img/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <script>/* cada app tiene su propia dirección, para que el móvil no confunda una con otra */if(!window.Capacitor&&!/\.html$/.test(location.pathname))history.replaceState(null,'','index.html'+location.hash)</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="icon" href="img/icon-192.png">
 <script>try{if(!location.hash&&/kebab/.test(localStorage.getItem('clubSuhail.lado')||''))location.replace('kebab.html')}catch(e){}</script>
@@ -13,8 +14,8 @@
 <style>
 /* Aspecto del Supermercado. Los colores y las letras se cambian aquí. */
 @font-face{font-family:Montserrat;font-weight:100 900;src:url(img/mont.woff2) format('woff2');font-display:swap}
-/* todo sobre blanco, con el azul del logo, el precio en amarillo y los botones redondos */
-:root{--red:#D42D16;--blue:#1E4FA8;--navy:#163A80;--gold:#F9C80E;--verde:#0B7F55;
+/* todo sobre blanco: lo del club (la portada, la tarjeta, los puntos), con el rojo de su diseño; los botones, con el azul del logo; y el precio, en amarillo */
+:root{--red:#DC121A;--club:linear-gradient(to bottom right,#E3141C,#D50F17);--ese:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1097 1577'%3E%3Cpath fill='%23fff' fill-opacity='.085' d='M385 1577C243 1575 112 1541 9 1479L0 1474L-100 1474L-200 1474L-200 1326L-200 1177L-100 1177L0 1177L11 1166L22 1156L33 1166C124 1251 249 1304 364 1304C494 1304 576 1233 560 1136C549 1069 497 1028 367 982C359 979 342 973 330 969C162 910 59 837 5 738L0 730L-100 730L-200 730L-200 542L-200 354L-100 354L0 354L6 343C101 150 333 45 625 62C816 73 982 144 1094 262L1097 265L1064 299C1046 318 997 368 956 411C878 491 879 490 876 485C874 482 840 455 824 444C637 319 376 363 413 514C425 561 484 600 593 632C674 656 682 659 776 706C885 760 956 832 990 924C1039 1053 1018 1236 942 1344C922 1372 875 1424 863 1431C861 1432 854 1437 847 1443C744 1526 601 1573 439 1576C426 1577 413 1577 408 1577C403 1577 393 1577 385 1577Z'/%3E%3C/svg%3E");--blue:#1E4FA8;--navy:#163A80;--gold:#F9C80E;--verde:#0B7F55;
 --fondo:#fff;--ink:#1B2333;--mut:#596173;--line:#E1E5EC;--hueco:#EDF3FB;--acento:var(--gold);--acento-ink:#1B2333;--pri:var(--blue);--pri-ink:#fff;--sec:var(--blue);--foco:#163A80;
 --r:16px;--sombra:0 0 0 1px var(--line);--txt:Montserrat,system-ui,sans-serif;--h1:800 27px/1.15 Montserrat,sans-serif;--h1c:var(--ink);--h2:800 20px/1.2 Montserrat,sans-serif;--h2c:var(--ink);--num:800 17px/1 Montserrat,sans-serif;--precio:800 24px/1 Montserrat,sans-serif;--cifra:800 60px/1 Montserrat,sans-serif;--cifrac:var(--ink);
 --nav:#fff;--nav-ink:#596173;--nav-on:var(--blue);--nav-borde:1px solid var(--line);--cod:var(--blue);--cod-ink:#fff;--fiesta:var(--navy);--fiesta-n:var(--gold)}
@@ -34,15 +35,15 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 .pvp b{border-radius:5px;font-size:20px;padding:6px 10px}.of .h{font:700 16px/1.25 Montserrat,sans-serif;color:var(--ink)}.pr small,.of small{font-size:14px}.of .cta{min-height:46px;font-size:15px}
 .of .abre{position:relative}.ver{position:relative}.et{position:absolute;left:0;top:10px;background:var(--red);color:#fff;font-size:13px;font-weight:700;line-height:1.2;padding:6px 10px;border-radius:0 6px 6px 0}.of .ca{margin-top:auto}.of .ca+.pvp{margin-top:-1px}.of .b>.pvp:nth-child(2){margin-top:auto}.ver .ca{font-size:17px;color:var(--mut);margin-top:4px}.of .pvp s{font-size:14.5px}
 .cta.sec[data-codigo]{background:var(--verde)}
-/* tu tarjeta: los puntos, el código de barras como en la de plástico y, abajo, lo que ya puedes usar o lo que te falta */
-.ho{font-size:22px;margin:2px 0 10px}
-.tar{border-radius:20px;background:var(--blue);color:#fff;padding:12px 16px 14px;margin-bottom:12px;overflow:hidden}
+/* tu tarjeta, roja como la de plástico: los puntos, el código de barras y, abajo, lo que ya puedes usar o lo que te falta */
+.tt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:3px 2px 9px}.tt h1{flex:1;min-width:0;margin:0;color:#fff;font-size:20px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt .cs{flex:none;width:122px}
+.tar{border-radius:20px;background:var(--ese) 0 0/54.25% auto no-repeat,var(--club);color:#fff;padding:12px 16px 14px;margin:4px 0 12px;overflow:hidden}
 .tar .n{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;padding:0 2px}.tar .n b{color:#fff;font:800 44px/1 Montserrat,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.tar .n span{font-weight:700;font-size:17px}.tar .n .vale{margin-left:auto;color:#fff;font-weight:600;font-size:15.5px}
 .tar .k{display:block;width:100%;margin-top:9px;padding:10px 8px 8px;border-radius:12px;background:#fff;color:var(--ink);text-align:center}.tar .k svg{display:block;width:100%;height:70px}.tar .k text{display:none}.tar .k span{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 8px;font-weight:600;font-size:15px}.tar .k u{text-decoration:none;color:var(--blue);font-weight:700}
 .tar .cad{margin:-12px -16px 10px;padding:9px 18px}.tar .aviso{margin:12px 0 0;background:rgba(255,255,255,.14);color:#fff}
 .tar .va{position:relative;display:flex;align-items:center;gap:12px;width:calc(100% + 32px);min-height:50px;margin:13px -16px -14px;padding:9px 18px 8px;background:var(--navy);text-align:left;font-weight:600;font-size:15px;line-height:1.25}.tar .va span{flex:1;text-wrap:balance}.tar .va::after{border-color:currentColor}.tar .va i{position:absolute;left:0;top:0;height:5px;border-radius:0 99px 99px 0;background:var(--gold)}.tar .va.ya{background:var(--gold);color:var(--ink);font-weight:700}
 /* aún sin cuenta: lo que se gana y el botón, sin tapar las ofertas */
-.pre{margin-top:4px;padding:18px}.pre h1{color:#fff;font-size:23px;margin:0}.pre p{margin-top:6px;font-size:15.5px;line-height:1.4}.pre .cta{background:#fff;color:var(--blue);min-height:48px;margin-top:13px}
+.pre{padding:18px}.pre h1{color:#fff;font-size:23px;margin:0}.pre p{margin-top:6px;font-size:15.5px;line-height:1.4}.pre .cta{background:#fff;color:var(--blue);min-height:48px;margin-top:13px}
 /* ofertas: la foto en grande y el precio como en los carteles de la tienda */
 .vitr{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:1px 16px 4px;scroll-padding:0 16px}.vitr::-webkit-scrollbar{display:none}
 .of2{position:relative;display:flex;flex-direction:column;width:100%;border-radius:18px;background:#fff;box-shadow:var(--sombra);overflow:hidden;text-align:left}.vitr .of2{flex:0 0 min(76%,300px);scroll-snap-align:start}.vitr .of2:only-child{flex-basis:100%}
@@ -52,7 +53,7 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 .ofs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.ofs .g{grid-column:1/-1}.ofs .of2:not(.g) .pt{padding:6px 10px 7px}.ofs .of2:not(.g) .pt b{font-size:29px}.ofs .of2:not(.g) .pt s,.ofs .of2:not(.g) .pt i{font-size:13px}.ofs .of2:not(.g) .et{font-size:13px;padding:6px 9px}.ofs .of2:not(.g) .o-b{padding:0 12px 14px}.ofs .of2:not(.g) .o-b>span:first-child b{font-size:15.5px}.ofs .of2:not(.g) .foto{height:152px}.ofs .of2:last-child:nth-child(even){grid-column:1/-1}.ofs .of2:last-child:nth-child(even) .foto{height:200px}
 .ver .pt{width:max-content;margin:14px 0 4px}.ver .et{font-style:normal;font-size:15px;padding:7px 12px}.ver .foto{height:240px}/* abierta, igual de grande que en su ficha */@media(min-height:500px){.ver .foto.apoya img{object-fit:cover;padding:18px 0 0}}
 /* en los móviles bajitos, todo un poco más junto: que se vea ya el precio de la primera oferta */
-@media(max-height:700px){.ho{font-size:20px;margin-bottom:8px}.tar .k svg{height:54px}.sobre{margin-top:18px}.vitr .of2 .foto{height:126px}.vitr .of2 .et{top:8px;font-size:13.5px;padding:5px 10px}.ver .foto{height:24vh;height:24dvh}}
+@media(max-height:700px){.tt{margin:1px 2px 6px}.tt h1{font-size:18px}.tt .cs{width:108px}.tar .k svg{height:54px}.sobre{margin-top:18px}.vitr .of2 .foto{height:126px}.vitr .of2 .et{top:8px;font-size:13.5px;padding:5px 10px}.ver .foto{height:24vh;height:24dvh}}
 /* las pantallas de dentro: título con su flecha de volver */
 .arr2{display:flex;align-items:center;gap:4px;margin:0 0 6px -8px}.arr2 h1{flex:1;margin:0 8px 0 0;font-size:clamp(19px,5.6vw,22px)}.volver:empty{flex:none;justify-content:center;width:46px;margin:0}.volver:empty::before{margin-left:5px}
 [data-en=lista] .cab{display:none}[data-en=lista] .arr2{padding-top:calc(10px + env(safe-area-inset-top))}[data-en=lista] .sin{margin-top:calc(10px + env(safe-area-inset-top))}[data-en=lista] .sin+.arr2{padding-top:0}
@@ -64,7 +65,7 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 /* lo que suele llevar: un toque y a la lista */
 .sue{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:22px}.sue button{display:flex;align-items:center;gap:7px;min-height:46px;max-width:100%;padding:8px 16px 8px 11px;border-radius:23px;box-shadow:inset 0 0 0 1px #9AA3B5;font-weight:600;font-size:15.5px;line-height:1.2;text-align:left}.sue svg{flex:none;width:19px;height:19px;color:var(--blue)}
 /* tu tienda */
-.tda{border-radius:20px;overflow:hidden;box-shadow:var(--sombra);margin:28px 0 16px}.tda>img{display:block;width:100%;height:168px;object-fit:cover}.tda .b{padding:16px 18px 18px}.tda .cta{margin-top:14px}
+.tda{border-radius:20px;overflow:hidden;box-shadow:var(--sombra);margin:28px 0 16px}.tda>.roja{height:168px}.tda .b{padding:16px 18px 18px}.tda .cta{margin-top:14px}
 /* cómo funciona, en tres pasos */
 .mt3{margin-top:26px}.pasos{list-style:none;counter-reset:p;display:grid;gap:15px;margin-top:15px}.pasos li{counter-increment:p;position:relative;padding-left:42px;color:var(--mut);line-height:1.35}.pasos li::before{content:counter(p);position:absolute;left:0;top:3px;width:26px;text-align:center;font:800 32px/1 Montserrat,sans-serif;color:var(--blue)}.pasos b{display:block;color:var(--ink);font-weight:700;font-size:17px}.pasos+.cta{margin-top:18px}
 /* tu última compra: el principio del ticket */
@@ -78,9 +79,9 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 .cus{display:grid;gap:12px;margin-bottom:18px}.cus .of,.tira .cu{display:grid;grid-template-columns:46% 1fr;margin:0}.tira .cu{flex-basis:calc(100% - 34px)}.cu .abre{display:contents}.cu{grid-template-rows:1fr auto}.cu .foto{grid-row:1/3;position:relative;height:auto;min-height:176px}.cu .foto img{position:absolute;inset:0}.cu .foto.llena img{object-fit:contain;mix-blend-mode:multiply}.cu .foto::after{content:"";position:absolute;right:-1px;top:10px;bottom:10px;border-right:2px dashed #B9C6DA}.cu .abre .b{padding:14px 14px 6px}.cu>.cta{margin:4px 14px 14px;min-height:46px;align-self:end}.cta.luego:disabled{opacity:1;background:var(--hueco);color:var(--mut);font-size:14.5px}
 .act{color:var(--verde);font-weight:700;font-size:15px;margin:-8px 0 14px}
 .pronto{background:var(--hueco);box-shadow:none}.pronto img{mix-blend-mode:multiply}
-/* premios: cabecera azul con tus puntos y, debajo, los descuentos y la rejilla de regalos */
-[data-en=premios] .cab{background:var(--blue);margin-bottom:0}[data-en=premios] .cab .pill{display:none}[data-en=premios] .cab .lis,[data-en=premios] .cab .yo{color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
-.tengo{margin:0 -16px;padding:6px 20px 34px;background:var(--blue);color:#fff;text-align:center}.tengo h1{color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;font-size:30px;margin:0 0 4px}.tengo p{font-size:15px}.tengo .cta{background:#fff;color:var(--blue)}
+/* premios: cabecera del club con tus puntos y, debajo, los descuentos y la rejilla de regalos */
+[data-en=premios] .cab{background:var(--red);margin-bottom:0}[data-en=premios] .cab .pill{display:none}[data-en=premios] .cab .lis,[data-en=premios] .cab .yo{color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+.tengo{margin:0 -16px;padding:6px 20px 34px;background:var(--red);color:#fff;text-align:center}.tengo h1{color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;font-size:30px;margin:0 0 4px}.tengo p{font-size:15px}.tengo .cta{background:#fff;color:var(--blue)}
 .hoja{position:relative;margin:-20px -16px 0;padding:16px 16px 0;background:#fff;border-radius:16px 16px 0 0}
 .hoja h2{margin:4px 0 6px}.lista+h2,.dts+h2{margin-top:24px}.lista+.caja{margin-top:20px}
 .dts{list-style:none;margin-bottom:20px}.dts li{display:flex;flex-wrap:wrap;align-items:center;gap:14px;min-height:78px;padding:12px 0;border-top:1px solid var(--line)}.dts li:first-child{border-top:0}.dts .e{flex:none;display:grid;place-items:center;min-width:88px;padding:0 8px;height:52px;border-radius:10px;background:var(--gold);font:800 27px/1 Montserrat,sans-serif;letter-spacing:-.04em;white-space:nowrap}.dts span{flex:1;min-width:min-content}.dts span b{display:block;font-weight:700;font-size:17px}.dts small{color:var(--mut);font-size:15px}.dts .boton{flex:none;margin:0 0 0 auto;padding:0 22px;border-radius:99px;font-size:16px}.dts .poco{max-width:150px}@media(max-width:380px){.dts li{gap:10px}.dts .e{min-width:76px}}
@@ -91,18 +92,17 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 /* lo que aún no alcanza se ve igual de apetecible: solo cambia el botón */.pr.no .foto{filter:none;opacity:1}.pr.no .nm{color:var(--ink)}.pr.no .falta{color:var(--mut)}
 .ver .foto{border-radius:12px}.ver .cta:disabled{opacity:1;background:var(--hueco);color:var(--mut)}
 [data-en=premios] .sin{margin:0 -16px;border-radius:0}[data-en=premios] .sin+.tengo{padding-top:16px}
-/* mi código, como una tarjeta sobre azul */
-#codigo{background:linear-gradient(var(--blue) 250px,#fff 250px)}#codigo .arr h2{color:#fff}#codigo .x{color:#fff}#codigo .qr{margin:4px 0 auto;background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(15,35,80,.22);padding:6px 10px 12px;max-width:448px}#codigo .cuales{margin-bottom:6px}#codigo .cuales [aria-selected=true]{background:var(--gold);color:var(--ink)}
+/* mi código, sobre el rojo de la tarjeta */
+#codigo{background:var(--ese) 0 0/54.25% auto no-repeat,linear-gradient(var(--red) 250px,#fff 250px)}#codigo .arr h2{color:#fff}#codigo .x{color:#fff}#codigo .qr{margin:4px 0 auto;background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(15,35,80,.22);padding:6px 10px 12px;max-width:448px}#codigo .cuales{margin-bottom:6px}#codigo .cuales [aria-selected=true]{background:var(--gold);color:var(--ink)}
 /* entrada, cuando aún no es socio */
 .hola{box-shadow:none;background:var(--hueco)}.hola .f{padding:18px 18px 0}.hola img{width:100%;height:150px;object-fit:contain;mix-blend-mode:multiply}.hola h2{font-size:25px}
-/* crear la cuenta: arriba, la tarjeta que se llevan; debajo, los datos */
+/* crear la cuenta: arriba, la tarjeta del club, que se llena con su nombre mientras escribe; debajo, los datos */
 [data-en=entrar] .cab{position:absolute;left:0;right:0;top:0;margin:0;background:none;justify-content:flex-end;pointer-events:none}[data-en=entrar] .cab img,[data-en=entrar] .nav{display:none}[data-en=entrar] .app{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
-.ahorano{min-height:44px;padding:0 4px;color:#fff;font-weight:700;font-size:16px;pointer-events:auto}.tengo.alta{padding:calc(14px + env(safe-area-inset-top)) 16px 44px;text-align:left}.tengo.alta h1{display:block;font-size:clamp(21px,6.9vw,29px);line-height:34px;margin:0 88px 8px 0}.tengo.alta p{font-size:16px;line-height:1.4;text-wrap:balance}
-.tj{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 108px;column-gap:14px;margin:16px 0 0;padding:14px;border-radius:14px;background:#fff;color:var(--ink);text-align:left;box-shadow:0 3px 16px rgba(15,35,80,.3)}
-.tj img{height:50px;width:auto}.tj .q{grid-area:1/2/4/3;width:108px;height:108px;display:grid;place-items:center}.tj .q svg{display:block;width:100%;height:auto}.tj b{align-self:end;font:800 19px/1.25 Montserrat,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tj i{white-space:nowrap;font-style:normal;font-size:14.5px;line-height:1.3;color:var(--mut);font-variant-numeric:tabular-nums}
-.alta .tj{grid-template-columns:minmax(0,1fr) 92px;padding:12px 14px}.alta .tj .q{width:92px;height:92px}.alta .tj img{height:42px}.tj.va0 .q{background:var(--hueco);border-radius:8px;color:#8FA6CB}.tj.va0 .q svg{width:58px}
-.sheet .tj{margin:6px auto 16px;box-shadow:0 0 0 1px var(--line),0 3px 14px rgba(15,35,80,.16)}
-.alta+.hoja .seg{margin:0}.alta+.hoja .b{padding:0}
+.ahorano{min-height:44px;padding:0 4px;color:#fff;font-weight:700;font-size:16px;pointer-events:auto}.alta{margin:0 -16px;height:calc(max(118px,min(63.1vw,303px,34vh)) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-bottom:20px}.alta .nom{position:absolute;left:8.7%;bottom:31px;max-width:80%;font:700 clamp(15px,4.6vw,19px)/1.2 Montserrat,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alta+.hoja h1{margin:2px 0 6px}.alta+.hoja>p{font-size:16px;line-height:1.4;text-wrap:balance}
+.tj{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 108px;column-gap:14px;padding:16px;border-radius:14px;background:var(--ese) 0 0/54.25% auto no-repeat,var(--club);color:#fff;text-align:left}
+.tj .cs{width:min(160px,100%)}.tj .q{grid-area:1/2/4/3;width:108px;height:108px;display:grid;place-items:center;border-radius:8px;background:#fff;overflow:hidden}.tj .q svg{display:block;width:100%;height:auto}.tj b{align-self:end;font:800 19px/1.25 Montserrat,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tj i{white-space:nowrap;font-style:normal;font-size:14.5px;line-height:1.3;font-variant-numeric:tabular-nums}
+.sheet .tj{margin:6px auto 16px;box-shadow:0 4px 16px rgba(60,5,8,.28)}
+.alta+.hoja .seg{margin:14px 0 0}.alta+.hoja .b{padding:0}
 /* dónde se escribe: con el gris de las líneas casi no se veía */.fld input,.fld select{border-color:#7E899E}
 /* tickets: la lista por meses y, dentro, cada uno como el papel de la caja */
 .mes{margin:22px 0 10px}.mes::first-letter,.va b::first-letter{text-transform:uppercase}.mes:first-of-type{margin-top:0}.va .v{text-align:right}.va .v small{margin-top:3px;font:600 14px/1.2 Montserrat,sans-serif;color:var(--verde)}.va::after{content:"";flex:none;width:8px;height:8px;border:solid #9AA3B5;border-width:2px 2px 0 0;transform:rotate(45deg)}.va>div{flex:1}
@@ -117,41 +117,45 @@ h1{margin:10px 0 14px}.enlace{color:var(--blue);text-decoration:none;font-size:1
 .tk footer{margin-top:18px;text-align:center}.tk footer svg{display:block;width:min(340px,100%);height:92px;margin:0 auto -14px}.tk footer text{display:none}.tk footer b{display:block;font-size:14px;font-weight:600;letter-spacing:.18em}.tk footer p{font-size:14px;color:var(--mut);margin-top:6px}
 .dosb{display:flex;flex-wrap:wrap;gap:0 10px}.dosb .cta{flex:1 0 40%;min-width:min-content}
 /* con la letra grande de Android, que amplía la página: las ofertas de una en una, y lo que se montaba baja de línea */
-@media(max-width:299px){.alta .tj{grid-template-columns:minmax(0,1fr) 56px;column-gap:10px}.alta .tj .q{width:56px;height:56px}.tj.va0 .q svg{width:36px}}
-@media(max-width:259px){.alta .tj{grid-template-columns:minmax(0,1fr)}.alta .tj .q,.cab .pill{display:none}.ofs{grid-template-columns:minmax(0,1fr)}.va{flex-wrap:wrap}.va>div:first-child{flex:1 0 100%}.va .v{text-align:left}.uc .a{flex-wrap:wrap}}
-/* la entrada de clubsuhail.com: cada app va por su lado */
-#elige{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:90;display:grid;grid-template-rows:1fr 1fr;background:#fff}#elige[hidden]{display:none}
-.puerta{display:flex;flex-direction:column;text-decoration:none;color:#fff;min-height:0}.puerta .esc{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:16px 16px 0}
-.puerta .lg{flex:none;height:clamp(56px,10vh,84px)}.puerta .fo{flex:0 1 auto;min-height:0;max-width:100%;height:auto;object-fit:contain;object-position:center bottom}
-.puerta .ro{flex:none;padding:14px 20px 16px;font-weight:600;font-size:15px;line-height:1.3}.puerta .ro b{display:block;font:800 27px/1.15 Montserrat,sans-serif;-webkit-text-size-adjust:100%}
-.psup .ro{background:#1E4FA8}.pkeb .esc{background:#f8d056}.pkeb .fo{margin-bottom:-14px;position:relative;z-index:1}.pkeb .ro{background:#e30d19;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+@media(max-width:259px){.tt .cs,.alta .nom,.cab .pill{display:none}.alta{align-items:flex-end;padding-bottom:32px}.ofs{grid-template-columns:minmax(0,1fr)}.va{flex-wrap:wrap}.va>div:first-child{flex:1 0 100%}.va .v{text-align:left}.uc .a{flex-wrap:wrap}}
+/* el diseño del club, idéntico al de la tarjeta: rojo, con la S detrás, «Club SUHAIL» y el logo en fila. Las medidas salen del original (2022 × 1276) */
+.roja{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 6.9% 0 8.7%;background:var(--ese) 0 0/54.25% auto no-repeat,var(--club);color:#fff;overflow:hidden}.cs{display:block;fill:currentColor}.roja .cs{width:61%}.roja img{width:34.3%;height:auto}
+/* la portada: lo mismo puesto de pie, con las letras encima del logo. En una pantalla ancha, en fila como el original */
+#portada{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;overflow:hidden auto;padding:env(safe-area-inset-top) 20px calc(12px + env(safe-area-inset-bottom));background:var(--ese) 0 calc(3vh + env(safe-area-inset-top))/100% auto no-repeat,var(--club);color:#fff}#portada[hidden]{display:none}[data-en=portada] .app{visibility:hidden}
+.lema{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(22px,5vh,40px);padding:22px 0}.lema h1{margin:0;color:inherit;outline:0}.lema .cs{width:min(84.6vw,460px)}.lema img{display:block;width:min(59vw,320px);height:auto}
+.bot{flex:none;display:flex;flex-direction:column;align-items:center;width:100%;max-width:420px}.bot .cta{margin:0 0 11px;min-height:54px;background:#fff;color:var(--blue)}.bot .cta.dos{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}.bot a:not(.cta){display:flex;align-items:center;min-height:44px;padding:0 14px;color:#fff;font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+@media(min-aspect-ratio:1/1){#portada{background-size:54.25% auto,auto;background-position:0 0,0 0}.lema{flex-direction:row;gap:5vw}.lema .cs{width:min(44vw,560px)}.lema img{width:min(24.8vw,316px)}}
+@media(min-aspect-ratio:1/1) and (max-height:480px){.bot{flex-flow:row wrap;justify-content:center;gap:0 12px;max-width:640px}.bot .cta{flex:1 0 40%;margin-bottom:4px}.alta{justify-content:flex-start;gap:4%}.alta .cs{width:40%}.alta img{width:22%}.alta .nom{display:none}}
 </style></head>
 <body>
-<section id="elige" hidden>
-  <a class="puerta psup" href="index.html#entrar"><span class="esc"><img class="lg" src="img/logo-super.webp" alt=""><img class="fo" data-src="img/puerta-super.webp" alt="" width="900" height="420"></span><span class="ro"><b>Supermercado</b>Ofertas, puntos y premios</span></a>
-  <a class="puerta pkeb" href="kebab.html"><span class="esc"><img class="lg" data-src="img/logo-kebab.webp" alt=""><img class="fo" data-src="img/k/kebabs.webp" alt="" width="960" height="550"></span><span class="ro"><b>Kebab</b>La carta, menús y ofertas</span></a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="club" viewBox="176 595 1041 146"><path d="M265.5 617.2 255.8 628.6Q243.9 619.1 230.8 619.1Q214.7 619.1 204.8 631.5Q195 643.8 195 671.2Q195 697.9 204.7 710.6Q214.5 723.2 230.6 723.2Q238.9 723.2 245.1 720.4Q251.3 717.6 258.2 712.5L267 723.8Q261 730 251.6 734.1Q242.3 738.3 230.1 738.3Q214.3 738.3 202 730.5Q189.7 722.7 182.9 707.6Q176 692.5 176 671.2Q176 650 183.1 634.9Q190.3 619.8 202.5 612.1Q214.7 604.4 229.7 604.4Q241.3 604.4 249.3 607.4Q257.3 610.4 265.5 617.2ZM287.7 716.5V597.3L304.9 595.2V716.1Q304.9 720.2 306.4 722.1Q307.8 724 311.1 724Q314.7 724 317.5 722.9L322 734.9Q315.8 738.3 308.3 738.3Q298.8 738.3 293.2 732.5Q287.7 726.8 287.7 716.5ZM417.2 736H402.4L401.1 720.6Q395.4 729.8 388.1 734Q380.8 738.3 370.3 738.3Q357.3 738.3 350 730.4Q342.7 722.5 342.7 708V637.1H359.9V706.2Q359.9 716.3 363.5 720.5Q367.1 724.7 375.1 724.7Q389.6 724.7 399.9 707.7V637.1H417.2ZM534.9 686.4Q534.9 701.8 530.2 713.6Q525.5 725.3 516.7 731.8Q507.9 738.3 496 738.3Q480.4 738.3 469.8 725.1L468.1 736H452.9V597.3L470.1 595.2V649.5Q480.8 634.8 498.1 634.8Q515 634.8 524.9 648.4Q534.9 662 534.9 686.4ZM516.3 686.4Q516.3 666.4 510.3 657.4Q504.3 648.5 493.2 648.5Q480.1 648.5 470.1 663.9V711.2Q474.1 717.4 479.8 721Q485.5 724.6 491.9 724.6Q503.3 724.6 509.8 715.3Q516.3 706 516.3 686.4ZM700.8 619.5 683.6 639.7Q670.4 629.1 655.5 629.1Q648.6 629.1 645 631.6Q641.4 634 641.4 638.5Q641.4 641.9 643.4 644.1Q645.4 646.3 650 648.1Q654.6 650 665 653.4Q685.7 660 694.8 670Q704 680 704 697.3Q704 709.9 697.3 719.6Q690.6 729.3 678.1 734.8Q665.7 740.3 648.8 740.3Q631.4 740.3 618.2 734.8Q605 729.3 596 720.5L615 699.6Q629.9 712.4 647.2 712.4Q655.3 712.4 659.5 709.1Q663.6 705.8 663.6 700.5Q663.6 696.6 661.8 693.9Q660.1 691.3 655.5 689Q651 686.8 642.3 684.1Q619.5 677 610.5 666.9Q601.5 656.8 601.5 641.7Q601.5 629.5 608.1 620.4Q614.7 611.4 626.2 606.5Q637.8 601.6 652.3 601.6Q682.3 601.6 700.8 619.5ZM821.9 692Q821.9 705.8 815.9 716.7Q809.8 727.6 797.6 734Q785.3 740.3 767.4 740.3Q740.5 740.3 726.7 727.3Q713 714.3 713 692V605.4H751.8V690.9Q751.8 702 755.5 707.2Q759.2 712.4 767.4 712.4Q775.7 712.4 779.4 707.2Q783.1 702 783.1 690.9V605.4H821.9ZM905 736.5V683.6H875V736.5H836.2V605.4H875V653.8H905V605.4H943.8V736.5ZM1028.8 736.5 1023.7 711.1H992.6L987.7 736.5H947.2L985.4 605.4H1031.8L1069.8 736.5ZM998 683.9H1018.2L1008 632.5ZM1112 605.4V736.5H1073.2V605.4ZM1167 605.4V706.7H1216.6L1212.6 736.5H1128.2V605.4Z"/></symbol></svg>
+<section id="portada" hidden>
+  <div class="lema"><h1><svg class="cs" viewBox="0 0 1041 146" role="img" aria-label="Club Suhail"><use href="#club"/></svg></h1><img src="img/logo-super.svg" alt="Supermercado Suhail" width="585" height="367"></div>
+  <div class="bot"><a class="cta" href="#entrar" data-ve="entrar">Crear mi cuenta</a><a class="cta dos" href="#entrar" data-ve="entrar" onclick="Super.ya=true">Ya soy socio</a><a href="#ofertas" data-ve="ofertas">Ver las ofertas</a>
+    <a class="pkeb" href="kebab.html">Ir a la app del Kebab</a></div>
 </section>
+<script>/* quien no tiene cuenta empieza por la portada: sale ya, sin esperar a lo demás */try{if(/^(#(inicio|portada)?)?$/.test(location.hash)&&!localStorage.getItem('clubSuhail.sesion.cliente')&&!/"yo":\{/.test(localStorage.getItem('clubSuhail.datos.supermercado'))){document.getElementById('portada').hidden=false;document.querySelector('meta[name=theme-color]').content='#DC121A'}}catch(e){}</script>
 <div class="app"><header class="cab"><img src="img/logo-super.webp" alt="Supermercado Suhail" width="460" height="282"></header></div>
 <script>
 window.CLUB_CONFIG_APP='cliente';
 window.CLUB={tickets:true,rotulo:'Ofertas',unete:'Crear mi cuenta',logo:'img/logo-super.webp',nif:'B93031128',pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',tope:'hasta la mitad de la compra',comoEn:'premios',whatsapp:'34624701719',
-  guarda:['./','img/mont.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp']};
+  guarda:['./','img/mont.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp','img/logo-super.svg']};
 </script>
-<script src="js/config.js"></script><script src="js/api.js?2"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js"></script><script src="js/cartera.js"></script><script src="js/compra.js"></script>
+<script src="js/config.js"></script><script src="js/api.js?2"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js?2"></script><script src="js/cartera.js"></script><script src="js/compra.js"></script>
 <script>
 {
-// La primera vez se elige app; el móvil lo recuerda. Quien ya usaba la del súper entra directo.
-let lado='';try{lado=localStorage.getItem('clubSuhail.lado')||''}catch(e){}
-const elige=$('#elige'),mira=()=>{const h=location.hash.slice(1);if(h==='super')history.replaceState(null,'','#inicio');
-  if(!window.Capacitor&&(h==='elige'||(!h&&!lado&&!Api.ses))){$$('[data-src]',elige).forEach(i=>i.src=i.dataset.src);elige.hidden=false}else{elige.hidden=true;lado='super';pon('clubSuhail.lado','super')}};
-mira();addEventListener('hashchange',mira);
-$('.psup').onclick=()=>{elige.hidden=true;lado='super';pon('clubSuhail.lado','super')};
-elige.addEventListener('click',e=>{if(e.target.closest('.pkeb'))history.replaceState(null,'','#elige')}); // al dar atrás desde el Kebab se vuelve a elegir
-
+// La portada: la ve quien no tiene cuenta cada vez que abre la app. Es una pantalla más, así que con el botón de atrás se vuelve a ella. El cartel de la tienda (#super) va directo a crear la cuenta
+let lado='';try{lado=localStorage.getItem('clubSuhail.lado')||''}catch(e){} // con qué app entró la última vez: quien usa la del Kebab, al abrir clubsuhail.com va a la suya
+const portada=$('#portada'),cartel=()=>{if(location.hash==='#super')history.replaceState(history.state,'',Api.ses?'#inicio':'#entrar')};
+cartel();addEventListener('hashchange',cartel);{const k=$('.pkeb');if(k&&window.Capacitor)k.remove()} // en la app instalada no hay otra a la que ir
+CLUB.pantallas.portada=()=>'';CLUB.portada=C=>{const si=C.en==='portada',va=si&&portada.hidden;portada.hidden=!si;if(va&&C.vista)enfoca('h1',portada);C.vista=true;if(!si&&lado!=='super')pon('clubSuhail.lado',lado='super')};
 CLUB.pts=true;
+// el diseño del club: las letras, y la tarjeta entera, con las letras y el logo
+CLUB.letras='<svg class="cs" viewBox="0 0 1041 146" role="img" aria-label="Club Suhail"><use href="#club"/></svg>';
+CLUB.roja=(mas,dentro)=>`<div class="roja${mas?' '+mas:''}">${CLUB.letras}<img src="img/logo-super.svg" alt="" width="585" height="367">${dentro||''}</div>`;
 const espera=C=>Api.ses&&!C.D.cuando; // ya es socio (el de la app de antes, la primera vez que abre esta) y sus datos aún no han llegado: no se le pide que se haga una cuenta
 const moneda='<i class="mon" aria-hidden="true"></i>';
-CLUB.arriba=C=>{const alta=C.en==='entrar';$('meta[name=theme-color]').content=alta||C.en==='premios'?'#1E4FA8':'#FFFFFF';
+CLUB.arriba=C=>{CLUB.portada(C);const alta=C.en==='entrar';$('meta[name=theme-color]').content=/^(portada|entrar|premios)$/.test(C.en)?'#DC121A':'#FFFFFF';
   const l=$('.ahorano');if(alta&&!l)$('.cab').insertAdjacentHTML('beforeend','<button class="ahorano" data-ve="inicio">Ahora no</button>');if(!alta&&l)l.remove();
   let d=$('.cab .d');if(alta){if(d)d.remove();return}if(!d){d=document.createElement('div');d.className='d';$('.cab').append(d)}
   // en el inicio los puntos ya están en la tarjeta: ahí cabe el nombre de la lista
@@ -164,13 +168,13 @@ Club.cajaPuntos=function(){const y=this.yo,x=this.proximo(),n=this.numero,r=this
     // debajo del código, una sola cosa: lo que ya puede usar o, si no, cuánto le falta
     abajo=k?va(`data-codigo="${esc(k.codigo)}"`,L.length>1?`Tienes ${L.length} por usar. Enséñalos en caja`:`${uni(k.recompensa.replace('Cupón: ',''))}. Enséñalo en caja`):pr?va('data-ve="premios"',pr===1?'Ya puedes pedir un premio':`Ya puedes pedir ${pr} premios`)
       :usa&&(!x||'desde' in x)?va('data-ve="premios"',`Ya puedes usar ${euros(usa)} de descuento`):x?va('data-ve="premios"',`Te ${x.n-y.puntos===1?'falta':'faltan'} ${plural(x.n-y.puntos,'punto','puntos')} para ${uni(x.t)}`,Math.min(100,Math.max(y.puntos?2:0,Math.round((y.puntos-(x.desde||0))/(x.n-(x.desde||0))*100)))):'';
-  return `<section class="tar puntos">${y.caduca_pronto?`<p class="cad">${r&&r.caducidad_por_punto?`${plural(y.caduca_puntos,'punto caduca','puntos caducan')} el ${dia(y.caduca)}. Úsalos antes.`:`Tus puntos caducan el ${dia(y.caduca)}.`}</p>`:''}<p class="n"><b>${num(y.puntos)}</b><span>${y.puntos===1?'punto':'puntos'}</span><span class="vale">${y.puntos?`Valen ${eur(y.valor_cent)}`:r?`1 punto por cada ${euros(r.centimos_por_tramo)}`:''}</span></p>
+  return `<section class="tar puntos">${y.caduca_pronto?`<p class="cad">${r&&r.caducidad_por_punto?`${plural(y.caduca_puntos,'punto caduca','puntos caducan')} el ${dia(y.caduca)}. Úsalos antes.`:`Tus puntos caducan el ${dia(y.caduca)}.`}</p>`:''}<div class="tt"><h1>Hola, ${esc(y.nombre.split(' ')[0])}</h1>${CLUB.letras}</div><p class="n"><b>${num(y.puntos)}</b><span>${y.puntos===1?'punto':'puntos'}</span><span class="vale">${y.puntos?`Valen ${eur(y.valor_cent)}`:r?`1 punto por cada ${euros(r.centimos_por_tramo)}`:''}</span></p>
     ${n?`<button class="k" data-codigo aria-label="Ver mi código en grande">${codigoBarrasSVG(n)}<span>Enséñalo al pagar<u>Ampliar</u></span></button>`:''}${y.bienvenida_pendiente?`<p class="aviso">Con tu primera compra te regalamos ${plural(y.bienvenida_pendiente,'punto','puntos')}.</p>`:''}${this.masHoy()}${abajo}</section>`};
 const sobre=Super.sobre;
 // Por este orden: la tarjeta para pagar, las ofertas y los cupones, su última compra (o cómo funciona, si aún no hay ninguna) y, al final, los premios y dónde está la tienda
 Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o.cupon),of=(D.ofertas||[]).filter(o=>!o.cupon),pr=(D.premios||[]).filter(x=>x.stock>0),tira=l=>`<div class="tira">${l.slice(0,8).join('')}</div>`;
-  return (y?`<h1 class="ho">Hola, ${esc(y.nombre.split(' ')[0])}</h1>${this.cajaPuntos()}`:CLUB.bienvenida(this,true))
-    +(y?this.avisos().map(m=>`<section class="caja mt"><div class="b"><p class="info">${dia(m.creado)}</p><h2>${esc(m.titulo)}</h2><p class="mt" style="white-space:pre-line">${esc(m.texto)}</p></div></section>`).join(''):'')
+  return (y?this.cajaPuntos():CLUB.bienvenida(this,true))
+    +(y?this.avisos().map(m=>`<section class="caja mt"><div class="b"><p class="info">${fecha(m.creado)}</p><h2>${esc(m.titulo)}</h2><p class="mt" style="white-space:pre-line">${esc(m.texto)}</p></div></section>`).join(''):'')
     +(of.length?sobre('Ofertas','ofertas')+`<div class="vitr">${of.slice(0,8).map(o=>Super.oferta(o)).join('')}</div>`:'')
     +(cu.length?sobre('Cupones para ti','ofertas')+tira(cu.map(o=>this.oferta(o))):'')
     +Super.ultima()
@@ -193,19 +197,23 @@ Club.P.premios=function(){const y=this.yo,r=this.D.reglas,d=this.descuento(),L=t
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel]');if(!b)return;nivel=+b.dataset.nivel;const x=$('.filtros').scrollLeft;Club.pinta();$('.filtros').scrollLeft=x;const f=$(`[data-nivel="${nivel}"]`);f&&f.focus({preventScroll:true})});
 
 // Sin cuenta: en el inicio, corto, para que se vean las ofertas; en Tickets y en Mi cuenta, con su foto
-CLUB.bienvenida=(C,corto)=>{if(espera(C))return '<p class="caja nada">Cargando…</p>';const [t,p]=C.en==='tickets'?['Tus tickets, en el móvil','Crea tu cuenta y enseña el código al pagar: aquí sale cada compra con todo lo que llevaste.']:['Suma puntos en cada compra',C.D.reglas?C.regla():'Y cámbialos por descuentos.'],b='<button class="cta" data-ve="entrar">Crear mi cuenta</button>';
+CLUB.bienvenida=(C,corto)=>{if(espera(C))return '<p class="caja nada">Cargando…</p>';const [t,p]=C.en==='tickets'?['Tus tickets, en el móvil','Crea tu cuenta y enseña el código al pagar: aquí sale cada compra con todo lo que llevaste.']:['Suma puntos en cada compra',C.D.reglas?C.trato():'Y cámbialos por descuentos.'],b='<button class="cta" data-ve="entrar">Crear mi cuenta</button>';
   return corto?`<section class="tar pre"><h1>${t}</h1><p>${p}</p>${b}</section>`:`<section class="caja hola"><div class="f"><img src="img/puerta-super.webp" alt=""></div><div class="b"><h2>${t}</h2><p class="mt">${p}</p>${b}</div></section>`};
 
-// ---- crear la cuenta: es lo primero que se ve. La tarjeta se llena con su nombre mientras escribe, y con su código al terminar ----
-CLUB.tarjeta=(nombre,cod)=>`<div class="tj${cod?'':' va0'}"><img src="img/logo-super.webp" alt="" width="340" height="208"><span class="q">${cod?codigoQRSVG(cod):ico('codigo')}</span><b>${esc(nombre||'Tu nombre')}</b><i>${cod?separa(cod):'Tarjeta de socio'}</i></div>`;
+// y en la foto que se guarda en el móvil, el mismo diseño en una franja: el rojo, la S, las letras y el logo
+CLUB.cabeza=(x,W,logo)=>{const H=288,k=W/2022,g=x.createLinearGradient(0,0,W,H),d=/ d='([^']+)'/.exec(getComputedStyle(document.documentElement).getPropertyValue('--ese'));g.addColorStop(0,'#E3141C');g.addColorStop(1,'#D50F17');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.save();x.beginPath();x.rect(0,0,W,H);x.clip();x.scale(k,k);if(d){x.fillStyle='rgba(255,255,255,.085)';x.fill(new Path2D(d[1]))}
+  x.translate(0,H/2/k-667.7);x.fillStyle='#fff';x.fill(new Path2D($('#club path').getAttribute('d')));x.restore();if(logo){const w=585*k,h=w*logo.naturalHeight/logo.naturalWidth;x.drawImage(logo,1297.5*k,(H-h)/2,w,h)}};
+// ---- crear la cuenta. La tarjeta de arriba se llena con su nombre mientras escribe; al terminar sale ya con su código ----
+CLUB.tarjeta=(nombre,cod)=>`<div class="tj">${CLUB.letras}<span class="q">${codigoQRSVG(cod)}</span><b>${esc(nombre)}</b><i>${separa(cod)}</i></div>`;
 {const alta=Club.P.entrar;Club.P.entrar=function(){if(!this.yo||!Api.ses)return alta.call(this);this.en='inicio';history.replaceState(history.state,'','#inicio');return this.P.inicio.call(this)}} // con la cuenta ya hecha, al volver atrás se queda en el inicio
-CLUB.portada=(C,nueva)=>[`<div class="tengo alta"><h1>${nueva?'Crea tu cuenta':'Entra en tu cuenta'}</h1><p>${nueva?`Es gratis. ${C.regla()||'Suma puntos en cada compra y cámbialos por descuentos.'}`:'Con tu teléfono y las 4 últimas cifras de tu tarjeta.'}</p>${nueva?CLUB.tarjeta():''}</div><div class="hoja"><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`,'</div>'];
-const enTarjeta=()=>{const b=$('#pantalla .tj b'),i=$('#aN');if(b&&i)b.textContent=i.value.trim()||'Tu nombre'};CLUB.alPintar.entrar=enTarjeta;
+CLUB.alta=(C,nueva)=>[`${CLUB.roja('alta',nueva?'<b class="nom">Tu nombre</b>':'')}<div class="hoja"><h1>${nueva?'Crea tu cuenta':'Entra en tu cuenta'}</h1><p>${nueva?`Es gratis. ${C.trato()||'Suma puntos en cada compra y cámbialos por descuentos.'}`:'Con tu teléfono y las 4 últimas cifras de tu tarjeta.'}</p><div class="seg" role="tablist"><button role="tab" data-alta="nueva" aria-selected="${nueva}">Soy nuevo</button><button role="tab" data-alta="ya" aria-selected="${!nueva}">Ya soy socio</button></div>`,'</div>'];
+const enTarjeta=()=>{const b=$('.alta .nom'),i=$('#aN');if(b&&i)b.textContent=i.value.trim()||'Tu nombre'};CLUB.alPintar.entrar=enTarjeta;
 document.addEventListener('input',e=>{if(e.target.id==='aN')enTarjeta()});
 
 // ---- la tienda ----
 CLUB.donde=(C,foto)=>{const b=C.D.negocio||{direccion:'Avenida Conde San Isidro, 47 · 29640 Fuengirola',telefono:'952 58 72 92'},t=(b.telefono||'').replace(/\D/g,'');
-  return `<section class="tda">${foto?'<img src="img/tienda-dentro.webp" alt="" loading="lazy">':''}<div class="b"><h2>Tu tienda</h2><p class="mt">${esc(b.direccion||'').split(' · ').join('<br>')}</p><p class="info mt">${esc(b.horario||'De 10:00 a 20:00')}</p><a class="cta" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Supermercado Suhail, Av. Conde San Isidro 47, 29640 Fuengirola')}" target="_blank" rel="noopener">Cómo llegar</a><div class="dosb">${t?`<a class="cta dos" href="tel:+34${t}">Llamar</a>`:''}<a class="cta dos" href="https://wa.me/${CLUB.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></div></div></section>`};
+  return `<section class="tda">${foto?CLUB.roja():''}<div class="b"><h2>Tu tienda</h2><p class="mt">${esc(b.direccion||'').split(' · ').join('<br>')}</p><p class="info mt">${esc(b.horario||'De 10:00 a 20:00')}</p><a class="cta" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Supermercado Suhail, Av. Conde San Isidro 47, 29640 Fuengirola')}" target="_blank" rel="noopener">Cómo llegar</a><div class="dosb">${t?`<a class="cta dos" href="tel:+34${t}">Llamar</a>`:''}<a class="cta dos" href="https://wa.me/${CLUB.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></div></div></section>`};
 Club.empieza();
 }
 </script>
