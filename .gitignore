@@ -2,3 +2,6 @@ node_modules/
 app-movil/salida/
 __pycache__/
 Numeros-tarjetas*
+app-movil/play/salida/
+app-movil/play/**/build/
+.gradle/
