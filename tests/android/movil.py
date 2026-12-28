@@ -46,7 +46,7 @@ DEDO = "if(!window.__dedo){window.__dedo=1;addEventListener('pointerdown',e=>{wi
 
 class Pagina:
     """Una página de Chrome por dentro. Al enchufarse, Chrome repite los errores que ya había dado"""
-    def __init__(self, x): self.id = x['id']; self.n = 0; self.oye = []; self.ws = Cable(x['webSocketDebuggerUrl']); self.pide('Runtime.enable'); self.pide('Log.enable'); self.pide('Page.enable'); self.pide('Page.addScriptToEvaluateOnNewDocument', source=DEDO); self.js(DEDO)
+    def __init__(self, x): self.id = x['id']; self.n = 0; self.oye = []; self.ws = Cable(x['webSocketDebuggerUrl'], 4); self.pide('Runtime.enable', 3); self.pide('Log.enable', 3); self.pide('Page.enable', 3); self.pide('Page.addScriptToEvaluateOnNewDocument', source=DEDO); self.js(DEDO)
     def pide(self, que, t=15, **p):
         self.n += 1; self.ws.manda(json.dumps({'id': self.n, 'method': que, 'params': p}))
         while True:
@@ -72,11 +72,14 @@ MIRA = r'''(() => { const mal = [], h = document.documentElement, hay = e => { c
   document.querySelectorAll('h1,h2,h3,.cta,.nav button,.boton,.tj b,.tj i,.seg button,.pill').forEach(e => { if (hay(e) && !e.closest('.solo-voz') && getComputedStyle(e).display !== 'inline' && e.scrollWidth > e.clientWidth + 1) mal.push('cortado «' + (e.innerText || '').trim().slice(0, 30) + '» ' + e.scrollWidth + ' de ' + e.clientWidth); });
   return { mal, fotos: F.length, cargadas: F.filter(i => i.complete && i.naturalWidth).length, ventana: innerWidth + 'x' + innerHeight, zoom: Math.round(devicePixelRatio * 1000) / 1000, letra: document.fonts ? document.fonts.status : '?' }; })()'''
 
+NO = r"no,? (gracias|thanks).*|ahora no|not now|más tarde|later|entendido|got it|usar sin (una )?cuenta|use without an account|(aceptar|accept) (y|&|and) continu.*|seguir sin.*|continue without.*|descartar|dismiss|esperar|wait|cerrar|close|bloquear|block|omitir|skip|no permitir|don.t allow|cancelar|cancel"
+
 class Movil:
     def __init__(self, nombre):
-        self.nombre = nombre; self.p = None; self.pag = {}; self.marcos = {}; self.mal = []; self.bien = 0; self.t0 = time.time(); self.errores = []; self.fotos = []
+        self.nombre = nombre; self.p = None; self.pag = {}; self.marcos = {}; self.mal = []; self.bien = 0; self.t0 = time.time(); self.errores = []; self.fotos = []; self.sordas = {}
         self.ancho, self.alto = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1]); self.dens = int(re.findall(r'\d+', sh('wm density'))[-1]) / 160; self.api = int(sh('getprop ro.build.version.sdk') or 0)
-        adb('forward', f'tcp:{CDP}', 'localabstract:chrome_devtools_remote')
+        self.enchufes = [CDP]; adb('forward', f'tcp:{CDP}', 'localabstract:chrome_devtools_remote')
+    def enchufa(self, socket): p = CDP + len(self.enchufes); adb('forward', f'tcp:{p}', f'localabstract:{socket}'); self.enchufes.append(p) # el WebView de otra app tiene el suyo
 
     # ---- lo que se apunta ----
     def di(self, *a): print(f'[{self.nombre} {int(time.time() - self.t0) // 60}:{int(time.time() - self.t0) % 60:02}]', *a, flush=True)
@@ -126,6 +129,15 @@ class Movil:
             time.sleep(.6)
     def nativo(self, L=None): return [n for n in (self.arbol() if L is None else L) if ':id/' in n.id or (n.paq != 'com.android.chrome' and 'webview' not in n.paq)] # lo de Chrome y lo de Android: los identificadores de la página no llevan «:id/»
     def dicen(self, L=None): return [f'{n.t} [{n.id.split("/")[-1] or n.clase.split(".")[-1]}]' for n in self.nativo(L) if n.t and n.paq != 'com.android.systemui'][:40]
+    def despeja(self, foto='', veces=4):
+        """le dice que no a lo que Chrome, el teclado o Android pongan delante, y apunta qué era: también le sale al cliente"""
+        for i in range(veces):
+            L = self.arbol(); N = self.nativo(L); n = next((x for x in N if re.fullmatch(NO, x.t, re.I) and re.search('Button|TextView', x.clase)), None); abrir = self.busca('abrir con.*|open with.*', N)
+            if abrir: # «Abrir con»: Android pregunta con qué navegador
+                self.di('OJO   Android pregunta con qué abrir el enlace:', self.dicen(L)[:12]); c = self.busca('chrome', N); c and self.toca(c); time.sleep(.6); s = self.busca('siempre|always'); s and self.toca(s); time.sleep(1.5); continue
+            if not n: return i
+            self.di('OJO   sale una ventana que no es de la app:', self.dicen(L)[:14]); foto and self.foto(f'{foto}-ventana-{i}'); self.toca(n); time.sleep(1.2)
+        return veces
     def encima(self): return ' '.join(sorted(set(re.findall(r'[\w.]+/[\w.$]+', sh("dumpsys activity activities | grep -E 'ResumedActivity'"))))) or '?'
     def teclado(self): return 'mInputShown=true' in sh("dumpsys input_method | grep mInputShown")
 
@@ -136,6 +148,7 @@ class Movil:
     def tecla(self, k): sh(f'input keyevent {k}')
     def atras(self, s=.9): self.tecla(4); time.sleep(s)
     def casa(self): self.tecla(3); time.sleep(1.5)
+    def borra(self, n=20): sh('input keyevent 123 ' + '67 ' * n); time.sleep(.3)
     def escribe(self, t): sh('input text ' + shlex.quote(t.replace(' ', '%s'))); time.sleep(.4)
     def desliza(self, dy, arriba=0, abajo=None):
         """baja la página dy píxeles con el dedo (o la sube, si es negativo), sin salirse del trozo que se ve"""
@@ -147,8 +160,11 @@ class Movil:
         r = sh(f"am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d {shlex.quote(url)} {app}"); self.p = None
         if 'Error' in r or 'Exception' in r: self.di('am dice', r[:300])
     def paginas(self):
-        try: return [x for x in json.load(urllib.request.urlopen(f'http://localhost:{CDP}/json/list', timeout=8)) if x.get('type') == 'page' and x.get('webSocketDebuggerUrl')]
-        except Exception: return []
+        L = []
+        for p in self.enchufes[::-1]:
+            try: L += [x for x in json.load(urllib.request.urlopen(f'http://localhost:{p}/json/list', timeout=8)) if x.get('type') == 'page' and x.get('webSocketDebuggerUrl')]
+            except Exception: pass
+        return L
     def pagina(self):
         """la página que se está viendo: Chrome puede tener varias pestañas, y la app puesta es otra ventana"""
         if self.p:
@@ -157,12 +173,31 @@ class Movil:
             except Exception: self.pag.pop(self.p.id, None)
             self.p = None
         for x in self.paginas():
-            if not x['url'].startswith('http'): continue
+            if not x['url'].startswith('http') or self.sordas.get(x['id'], 0) > time.time(): continue
             try:
                 p = self.pag.get(x['id']) or Pagina(x); self.pag[x['id']] = p
-                if p.js('document.visibilityState', 4) == 'visible': self.p = p; return p
-            except Exception: self.pag.pop(x['id'], None)
+                if p.js('document.visibilityState', 3) == 'visible': self.p = p; return p
+            except Exception: self.pag.pop(x['id'], None); self.sordas[x['id']] = time.time() + 45
         return None
+    def elige(self, codigo, s=30):
+        """se queda con la página que se ve y cumple eso: al abrir la app desde su icono, la pestaña de Chrome sigue por detrás"""
+        fin = time.time() + s; L = []
+        while time.time() < fin:
+            L = []; self.p = None
+            for x in self.paginas():
+                try:
+                    p = self.pag.get(x['id']) or Pagina(x); self.pag[x['id']] = p; v = p.js(f"document.visibilityState+' '+!!({codigo})", 4); L.append(f"{x['url'][:70]} {v}")
+                    if v == 'visible true': self.p = p; return p
+                except Exception as e: self.pag.pop(x['id'], None); L.append(f"{x['url'][:70]} {str(e)[:60]}")
+            time.sleep(.5)
+        self.di('no hay ninguna página así. Las que hay:', L); return None
+    def cierra_pestanas(self):
+        """las cierra todas, para que no estorben ni congeladas"""
+        for p in self.enchufes:
+            for x in self.paginas():
+                try: urllib.request.urlopen(f"http://localhost:{p}/json/close/{x['id']}", timeout=4).read()
+                except Exception: pass
+        self.p = None; self.pag.clear(); self.marcos.clear(); self.sordas.clear()
     def web(self, codigo, t=15):
         p = self.pagina()
         if not p: raise Falla('no hay ninguna página a la vista en Chrome')
@@ -206,7 +241,7 @@ class Movil:
             except Exception: self.p = None; return r # el toque ha llevado a otra página
             if t and t.get('otra'): return r
             if not t:
-                tapado += 3; self.di(f'el toque en {q} no ha llegado a la página')
+                tapado += 3; self.di(f'el toque en {q} no ha llegado a la página'); self.despeja(f'estorbo-{int(time.time() - self.t0)}')
                 if tapado > 9: raise Falla(f'el toque en {q} no llega a la página: algo de Chrome o de Android lo tapa')
                 self.marcos.clear(); time.sleep(.6); continue
             dx, dy = r['cx'] - t['x'], r['cy'] - t['y']
@@ -215,8 +250,11 @@ class Movil:
                 if abs(dx * r['k']) * 2 > r['w'] or abs(dy * r['k']) * 2 > r['h']: self.di(f"el dedo iba a {q} y ha caído {dx:.0f},{dy:.0f} más allá, en {t['q']}"); tapado += 2; time.sleep(.5); continue
             return r
     def quieta(self, n, s=.8):
-        """una captura con lo que se ve mal, si hay algo"""
-        time.sleep(s); f = self.foto(n)
+        """una captura, cuando ya está todo pintado, con lo que se ve mal, si hay algo"""
+        time.sleep(s)
+        try: self.web("new Promise(r=>{setTimeout(()=>r(0),4000);requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>r(1),250))))})", 8)
+        except Exception: pass
+        f = self.foto(n)
         try: r = self.web(MIRA); self.mira(f'{n}: nada cortado, ni roto, ni fuera de su sitio', not r['mal'], '; '.join(r['mal']) or f"{r['ventana']} a {r['zoom']}, fotos {r['cargadas']} de {r['fotos']}")
         except Exception as e: self.di('no se ha podido mirar por dentro', n, str(e)[:120])
         return f
@@ -230,6 +268,6 @@ class Movil:
                 a = m['params']
                 if m['method'] == 'Runtime.exceptionThrown': d = a['exceptionDetails']; L.append('error de JavaScript: ' + str((d.get('exception') or {}).get('description') or d.get('text'))[:260])
                 elif m['method'] == 'Runtime.consoleAPICalled' and a['type'] in ('error', 'assert'): L.append('consola: ' + ' '.join(str(x.get('value') or x.get('description') or '') for x in a['args'])[:260])
-                elif m['method'] == 'Log.entryAdded' and a['entry']['level'] == 'error': L.append(f"{a['entry']['source']}: {a['entry']['text'][:200]} {a['entry'].get('url', '')[:140]}")
+                elif m['method'] == 'Log.entryAdded' and a['entry']['level'] == 'error' and a['entry']['source'] != 'intervention': L.append(f"{a['entry']['source']}: {a['entry']['text'][:200]} {a['entry'].get('url', '')[:140]}")
             p.oye = []
         self.errores += L; return self.mira(f'{que}: sin errores de JavaScript ni cosas que no cargan', not L, ' | '.join(dict.fromkeys(L))[:900])

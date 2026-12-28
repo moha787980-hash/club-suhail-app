@@ -14,10 +14,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { movil: android-17, api: '37.0', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096 }
           - { movil: android-16, api: '36', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096 }
           - { movil: android-15, api: '35', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096 }
-          - { movil: android-10, api: '29', img: google_apis_playstore, pantalla: 720 1600 320, ram: 2048 }
-          - { movil: android-10-sin-play, api: '29', img: google_apis, pantalla: 720 1280 320, ram: 2048 }
+          - { movil: android-12-barato, api: '31', img: google_apis_playstore, pantalla: 720 1600 320, ram: 3072 }
+          - { movil: android-10-viejo, api: '29', img: google_apis_playstore, pantalla: 720 1280 320, ram: 2048 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
