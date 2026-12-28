@@ -2,8 +2,8 @@
 appId: com.apple.mobilesafari
 ---
 - openLink: '${BASE}/admin.html'
-- extendedWaitUntil: { visible: 'Contraseña|.*marcadores.*', timeout: 60000 }
-- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
+- extendedWaitUntil: { visible: 'Contraseña|.*tus marcadores.*', timeout: 60000 }
+- runFlow: { when: { visible: '.*tus marcadores.*' }, file: consejo.yaml }
 - extendedWaitUntil: { visible: 'Contraseña', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: g01-entrar

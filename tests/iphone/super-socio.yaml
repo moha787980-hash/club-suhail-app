@@ -2,8 +2,8 @@
 appId: com.apple.mobilesafari
 ---
 - openLink: '${BASE}/#inicio'
-- extendedWaitUntil: { visible: 'Hola, Carmen.*|Ya soy socio|.*marcadores.*', timeout: 60000 }
-- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
+- extendedWaitUntil: { visible: 'Hola, Carmen.*|Ya soy socio|.*tus marcadores.*', timeout: 60000 }
+- runFlow: { when: { visible: '.*tus marcadores.*' }, file: consejo.yaml }
 - runFlow: { when: { visible: 'Ya soy socio' }, file: entra.yaml }   # solo si el recorrido de crear la cuenta no llegó al final
 - extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 40000 }
 - waitForAnimationToEnd: { timeout: 3000 }   # pone el reloj a cero para el plazo de después

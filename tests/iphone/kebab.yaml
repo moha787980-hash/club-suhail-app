@@ -2,8 +2,8 @@
 appId: com.apple.mobilesafari
 ---
 - openLink: '${BASE}/kebab.html#tarjeta'
-- extendedWaitUntil: { visible: 'Nombre|.*marcadores.*', timeout: 60000 }   # «Crear mi tarjeta» no vale para esperar: en un iPhone pequeño queda debajo de lo que se ve
-- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
+- extendedWaitUntil: { visible: 'Nombre|.*tus marcadores.*', timeout: 60000 }   # «Crear mi tarjeta» no vale para esperar: en un iPhone pequeño queda debajo de lo que se ve
+- runFlow: { when: { visible: '.*tus marcadores.*' }, file: consejo.yaml }
 - extendedWaitUntil: { visible: 'Nombre', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: k01-tarjeta

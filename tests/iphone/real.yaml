@@ -2,8 +2,8 @@
 appId: com.apple.mobilesafari
 ---
 - openLink: 'https://clubsuhail.com'
-- extendedWaitUntil: { visible: 'Crear mi cuenta|.*marcadores.*', timeout: 60000 }
-- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
+- extendedWaitUntil: { visible: 'Crear mi cuenta|.*tus marcadores.*', timeout: 60000 }
+- runFlow: { when: { visible: '.*tus marcadores.*' }, file: consejo.yaml }
 - extendedWaitUntil: { visible: 'Crear mi cuenta', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: r01-portada
