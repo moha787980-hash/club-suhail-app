@@ -91,7 +91,7 @@ create or replace function codigo_canje() returns text language plpgsql volatile
 declare a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; b bytea := uuid_send(gen_random_uuid()); r text := ''; i int;
 begin
   foreach i in array array[0,1,2,3,4,5] loop r := r || substr(a, 1 + get_byte(b, i) % 32, 1); end loop;
-  return r;
+  return regexp_replace(r, '^([2-9]{1,3})X', '\1K');   -- la caja del súper entiende «4X…» como «4 unidades de…» y no leía el premio
 end $$;
 
 -- La última cifra de un código EAN-13: con ella se ve si un número está mal copiado
