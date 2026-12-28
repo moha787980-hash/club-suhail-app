@@ -169,17 +169,28 @@ def instala():
     else: m.dato('si ya la tiene', 'Chrome no la vuelve a ofrecer en 45 s, y en Mi cuenta sale ' + m.web("[...document.querySelectorAll('.guarda .cta')].map(b=>b.innerText).join('|')"))
 
 PERMISO = r'permitir.*|allow.*|continuar|continue|descargar.*|download.*|aceptar|ok|guardar|save'
+def la_foto(): return [x for x in sh("find /sdcard/ -name 'tarjeta-*' 2>/dev/null").split('\n') if x.endswith('.png')]
 def guarda_foto():
     """«Guardar una foto de la tarjeta»: el archivo queda en Descargas y su código se lee"""
     C = entra_en(B); sh('rm -f $(find /sdcard/ -name "tarjeta-*" 2>/dev/null)'); m.dato('los botones de Mi cuenta', m.web("[...document.querySelectorAll('.guarda .cta')].map(b=>b.innerText).join('|')")); m.pulsa('[data-cartera]'); time.sleep(2.5); f = m.foto('40-guardar-foto'); m.dato('nada más tocar, la app dice', m.web("[...document.querySelectorAll('.hecho,#toast.on')].map(e=>e.innerText).join('|')"))
-    hay = lambda: [x for x in sh("find /sdcard/ -name 'tarjeta-*' 2>/dev/null").split('\n') if x.endswith('.png')]
     for i in range(5):
-        if hay(): break
+        if la_foto(): break
         L = m.arbol(); b = next((x for x in m.nativo(L) if re.fullmatch(PERMISO, x.t, re.I) and 'Button' in x.clase), None); m.di('para guardar la foto, sale', m.dicen(L)[:12])
         if b: m.di('toca', b.t); m.toca(b); time.sleep(2); m.foto(f'40-guardar-foto-ventana-{i}')
         time.sleep(1.5)
-    x = hay(); m.mira('la foto de la tarjeta queda en Descargas', any('/Download/tarjeta-' in y and '/Android/' not in y for y in x), x or sh('ls -la /sdcard/Download/')); m.quieta('41-foto-guardada'); m.dato('la app dice', m.web("[...document.querySelectorAll('.hecho,#toast.on')].map(e=>e.innerText).join('|')"))
+    x = la_foto(); m.mira('la foto de la tarjeta queda en Descargas', any('/Download/tarjeta-' in y and '/Android/' not in y for y in x), x or sh('ls -la /sdcard/Download/')); m.quieta('41-foto-guardada'); m.dato('la app dice', m.web("[...document.querySelectorAll('.hecho,#toast.on')].map(e=>e.innerText).join('|')"))
     if x: g = f'{SALE}/entera-42-la-foto-de-la-tarjeta.png'; adb('pull', x[0], g); m.fotos.append(g); c = m.lee(g); m.mira('el código de la foto guardada se lee, y es el suyo', C in c, f'{c} {Image.open(g).size}'); sh('am start -a android.intent.action.VIEW_DOWNLOADS'); time.sleep(3); m.foto('43-descargas'); m.dato('en Descargas se ve', m.dicen()[:14]); m.casa()
+
+def sin_permiso():
+    """hasta Android 9, Chrome pide permiso para guardar archivos: si el cliente dice que no, la foto no queda en ningún sitio, y la app no puede decir que sí"""
+    if m.api > 28: return m.di('en este Android, Chrome guarda sin pedir permiso')
+    [sh(f'pm revoke {CHROME} android.permission.{x}_EXTERNAL_STORAGE') for x in ('WRITE', 'READ')]; cierra(); entra_en(B); sh('rm -f $(find /sdcard/ -name "tarjeta-*" 2>/dev/null)'); m.pulsa('[data-cartera]'); time.sleep(2.5); no = False
+    for i in range(5):
+        L = m.arbol(); m.di('para guardar la foto, sale', m.dicen(L)[:12]); m.foto(f'44-permiso-{i}'); b = m.busca('denegar|deny|no permitir|don.t allow', m.nativo(L), clase='Button'); no = no or b; b = b or m.busca('continuar|continue|actualizar permisos|update permissions', m.nativo(L), clase='Button')
+        if b: m.di('toca', b.t); m.toca(b); time.sleep(2)
+        elif no: break
+    x = la_foto(); d = m.web("[...document.querySelectorAll('.hecho,#toast.on')].map(e=>e.innerText).join('|')"); m.quieta('44-dice-que-no'); m.dato('si dice que no al permiso', f'{"sale la ventana y se toca que no" if no else "no sale ninguna ventana"} · archivos: {x} · la app dice: {d}'); no and m.mira('sin permiso, la app no dice que la foto está guardada', x or 'guardada' not in d.lower(), d)
+    [sh(f'pm grant {CHROME} android.permission.{x}_EXTERNAL_STORAGE') for x in ('WRITE', 'READ')]
 
 def avion(si):
     r = sh(f"cmd connectivity airplane-mode {'enable' if si else 'disable'}")
@@ -324,7 +335,7 @@ def firefox():
     except OSError: pass
     sh(f'am force-stop {F}')
 
-PARTES = {'prepara': prepara, 'verdad': verdad, 'alta': alta, 'otra': otra, 'instala': instala, 'foto': guarda_foto, 'sin_red': sin_red, 'letra': letra, 'oscuro_forzado': oscuro_forzado, 'kebab': kebab, 'las_dos': las_dos, 'grande': grande, 'tumbado': tumbado, 'visor': visor, 'instala_verdad': instala_verdad, 'arreglo': arreglo, 'firefox': firefox}
+PARTES = {'prepara': prepara, 'verdad': verdad, 'alta': alta, 'otra': otra, 'instala': instala, 'foto': guarda_foto, 'sin_permiso': sin_permiso, 'sin_red': sin_red, 'letra': letra, 'oscuro_forzado': oscuro_forzado, 'kebab': kebab, 'las_dos': las_dos, 'grande': grande, 'tumbado': tumbado, 'visor': visor, 'instala_verdad': instala_verdad, 'arreglo': arreglo, 'firefox': firefox}
 L = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] else list(PARTES); repes = []
 for i, x in enumerate(L):
     for vez in (1, 2):
