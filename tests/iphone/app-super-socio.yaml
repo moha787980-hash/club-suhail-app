@@ -34,6 +34,6 @@ appId: es.suhail.club
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: a21-borrar
 - tapOn: { text: 'Borrar mi cuenta', index: 0 }
-- extendedWaitUntil: { visible: 'Ver las ofertas', timeout: 20000 }
+- extendedWaitUntil: { visible: 'Ahora no', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: a22-borrada

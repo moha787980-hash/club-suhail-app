@@ -5,10 +5,10 @@ appId: es.suhail.club
 - extendedWaitUntil: { visible: 'Crear mi cuenta', timeout: 120000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ficha-0-portada
-- tapOn: 'Ver las ofertas'
-- extendedWaitUntil: { visible: '.*Goul-Ih.*', timeout: 20000 }
+- tapOn: 'Ahora no'
+- extendedWaitUntil: { visible: '.*Con tu cuenta.*', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: a02-ofertas
+- takeScreenshot: a02-sin-cuenta
 - tapOn: 'Entrar'
 - extendedWaitUntil: { visible: 'Crea tu cuenta', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 4000 }
