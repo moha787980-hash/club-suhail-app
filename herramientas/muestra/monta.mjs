@@ -23,7 +23,7 @@ const TIENDAS = {
   },
   super: {
     negocio: 'supermercado', sitio: 'sitio-super', titulo: 'App Supermercado Suhail', nombre: 'Supermercado Suhail', tienda: 'Tu caja', paginas: ['index.html', 'admin.html'], legales: /-supermercado\.html$/,
-    logo: 'img/logo-super.webp', icono: 'img/icon-192.png', letra: 'img/mont.woff2', marca: '#022794', boton: '#fcce06',
+    logo: 'img/logo-super.svg', icono: 'img/icon-192.png', letra: 'img/mont.woff2', marca: '#022794', boton: '#fcce06',
     buscar: 'Muestra para tocar de la app de socios de un supermercado, junto a la caja de la tienda y la app del encargado. Se crea la cuenta en el móvil y sale sola en la caja, se pasa su código, se cobra una compra y los puntos y el ticket llegan al móvil. También están las cinco ofertas de la semana. Datos inventados, sin conexión con la tienda de verdad.',
     frases: ['Crea tu cuenta en el móvil del cliente: sale sola en tu caja y en Gestión.', 'Pasa su código por la caja, mete una compra y cobra: los puntos y el ticket llegan al móvil.', 'Mira tus cinco ofertas en el móvil y cámbialas desde Gestión.'],
     nota: 'Los clientes y las compras son inventados. Lo que hagas aquí ' + NOTA,
@@ -59,6 +59,7 @@ async function monta() {
   for (const f of [...T.paginas, ...legales]) {
     let t = lee(`${WEB}/${f}`).replace(',viewport-fit=cover', '').replace(/<link rel="manifest"[^>]*>/, '').replace(/(\.(?:js|css))\?\d+"/g, '$1"');   // la muestra no llega hasta los bordes ni se instala, y nadie tiene una de antes guardada: sobra el «?2»
     if (T.quita && f === T.movil.pagina) { if (!T.quita.test(t)) para(`web/${f} ya no tiene lo que aquí se quita: ${T.quita}`); t = t.replace(T.quita, ''); }
+    t = t.replace("titular:'[FALTA: titular]'", "titular:'Kebab Suhail'");   // mientras no esté puesto a nombre de quién va el Kebab, la muestra no enseña el hueco
     const cabeza = t.match(/<head(?:\s[^>]*)?>/g) || []; if (cabeza.length !== 1) para(`web/${f} no tiene un <head>, y ahí va el guion de la muestra`);
     pon('app/' + f, t.replace(cabeza[0], () => cabeza[0] + '<script src="../muestra/marco.js"></script>'));
     for (const m of t.matchAll(/(?:src|href)="((?:js|css)\/[^"?#]+)"/g)) piezas.add(m[1]);

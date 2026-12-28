@@ -1817,7 +1817,7 @@ end $$;
 drop function if exists app_vincular(text, text);
 create or replace function app_vincular(p_telefono text, p_ultimos4 text, p_club text default 'supermercado') returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare tel text := normalizar_tel(p_telefono); cif text := coalesce(p_ultimos4, ''); c clientes; freno text; vale boolean := false;
+declare tel text := normalizar_tel(p_telefono); cif text := coalesce(p_ultimos4, ''); c clientes; freno text; vale boolean := false; primero timestamptz;
 begin
   if auth.uid() is null then raise exception 'inicia sesión'; end if;
   if tel !~ '^[0-9]{9,12}$' or cif !~ '^([0-9]{4}|[0-9]{6})$' then raise exception 'revisa el teléfono y las cifras'; end if;
@@ -1827,14 +1827,20 @@ begin
   if found and length(cif) = 6 then
     delete from codigos_app where cliente_id = c.id and codigo = cif and expira > now(); vale := found;
   elsif found then
-    vale := exists(select 1 from tarjetas t where t.cliente_id = c.id and t.estado = 'activa' and t.codigo ~ '^(962[5-9]|963)' and right(t.codigo, 4) = cif);
+    vale := exists(select 1 from tarjetas t where t.cliente_id = c.id and t.estado = 'activa' and t.codigo ~ '^(962[5-9]|963)' and right(t.codigo, 4) = cif
+      and not exists(select 1 from auditoria a where a.accion = 'movil_fuera' and a.detalle->>'cliente' = c.id::text and a.fecha > t.asignada));   -- si se echó a alguien (abajo), ya ha visto esas cifras: hasta que se cambie la tarjeta, solo con código
   end if;
   if not vale then
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
     return jsonb_build_object('error', 'Los datos no coinciden. ' || case p_club when 'kebab' then 'Pregunta al personal del Kebab.' else 'Pide en caja un código para entrar.' end);
   end if;
-  -- con el código de la caja y sin ninguna compra todavía, quien entra es el dueño del teléfono: el que se apuntó antes con su número, a propósito o por error, se queda fuera
-  if length(cif) = 6 and p_club <> 'kebab' and not exists (select 1 from movimientos where cliente_id = c.id) then delete from accesos where cliente_id = c.id and user_id <> auth.uid(); end if;
+  -- con el código de la caja y sin nada apuntado todavía, quien entra es el dueño del teléfono: el que ya estaba dentro cuando la caja dio el primer código se apuntó con su número, a propósito o por error, y se queda fuera. Quien entró después, con otro código, es de su casa
+  if length(cif) = 6 and p_club <> 'kebab' and not exists (select 1 from movimientos where cliente_id = c.id) then
+    select min(fecha) into primero from auditoria where accion = 'codigo_app' and detalle->>'cliente' = c.id::text;
+    delete from accesos where cliente_id = c.id and user_id <> auth.uid() and creado < primero;
+    if found then perform auditar('movil_fuera', jsonb_build_object('cliente', c.id, 'motivo', 'se apuntó antes con ese teléfono. Ahora se entra solo con código de la caja, hasta que se cambie la tarjeta'));
+      delete from push_subs where endpoint in (select endpoint from push_subs where cliente_id = c.id and creado < primero for update skip locked); end if;   -- ni le llegan sus avisos. Sin esperar: si está borrando la cuenta en ese momento, se esperarían los dos
+  end if;
   insert into accesos(user_id, cliente_id) values (auth.uid(), c.id)
   on conflict (user_id) do update set cliente_id = excluded.cliente_id, creado = now();
   return resumen_cliente(c);

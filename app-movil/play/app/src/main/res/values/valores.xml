@@ -1,0 +1,5 @@
+<resources>
+  <color name="fondo">#FFFFFF</color>
+  <string name="web" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://clubsuhail.com\"}}]</string>
+  <style name="Entrada" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>

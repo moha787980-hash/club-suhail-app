@@ -79,16 +79,18 @@ const Club = {
   async trae(callado) {
     if (this.trayendo) return callado ? this.luego || (this.luego = this.trayendo.then(() => { this.luego = null; return this.trae(true); })) : this.trayendo; // tras pedir o activar algo hay que leer otra vez. Las que esperan se juntan en una, para que una lectura vieja no pise a la nueva
     return this.trayendo = (async () => {
-      const antes = this.yo, hay = !!Api.ses, neg = CLUB.club, suyo = CLUB.trae ? CLUB.trae(this).catch(() => ({})) : {}; // la carta y los pedidos
+      if (!Api.ses) Api.load(); // se ha podido apuntar en otra pestaña (el QR del cartel abre una cada vez): sin mirarlo, esta guardaba encima que no hay cuenta, y la próxima vez salía la portada
+      const quien = () => ((Api.ses || {}).user || {}).id, era = quien(), antes = this.yo, hay = !!Api.ses, neg = CLUB.club, suyo = CLUB.trae ? CLUB.trae(this).catch(() => ({})) : {}; // la carta y los pedidos
       try {
         const [yo, reglas, premios, ofertas, negocio, mensajes] = await Promise.all([
           hay ? Api.rpc('app_yo') : null, Api.sel('reglas', `negocio=eq.${neg}&select=*`), Api.sel('recompensas', `negocio=eq.${neg}&activa=eq.true&select=*&order=puntos.asc,orden.asc`),
           Api.rpc('app_ofertas'), Api.sel('negocios', neg === 'kebab' ? 'id=eq.kebab&select=*' : 'id=neq.kebab&estado=eq.activo&select=*&order=orden.asc'), hay ? Api.rpc('app_mensajes').catch(() => []) : []]);
         const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }), n = negocio.find((x) => x.id === neg), sinPuntos = neg === 'kebab' && !(n && n.suma_puntos), pide = n && ['llegar', 'antes'].includes(n.pedidos); // sin puntos, de los cupones solo quedan los que se descuentan solos al pedir por la app
-        this.D = { yo: yo || null, reglas: reglas[0], negocio: n, otros: negocio.filter((x) => x.id !== neg), mensajes: mensajes || [], cuando: Date.now(),
-          premios: premios.filter((x) => (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy)), ofertas: ofertas.filter((x) => (neg === 'kebab') === (x.negocio === 'kebab') && !(x.cupon && sinPuntos && !(x.dto_tipo && pide))), ...Object.fromEntries((CLUB.suyo || []).map((k) => [k, this.D[k]])), ...await suyo };
+        const lo = await suyo, suya = quien() === era; // si mientras se leía ha cerrado la sesión, ha borrado la cuenta o ha entrado otra persona, lo que llega ya no es de este móvil y no se guarda
+        this.D = { yo: suya ? yo || null : this.D.yo || null, reglas: reglas[0], negocio: n, otros: negocio.filter((x) => x.id !== neg), mensajes: (suya ? mensajes : this.D.mensajes) || [], cuando: Date.now(),
+          premios: premios.filter((x) => (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy)), ofertas: ofertas.filter((x) => (neg === 'kebab') === (x.negocio === 'kebab') && !(x.cupon && sinPuntos && !(x.dto_tipo && pide))), ...Object.fromEntries((CLUB.suyo || []).map((k) => [k, this.D[k]])), ...(suya ? lo : null) };
         this.sinRed = false; this.fallos = 0; this.guarda();
-        if (hay && antes && !yo) await Api.salir(); // le han dado de baja: esa sesión ya no se renueva, y la cuenta nueva que se hiciera con ella se cerraría sola en una hora
+        if (antes && !hay && !this.yo && !$('#toast.on')) toast(`Vuelve a entrar ${this.cerrado ? 'en tu cuenta' : 'para ver tus puntos'}`, true); // la sesión se perdió antes, y es ahora cuando se quita su tarjeta: que sepa por qué
         if (this.yo && antes && antes.id === this.yo.id) this.compara(antes, this.yo);
         const k = this.yo && /^tickets-(\d+)$/.exec(this.en); if (k) this.pideTicket(+k[1]); // el que no llegó, por no haber internet o porque la caja aún no lo había mandado, se pide otra vez
       } catch (e) {
@@ -166,7 +168,7 @@ const Club = {
       const escrito = $$('#fEntrar [id],.datos [id]').filter((i) => /INPUT|SELECT/.test(i.tagName)).map((i) => [i.id, i.type === 'checkbox', i.type === 'checkbox' ? i.checked : i.value]), err = $('#aE,#pE'), pega = err && err.textContent; // si se repinta el alta, no se pierde lo que ya ha puesto
       const tiras = () => $$('#pantalla .vitr,#pantalla .tira,#pantalla .hero,#pantalla .cats'), van = document.body.dataset.en === this.en ? tiras().map((t) => t.scrollLeft) : []; // si se repinta la misma pantalla (se va o vuelve internet, llega una compra), las tiras se quedan donde las dejó el dedo
       redibuja($('#pantalla'), this.puesto = html); tiras().forEach((t, i) => { if (van[i]) t.scrollLeft = van[i]; });
-      this.puestos = { ...($('#fEntrar') ? this.puestos : null), ...Object.fromEntries(escrito.map((x) => [x[0], x])) }; for (const [id, marca, v] of Object.values(this.puestos)) { const i = $('#pantalla #' + id); if (i) i[marca ? 'checked' : 'value'] = v; }
+      const p = { ...this.puestos, ...Object.fromEntries(escrito.map((x) => [x[0], x])) }; for (const [id, marca, v] of Object.values(p)) { const i = $('#pantalla #' + id); if (i) i[marca ? 'checked' : 'value'] = v; } this.puestos = $('#fEntrar') ? p : null; // al salir del alta se olvida: la casilla de las condiciones la marca quien se apunta, no el de antes
       if (pega && $('#' + err.id)) $('#' + err.id).textContent = pega; // el error de una pantalla no se pasa a otra
       const m = CLUB.alPintar && CLUB.alPintar[this.en.split('-')[0]]; if (m) m(con);
     }
@@ -190,7 +192,7 @@ const Club = {
     if (!t || t.mal) return `${vuelve}<p class="caja nada">${t ? t.mal : 'Cargando…'}</p>`;
     const d = t.detalle, e = (c) => eur(c).slice(0, -2), n = this.D.negocio || {}, kg = (q) => q.toLocaleString('es-ES', { minimumFractionDigits: 3 });
     const l = (a, b, c) => `<p${c ? ` class="${c}"` : ''}><span>${a}</span><span>${b}</span></p>`, dev = y.movimientos.filter((x) => x.tipo === 'devolucion' && x.origen === id), q = this.queda(m, d);
-    return `${vuelve}<article class="caja tk"><header><img src="${CLUB.logo}" alt="${esc(CLUB.nombre)}" width="101" height="62"><p>${esc(CLUB.titular)}${CLUB.nif ? '<br>NIF ' + esc(CLUB.nif) : ''}${n.direccion ? '<br>' + esc(n.direccion).replace(' · ', '<br>') : ''}</p><p><time>${new Date(m.fecha).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '')}</time>${d && d.n ? `<br>Ticket ${esc(d.n)}` : ''}</p></header>
+    return `${vuelve}<article class="caja tk"><header><img src="${CLUB.logo}" alt="${esc(CLUB.nombre)}" width="99" height="62"><p>${esc(CLUB.titular)}${CLUB.nif ? '<br>NIF ' + esc(CLUB.nif) : ''}${n.direccion ? '<br>' + esc(n.direccion).replace(' · ', '<br>') : ''}</p><p><time>${new Date(m.fecha).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '')}</time>${d && d.n ? `<br>Ticket ${esc(d.n)}` : ''}</p></header>
       ${d ? `<ul>${d.l.map((x) => `<li><i>${x.kg ? '' : num(x.q)}</i><b>${uni(bonito(x.n))}</b><span>${e(x.i)}</span>${x.kg ? `<small>${kg(x.q)} kg x ${e(x.p)} €/kg</small>` : x.q > 1 ? `<small>${num(x.q)} x ${e(x.p)}</small>` : ''}${x.o ? `<small class="o">Oferta</small><small class="m">-${e(x.o)}</small>` : ''}</li>`).join('')}</ul>` : `<p class="solo">${Date.now() - new Date(m.fecha) < 9e5 ? 'De momento' : 'De esta compra'} solo tenemos el total.</p>`}
       <div class="t">${d && d.cupon ? l('Cupón', '-' + e(d.cupon)) : ''}${d && d.con_puntos ? l('Con tus puntos', '-' + e(d.con_puntos)) : ''}${l('Total', eur(d ? d.total : m.importe_cent), 'g')}${d ? (d.pago === 'tarjeta' ? l('Tarjeta', e(d.total)) : d.pago === 'efectivo' ? l('Efectivo', e(d.entrega || d.total)) + (d.cambio ? l('Cambio', e(d.cambio)) : '') : d.pago === 'pendiente' ? l('Pendiente de pago', e(d.total)) : '') : ''}${dev.map((x) => l(`Devuelto el ${dia(x.fecha)}`, '-' + e(-x.importe_cent))).join('')}</div>
       ${q.ahorro ? `<p class="ah">Has ahorrado ${eur(q.ahorro)}</p>` : ''}${d && d.iva ? `<table><tr><th>IVA</th><th>Base</th><th>Cuota</th></tr>${d.iva.map((v) => `<tr><td>${num(v.t)} %</td><td>${e(v.b)}</td><td>${e(v.c)}</td></tr>`).join('')}</table>` : ''}
@@ -270,7 +272,7 @@ const Club = {
     return `<article class="caja pr${ok || k || c || !y ? '' : ' no'}">${x.dto ? `<span class="foto eu"><b>${x.corto}</b><i>menos en tu compra</i></span>` : `<button class="vf" data-premio="${x.id}" aria-label="Ver ${esc(x.nombre)}">${this.imagen(x.foto_url)}</button>`}<div class="b"><p class="nm">${uni(x.nombre)}</p>${x.hasta ? `<small>${this.plazo(x)}</small>` : ''}${CLUB.pts && y ? `<p class="pts"><i class="mon" aria-hidden="true"></i> ${num(x.puntos)}\u00a0puntos</p>` : ''}${c ? this.verPedido(c, 'boton sec') : k ? `<button class="boton sec" data-codigo="${esc(k.codigo)}">Ver código</button>` : x.stock <= 0 ? '<p class="falta">Agotado</p>' : !y ? `<p class="falta">${plural(x.puntos, 'punto', 'puntos')}</p>` : ok ? (x.dto ? `<button class="boton" data-dto="${x.puntos}">Usar</button>` : `<button class="boton" data-pide="${x.id}">Pedir</button>`) : `<p class="falta">Te ${x.puntos - p === 1 ? 'falta' : 'faltan'} ${plural(x.puntos - p, 'punto', 'puntos')}</p>${va}`}</div></article>`;
   },
   // Foto de producto (se ve entera) o foto de ambiente (llena el hueco: «-ll»). Si el producto viene cortado por abajo («-ap»), se apoya en el borde. Sin foto, el logo.
-  imagen(u) { return u ? `<span class="foto${/tacos|\/fotos\/(?!caja\/)|-ll\./.test(u) ? ' llena' : /-ap\./.test(u) ? ' apoya' : ''}"><img src="${esc(u)}" alt="" loading="lazy"></span>` : `<span class="foto logo"><img src="${CLUB.club === 'kebab' ? 'img/logo-kebab.webp' : 'img/logo-super.webp'}" alt="" loading="lazy"></span>`; },
+  imagen(u) { return u ? `<span class="foto${/tacos|\/fotos\/(?!caja\/)|-ll\./.test(u) ? ' llena' : /-ap\./.test(u) ? ' apoya' : ''}"><img src="${esc(u)}" alt="" loading="lazy"></span>` : `<span class="foto logo"><img src="${CLUB.club === 'kebab' ? 'img/logo-kebab.webp' : 'img/logo-super.svg'}" alt="" loading="lazy"></span>`; },
 
   // «inicio» y «ofertas» las pone cada página
   P: {
@@ -386,7 +388,7 @@ const Club = {
     if (d.plastico === 'no') return this.conPlastico(null);
     if ('instala' in d) { const i = this.instalar; this.instalar = null; return seguro(async () => { if (i) await i.prompt(); if (i && ((await i.userChoice) || {}).outcome === 'accepted') Cartera.puso = true; }).then(() => { this.pinta(); Cartera.cambia(); }); } // si dice que no, el navegador lo vuelve a ofrecer
     if ('cumple' in d) return this.cumple();
-    if ('salir' in d) return this.pregunta('¿Cerrar sesión?', this.llave ? `Para volver a entrar necesitas tu teléfono y ${this.cerrado && !this.movil ? 'este código' : 'las 4 últimas cifras de tu tarjeta'}: ${this.llave}.` : `Para volver a entrar, ${this.kiosco ? 'pregunta al personal del Kebab' : 'pide un código en caja con tu tarjeta'}.`, 'Cerrar sesión', async () => { await Api.salir(); this.olvida(); });
+    if ('salir' in d) return this.pregunta('¿Cerrar sesión?', this.llave ? `Para volver a entrar necesitas tu teléfono y ${this.cerrado && !this.movil ? 'este código' : 'las 4 últimas cifras de tu tarjeta'}: ${this.llave}.${CLUB.club === 'kebab' ? '' : ' Si no te deja, pide un código en caja.'}` : `Para volver a entrar, ${this.kiosco ? 'pregunta al personal del Kebab' : 'pide un código en caja con tu tarjeta'}.`, 'Cerrar sesión', async () => { await Api.salir(); this.olvida(); });
     if ('borrar' in d) return this.pregunta('¿Borrar tu cuenta?', `Se borran tus datos${this.kiosco ? ' y tu tarjeta se quita de la app' : this.cerrado || !(this.yo.puntos > 0) ? '' : this.yo.puntos === 1 ? ' y pierdes tu punto' : ` y pierdes tus ${num(this.yo.puntos)}\u00a0puntos`}.${this.kiosco ? '' : ' Guardamos las compras sin tu nombre hasta 6 años.'} No se puede deshacer.`, 'Borrar mi cuenta', async () => { await Api.rpc('app_borrar_cuenta'); await Api.salir(); this.olvida(); toast('Cuenta borrada'); });
   },
   olvida() { this.T.clear(); this.D.yo = null; this.D.mensajes = []; for (const k of CLUB.suyo || []) this.D[k] = null; this.guarda(); this.ve(CLUB.portada ? 'portada' : 'inicio'); this.trae(true); },
@@ -413,16 +415,17 @@ const Club = {
       if (nueva) {
         if (!/^[6-9]\d{8}$/.test(tel)) throw falta('aT', 'Pon un teléfono de España: son 9 cifras y empieza por 6, 7, 8 o 9.');
         const cumple = this.mmdd(v('aD'), v('aM')); if (!$('#aC', f).checked) throw falta('aC', 'Acepta las condiciones para seguir.');
-        if (!Api.ses) await Api.entrarAnonimo();
+        await Api.refreshIfNeeded(true); if (!Api.ses) await Api.entrarAnonimo(); // la sesión de quien se dio de baja ya no se renueva, y la cuenta hecha con ella se cerraría sola en una hora: se mira antes de usarla
         r = await Api.rpc('app_alta', { p_nombre: v('aN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#aO', f).checked, p_cumple: cumple, p_club: CLUB.club, p_codigo: CLUB.club === 'kebab' && !this.cerrado ? this.plast || null : null });
         if (r && /teléfono ya tiene/.test(r.error)) { this.alta = 'ya'; document.activeElement.blur(); this.pinta(); throw falta('aU', `Ese teléfono ya tiene ${this.kiosco ? 'tarjeta' : 'cuenta'}. Escribe ${this.manda && this.cerrado && !this.movil ? 'tu código para entrar' : 'las 4 últimas cifras de tu tarjeta'}.`); } // el teléfono se queda puesto
         if (r && this.plast && /tarjeta no se puede usar/.test(r.error)) throw new Error('Esa tarjeta no se puede usar. Pregunta al personal, o toca «No usarla» y sigue sin ella.');
       } else {
         const n = v('aU').replace(/\D/g, ''), u = n.length === 13 ? n.slice(-4) : n; if (u.length !== 4 && u.length !== 6) throw falta('aU', this.kiosco ? 'Escribe las 4 cifras o el código que te han dado.' : 'Escribe el código: 6 cifras si te lo dan en caja, 4 si son las de tu tarjeta.');
-        if (!Api.ses) await Api.entrarAnonimo();
+        await Api.refreshIfNeeded(true); if (!Api.ses) await Api.entrarAnonimo(); // la sesión de quien se dio de baja ya no se renueva, y la cuenta hecha con ella se cerraría sola en una hora: se mira antes de usarla
         r = await Api.rpc('app_vincular', { p_telefono: tel, p_ultimos4: u, p_club: CLUB.club });
       }
       if (r && r.error) throw new Error(r.error);
+      if (nueva) { this.D.yo = { movimientos: [], canjes: [], movil: this.movil, ...r }; this.guarda(); } // la cuenta ya está hecha: si se va la cobertura antes de leerla, su tarjeta sale igual y no se le pide que se haga otra
       await this.dentro(r.tarjeta);
     } catch (e) {
       // la cuenta pudo quedar hecha aunque la respuesta no llegara: se mira antes de decir que ha fallado
