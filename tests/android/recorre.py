@@ -127,6 +127,8 @@ def instala_verdad():
 
 # ---- 2. la cuenta, con el teclado del móvil ----
 def alta():
+    global TEL
+    if vez == 2 and tarjeta(TEL, 'supermercado'): TEL = tel(TEL) # la primera vez llegó a hacerse la cuenta: ahora, otra persona
     adb('reverse', f'tcp:{P}', f'tcp:{P}'); abre(otro('teclado') + '#super', esta('#fEntrar')); m.pulsa('#aN'); time.sleep(1.5); m.escribe('a'); m.foto('19-teclado-estrenado'); m.pulsa('#aT'); time.sleep(1) # el teclado de Google enseña una vez su bienvenida encima de las teclas: se gasta aquí
     cierra(); s = abre(B + '#super', f"({esta('#fEntrar')}||!!Club.yo)", foto='20'); m.dato('del QR al formulario, en la de pruebas', f'{s} s')
     if not m.web('!!Club.yo'): rellena()
@@ -202,6 +204,7 @@ def sin_permiso():
     [sh(f'pm revoke {CHROME} android.permission.{x}_EXTERNAL_STORAGE') for x in ('WRITE', 'READ')]; cierra(); entra_en(B); sh('rm -f $(find /sdcard/ -name "tarjeta-*" 2>/dev/null)'); m.pulsa('[data-cartera]'); time.sleep(2.5); no = False
     for i in range(5):
         L = m.arbol(); m.di('para guardar la foto, sale', m.dicen(L)[:12]); m.foto(f'44-permiso-{i}'); b = m.busca('denegar|deny|no permitir|don.t allow', m.nativo(L), clase='Button'); no = no or b; b = b or m.busca('continuar|continue|actualizar permisos|update permissions', m.nativo(L), clase='Button')
+        if m.encima().startswith('com.android.settings'): m.atras(1.5); no = True; break # «Continuar» lleva a los ajustes: se vuelve sin darlo
         if b: m.di('toca', b.t); m.toca(b); time.sleep(2)
         elif no: break
     x = la_foto(); d = m.web("[...document.querySelectorAll('.hecho,#toast.on')].map(e=>e.innerText).join('|')"); m.quieta('44-dice-que-no'); m.dato('si dice que no al permiso', f'{"sale la ventana y se toca que no" if no else "no sale ninguna ventana"} · archivos: {x} · la app dice: {d}'); m.mira('sin permiso, la app no dice que la foto está guardada', x or 'guardada' not in d.lower(), d)
@@ -358,7 +361,8 @@ def firefox():
         b = m.busca(CREAR, clase='Button')
         if b and b.Y < tope(): break
         m.desliza(m.alto * .15, m.alto * .2, m.alto * .5)
-    m.foto('56-firefox-relleno'); b and m.toca(b); time.sleep(1); m.foto('57-firefox-al-tocar'); time.sleep(5); f = m.foto('57-firefox-ya-eres-socio'); c = tarjeta(tel('600444555'), 'supermercado'); m.mira('en Firefox la cuenta se crea y su código se lee', c and c in m.lee(f), f'{c} {m.lee(f)}'); m.dato('en Firefox la ventana dice', [x.t for x in m.arbol() if x.t][-14:])
+    m.foto('56-firefox-relleno'); b and sh(f'input tap {int((b.x + b.X) / 2)} {int(b.y + m.alto * .008)}'); time.sleep(1); # por arriba: Firefox no esconde su barra mientras se le mira la pantalla, y la mitad de abajo del botón queda fuera
+    m.foto('57-firefox-al-tocar'); time.sleep(5); f = m.foto('57-firefox-ya-eres-socio'); c = tarjeta(tel('600444555'), 'supermercado'); m.mira('en Firefox la cuenta se crea y su código se lee', c and c in m.lee(f), f'{c} {m.lee(f)}'); m.dato('en Firefox la ventana dice', [x.t for x in m.arbol() if x.t][-14:])
     b = m.busca('guardar en mi móvil|poner la app en mi móvil', clase='Button')
     if b:
         m.di('toca', b.t); sh('rm -f $(find /sdcard/ -name "tarjeta-*" 2>/dev/null)'); m.toca(b); time.sleep(4); m.foto('58-firefox-guardar'); d = m.busca('descargar|download|guardar', clase='Button|TextView|View'); m.di('Firefox pregunta', [x.t for x in m.arbol() if x.t][-10:]); d and m.toca(d); time.sleep(5); m.foto('58-firefox-guardada')
