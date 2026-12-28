@@ -35,7 +35,7 @@ const TEL = '600123123', puntos = () => sql(`select puntos from clientes where t
   const a = await entra(), b = await entra('kebab'), c = await entra('', '#super'), k = await entra('', 'kebab.html'), pr = await entra('', 'privacidad-kebab.html');
   check('quien entra por primera vez ve la portada, y el que viene del cartel, «Crea tu cuenta»', a.portada === 1 && c.portada === 0 && /Crea tu cuenta/.test(c.texto), [a, c]);
   if (SOLO) { check('solo el súper: nada lleva a la app del Kebab, y a quien un día la usó le sale la portada', !a.kebab && !b.kebab && !c.kebab && b.portada === 1 && !/kebab/.test(b.url), [a, b, c]);
-    check('la dirección del Kebab dice que llega pronto, y sus demás páginas no están', /llega pronto/.test(k.texto) && pr.http === 404, [k, pr.http]); }
+    check('la dirección del Kebab abre la carta, y sus páginas legales, sin datos, no están', /¿Qué te apetece\?/.test(k.texto) && !/llega pronto|FALTA/.test(k.texto) && pr.http === 404, [k, pr.http]); }
   else { check('las dos: desde la portada se va a la del Kebab, y quien usaba esa vuelve a ella', a.kebab === 1 && /^kebab\.html/.test(b.url) && !/llega pronto/.test(k.texto) && pr.http === 200, [a, b, k, pr.http]);
     let n = 0, ya = false; while (n < 3 && !ya) { n++; await va(kb, 'kebab.html', 3500); ya = await cual(kb) === 'nueva' && !/llega pronto/.test(await kb.innerText('body')) && await kb.locator('.nav [data-ve=carta]').filter({ visible: true }).count() === 1; } check(`quien miró la del Kebab${pronto ? ' cuando ponía «llega pronto»' : ' antes'} ve la nueva`, ya, (await kb.innerText('body')).slice(0, 200)); }
   // ---- marcha atrás ----
