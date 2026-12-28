@@ -1,0 +1,28 @@
+# Prueba las dos apps en un Android de verdad (emulado), con el Chrome que lleva dentro, en una máquina gratuita de GitHub. No publica ni firma nada, y a la web de verdad solo la mira.
+name: Probar en Android
+on:
+  push: { branches: [claude/android-prueba] }
+  workflow_dispatch: {}
+permissions: { contents: read }
+concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  chrome:
+    name: ${{ matrix.movil }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { movil: android-16, api: '36', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096 }
+          - { movil: android-15, api: '35', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096 }
+          - { movil: android-10, api: '29', img: google_apis_playstore, pantalla: 720 1600 320, ram: 2048 }
+          - { movil: android-10-sin-play, api: '29', img: google_apis, pantalla: 720 1280 320, ram: 2048 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Preparar
+        run: bash tests/android/instala.sh ${{ matrix.api }} ${{ matrix.img }}
+      - name: Recorrer las apps
+        run: bash tests/android/pasa.sh ${{ matrix.movil }} ${{ matrix.api }} ${{ matrix.img }} ${{ matrix.pantalla }} ${{ matrix.ram }}
