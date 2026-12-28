@@ -1,0 +1,28 @@
+# Pone las dos apps de Google Play en un Android emulado, en una máquina gratuita de GitHub, y las usa como un cliente contra la web de verdad. Solo mira: no crea cuentas, no publica y no firma nada.
+# Para repetirla: subir cualquier cambio a esta rama, o en «Actions», «Probar la app de Google Play», la última ejecución y «Re-run all jobs». Las capturas van en el registro, en líneas «FOTO nombre|…» (base64).
+name: Probar la app de Google Play
+on:
+  push: { branches: [claude/android-play] }
+  workflow_dispatch: {}
+permissions: { contents: read }
+concurrency: { group: 'android-play-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  play:
+    name: ${{ matrix.movil }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { movil: play-android-16, api: '36', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096 }
+          - { movil: play-android-12-barato, api: '31', img: google_apis_playstore, pantalla: 720 1600 320, ram: 3072 }
+          - { movil: play-android-10-viejo, api: '29', img: google_apis_playstore, pantalla: 720 1280 320, ram: 2048 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Preparar
+        run: bash tests/android/instala.sh ${{ matrix.api }} ${{ matrix.img }}
+      - name: Usar las apps
+        run: bash tests/android/play.sh ${{ matrix.movil }} ${{ matrix.api }} ${{ matrix.img }} ${{ matrix.pantalla }} ${{ matrix.ram }}
