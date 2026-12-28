@@ -97,6 +97,7 @@ h1{margin:10px 0 14px;overflow-wrap:anywhere}.enlace{color:var(--blue);text-deco
 /* entrada, cuando aún no es socio */
 .hola{box-shadow:none;background:var(--hueco)}.hola .f{padding:18px 18px 0}.hola img{width:100%;height:150px;object-fit:contain;mix-blend-mode:multiply}.hola h2{font-size:25px}
 /* crear la cuenta: arriba, la tarjeta del club, que se llena con su nombre mientras escribe; debajo, los datos */
+/* el Safari de los iPhone nuevos pinta la zona de la hora del color de lo que haya fijo arriba del todo: sin esto, en blanco encima del rojo */.frj{display:none}@supports(-webkit-touch-callout:none){[data-en=entrar] .frj{display:block;position:fixed;top:0;left:0;right:0;height:6px;background:#DC121A}}
 [data-en=entrar] .cab{position:absolute;left:0;right:0;top:0;margin:0;background:none;justify-content:flex-end;pointer-events:none}[data-en=entrar] .cab img,[data-en=entrar] .nav{display:none}[data-en=entrar] .app{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .ahorano{min-height:44px;padding:0 4px;color:#fff;font-weight:700;font-size:16px;pointer-events:auto}.alta{margin:0 -16px;height:calc(max(118px,min(63.1vw,303px,34vh)) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-bottom:20px}.alta .nom{position:absolute;left:8.7%;bottom:31px;max-width:80%;font:700 clamp(15px,4.6vw,19px)/1.2 Montserrat,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alta+.hoja h1{margin:2px 0 6px}.alta+.hoja>p{font-size:16px;line-height:1.4;text-wrap:balance}
 .tj{display:grid;grid-template:auto 1fr auto/minmax(0,1fr) 108px;column-gap:14px;padding:16px;border-radius:14px;background:var(--ese) 0 0/54.25% auto no-repeat,var(--club);color:#fff;text-align:left}
@@ -137,7 +138,7 @@ h1{margin:10px 0 14px;overflow-wrap:anywhere}.enlace{color:var(--blue);text-deco
     <a class="pkeb" href="kebab.html">Ir a la app del Kebab</a></div>
 </section>
 <script>/* quien no tiene cuenta empieza por la portada: sale ya, sin esperar a lo demás */try{if(/^(#(inicio|portada)?)?$/.test(location.hash)&&(!localStorage.getItem('clubSuhail.sesion.cliente')||/"yo":null/.test(localStorage.getItem('clubSuhail.datos.supermercado')))&&!/"yo":\{/.test(localStorage.getItem('clubSuhail.datos.supermercado'))){document.getElementById('portada').hidden=false;document.querySelector('meta[name=theme-color]').content='#DC121A'}}catch(e){}</script>
-<div class="app"><header class="cab"><img src="img/logo-super.svg" alt="Supermercado Suhail" width="585" height="367"></header></div>
+<div class="app"><header class="cab"><i class="frj"></i><img src="img/logo-super.svg" alt="Supermercado Suhail" width="585" height="367"></header></div>
 <script>
 window.CLUB_CONFIG_APP='cliente';
 window.CLUB={tickets:true,rotulo:'Ofertas',unete:'Crear mi cuenta',logo:'img/logo-super.svg',nif:'B93031128',pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',tope:'hasta la mitad de la compra',comoEn:'premios',whatsapp:'34624701719',
