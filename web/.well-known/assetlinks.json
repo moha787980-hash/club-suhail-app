@@ -1,0 +1,4 @@
+[
+  {"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "es.suhail.club", "sha256_cert_fingerprints": ["D6:B9:62:91:E1:8D:F6:C0:C3:03:2E:66:C8:AF:14:0E:AC:61:A6:AD:6A:EF:3C:61:56:99:FE:8A:1B:A8:45:26"]}},
+  {"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "es.suhail.kebab", "sha256_cert_fingerprints": ["D6:B9:62:91:E1:8D:F6:C0:C3:03:2E:66:C8:AF:14:0E:AC:61:A6:AD:6A:EF:3C:61:56:99:FE:8A:1B:A8:45:26"]}}
+]
