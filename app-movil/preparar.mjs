@@ -41,7 +41,10 @@ if (sistema === 'android') {
   cambia('android/app/src/main/AndroidManifest.xml', (t) => t.replace('android:allowBackup="true"', 'android:allowBackup="false"')
     .replace('</manifest>', a.camara ? '    <!-- Escanear la tarjeta de plástico -->\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>' : '</manifest>'));
 } else {
-  cambia('ios/App/App.xcodeproj/project.pbxproj', (t) => t.replace(/TARGETED_DEVICE_FAMILY = "1,2"/g, 'TARGETED_DEVICE_FAMILY = 1')); // solo iPhone
+  // solo iPhone, con su número de versión y en español: si la app dice que es inglesa, el teclado y los menús del iPhone salen en inglés dentro de ella
+  cambia('ios/App/App.xcodeproj/project.pbxproj', (t) => t.replace(/TARGETED_DEVICE_FAMILY = "1,2"/g, 'TARGETED_DEVICE_FAMILY = 1').replace(/CURRENT_PROJECT_VERSION = \d+/g, 'CURRENT_PROJECT_VERSION = ' + version).replace(/MARKETING_VERSION = [\d.]+/g, `MARKETING_VERSION = 2.${version}`).replace('developmentRegion = en', 'developmentRegion = es').replace(/(knownRegions = \(\s*)en,/, '$1es,'));
+  // solo usa el candado de siempre de las webs (https): dicho aquí, Apple no lo pregunta en cada versión
+  cambia('ios/App/App/Info.plist', (t) => t.replace(/(<key>CFBundleDevelopmentRegion<\/key>\s*<string>)en/, '$1es').replace('<dict>', '<dict>\n\t<key>CFBundleLocalizations</key>\n\t<array><string>es</string></array>\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>'));
   if (a.camara) cambia('ios/App/App/Info.plist', (t) => t.replace('<dict>', '<dict>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Kebab Suhail usa la cámara para leer el QR de tu tarjeta.</string>'));
 }
 console.log(`${a.nombre}: proyecto listo en app-movil/salida/${tienda}/${sistema}`);
