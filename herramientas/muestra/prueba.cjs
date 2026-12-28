@@ -19,10 +19,10 @@ const pestana = async (k) => { if (!(await F.locator('#' + k + '.se-ve').count()
 const boton = async (t) => { const b = F.locator('#paso button', { hasText: t }); if (!(await ve(b))) throw new Error(`La guía no tiene el botón «${t}». Dice: ${await dice()}`); await b.first().click(); };
 const espera = (ms) => p.waitForTimeout(ms);
 const euros = (t) => { const m = /(\d+)(?:,(\d\d))?\s*€/.exec(t); return m ? m[1] * 100 + +(m[2] || 0) : null; };
-// ¿Lleva el logo la foto de la tarjeta? Lo demás de la foto es blanco y negro: si donde va el logo no hay color, ha salido sin él
+// ¿Lleva el logo la foto de la tarjeta? En la del Kebab lo demás es blanco y negro, y en la del súper, rojo: si donde va el logo no hay azul, ha salido sin él
 const conLogo = () => M.locator('.lafoto').evaluate(async (i) => {
   await i.decode(); const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = i.naturalWidth; c.height = i.naturalHeight; x.drawImage(i, 0, 0);
-  const d = x.getImageData(340, 30, 400, 260).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2]) > 60) n++; return n > 5000 ? 'sí' : `no: ${n} puntos de color`;
+  const d = x.getImageData(0, 0, c.width, 300).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 2] - d[k] > 40) n++; return n > 5000 ? 'sí' : `no: ${n} puntos azules`;
 });
 const guardaLaFoto = async () => {
   await boton('Guardarla'); bien('La foto de la tarjeta sale en grande', await ve(M.locator('.lafoto'), 9000), await texto(M.locator('#mod'))); const logo = await conLogo(); bien('Y con su logo', logo === 'sí', logo); await espera(150); await foto('foto');
@@ -80,12 +80,13 @@ async function kebab() {
 async function supermercado() {
   // ---- las cinco ofertas, sin tener cuenta ----
   const CINCO = [['Dátiles Goul-Ih', '3,99'], ['Dátil a granel', '2,50'], ['Yerba Mate Playadito', '6,50'], ['Caja Roja Nestlé', '6,95'], ['Asad negro', '19,99']];
-  bien('El móvil empieza por «Crea tu cuenta»', await ve(M.locator('#fEntrar #aN'))); await M.locator('.ahorano').click();
+  bien('El móvil empieza por la portada roja, sin el enlace al Kebab', await ve(M.locator('#portada')) && /^Crear mi cuenta Ya soy socio Ver las ofertas$/.test(await texto(M.locator('#portada'))), await texto(M.locator('#portada'))); await foto('portada');
+  await M.locator('#portada').getByText('Crear mi cuenta').click(); bien('De ahí se va a «Crea tu cuenta»', await ve(M.locator('#fEntrar #aN'))); await M.locator('.ahorano').click();
   const ofertas = () => M.locator('#pantalla .of2').evaluateAll((l) => l.map((x) => (x.querySelector('.pt') ? x.querySelector('.pt').getAttribute('aria-label') + ' ' : '') + x.innerText.replace(/\s+/g, ' ')));
   await M.locator('.nav [data-ve=ofertas]').click(); await ve(M.locator('.of2')); const of = await ofertas();
   bien('En el móvil están las cinco ofertas, con su precio, y ninguna más', of.length === 5 && CINCO.every(([t, e]) => of.some((x) => x.toLowerCase().includes(t.toLowerCase()) && x.includes(e))), of.join(' | ')); await foto('ofertas');
   // ---- se crea la cuenta ----
-  await M.locator('.nav [data-ve=inicio]').click(); await M.locator('[data-ve=entrar]').first().click(); await M.locator('[data-alta=nueva]').click();
+  await M.locator('.nav [data-ve=inicio]').click(); await M.locator('#pantalla [data-ve=entrar]').first().click(); await M.locator('[data-alta=nueva]').click();
   await M.locator('#aN').fill('Marina'); await M.locator('#aT').fill('600 000 999'); await M.locator('#aC').check({ force: true }); await foto('alta'); await M.locator('#fEntrar .cta').click();
   bien('Se crea la cuenta y sale su tarjeta', await ve(M.locator('text=Ya eres socio')), await texto(M.locator('body'))); await foto('socio'); await espera(500);
   bien('La guía cuenta que se guarda la tarjeta en el móvil', /^Marina ya tiene su tarjeta/.test(await dice()), await dice()); await guardaLaFoto();
@@ -111,7 +112,7 @@ async function supermercado() {
     await pestana('gestion'); await G.locator(x).first().click(); const t = await texto(G.locator('#mod.on h3')), que = (/«(.+)»/.exec(t) || [])[1] || '?'; bien(`Quitar «${que}» pide confirmarlo`, /^Quitar/.test(t) && await ve(G.locator('#mod.on #ok')), await texto(G.locator('#mod'))); await foto('gestion-quitar');
     await G.locator('#mod.on #ok').click(); await espera(700); await boton('Verlo en el móvil'); await espera(500); const q = await ofertas(); quedan--; bien('Y ya no sale en el móvil', q.length === quedan && !q.some((y) => y.includes(que)), q.join(' | ')); await foto('oferta-quitada');
   }
-  await pestana('tienda'); return async () => { if (!(await ve(M.locator('#fEntrar #aN')))) return false; await M.locator('.ahorano').click(); await M.locator('.nav [data-ve=ofertas]').click(); await ve(M.locator('.of2')); const z = await ofertas(); return z.length === 5 && z.some((x) => /asad/i.test(x) && x.includes('19,99')); };
+  await pestana('tienda'); return async () => { if (!(await ve(M.locator('#portada')))) return false; await M.locator('#portada').getByText('Ver las ofertas').click(); await ve(M.locator('.of2')); const z = await ofertas(); return z.length === 5 && z.some((x) => /asad/i.test(x) && x.includes('19,99')); };
 }
 
 // ---------- Todas las pantallas, una detrás de otra ----------

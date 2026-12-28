@@ -122,7 +122,7 @@ const supermercado = {
     if (E.enPrecio && mira('gestion')) return ['Toca «Editar» en una oferta, cambia el precio y guarda.'];
     if (!c) {
       if (mira('gestion')) return ['Desde aquí cambias tus ofertas.', ...ofertas];
-      return mira('movil') ? ['Crea la cuenta en el móvil, como si fueras un cliente. Vale cualquier teléfono.'] : ['Aquí saldrá solo cada cliente que se apunte.', 'Crear uno', () => ve('movil')];
+      return mira('movil') ? ['Toca «Crear mi cuenta» en el móvil, como si fueras un cliente. Vale cualquier teléfono.'] : ['Aquí saldrá solo cada cliente que se apunte.', 'Crear uno', () => ve('movil')];
     }
     if (c.premio) return E.premioLeido === c.premio.codigo ? ['Dale el premio y toca «Entregado».', 'Otra vez', () => pasa(c.premio.codigo)]
       : [`${n} pide su premio: ${c.premio.que}.`, 'Pasar el código', () => { E.premioLeido = c.premio.codigo; pasa(c.premio.codigo); }];
