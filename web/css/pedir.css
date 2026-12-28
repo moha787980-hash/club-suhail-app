@@ -108,3 +108,5 @@ body[data-en=plato] .nav,body[data-en=pedido] .nav,body[data-en=kiosco] .nav,bod
 /* iOS hasta 14 y Chrome hasta 87 no entienden aspect-ratio y las fotos de la carta medían 0 de alto: el hueco lo hace un relleno, que va por el ancho (100 / 1.14 y 100 / 1.95) */
 @supports not (aspect-ratio:1){.pl-f::before{content:"";display:block;padding-top:87.7%}.platos>:last-child:nth-child(odd) .pl-f::before{padding-top:51.3%}@media(max-width:259px){.platos .pl-f::before{padding-top:51.3%}}}
 @media(prefers-reduced-motion:reduce){.pasos .va i,.esq,.mira{animation:none!important}}
+/* hasta Chrome 78 no hay min() ni clamp(): sin esto, lo que va así se queda a su tamaño natural */
+@supports not (width:min(1px,2px)){.fi-f{height:45vh;max-height:356px}.kq svg{width:80vw;max-width:276px}.cqr svg{width:60vw;max-width:220px}}

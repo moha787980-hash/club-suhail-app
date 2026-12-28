@@ -1,5 +1,6 @@
 /* Club Suhail · conexión con Supabase (REST directo, sin librerías). Las páginas lo piden como «js/api.js?2»: con el nombre a secas, el navegador de quien acaba de abrir la app de antes les daría la suya, que guarda 10 minutos, y no arrancan */
 const CFG = window.CLUB_CONFIG;
+if (!Object.fromEntries) Object.fromEntries = (p) => { const o = {}; for (const [k, v] of p) o[k] = v; return o; }; // Chrome 72 y iOS 12.1 no lo traen, y la app se quedaba en blanco
 const SKEY = 'clubSuhail.sesion.' + (CFG.app || 'app');
 
 const bonito = (t) => (/[A-ZÁÉÍÓÚÑ]{2}/.test(t) && t === t.toUpperCase() ? (t[0] + t.slice(1).toLowerCase()).replace(/\d ?l(?![\wáéíóúñ])/g, (x) => x.toUpperCase()) : t); // la caja tiene productos en mayúsculas, y mezclados con los demás parecen gritos
