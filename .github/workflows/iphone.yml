@@ -1,0 +1,44 @@
+# Prueba las apps en iPhones simulados, con el Safari de Apple, y comprueba que las dos apps de la App Store se compilan. En un Mac gratuito de GitHub.
+# No publica ni firma nada, y a la web de verdad solo la mira. Para repetirla: Actions → Probar en iPhone → Run workflow
+name: Probar en iPhone
+on:
+  push: { branches: [claude/iphone-prueba] }
+  workflow_dispatch: {}
+permissions: { contents: read }
+concurrency: { group: 'iphone-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  safari:
+    name: Safari en ${{ matrix.movil }} con iOS ${{ matrix.ios }}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: macos-26, movil: 'iPhone 17', ios: '26.5' }
+          - { mac: macos-15, movil: 'iPhone SE (3rd generation)', ios: '18.6' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Preparar
+        run: bash tests/iphone/instala.sh
+      - name: Recorrer las apps
+        run: bash tests/iphone/pasa.sh "${{ matrix.movil }}" "${{ matrix.ios }}"
+  app:
+    name: App ${{ matrix.tienda }} para la App Store
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { include: [ { tienda: supermercado, id: es.suhail.club }, { tienda: kebab, id: es.suhail.kebab } ] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Preparar
+        run: bash tests/iphone/instala.sh & (cd app-movil && npm ci --no-audit --no-fund && node preparar.mjs ${{ matrix.tienda }} ios) && wait
+      - name: Compilar
+        run: bash tests/iphone/app.sh ${{ matrix.tienda }} ${{ matrix.id }}

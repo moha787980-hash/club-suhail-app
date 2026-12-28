@@ -1,0 +1,11 @@
+# Con el servidor apagado: la app se tiene que abrir igual, con su código
+appId: com.apple.mobilesafari
+---
+- openLink: '${BASE}/#inicio'
+- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 40000 }
+- extendedWaitUntil: { visible: '.*Sin internet.*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: s30-sin-internet
+- tapOn: 'Mi código'
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: s31-codigo-sin-internet
