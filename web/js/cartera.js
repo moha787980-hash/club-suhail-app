@@ -58,9 +58,9 @@ const Cartera = {
     x.fillStyle = '#111';
     if (de) pone(de, 362, 62, 800);
     // el QR (con sus 4 cuadros de margen) y las barras son los mismos de la app, punto por punto y en píxeles enteros: así no salen bordes grises
-    const m = kebab ? 32 : 26, qx = (W - 29 * m) / 2, qy = 326; for (const [, a, b] of codigoQRSVG(n).matchAll(/M(\d+) (\d+)h1/g)) x.fillRect(qx + a * m, qy + b * m, m, m);
+    const m = kebab ? 32 : 26, qx = (W - 29 * m) / 2, qy = 326; codigoQRSVG(n).replace(/M(\d+) (\d+)h1/g, (_, a, b) => x.fillRect(qx + a * m, qy + b * m, m, m));
     pone(separa(n), qy + 29 * m + 44, 60, 600);
-    if (CLUB.barras) { const s = codigoBarrasSVG(n), bx = Math.round((W - 7 * /viewBox="0 0 (\d+)/.exec(s)[1]) / 2); for (const [, a] of s.matchAll(/<rect x="(\d+)"/g)) x.fillRect(bx + a * 7, 1158, 7, 164); }
+    if (CLUB.barras) { const s = codigoBarrasSVG(n), bx = Math.round((W - 7 * /viewBox="0 0 (\d+)/.exec(s)[1]) / 2); s.replace(/<rect x="(\d+)"/g, (_, a) => x.fillRect(bx + a * 7, 1158, 7, 164)); }
     pone(kebab ? 'Pásala por el lector del kiosco' : 'Enséñala al pagar y suma puntos', 1418, 62, 800);
     const sitio = `clubsuhail.com${kebab ? '/kebab.html' : ''}`; x.fillStyle = '#444';
     if (llave) { pone(`Para volver a entrar en ${sitio}:`, 1498, 40, 600); pone(`tu teléfono y estas 4 cifras, ${llave}`, 1556, 40, 600); } else if (!kebab) { pone(`Para volver a entrar en ${sitio},`, 1498, 40, 600); pone('pide un código en caja', 1556, 40, 600); }
