@@ -1,0 +1,39 @@
+# La misma clienta abre la app después de su compra: sigue dentro, ve sus puntos y su ticket, y al final borra su cuenta desde la app, como pide Apple
+appId: es.suhail.club
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 9000 }
+- takeScreenshot: ficha-1-inicio
+- tapOn: 'Mi código'
+- extendedWaitUntil: { visible: 'Enséñalo.*', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ficha-2-codigo
+- tapOn: 'Cerrar'
+- tapOn: 'Ofertas'
+- extendedWaitUntil: { visible: '.*Goul-Ih.*', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ficha-3-ofertas
+- tapOn: 'Tickets'
+- extendedWaitUntil: { visible: '.*50,42.*', timeout: 15000 }
+- tapOn: '.*50,42.*'
+- extendedWaitUntil: { visible: '.*Playadito.*', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ficha-4-ticket
+- tapOn: 'Cerrar'
+- tapOn: 'Premios'
+- extendedWaitUntil: { visible: '.*10 puntos.*', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ficha-5-premios
+- tapOn: 'Mi cuenta'
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a20-cuenta
+- scrollUntilVisible: { element: 'Borrar mi cuenta', timeout: 20000, speed: 30 }
+- tapOn: 'Borrar mi cuenta'
+- extendedWaitUntil: { visible: '¿Borrar tu cuenta\?', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: a21-borrar
+- tapOn: { text: 'Borrar mi cuenta', index: 0 }
+- extendedWaitUntil: { visible: 'Ver las ofertas', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: a22-borrada

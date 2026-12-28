@@ -1,0 +1,34 @@
+# La app del súper ya instalada: portada, ofertas, crear la cuenta y el código
+appId: es.suhail.club
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: 'Crear mi cuenta', timeout: 120000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: ficha-0-portada
+- tapOn: 'Ver las ofertas'
+- extendedWaitUntil: { visible: '.*Goul-Ih.*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a02-ofertas
+- tapOn: 'Entrar'
+- extendedWaitUntil: { visible: 'Crea tu cuenta', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a03-alta
+- tapOn: 'Nombre'
+- inputText: 'Carmen'
+- tapOn: 'Teléfono móvil'
+- inputText: '600111222'
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: a04-teclado
+- tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
+- scrollUntilVisible: { element: 'Tengo 18 años.*', timeout: 15000, speed: 30 }
+- tapOn: 'Tengo 18 años.*'
+- scrollUntilVisible: { element: 'Crear mi cuenta', timeout: 15000, speed: 30 }
+- takeScreenshot: a05-alta-lista
+- tapOn: 'Crear mi cuenta'
+- extendedWaitUntil: { visible: 'Ya eres socio', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a06-ya-eres-socio
+- tapOn: 'Ver mi código'
+- extendedWaitUntil: { visible: 'Mi código', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a07-codigo

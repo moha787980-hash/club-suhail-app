@@ -1,0 +1,26 @@
+# La misma clienta después de comprar 50 €: sus puntos, su ticket y los premios
+appId: com.apple.mobilesafari
+---
+- openLink: '${BASE}/#inicio'
+- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: s20-inicio
+- scroll
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: s21-inicio-abajo
+- tapOn: 'Tickets'
+- extendedWaitUntil: { visible: '.*50,42.*', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: s22-tickets
+- tapOn: '.*50,42.*'
+- extendedWaitUntil: { visible: '.*Goul-Ih.*', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: s23-ticket
+- openLink: '${BASE}/#premios'
+- extendedWaitUntil: { visible: '.*puntos.*', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: s24-premios
+- openLink: '${BASE}/#cuenta'
+- extendedWaitUntil: { visible: '.*Carmen.*', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: s25-cuenta

@@ -1,0 +1,23 @@
+# La web ya publicada, con su servidor de verdad. Solo se mira: aquí no se crea ninguna cuenta
+appId: com.apple.mobilesafari
+---
+- openLink: 'https://clubsuhail.com'
+- extendedWaitUntil: { visible: 'Crear mi cuenta', timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: r01-portada
+- tapOn: 'Ver las ofertas'
+- extendedWaitUntil: { visible: '.*Playadito.*', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: r02-ofertas
+- tapOn: '.*Playadito.*'
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: r03-una-oferta
+- openLink: 'https://clubsuhail.com/#super'
+- extendedWaitUntil: { visible: 'Crea tu cuenta', timeout: 30000 }
+- extendedWaitUntil: { visible: '.*50.*1.*descuento.*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: r04-alta
+- openLink: 'https://clubsuhail.com/kebab.html'
+- extendedWaitUntil: { visible: '.*llega pronto.*', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: r05-kebab-pronto

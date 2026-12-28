@@ -6,7 +6,7 @@ if [ "$1" = --una ]; then N=$2; Q=$3; export BD=prueba_${PREFIJO}$N PUERTO=$((${
   case $Q in
     publicar_solo) sh tests/test_publicar.sh solo ;;
     vuelta_atras|servidor_nuevo|migracion|publicar) sh tests/test_$Q.sh ;;
-    cartera) python3 tests/test_cartera.py ;;   # no usa la base
+    cartera|appstore) python3 tests/test_$Q.py ;;   # no usan la base
     *) sh tests/reset_db.sh 2>/dev/null || exit 1; if [ -f tests/test_$Q.py ]; then python3 tests/test_$Q.py; R=$?; (exit $R); else
        psql -h /tmp -p 5499 -U postgres -d $BD -q -f tests/demo.sql || exit 1
        python3 tests/mock_supabase.py >"$SALE/$Q.servidor" 2>&1 & S=$!; sleep 1; timeout ${T:-240} node tests/test_apps.js $Q; R=$?; kill $S; (exit $R); fi ;;
