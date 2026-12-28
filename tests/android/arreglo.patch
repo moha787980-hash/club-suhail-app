@@ -42,7 +42,7 @@ index 982381c..69f5275 100644
  // hasta qué día vale, dicho con el día: «Quedan 5 días» obliga a hacer la cuenta
  Club.plazo=o=>{if(!o.hasta)return '';const d=Math.round((new Date(o.hasta)-new Date(new Date().toLocaleDateString('sv-SE')))/864e5);return d<0?'Ya ha terminado':!d?'Último día':d===1?'Solo hasta mañana':`Hasta el ${dia(o.hasta).slice(0,d<300?5:10)}`};
 diff --git a/web/js/cartera.js b/web/js/cartera.js
-index 037890e..dfabb13 100644
+index 037890e..1038d97 100644
 --- a/web/js/cartera.js
 +++ b/web/js/cartera.js
 @@ -20,9 +20,12 @@ const Cartera = {
@@ -53,7 +53,7 @@ index 037890e..dfabb13 100644
 +    const foto = this.ya.get(n), ya = foto || this.dicho, menu = !antes && !ya && this.apple && this.comparte(new File([''], 'a.png', { type: 'image/png' }));
      return `${antes}${ya ? `<p class="hecho" role="status">${ya}</p>` : ''}<button class="cta${antes || ya ? ' dos' : ''}" data-cartera>${foto ? 'Guardarla otra vez' : antes || ya ? 'Guardar una foto de la tarjeta' : this.apple || this.android ? 'Guardar en mi móvil' : 'Descargar mi tarjeta'}</button>${menu ? '<p class="info">Después toca «Guardar imagen».</p>' : ''}`;
    },
-+  get dicho() { return this.puso ? `Hecho. «${CLUB.club === 'kebab' ? 'Kebab' : 'Club'} Suhail» está con las demás aplicaciones de tu móvil.` : ''; }, // el nombre es el que lleva debajo del icono (manifest)
++  get dicho() { return this.puso ? `«${CLUB.club === 'kebab' ? 'Kebab' : 'Club'} Suhail» está con las demás aplicaciones. Si el móvil pregunta, toca «Añadir».` : ''; }, // el nombre es el que lleva debajo del icono (manifest). Chrome dice que ya está antes de que Android haga su segunda pregunta: sin «Añadir» no queda nada
 +  // Quien aún no tiene tarjeta también puede poner la app: el botón y, cuando la ha puesto, dónde está
 +  suelto(clase) { return Club.instalar ? `<button class="cta ${clase}" data-instala>Poner la app en mi móvil</button>` : this.dicho && `<div class="guarda"><p class="hecho" role="status">${this.dicho}</p></div>`; },
    // El aviso de instalar llega cuando quiere, y al guardarla se dice ahí mismo: los botones que ya están en una ventana cambian solos

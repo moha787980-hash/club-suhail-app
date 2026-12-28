@@ -18,8 +18,7 @@ jobs:
       matrix:
         include:
           - { movil: android-17, api: '37.0', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096, firefox: '128.0' }
-          - { movil: android-16-barato, api: '36', img: google_apis_playstore, pantalla: 720 1600 320, ram: 4096, gpu: swangle_indirect } # el más corriente hoy: pantalla sencilla y Chrome de ahora
-          - { movil: android-16, api: '36', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096 }
+          - { movil: android-16-barato, api: '36', img: google_apis_playstore, pantalla: 720 1600 320, ram: 4096, gpu: swangle_indirect } # el más corriente hoy: pantalla sencilla y Chrome de ahora. Con la forma de pintar de los demás, el emulador se cae solo en la 36 («Segmentation fault» suyo)
           - { movil: android-15, api: '35', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096 }
           - { movil: android-12-barato, api: '31', img: google_apis_playstore, pantalla: 720 1600 320, ram: 3072 }
           - { movil: android-10-viejo, api: '29', img: google_apis_playstore, pantalla: 720 1280 320, ram: 2048 }

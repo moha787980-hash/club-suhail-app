@@ -84,17 +84,23 @@ def porque():
     """lo que dice Chrome por dentro de si la app se puede poner, y con qué nombre y direcciones"""
     try: p = m.pagina(); e = p.pide('Page.getInstallabilityErrors'); a = p.pide('Page.getAppManifest'); return f"pegas: {[x['errorId'] for x in e.get('installabilityErrors', [])] or 'ninguna'} · manifiesto: {a.get('url')} {[x['message'] for x in a.get('errors', [])] or 'sin errores'}"
     except Exception as e: return f'no lo dice: {str(e)[:120]}'
+DICHO = "[...document.querySelectorAll('.hecho')].map(e=>e.innerText).join('|')"
 def pon(nombre, foto, no=False):
     """toca «Poner la app en mi móvil» y contesta a las ventanas que salgan. Dice qué ha quedado: una app de verdad (WebAPK), un acceso directo o nada"""
     antes, habia = puestas(), atajos().count(nombre); m.pulsa('[data-instala]'); time.sleep(3)
+    boton = lambda N: next((x for x in N if re.fullmatch(SI, x.t, re.I) and re.search('Button|TextView', x.clase) and not re.search('title|name', x.id, re.I)), None)
     for i in range(4):
         m.foto(f'{foto}-ventana-{i + 1}'); L = m.arbol(); N = m.nativo(L); m.di('la ventana de poner la app dice', m.dicen(L)[:16], m.encima())
         if no: m.atras(1.5); m.foto(f'{foto}-ha-dicho-que-no'); return 'no'
-        b = next((x for x in N if re.fullmatch(SI, x.t, re.I) and re.search('Button|TextView', x.clase) and not re.search('title|name', x.id, re.I)), None)
+        b = boton(N)
         if not b: break
         m.di('toca', b.t, b.id); m.toca(b); time.sleep(4)
     m.di('por dentro:', ' | '.join([x[33:220] for x in adb('logcat', '-d', '-v', 'time', t=40).split('\n') if re.search('webapk|WebApk|PlayInstall|Finsky.*[Ii]nstall', x)][-14:]))
-    for _ in range(30):
+    t = time.time()
+    for i in range(75):
+        if i % 6 == 5: # la segunda ventana, la de Android, puede tardar más de un minuto si la Play Store está ocupada
+            b = boton(m.nativo())
+            if b: m.foto(f'{foto}-ventana-tarde'); m.dato('la segunda ventana ha tardado', f"{time.time() - t:.0f} s más · mientras, la app decía: {m.web(DICHO)}"); m.toca(b); time.sleep(3)
         nuevas = [x for x in puestas() if x not in antes]
         if nuevas: return 'app de verdad (WebAPK) ' + ' '.join(nuevas)
         if atajos().count(nombre) > habia: return 'acceso directo'
@@ -325,7 +331,7 @@ def arreglo():
     for k, (n, url, donde) in {'86': (SUPER, A() + '#ofertas', 'inicio'), '87': (KEBAB, A() + 'kebab.html#carta', 'cuenta')}.items():
         abre(url, 'Club.D.negocio'); time.sleep(2); m.web(f"Club.ve('{donde}')"); t = espera_boton()
         if not m.mira(f'arreglo, «{n}»: Chrome ofrece poner la app', t, porque()): continue
-        m.dato(f'arreglo, «{n}» queda como', pon(n, f'{k}-arreglo')); m.mira(f'arreglo, «{n}»: sin cuenta también dice que ya está', m.hasta(f"/Hecho. «{n}» está con las demás/.test(document.querySelector('#pantalla').innerText)", 8)); m.quieta(f'{k}-arreglo-dicho'); m.mira(f'arreglo, «{n}»: queda su icono', icono(n, f'{k}-arreglo')); m.fallos('el arreglo')
+        m.dato(f'arreglo, «{n}» queda como', pon(n, f'{k}-arreglo')); m.mira(f'arreglo, «{n}»: sin cuenta también dice que ya está', m.hasta(f"/«{n}» está con las demás/.test(document.querySelector('#pantalla').innerText)", 8)); m.quieta(f'{k}-arreglo-dicho'); m.mira(f'arreglo, «{n}»: queda su icono', icono(n, f'{k}-arreglo')); m.fallos('el arreglo')
     compra(cuenta_de()); C = entra_en(A()); desde_icono(SUPER, '88-arreglo', "!!Club.yo&&Club.yo.nombre==='Francisco'", 'arreglo: desde el icono sale con su cuenta, y su nombre entero')
     abre(A() + '#ofertas', "document.querySelectorAll('.of2').length>2"); fin(); m.quieta('88-arreglo-ofertas'); r = [x for x in m.web(MIRA)['mal'] if re.search('se parte|no llena', x)]; m.mira('arreglo: en Ofertas el precio sale en una línea y cada foto llena su hueco', not r, r); m.fallos('el arreglo'); K = tarjeta(TELK, 'kebab')
     if m.chrome >= 108 or not K: return
