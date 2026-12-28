@@ -1,6 +1,6 @@
 #!/bin/bash
 # Enciende un Android de verdad (emulado) con su Chrome, pone en marcha el servidor de pruebas y recorre las dos apps como un cliente. Lo lanza .github/workflows/android.yml
-# Uso, en un Linux con KVM y el SDK de Android:  bash tests/android/instala.sh 36 google_apis_playstore && bash tests/android/pasa.sh «nombre» 36 google_apis_playstore 1080 2400 420 4096 [partes]
+# Uso, en un Linux con KVM y el SDK de Android:  bash tests/android/instala.sh 35 google_apis_playstore && bash tests/android/pasa.sh «nombre» 35 google_apis_playstore 1080 2400 420 4096 [partes]
 # Las partes, si no se quieren todas, separadas por comas: están al final de recorre.py
 # Las capturas salen por el registro en líneas «FOTO nombre|…» (base64), y al final una línea por cada cosa que va mal
 set -u; cd "$(dirname "$0")/../.."; NOMBRE=$1 API=$2 IMG=$3 AN=$4 AL=$5 DE=$6 RAM=$7 PARTES=${8:-}

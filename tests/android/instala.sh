@@ -1,6 +1,6 @@
 #!/bin/bash
 # Deja la máquina de GitHub lista para encender un Android: el acelerador (KVM), el emulador con su imagen y lo que usan el servidor de pruebas y el lector de códigos. Todo gratuito.
-# Uso: bash tests/android/instala.sh 36 google_apis_playstore
+# Uso: bash tests/android/instala.sh 35 google_apis_playstore
 set -u; cd "$(dirname "$0")"; SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}; SALE=${SALE:-/tmp/android}; mkdir -p "$SALE/apk"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 (yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "system-images;android-$1;$2;x86_64" >"$SALE/sdk.log" 2>&1 || { tail -20 "$SALE/sdk.log"; echo "FALTA el emulador o su imagen"; }) & M=$!

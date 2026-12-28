@@ -1,7 +1,7 @@
 # Prueba las dos apps en un Android de verdad (emulado), con el Chrome que lleva dentro, en una máquina gratuita de GitHub. No publica ni firma nada, y a la web de verdad solo la mira.
 # Para repetirla a mano: en GitHub, pestaña «Actions», «Probar en Android», la última ejecución y «Re-run all jobs»; o subir cualquier cambio a esta rama. Tarda unos 25 minutos y no cuesta nada.
-# Qué mirar: cada móvil es un trabajo, y al final de «Recorrer las apps» sale «RESUMEN», cuántas cosas van bien y cuáles no. Las capturas van en el propio registro, en líneas «FOTO nombre|…» (base64).
-# En un ordenador con Linux, KVM y el SDK de Android: bash tests/android/instala.sh 36 google_apis_playstore && bash tests/android/pasa.sh prueba 36 google_apis_playstore 1080 2400 420 4096
+# Qué mirar: cada móvil es un trabajo, y al final de «Recorrer las apps» sale «RESUMEN», cuántas cosas van bien y cuáles no. El trabajo sale en rojo si algo va mal: el 28-12-2026, con la v24, solo quedaba lo que arregla tests/android/arreglo.patch y un Chrome de fábrica de Android 10 que guarda la foto fuera de Descargas. Las capturas van en el propio registro, en líneas «FOTO nombre|…» (base64).
+# En un ordenador con Linux, KVM y el SDK de Android: bash tests/android/instala.sh 35 google_apis_playstore && bash tests/android/pasa.sh prueba 35 google_apis_playstore 1080 2400 420 4096
 name: Probar en Android
 on:
   push: { branches: [claude/android-prueba] }
