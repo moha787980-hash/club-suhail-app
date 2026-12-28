@@ -1,4 +1,4 @@
-/* ================= 14.6: LA CAJA Y LA APP DE LOS CLIENTES, UNIDAS =================
+/* ================= 14.7: LA CAJA Y LA APP DE LOS CLIENTES, UNIDAS =================
    Solo en la caja del PC y con «Club Suhail online» puesto.
    1. Los socios que se apuntan en la app salen solos en «Tarjeta cliente» y en la lista de socios.
    2. De cada compra con tarjeta se manda su ticket con los productos, para que el cliente lo vea en la app.
@@ -47,6 +47,8 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
     for(const m of S.club.members){if(!m.srv||!m.k||m.estado!=="activa")continue;const d=(m.k.puntos|0)-(B.get(m.id)||0);if(!d||quieto(m,cola)){yo.dif.delete(m.id);continue}
       const t=yo.dif.get(m.id);if(!t){yo.dif.set(m.id,ya);continue}if(ya-t<45e3)continue;yo.dif.delete(m.id);clubMov(m.id,"ajuste",d,{why:"Saldo del servidor",by:"app"});n++}
     return n>0}
+  /* los puntos de un socio del servidor caducan allí, cada uno en su fecha: la caja no se los quita por llevar 12 meses sin comprar */
+  const _cad=clubExpire;clubExpire=function(m){if(!(m.srv&&cloOn()))_cad(m)};
   /* la regla de puntos es la misma para todos: la del servidor (5 € son 1 punto y 10 puntos son 1 €, o la que haya puesta) */
   function regla(k){const R=k||S.cloReglas,c=clubCfg();if(!R||!(R.centimos_por_tramo>0))return false;const v={ppe:r3((R.puntos_por_tramo||1)*100/R.centimos_por_tramo),min:(R.minimo_compra_cent||0)/100};
     if(+R.valor_punto_centimos>0)v.val=+R.valor_punto_centimos/100;if(+R.paso_canje>0)v.blk=+R.paso_canje;if(+R.minimo_canje>0)v.minRed=+R.minimo_canje;
@@ -75,7 +77,8 @@ try{if(!MOVIL&&!IS_VISOR&&!IN_FRAME)(()=>{
   const _club=screenClub;
   screenClub=function(view){if(view==="reglas"&&nueva())regla();_club(view);
     if(view==="reglas"&&nueva()){const a=$("#crPpe");if(!a)return;["#crPpe","#crVal","#crMin","#crRed","#crBlk","#crCad"].forEach(i=>{const e=$(i);if(e)e.disabled=true});
-      a.closest(".grid2").insertAdjacentHTML("beforebegin",`<div class="okbox" style="font-size:15px">Con ${eur(clubCfg().blk/(clubCfg().ppe||1))} de compras, el cliente tiene ${eur(clubCfg().blk*clubCfg().val)}. Vale igual en la caja y en la app. <button class="btn small" id="crNor">Cambiarlo</button></div>`);$("#crNor").onclick=()=>screenNormas();return}
+      $("#crCad").parentElement.style.display="none";for(let x=$("#crD1").closest(".grid2").previousElementSibling;x;x=x.id==="crSim"?null:x.nextElementSibling)x.style.display="none";   // los días, las promociones y las familias de aquí no cuentan: manda Gestión → Puntos
+      a.closest(".grid2").insertAdjacentHTML("beforebegin",`<div class="okbox" style="font-size:15px">Con ${eur(clubCfg().blk/(clubCfg().ppe||1))} de compras, el cliente tiene ${eur(clubCfg().blk*clubCfg().val)}. Vale igual en la caja y en la app. Los días de puntos dobles se ponen en la Gestión del Club. <button class="btn small" id="crNor">Cambiarlo</button></div>`);$("#crNor").onclick=()=>screenNormas();return}
     const q=$("#csQ"),B=$("#csB");if(!q||!B||!cloOn())return;const antes=q.oninput;
     const pon=()=>$$("[data-cs]",B).forEach(r=>{const m=clubById(r.dataset.cs),d=r.querySelector("td .note");if(m&&m.app&&d&&!r.querySelector(".chip"))d.insertAdjacentHTML("beforebegin",sello)});
     q.oninput=()=>{antes&&antes();pon()};pon();const n=S.club.members.filter(m=>m.app&&m.estado==="activa").length;

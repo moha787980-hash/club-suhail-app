@@ -116,7 +116,7 @@ La función `cartera` mete la tarjeta en Apple Wallet o en Google Wallet. Está 
 Hace falta PostgreSQL 16 en el puerto 5499, Python con psycopg2, y Playwright. La prueba de la función `cartera` necesita además Deno y openssl.
 
 - Los colores y las letras de cada app están arriba del todo de `web/index.html` y `web/kebab.html`; los de la caja y la gestión, en `web/css/tema.css`. Los logos y las imágenes fijas, en `web/img`.
-- La caja: `node integracion-caja/actualizar-caja.mjs <caja 14.5> <caja nueva>` mete `enlace-app.js` y se para sin escribir nada si el archivo no es el que espera. La siguiente versión sale de la 14.6. Está probada con la caja y su servidor en un navegador, no en la tienda. Ese archivo lleva la clave de la caja: nunca se sube aquí.
+- La caja: `node integracion-caja/actualizar-caja.mjs <caja 14.5> <caja nueva>` mete `enlace-app.js` y se para sin escribir nada si el archivo no es el que espera. La de ahora es la 14.7, que lleva dentro lo de la 14.6. Este guion parte siempre de la 14.5; quien cambie la caja a mano, de la 14.7. Está probada con la caja y su servidor en un navegador, no en la tienda. Ese archivo lleva la clave de la caja: nunca se sube aquí.
 - `sh tests/todo.sh` pasa todas las pruebas, cada una con su base; `sh tests/todo.sh db pedidos seguridad`, solo esas.
 - Si cambias o añades una migración: `sh supabase/instalar_todo.sh`, y se prueba con `sh tests/todo.sh db club pedidos seguridad caja migracion`.
 - Antes de publicar: `sh tests/todo.sh publicar publicar_solo vuelta_atras servidor_nuevo`.
