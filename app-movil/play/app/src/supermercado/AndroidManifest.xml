@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- el QR del cartel abre la app cuando ya está puesta. Solo las direcciones de esta tienda: la otra app tiene las suyas -->
+    <activity android:name="es.suhail.tienda.Entrada">
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" android:host="clubsuhail.com" />
+        <data android:path="/" />
+        <data android:path="/index.html" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
