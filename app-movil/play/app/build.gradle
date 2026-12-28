@@ -9,7 +9,7 @@ android {
   flavorDimensions 'tienda'
   // el identificador no se puede cambiar después de publicar
   productFlavors {
-    supermercado { applicationId 'es.suhail.club'; resValue 'string', 'nombre', 'Súper Suhail'; resValue 'string', 'inicio', 'https://clubsuhail.com/index.html#inicio' }
+    supermercado { applicationId 'es.suhail.club'; resValue 'string', 'nombre', 'Club Suhail'; resValue 'string', 'inicio', 'https://clubsuhail.com/index.html#inicio' }
     kebab { applicationId 'es.suhail.kebab'; resValue 'string', 'nombre', 'Kebab Suhail'; resValue 'string', 'inicio', 'https://clubsuhail.com/kebab.html#inicio' }
   }
   signingConfigs { subida { if (llave) { storeFile file(llave); storePassword System.getenv('CLAVE'); keyAlias 'suhail'; keyPassword System.getenv('CLAVE') } } }
