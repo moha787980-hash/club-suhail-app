@@ -5,6 +5,8 @@ set -u; cd "$(dirname "$0")"; SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}; S
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 (yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "system-images;android-$1;$2;x86_64" >"$SALE/sdk.log" 2>&1 || { tail -20 "$SALE/sdk.log"; echo "FALTA el emulador o su imagen"; }) & M=$!
 python3 -m pip install -q psycopg2-binary zxing-cpp pillow || exit 1
+# un navegador que no es de Google, del archivo de Mozilla. Con versión fija: las de ahora piden aceptar condiciones al abrirlas
+[ -n "${FIREFOX:-}" ] && { curl -fsSL --max-time 180 -o "$SALE/apk/firefox.apk" "https://archive.mozilla.org/pub/fenix/releases/$FIREFOX/android/fenix-$FIREFOX-android-x86_64/fenix-$FIREFOX.multi.android-x86_64.apk" || { rm -f "$SALE/apk/firefox.apk"; echo "FALTA Firefox $FIREFOX"; }; }
 # lo que se le mete al móvil: el que cambia el idioma y el «visor de otra app»
 H=$(ls -d "$SDK"/build-tools/3* | sort -V | tail -1); J=$(ls -d "$SDK"/platforms/android-3[4-9]* | sort -V | tail -1)/android.jar; cd "$SALE/apk"; O=$OLDPWD
 javac -nowarn --release 11 -d idioma "$O/Idioma.java" && "$H/d8" --min-api 26 --output . idioma/Idioma.class && mv classes.dex idioma.dex || echo "FALTA lo que cambia el idioma"

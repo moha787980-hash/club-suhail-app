@@ -76,7 +76,7 @@ NO = r"no,? (gracias|thanks).*|ahora no|not now|más tarde|later|entendido|got i
 
 class Movil:
     def __init__(self, nombre):
-        self.nombre = nombre; self.p = None; self.pag = {}; self.marcos = {}; self.mal = []; self.bien = 0; self.t0 = time.time(); self.errores = []; self.fotos = []; self.sordas = {}
+        self.nombre = nombre; self.p = None; self.pag = {}; self.marcos = {}; self.mal = []; self.bien = 0; self.t0 = time.time(); self.errores = []; self.fotos = []; self.sordas = {}; self.vistos = set()
         self.ancho, self.alto = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1]); self.dens = int(re.findall(r'\d+', sh('wm density'))[-1]) / 160; self.api = int(sh('getprop ro.build.version.sdk') or 0)
         self.enchufes = [CDP]; adb('forward', f'tcp:{CDP}', 'localabstract:chrome_devtools_remote')
     def enchufa(self, socket): p = CDP + len(self.enchufes); adb('forward', f'tcp:{p}', f'localabstract:{socket}'); self.enchufes.append(p) # el WebView de otra app tiene el suyo
@@ -139,6 +139,9 @@ class Movil:
             self.di('OJO   sale una ventana que no es de la app:', self.dicen(L)[:14]); foto and self.foto(f'{foto}-ventana-{i}'); self.toca(n); time.sleep(1.2)
         return veces
     def encima(self): return ' '.join(sorted(set(re.findall(r'[\w.]+/[\w.$]+', sh("dumpsys activity activities | grep -E 'ResumedActivity'"))))) or '?'
+    def version(self, p='com.android.chrome'): return (re.findall(r'versionName=(\S+)', sh(f'dumpsys package {p}')) or ['no está'])[0]
+    def muertes(self): return [x[:190] for x in adb('logcat', '-b', 'events', '-d', '-v', 'time', t=40).split('\n') if re.search(r'am_(proc_died|kill|crash|anr)|boot_progress_start', x) and re.search(r'com\.android\.chrome[,\]]|system_server|boot_progress', x) and 'due to from pid' not in x] # «from pid» es la prueba, que lo cierra ella
+    def vivo(self): return adb('get-state', t=20) == 'device' and sh('getprop sys.boot_completed', t=20) == '1' and 'found' in sh('service check window', t=20)
     def teclado(self): return 'mInputShown=true' in sh("dumpsys input_method | grep mInputShown")
 
     # ---- los dedos ----
@@ -217,9 +220,12 @@ class Movil:
         """en qué punto de la pantalla empieza la página: debajo de la barra de Chrome, o arriba del todo si está puesta como app"""
         k = (self.p.id, r['alto'], round(r['k'], 3))
         if k not in self.marcos:
-            L = self.arbol(); w = next((n for n in L if n.clase.endswith('WebView') and n.Y - n.y > 100), None) or next((n for n in L if n.id.endswith('id/control_container')), None)
-            if not w: raise Falla('no se sabe dónde empieza la página en la pantalla')
-            self.marcos[k] = (w.x, w.y if w.clase.endswith('WebView') else w.Y)
+            for _ in range(3):
+                L = self.arbol(); w = next((n for n in L if n.clase.endswith('WebView') and n.Y - n.y > 100), None) or next((n for n in L if n.id.endswith('id/control_container')), None)
+                if w: break
+                time.sleep(1)
+            if not w: y = 24 if r['solo'] else 80; self.di(f'Android no dice dónde empieza la página: se prueba a {y} puntos de arriba, y el primer toque lo corrige')
+            self.marcos[k] = (w.x, w.y if w.clase.endswith('WebView') else w.Y) if w else (0, y * self.dens)
         return self.marcos[k]
     def pulsa(self, q, s=12, baja=True):
         """busca eso en la página, baja con el dedo hasta verlo y lo toca. Falla si no sale o si hay algo encima"""
@@ -252,10 +258,12 @@ class Movil:
     def quieta(self, n, s=.8):
         """una captura, cuando ya está todo pintado, con lo que se ve mal, si hay algo"""
         time.sleep(s)
-        try: self.web("new Promise(r=>{setTimeout(()=>r(0),4000);requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>r(1),250))))})", 8)
+        try: self.web("new Promise(r=>{const f=Date.now()+4000,mueve=()=>document.getAnimations&&document.getAnimations().some(a=>{const t=a.effect&&a.effect.getTiming();return a.playState==='running'&&t&&t.iterations!==Infinity});setTimeout(()=>r(0),6000);(function v(){mueve()&&Date.now()<f?setTimeout(v,120):requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>r(1),250)))})()})", 9)
         except Exception: pass
         f = self.foto(n)
-        try: r = self.web(MIRA); self.mira(f'{n}: nada cortado, ni roto, ni fuera de su sitio', not r['mal'], '; '.join(r['mal']) or f"{r['ventana']} a {r['zoom']}, fotos {r['cargadas']} de {r['fotos']}")
+        try:
+            r = self.web(MIRA); mal = [x for x in r['mal'] if x not in self.vistos]; self.vistos.update(mal); ya = len(r['mal']) - len(mal) # lo que ya se ha dicho en otra captura no se repite
+            self.mira(f'{n}: nada cortado, ni roto, ni fuera de su sitio', not mal, '; '.join(mal) or f"{r['ventana']} a {r['zoom']}, fotos {r['cargadas']} de {r['fotos']}" + (f', y {ya} ya dicho' if ya else ''))
         except Exception as e: self.di('no se ha podido mirar por dentro', n, str(e)[:120])
         return f
     def fallos(self, que):
@@ -270,4 +278,5 @@ class Movil:
                 elif m['method'] == 'Runtime.consoleAPICalled' and a['type'] in ('error', 'assert'): L.append('consola: ' + ' '.join(str(x.get('value') or x.get('description') or '') for x in a['args'])[:260])
                 elif m['method'] == 'Log.entryAdded' and a['entry']['level'] == 'error' and a['entry']['source'] != 'intervention': L.append(f"{a['entry']['source']}: {a['entry']['text'][:200]} {a['entry'].get('url', '')[:140]}")
             p.oye = []
+        for x in [x for x in L if 'Failed to install WebAPK' in x]: L.remove(x); self.dato('Chrome apunta', x)
         self.errores += L; return self.mira(f'{que}: sin errores de JavaScript ni cosas que no cargan', not L, ' | '.join(dict.fromkeys(L))[:900])
