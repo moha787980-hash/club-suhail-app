@@ -473,6 +473,8 @@ begin
     insert into intentos_vincular(telefono, user_id) values (tel, auth.uid());
     return jsonb_build_object('error', 'Los datos no coinciden. ' || case p_club when 'kebab' then 'Pregunta al personal del Kebab.' else 'Pide en caja un código para entrar.' end);
   end if;
+  -- con el código de la caja y sin ninguna compra todavía, quien entra es el dueño del teléfono: el que se apuntó antes con su número, a propósito o por error, se queda fuera
+  if length(cif) = 6 and p_club <> 'kebab' and not exists (select 1 from movimientos where cliente_id = c.id) then delete from accesos where cliente_id = c.id and user_id <> auth.uid(); end if;
   insert into accesos(user_id, cliente_id) values (auth.uid(), c.id)
   on conflict (user_id) do update set cliente_id = excluded.cliente_id, creado = now();
   return resumen_cliente(c);
