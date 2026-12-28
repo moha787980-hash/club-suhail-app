@@ -77,7 +77,7 @@ En App Store Connect, **Apps** → **(+)** → **New App**. Una vez para cada un
 | | Supermercado | Kebab |
 |---|---|---|
 | Platforms | iOS | iOS |
-| Name | Supermercado Suhail | Kebab Suhail |
+| Name | Club Suhail Supermercado | Kebab Suhail |
 | Primary Language | Spanish (Spain) | Spanish (Spain) |
 | Bundle ID | `es.suhail.club` | `es.suhail.kebab` |
 | SKU | `suhail-club` | `suhail-kebab` |
@@ -85,7 +85,7 @@ En App Store Connect, **Apps** → **(+)** → **New App**. Una vez para cada un
 
 Acaba con **Create**.
 
-- Si dice que el nombre está cogido: `Supermercado Suhail Fuengirola` o `Kebab Suhail Fuengirola`.
+- Si dice que el nombre está cogido: `Club Suhail Fuengirola` o `Kebab Suhail Fuengirola`.
 - Si sale **Company Name**, es el nombre que se verá debajo de las apps y no se puede cambiar después. Pon el de la empresa, igual que en la cuenta.
 
 ## 6. Subir las dos apps
@@ -200,7 +200,7 @@ Las ofertas, los precios y la carta cambian solos, sin subir nada. Solo hace fal
 **Name**
 
 ```text
-Supermercado Suhail
+Club Suhail Supermercado
 ```
 
 **Subtitle**
@@ -237,7 +237,7 @@ Av. Conde San Isidro, 47, 29640 Fuengirola (Málaga)
 **Keywords**
 
 ```text
-fuengirola,malaga,descuentos,cupones,compra,lista,tickets,club,socio,ahorro,alimentacion,tienda
+fuengirola,malaga,descuentos,cupones,compra,lista,tickets,fidelidad,socio,ahorro,alimentacion,tienda
 ```
 
 **Support URL**
@@ -261,7 +261,7 @@ https://clubsuhail.com/privacidad-supermercado.html
 **Notes**
 
 ```text
-Supermercado Suhail is the loyalty card app of our supermarket in Fuengirola (Málaga, Spain). The app is in Spanish. It sells nothing and takes no payments: customers shop and pay in the store.
+Club Suhail Supermercado is the loyalty card app of our supermarket in Fuengirola (Málaga, Spain). The app is in Spanish. It sells nothing and takes no payments: customers shop and pay in the store.
 
 NO LOGIN NEEDED
 The offers can be seen without an account. On the first screen, tap "Ver las ofertas".
@@ -382,7 +382,7 @@ WHAT THE APP DOES ON THE IPHONE
 All the screens are inside the app. The menu, the list and the card work without a connection, and the screen goes to full brightness while the code is shown, so that the kiosk can read it. It has no third-party ads and no tracking. Home delivery is not part of the app: that button opens Glovo.
 
 OUR OTHER APP
-Supermercado Suhail (es.suhail.club) is not a version of this app. It is the loyalty card of our supermarket, with its own offers, its own card and its own customers.
+Club Suhail Supermercado (es.suhail.club) is not a version of this app. It is the loyalty card of our supermarket, with its own offers, its own card and its own customers.
 ```
 
 ## Para quien toque el código

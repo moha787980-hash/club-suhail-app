@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 const { env } = process, [tienda, archivo] = process.argv.slice(2), ensayo = env.ENSAYO === 'true', API = env.APPLE_API || 'https://api.appstoreconnect.apple.com', WEB = env.APPLE_WEB || 'https://clubsuhail.com';
-const APPS = { supermercado: ['es.suhail.club', 'Supermercado Suhail'], kebab: ['es.suhail.kebab', 'Kebab Suhail'] };
+const APPS = { supermercado: ['es.suhail.club', 'Club Suhail Supermercado'], kebab: ['es.suhail.kebab', 'Kebab Suhail'] };
 if (!APPS[tienda] && tienda !== 'llave') throw new Error('Uso: node apple.mjs supermercado|kebab');
 // Lo que diga sale en el registro y también en la portada del trabajo, que es lo que se ve desde el móvil
 const di = (t) => { console.log(t); if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, t + '\n\n'); };
