@@ -22,6 +22,10 @@
     </activity>
     <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
     <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
+    <!-- la librería la da por declarada: sin estas líneas la app se cierra nada más abrirla -->
+    <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+      <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/inicio" />
+    </activity>
     <!-- los avisos de la web salen con el nombre y el dibujo de la app, no con los de Chrome -->
     <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:exported="true">
       <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/aviso" />

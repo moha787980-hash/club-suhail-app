@@ -4,7 +4,7 @@ Lo que más importa: que Chrome dé por buena la app y la abra a pantalla comple
 import os, re, sys, time, traceback
 from movil import Movil, Falla, SALE, NO, adb, sh, limpio
 
-WEB = 'https://clubsuhail.com/'; APPS = os.environ.get('APPS') or 'app-movil/play/salida'; CHROME = 'com.android.chrome'; SUPER, KEBAB = 'es.suhail.club', 'es.suhail.kebab'; ROTULO = {SUPER: 'Súper Suhail', KEBAB: 'Kebab Suhail'}
+WEB = 'https://clubsuhail.com/'; APPS = os.environ.get('APPS') or 'app-movil/play/salida'; CHROME = 'com.android.chrome'; SUPER, KEBAB = 'es.suhail.club', 'es.suhail.kebab'; ROTULO = {SUPER: 'Club Suhail', KEBAB: 'Kebab Suhail'}
 m = Movil(sys.argv[1] if len(sys.argv) > 1 else 'movil'); esta = lambda s: f"!!document.querySelector({s!r})"; lista = "document.readyState==='complete' && typeof Club!=='undefined'"; portada = "document.querySelector('#portada')&&!document.querySelector('#portada').hidden"
 SOLA = "matchMedia('(display-mode:standalone)').matches"; DE_CHROME = ('/url_bar', '/toolbar', '/title_bar', '/title_url_container', '/close_button', '/custom_tabs_handle_view', '/control_container', '/location_bar')
 
@@ -16,8 +16,12 @@ def barra(L=None): return [x for x in de_chrome(L) if ('/' + x.split(' ')[0]) in
 def tarea(): return ' | '.join(limpio(x)[:150] for x in sh("dumpsys activity activities | grep -E '(Hist|\\* Hist) ?#|ActivityRecord\\{' | grep -E 'suhail|chrome' | head -8").split('\n'))
 def abierta(que, cond=lista, s=45, foto=''):
     """espera a que la app enseñe eso y mira que no se vea nada de Chrome"""
-    ok = m.elige(SOLA, s) and m.hasta(f'{lista} && ({cond})', 25); m.mira(f'{que}: se abre la tienda', ok, m.encima() if ok else f'{m.encima()} {m.dicen()[:14]}'); time.sleep(1.5); L = m.arbol(); b = barra(L); w = next((x for x in L if x.clase.endswith('WebView')), None)
+    ok = m.elige(SOLA, s) and m.hasta(f'{lista} && ({cond})', 25); m.mira(f'{que}: se abre la tienda', ok, m.encima() if ok else f'{m.encima()} {m.dicen()[:14]}'); ok or rota(); time.sleep(1.5); L = m.arbol(); b = barra(L); w = next((x for x in L if x.clase.endswith('WebView')), None)
     m.mira(f'{que}: a pantalla completa, sin la barra de la dirección', ok and not b, f"{b} de Chrome se ve {de_chrome(L)[:12]} · la página va de {w and (w.x, w.y, w.X, w.Y)} en {m.ancho}x{m.alto}"); foto and m.quieta(foto, .3); return ok
+
+def rota():
+    """por qué se ha cerrado la app, si se ha cerrado ella sola"""
+    v = sh("logcat -b crash -d -v brief | grep -v '^-' | tail -14"); v and m.di('SE HA CERRADO SOLA:', limpio(v)[:900]); sh('logcat -b crash -c')
 
 def pon_apps():
     m.dato('Android', f"{sh('getprop ro.build.version.release')} (API {m.api}), {m.ancho}x{m.alto} a {round(m.dens * 160)}"); m.dato('Chrome', m.version()); m.dato('Servicios de Google', m.version('com.google.android.gms'))
@@ -48,7 +52,7 @@ def portada_():
     banderas('--disable-fre --no-first-run --no-default-browser-check --disable-search-engine-choice-screen'); cierra(SUPER); m.casa(); t = time.time(); r = toca_icono(SUPER); m.foto('P2-arranque-0'); m.foto('P2-arranque-1'); m.foto('P2-arranque-2'); m.dato('Android dice', limpio(r)[:200]); ok = abierta('desde el icono', portada, 45, 'P2-portada'); m.dato('del icono a la portada', f'{time.time() - t:.1f} s, con las capturas de por medio'); m.dato('actividades', tarea())
     if not ok: return
     m.dato('la web sabe que está puesta', m.web("location.href+' · '+document.referrer+' · guardar '+(typeof Cartera!=='undefined'?!Cartera.puesta:'?')")); m.mira('los tres botones de la portada', m.web("[...document.querySelectorAll('.bot a')].filter(a=>a.offsetHeight).map(a=>a.innerText.trim()).join('|')").startswith('Crear mi cuenta|Ya soy socio|Ver las ofertas'), m.web("[...document.querySelectorAll('.bot a')].filter(a=>a.offsetHeight).map(a=>a.innerText.trim()).join('|')"))
-    m.mira('no pide permiso de avisos al entrar', not m.busca('permitir|allow', clase='Button'), sh(f"dumpsys package {SUPER} | grep POST_NOTIFICATIONS")[:160]); m.pulsa('=Ver las ofertas'); m.mira('«Ver las ofertas» enseña las ofertas', m.hasta("Club.en==='ofertas' && document.querySelectorAll('.of2').length>0", 25), m.web('Club.en')); m.quieta('P3-ofertas', 2)
+    m.mira('al dejar pulsado el icono no sale nada en inglés', 'SITE_SETTINGS' not in sh(f'dumpsys shortcut {SUPER}'), sh(f'dumpsys shortcut {SUPER} | grep -i -A3 shortcutinfo')[:200]); m.mira('no pide permiso de avisos al entrar', not m.busca('permitir|allow', clase='Button'), sh(f"dumpsys package {SUPER} | grep POST_NOTIFICATIONS")[:160]); m.pulsa('=Ver las ofertas'); m.mira('«Ver las ofertas» enseña las ofertas', m.hasta("Club.en==='ofertas' && document.querySelectorAll('.of2').length>0", 25), m.web('Club.en')); m.quieta('P3-ofertas', 2)
     m.pulsa('.of2'); m.hasta(esta('#mod.on'), 6); m.quieta('P3-oferta'); m.atras(); m.mira('atrás cierra la oferta y sigue en la app', m.web(f"!document.querySelector('#mod.on')&&Club.en==='ofertas'"), m.encima()); m.fallos('la portada y las ofertas')
 
 def cuenta():
@@ -98,7 +102,7 @@ def gira():
 
 def recientes():
     """en la lista de apps abiertas sale con su nombre, no como Chrome"""
-    cierra(SUPER); m.casa(); toca_icono(SUPER); abierta('para ver las apps abiertas', portada); m.tecla(187); time.sleep(3); m.foto('P10-recientes'); L = [x.t for x in m.arbol() if x.t]; m.mira('en las apps abiertas sale «Súper Suhail»', any('Súper Suhail' in x for x in L), L[:14]); m.casa()
+    cierra(SUPER); m.casa(); toca_icono(SUPER); abierta('para ver las apps abiertas', portada); m.tecla(187); time.sleep(3); m.foto('P10-recientes'); L = [x.t for x in m.arbol() if x.t]; m.mira(f'en las apps abiertas sale «{ROTULO[SUPER]}»', any(ROTULO[SUPER] in x for x in L), L[:14]); m.casa()
     sh(f'input swipe {m.ancho // 2} {int(m.alto * .75)} {m.ancho // 2} {int(m.alto * .15)} 250'); time.sleep(2); L = m.arbol(); n = next((x for x in L if x.t == ROTULO[SUPER]), None); m.foto('P10-cajon'); m.mira('el icono sale con las demás apps', n, [x.t for x in L if x.t][:30])
 
 def kebab():
