@@ -105,4 +105,6 @@ body[data-en=plato] .nav,body[data-en=pedido] .nav,body[data-en=kiosco] .nav,bod
 /* con la página ampliada (letra grande de Android) la pantalla mide la mitad: manda el texto. Con la foto al lado salía una letra por línea */
 @media(max-width:299px){.kl{grid-template-columns:minmax(0,1fr) 34px}.li,.kl.mal{grid-template-columns:minmax(0,1fr)}.kl>img,.li>img{display:none}}
 @media(max-width:259px){.platos{grid-template-columns:minmax(0,1fr)}.platos .pl-f{aspect-ratio:1.95}#barra b,.pie .cta>b,.alm>img{display:none}.pie .cta{padding:0 10px}.cuenta.g button{width:34px}}
+/* iOS hasta 14 y Chrome hasta 87 no entienden aspect-ratio y las fotos de la carta medían 0 de alto: el hueco lo hace un relleno, que va por el ancho (100 / 1.14 y 100 / 1.95) */
+@supports not (aspect-ratio:1){.pl-f::before{content:"";display:block;padding-top:87.7%}.platos>:last-child:nth-child(odd) .pl-f::before{padding-top:51.3%}@media(max-width:259px){.platos .pl-f::before{padding-top:51.3%}}}
 @media(prefers-reduced-motion:reduce){.pasos .va i,.esq,.mira{animation:none!important}}

@@ -10,7 +10,7 @@ const enDia = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', o 
 const hora = (f) => new Date(f).toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
 const pon = (c) => (c == null || Number.isNaN(c) ? '' : (c / 100).toFixed(2).replace('.', ','));
 // «6,50», «6.5» o «6 €», en céntimos. Vacío: null. Si no se entiende: NaN
-const suave = (t) => { t = String(t ?? '').replace(/[\s€]/g, '').replace(',', '.'); return !t ? null : /^\d{1,4}(\.\d{1,2})?$/.test(t) ? Math.round(t * 100) : NaN; };
+const suave = (t) => { t = String(t == null ? '' : t).replace(/[\s€]/g, '').replace(',', '.'); return !t ? null : /^\d{1,4}(\.\d{1,2})?$/.test(t) ? Math.round(t * 100) : NaN; };
 const cent = (t, que = 'El precio') => { const c = suave(t); if (Number.isNaN(c)) throw new Error(`${que} no se entiende. Ponlo así: 6,50`); return c; };
 // el dinero, con su punto en los miles: «1.234,50 €»
 const din = G.din = (c) => eur(c).replace(/\B(?=(\d{3})+,)/g, '.');
@@ -23,7 +23,7 @@ const cuantos = (n, uno, varios) => `${num(n)}\u00a0${n === 1 ? uno : varios}`;
 // Si se abre encima de una ficha a medio cambiar, «Cancelar» vuelve a ella con lo que se había escrito
 const avisa = G.avisa = (titulo, pasa, boton, hace, rojo = true) => {
   const h = $('#mod.on .sheet'), ficha = h && [...h.childNodes], s = modal(`<h3>${titulo}</h3><p class="sub">${pasa}</p><button class="cta${rojo ? ' red' : ''}" id="ok">${boton}</button><button class="cta ghost" id="no">Cancelar</button>`);
-  $('#no', s).onclick = () => (ficha ? s.replaceChildren(...ficha) : cerrarModal()); $('#ok', s).onclick = (e) => seguro(async () => { const t = await hace(); if (!t) return; cerrarModal(); toast(t); await G.pinta(); }, e.target);
+  $('#no', s).onclick = () => { if (!ficha) return cerrarModal(); s.textContent = ''; s.append(...ficha); }; $('#ok', s).onclick = (e) => seguro(async () => { const t = await hace(); if (!t) return; cerrarModal(); toast(t); await G.pinta(); }, e.target);
 };
 // Lo nuevo entra una sola vez. Si se corta justo cuando contestan, no se sabe si ha entrado: antes de repetirlo se mira en la base, aunque se haya cerrado la ventana.
 // que: lo que se guarda, entero. nom: cómo se llama. hace: lo guarda. ya: si está en la base
@@ -43,7 +43,7 @@ G.mete = async (tabla, fila, nom, como, hace = () => Api.ins(tabla, fila)) => {
   return G.unaVez(tabla, que, nom, hace, async () => (await Api.sel(tabla, `select=id&id=gt.${u ? u.id : 0}${f}`)).length > 0);
 };
 // De una ficha se manda solo lo que se ha cambiado en ella: lo demás lo puede haber cambiado otro mientras estaba abierta
-G.cambia = async (tabla, cual, d, x) => { const va = Object.fromEntries(Object.entries(d).filter(([k, v]) => JSON.stringify(v ?? null) !== JSON.stringify(x[k] ?? null))); if (Object.keys(va).length) await Api.upd(tabla, cual, va); Object.assign(x, copia(va)); };
+G.cambia = async (tabla, cual, d, x) => { const va = Object.fromEntries(Object.entries(d).filter(([k, v]) => JSON.stringify(v == null ? null : v) !== JSON.stringify(x[k] == null ? null : x[k]))); if (Object.keys(va).length) await Api.upd(tabla, cual, va); Object.assign(x, copia(va)); };
 // Cambiar un dato (un precio, el horario, «agotado», la pausa) se puede repetir sin miedo: si se corta, se manda otra vez antes de decir que no ha podido
 const fijo = async (f) => { const t = Date.now(); try { return await f(); } catch (e) { if (!e.red || Date.now() - t > 4000) throw e; await new Promise((r) => setTimeout(r, 700)); return f(); } };
 for (const k of ['upd', 'del']) { const f = Api[k]; Api[k] = (...a) => fijo(() => f.apply(Api, a)); }
@@ -404,7 +404,7 @@ G.ponCarga = (n, alDia) => {
   const caja = $('#imp'), ser = $('#ser'), serie = () => (esKebab() ? $('[aria-pressed=true]', ser).dataset.v : ser.value), pinta = () => { const [t, f, k] = CARGA[serie()] || []; if (t) { $('#caT').textContent = G.off && k || t; $('#csvT').textContent = f; } };
   if (esKebab()) { ser.onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; $$('button', ser).forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#ir').innerHTML = ''; pinta(); }; pinta(); }
   caja.oninput = () => { G.sucio = !!caja.value.trim(); };
-  $('#csv').onchange = (e) => { const f = e.target.files[0]; if (f) seguro(async () => { const t = await f.text(); e.target.value = ''; if (/^PK\u0003|\u0000/.test(t)) throw new Error('Ese archivo es de Excel y aquí no se puede leer. Elige el que acaba en .csv, o copia la columna y pégala.');
+  $('#csv').onchange = (e) => { const f = e.target.files[0]; if (f) seguro(async () => { const t = await new Response(f).text(); e.target.value = ''; if (/^PK\u0003|\u0000/.test(t)) throw new Error('Ese archivo es de Excel y aquí no se puede leer. Elige el que acaba en .csv, o copia la columna y pégala.');
     const l = t.split(/\r\n|\r|\n/).filter((x) => /\d/.test(x)); if (!l.length) throw new Error('Ese archivo no tiene números');
     // cargar una lista en el sitio de la otra no se puede deshacer. Si el archivo dice en su nombre para qué es (el de herramientas/numeros.py lo dice), se pone solo en el suyo
     const nom = f.name.normalize(), va = /m[oó]vil/i.test(nom) ? 'kebab-movil' : /pl[aá]stic|impren|impres/i.test(nom) ? 'kebab' : ''; if (esKebab() && va) $(`[data-v="${va}"]`, ser).click();
