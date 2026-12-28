@@ -225,7 +225,7 @@ Con la app puedes:
 
 Cómo se ganan los puntos y cuánto valen lo tienes en la app, en «Premios» y en las condiciones del club.
 
-Las ofertas se ven sin cuenta. Para sumar puntos, crea la tuya con tu nombre y tu teléfono, sin contraseñas. Hay que tener 18 años o más. La puedes borrar desde la app cuando quieras.
+Para ver las ofertas y sumar puntos, crea tu cuenta con tu nombre y tu teléfono, sin contraseñas. Hay que tener 18 años o más. La puedes borrar desde la app cuando quieras.
 
 Supermercado Suhail
 Av. Conde San Isidro, 47, 29640 Fuengirola (Málaga)
@@ -308,7 +308,7 @@ Luego, en Play Console, en **Datos de inicio de sesión**:
 5. Guarda.
 
 ```text
-No login needed to browse: on the red cover tap "Ver las ofertas". To sign in: "Ya soy socio", type the phone and the 4 digits above, "Entrar". No SMS. "Mi código" is the code the cashier scans in our supermarket. Points come from purchases there, so this account has 0. To test creating and deleting an account, use a new one: "Crear mi cuenta", any name, phone 999 + any 6 digits, tick the first box (18 or older). To delete it: person icon, "Borrar mi cuenta", tap it again. App in Spanish.
+Browse without login: "Ahora no". Offers need login. To sign in: "Ya soy socio", type the phone and the 4 digits above, "Entrar". No SMS. "Mi código" is the code the cashier scans in our supermarket. Points come from purchases there, so this account has 0. To test creating and deleting an account, use a new one: "Crear mi cuenta", any name, phone 999 + any 6 digits, tick the first box (18 or older). To delete it: person icon, "Borrar mi cuenta", tap it again. App in Spanish.
 ```
 
 - El teléfono y las 4 cifras van solo en Play Console, no aquí: esta página la puede ver cualquiera.
