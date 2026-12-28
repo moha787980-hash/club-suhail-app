@@ -1,5 +1,5 @@
 diff --git a/web/css/app.css b/web/css/app.css
-index f74db59..2cde238 100644
+index 9140e1e..53e9dd7 100644
 --- a/web/css/app.css
 +++ b/web/css/app.css
 @@ -69,7 +69,7 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
@@ -11,22 +11,6 @@ index f74db59..2cde238 100644
  .nav .cod{align-self:end;font-size:14.5px;gap:5px}.nav .cod span{display:grid;place-items:center;width:74px;height:74px;margin-top:-36px;border-radius:50%;background:var(--cod);color:var(--cod-ink);border:5px solid var(--nav)}.nav .cod svg{width:36px;height:36px}
  .nav .cod i{position:absolute;margin:-36px 0 0 58px;min-width:26px;height:26px;border-radius:99px;background:#0C7A3E;color:#fff;font:700 15px/26px var(--txt);text-align:center}
  
-@@ -111,3 +111,5 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
- /* premio en un móvil bajito, con QR y barras: todo a la vista sin bajar */
- @media(max-height:760px){#codigo.barras .cuales~.qr>svg{width:clamp(136px,calc(var(--h)*80 - 328px),230px);min-width:0}#codigo.barras .cuales~.abj b,#codigo.barras .cuales~.abj{font-size:15px;margin-top:0}#codigo.barras .cuales~.guarda+.abj{margin-top:8px}#codigo .num.letras{font-size:36px}#codigo .que{margin-top:4px}}
- @media(max-height:600px){#codigo.barras .cuales~.qr>svg{width:150px}#codigo.barras .cuales~.qr .bar svg{height:64px}}
-+/* Chrome 74 a 78 no entiende min(), max() ni clamp(): el código y el marco de la cámara, con las mismas medidas a mano */
-+@supports not (width:min(1px,2px)){#codigo .qr>svg{width:calc(100vh - 330px);max-width:calc(100vw - 48px)}#codigo.barras .qr>svg{width:calc(80vh - 245px);min-width:170px;max-width:78vw}#codigo .bar svg{width:100%;max-width:340px}#codigo .que{font-size:18px}#cam .marco{width:240px;height:240px}}
-diff --git a/web/css/pedir.css b/web/css/pedir.css
-index 5e8e544..5480188 100644
---- a/web/css/pedir.css
-+++ b/web/css/pedir.css
-@@ -108,3 +108,5 @@ body[data-en=plato] .nav,body[data-en=pedido] .nav,body[data-en=kiosco] .nav,bod
- /* iOS hasta 14 y Chrome hasta 87 no entienden aspect-ratio y las fotos de la carta medían 0 de alto: el hueco lo hace un relleno, que va por el ancho (100 / 1.14 y 100 / 1.95) */
- @supports not (aspect-ratio:1){.pl-f::before{content:"";display:block;padding-top:87.7%}.platos>:last-child:nth-child(odd) .pl-f::before{padding-top:51.3%}@media(max-width:259px){.platos .pl-f::before{padding-top:51.3%}}}
- @media(prefers-reduced-motion:reduce){.pasos .va i,.esq,.mira{animation:none!important}}
-+/* Chrome 74 a 78, sin min(): la foto del plato y los QR, a mano */
-+@supports not (width:min(1px,2px)){.fi-f{height:45vh;max-height:356px}.kq svg{width:80vw;max-width:276px}.cqr svg{width:60vw;max-width:220px}}
 diff --git a/web/img/icon-kebab-m-192.png b/web/img/icon-kebab-m-192.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..cfbef76c6e56eae60203a52fe4fa7dccbc639572
@@ -1510,7 +1494,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/web/index.html b/web/index.html
-index 41b8c9e..9dc9edf 100644
+index b06b17d..3ca00ab 100644
 --- a/web/index.html
 +++ b/web/index.html
 @@ -37,7 +37,7 @@ h1{margin:10px 0 14px;overflow-wrap:anywhere}.enlace{color:var(--blue);text-deco
@@ -1522,24 +1506,18 @@ index 41b8c9e..9dc9edf 100644
  .tar{border-radius:20px;background:var(--ese) 0 0/54.25% auto no-repeat,var(--club);color:#fff;padding:12px 16px 14px;margin:4px 0 12px;overflow:hidden}
  .tar .n{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;padding:0 2px}.tar .n b{color:#fff;font:800 44px/1 Montserrat,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.tar .n span{font-weight:700;font-size:17px}.tar .n .vale{margin-left:auto;color:#fff;font-weight:600;font-size:15.5px}
  .tar .k{display:block;width:100%;margin-top:9px;padding:10px 8px 8px;border-radius:12px;background:#fff;color:var(--ink);text-align:center}.tar .k svg{display:block;width:100%;height:70px}.tar .k text{display:none}.tar .k span{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 8px;font-weight:600;font-size:15px}.tar .k u{text-decoration:none;color:var(--blue);font-weight:700}
-@@ -54,6 +54,7 @@ h1{margin:10px 0 14px;overflow-wrap:anywhere}.enlace{color:var(--blue);text-deco
+@@ -52,8 +52,9 @@ h1{margin:10px 0 14px;overflow-wrap:anywhere}.enlace{color:var(--blue);text-deco
+ .o-b{display:flex;flex-direction:column;flex:1;gap:10px;padding:0 14px 16px}.o-b>span:first-child{order:2}.o-b>span:only-child{margin-top:12px}.o-b b{display:block;font-weight:700;font-size:17px;line-height:1.22}.o-b small{display:block;margin-top:3px;color:var(--mut);font-size:15px}.o-b .pz,.ver .pz{color:var(--red);font-weight:600}.o-b .so,.ver .so{color:var(--blue);font-weight:700}
+ .pt{align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px;max-width:100%;margin:-22px 0 0 -2px;padding:7px 13px 8px;border-radius:10px;background:var(--gold);color:var(--ink);position:relative}.pt b{display:flex;align-items:flex-start;font:800 38px/.92 Montserrat,sans-serif;letter-spacing:-.05em}.pt sup{font-size:.52em;line-height:1.05;margin-left:2px;letter-spacing:-.03em}.pt u{text-decoration:none;font-size:.52em;line-height:1.05;margin-left:3px}.pt span{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px}.pt s,.pt i{font:600 14.5px/1.1 Montserrat,sans-serif;font-style:normal;white-space:nowrap}.pt.tx b{font-size:26px;letter-spacing:-.02em}
  .ofs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.ofs .g{grid-column:1/-1}.ofs .of2:not(.g) .pt{padding:6px 10px 7px}.ofs .of2:not(.g) .pt b{font-size:29px}.ofs .of2:not(.g) .pt s,.ofs .of2:not(.g) .pt i{font-size:13px}.ofs .of2:not(.g) .et{font-size:13px;padding:6px 9px}.ofs .of2:not(.g) .o-b{padding:0 12px 14px}.ofs .of2:not(.g) .o-b>span:first-child b{font-size:15.5px}.ofs .of2:not(.g) .foto{height:152px}.ofs .of2:last-child:nth-child(even){grid-column:1/-1}.ofs .of2:last-child:nth-child(even) .foto{height:200px}
- .ver .pt{width:max-content;margin:14px 0 4px}/* Chrome hasta el 87 mide la etiqueta unas décimas de menos y bajaba el precio a otra línea: ahí, dos píxeles de sobra al final */@supports not (aspect-ratio:1){.pt::after,.pt span::after{content:"";width:2px;flex:0 0 0px;min-width:0;margin-left:-9px}.pt span::after{margin-left:-7px}}.ver .et{font-style:normal;font-size:15px;padding:7px 12px}.ver .foto{height:240px}/* abierta, igual de grande que en su ficha */@media(min-height:500px){.ver .foto.apoya img{object-fit:cover;padding:18px 0 0}}
+-.ver .pt{width:max-content;margin:14px 0 4px}/* Chrome hasta el 87 mide la etiqueta unas décimas de menos y bajaba el precio a otra línea: ahí, dos píxeles de sobra al final */@supports not (aspect-ratio:1){.pt::after,.pt span::after{content:"";width:2px;flex:0 0 0px;min-width:0;margin-left:-9px}.pt span::after{margin-left:-7px}}.ver .et{font-style:normal;font-size:15px;padding:7px 12px}.ver .foto{height:240px}/* abierta, igual de grande que en su ficha */@media(min-height:500px){.ver .foto.apoya img{object-fit:cover;padding:18px 0 0}}
++.ver .pt{width:max-content;margin:14px 0 4px}/* Chrome, en Android y al menos hasta el 124, mide la etiqueta unas décimas de menos y bajaba el precio a otra línea: dos píxeles de sobra al final */.pt::after,.pt span::after{content:"";width:2px;flex:0 0 0px;min-width:0;margin-left:-9px}.pt span::after{margin-left:-7px}.ver .et{font-style:normal;font-size:15px;padding:7px 12px}.ver .foto{height:240px}/* abierta, igual de grande que en su ficha */@media(min-height:500px){.ver .foto.apoya img{object-fit:cover;padding:18px 0 0}}
  /* en los móviles bajitos, todo un poco más junto: que se vea ya el precio de la primera oferta */
 +@media(max-width:389px){.tt h1{font-size:18px}.tt .cs{width:100px}}
  @media(max-height:700px){.tt{margin:1px 2px 6px}.tt h1{font-size:18px}.tt .cs{width:108px}.tar .k svg{height:54px}.sobre{margin-top:18px}.vitr .of2 .foto{height:126px}.vitr .of2 .et{top:8px;font-size:13.5px;padding:5px 10px}.ver .foto{height:24vh;height:24dvh}}
  /* las pantallas de dentro: título con su flecha de volver */
  .arr2{display:flex;align-items:center;gap:4px;margin:0 0 6px -8px}.arr2 h1{flex:1;margin:0 8px 0 0;font-size:clamp(19px,5.6vw,22px)}.volver:empty{flex:none;justify-content:center;width:46px;margin:0}.volver:empty::before{margin-left:5px}
-@@ -131,6 +132,8 @@ h1{margin:10px 0 14px;overflow-wrap:anywhere}.enlace{color:var(--blue);text-deco
- /* iOS 12 a 14.4 y Chrome 80 a 83 no separan con gap lo que va en fila: ahí se separa con márgenes, y los iconos de los botones redondos se centran con flex (en Chrome hasta 82 un botón no puede ser rejilla). Chrome 84 a 86 sí separa: no conoce inset, pero sí appearance, y con las dos preguntas se queda fuera. En los demás esto no hace nada */
- .of2,.pmini{align-items:stretch}/* y en Chrome viejo un botón con flex encoge lo que lleva dentro: la foto, mientras llega */
- @supports (not (inset:0)) and (not (appearance:none)){.tt>*+*,.vitr>*+*,.li-m>*+*,.chk>*+*,.fila>*+*,.uc .a>*+*,.tk .t p>*+*{margin-left:12px}.tar .va>span{margin-right:12px}.tira>*+*{margin-left:12px!important}.cab .d>*+*,.cuales>*+*,.filtros>*+*{margin-left:8px}.apunta>*+*,.sue button>*+*{margin-left:9px}.arr2>.volver{margin-right:4px}.lista .pr:last-child:nth-child(odd)>.b{margin-left:16px}.pt::after,.pt span::after{margin-left:0}.pt>:not(:last-child),.tar .n>:not(:last-child),.pill>i,.cta>svg:first-child,.tengo h1>i,.gana>i{margin-right:9px}.pvp>:not(:last-child){margin-right:7px}.lis.t>span{margin-left:7px}.o-b>.pt{margin-bottom:10px}.aho>b,.dts li>:not(:last-child){margin-right:14px}@media(max-width:380px){.dts li>:not(:last-child){margin-right:10px}}.leg>a{margin:0 10px}.dosb{margin:0 -5px}.dosb>.cta{margin-left:5px;margin-right:5px}.sue button{margin:0 9px 9px 0}.nav svg,.nav .cod span{margin-bottom:4px}.pr .b>:not(:last-child){margin-bottom:4px}.of .abre .b>:not(:last-child){margin-bottom:5px}.lema>img{margin-top:5vh}@media(min-aspect-ratio:1/1){.lema>img{margin:0 0 0 5vw}}.lis:not(.t),.yo,.li-x,.apunta button,#codigo .x{display:flex;align-items:center;justify-content:center}}
-+/* Chrome 74 a 78, el que trae de fábrica un Android 10, no entiende min(), max() ni clamp(): el logo de la portada salía enorme y sin el nombre del club. Las mismas medidas, a mano */
-+@supports not (width:min(1px,2px)){.nav .cod span{width:58px}.vitr .of2{flex:0 0 76%}.arr2 h1{font-size:20px}.alta{height:34vh;min-height:118px;max-height:63.1vw}.alta .nom{font:700 16px/1.2 Montserrat,sans-serif}.tj .cs{width:100%;max-width:160px}.tk footer svg{width:100%;max-width:340px}.lema .cs{width:84.6vw;max-width:460px}.lema img{width:59vw;max-width:320px}@media(min-aspect-ratio:1/1){.lema .cs{width:44vw}.lema img{width:24.8vw}}}
- </style></head>
- <body>
- <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="club" viewBox="176 595 1041 146"><path d="M265.5 617.2 255.8 628.6Q243.9 619.1 230.8 619.1Q214.7 619.1 204.8 631.5Q195 643.8 195 671.2Q195 697.9 204.7 710.6Q214.5 723.2 230.6 723.2Q238.9 723.2 245.1 720.4Q251.3 717.6 258.2 712.5L267 723.8Q261 730 251.6 734.1Q242.3 738.3 230.1 738.3Q214.3 738.3 202 730.5Q189.7 722.7 182.9 707.6Q176 692.5 176 671.2Q176 650 183.1 634.9Q190.3 619.8 202.5 612.1Q214.7 604.4 229.7 604.4Q241.3 604.4 249.3 607.4Q257.3 610.4 265.5 617.2ZM287.7 716.5V597.3L304.9 595.2V716.1Q304.9 720.2 306.4 722.1Q307.8 724 311.1 724Q314.7 724 317.5 722.9L322 734.9Q315.8 738.3 308.3 738.3Q298.8 738.3 293.2 732.5Q287.7 726.8 287.7 716.5ZM417.2 736H402.4L401.1 720.6Q395.4 729.8 388.1 734Q380.8 738.3 370.3 738.3Q357.3 738.3 350 730.4Q342.7 722.5 342.7 708V637.1H359.9V706.2Q359.9 716.3 363.5 720.5Q367.1 724.7 375.1 724.7Q389.6 724.7 399.9 707.7V637.1H417.2ZM534.9 686.4Q534.9 701.8 530.2 713.6Q525.5 725.3 516.7 731.8Q507.9 738.3 496 738.3Q480.4 738.3 469.8 725.1L468.1 736H452.9V597.3L470.1 595.2V649.5Q480.8 634.8 498.1 634.8Q515 634.8 524.9 648.4Q534.9 662 534.9 686.4ZM516.3 686.4Q516.3 666.4 510.3 657.4Q504.3 648.5 493.2 648.5Q480.1 648.5 470.1 663.9V711.2Q474.1 717.4 479.8 721Q485.5 724.6 491.9 724.6Q503.3 724.6 509.8 715.3Q516.3 706 516.3 686.4ZM700.8 619.5 683.6 639.7Q670.4 629.1 655.5 629.1Q648.6 629.1 645 631.6Q641.4 634 641.4 638.5Q641.4 641.9 643.4 644.1Q645.4 646.3 650 648.1Q654.6 650 665 653.4Q685.7 660 694.8 670Q704 680 704 697.3Q704 709.9 697.3 719.6Q690.6 729.3 678.1 734.8Q665.7 740.3 648.8 740.3Q631.4 740.3 618.2 734.8Q605 729.3 596 720.5L615 699.6Q629.9 712.4 647.2 712.4Q655.3 712.4 659.5 709.1Q663.6 705.8 663.6 700.5Q663.6 696.6 661.8 693.9Q660.1 691.3 655.5 689Q651 686.8 642.3 684.1Q619.5 677 610.5 666.9Q601.5 656.8 601.5 641.7Q601.5 629.5 608.1 620.4Q614.7 611.4 626.2 606.5Q637.8 601.6 652.3 601.6Q682.3 601.6 700.8 619.5ZM821.9 692Q821.9 705.8 815.9 716.7Q809.8 727.6 797.6 734Q785.3 740.3 767.4 740.3Q740.5 740.3 726.7 727.3Q713 714.3 713 692V605.4H751.8V690.9Q751.8 702 755.5 707.2Q759.2 712.4 767.4 712.4Q775.7 712.4 779.4 707.2Q783.1 702 783.1 690.9V605.4H821.9ZM905 736.5V683.6H875V736.5H836.2V605.4H875V653.8H905V605.4H943.8V736.5ZM1028.8 736.5 1023.7 711.1H992.6L987.7 736.5H947.2L985.4 605.4H1031.8L1069.8 736.5ZM998 683.9H1018.2L1008 632.5ZM1112 605.4V736.5H1073.2V605.4ZM1167 605.4V706.7H1216.6L1212.6 736.5H1128.2V605.4Z"/></symbol></svg>
-@@ -184,7 +187,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o
+@@ -186,7 +187,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o
      +(cu.length?sobre('Cupones para ti','ofertas')+tira(cu.map(o=>this.oferta(o))):'')
      +Super.ultima()
      +(pr.length?sobre('Cambia tus puntos','premios')+tira(pr.map(x=>`<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b">${moneda} <b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)):'')
@@ -1548,18 +1526,8 @@ index 41b8c9e..9dc9edf 100644
  // ---- ofertas y cupones ----
  // hasta qué día vale, dicho con el día: «Quedan 5 días» obliga a hacer la cuenta
  Club.plazo=o=>{if(!o.hasta)return '';const d=Math.round((new Date(o.hasta)-new Date(new Date().toLocaleDateString('sv-SE')))/864e5);return d<0?'Ya ha terminado':!d?'Último día':d===1?'Solo hasta mañana':`Hasta el ${dia(o.hasta).slice(0,d<300?5:10)}`};
-diff --git a/web/js/api.js b/web/js/api.js
-index 2746830..d22acac 100644
---- a/web/js/api.js
-+++ b/web/js/api.js
-@@ -1,4 +1,5 @@
- /* Club Suhail · conexión con Supabase (REST directo, sin librerías). Las páginas lo piden como «js/api.js?2»: con el nombre a secas, el navegador de quien acaba de abrir la app de antes les daría la suya, que guarda 10 minutos, y no arrancan */
-+if (!Object.fromEntries) Object.fromEntries = (l) => { const o = {}; for (const [k, v] of l) o[k] = v; return o; }; // Chrome hasta el 72 (un Android 9 sin poner al día) no lo trae, y sin él la app se queda en blanco
- const CFG = window.CLUB_CONFIG;
- const SKEY = 'clubSuhail.sesion.' + (CFG.app || 'app');
- 
 diff --git a/web/js/cartera.js b/web/js/cartera.js
-index 5df2b1b..4c7c157 100644
+index 9592171..e2c08c9 100644
 --- a/web/js/cartera.js
 +++ b/web/js/cartera.js
 @@ -20,9 +20,12 @@ const Cartera = {
@@ -1576,20 +1544,30 @@ index 5df2b1b..4c7c157 100644
    // El aviso de instalar llega cuando quiere, y al guardarla se dice ahí mismo: los botones que ya están en una ventana cambian solos
    cambia() { for (const g of $$('#mod .guarda')) redibuja(g, this.botones(g.dataset.n, g.dataset.de)); },
  
+@@ -34,7 +37,7 @@ const Cartera = {
+     if (this.apple && this.comparte(a)) try { await navigator.share({ files: [a] }); return hecho('Hecho. Si has tocado «Guardar imagen», está en tus fotos.'); } catch (e) { if (/Abort|InvalidState/.test(e.name)) return; } // también la puede haber mandado por WhatsApp, y eso no lo dice el móvil. Si falla con uno de esos dos, ha cerrado el menú o ya estaba abierto
+     if (this.marco || this.apple || /; wv\)/.test(navigator.userAgent)) return this.enGrande(a); // dentro de otra app (Facebook, Instagram) tampoco se descarga nada
+     const l = document.createElement('a'), u = URL.createObjectURL(a); l.href = u; l.download = a.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
+-    hecho('Foto guardada. Está en Descargas.');
++    hecho('Búscala en Descargas. Si no está, guárdala otra vez.'); // el móvil no dice si se ha guardado: sin permiso (Android 9) no queda nada
+   },
+   // Lo que funciona en cualquier sitio: la foto a la vista y el dedo encima
+   async enGrande(a) {
 diff --git a/web/js/club.js b/web/js/club.js
-index cf17c03..724ed44 100644
+index cf17c03..734883b 100644
 --- a/web/js/club.js
 +++ b/web/js/club.js
-@@ -56,6 +56,8 @@ const Club = {
+@@ -56,6 +56,9 @@ const Club = {
      addEventListener('hashchange', () => { if (this.abierto) this.cierraCodigo(); this.ve(location.hash.slice(1), true); });
      addEventListener('online', () => this.trae()); addEventListener('offline', () => { this.sinRed = true; this.pinta(); });
      document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.trae(); if (this.abierto) this.despierta(); } });
 +    // hasta Chrome 107 el teclado encoge la página: el menú de abajo se subía encima de él y tapaba lo que se escribe. Mientras se escribe, se quita
-+    let alto = innerHeight, ancho = innerWidth; addEventListener('resize', () => { const a = document.activeElement, t = /^(INPUT|TEXTAREA)$/.test(a && a.tagName) && a.type !== 'checkbox'; if (!t || innerWidth !== ancho) { alto = innerHeight; ancho = innerWidth; } document.body.classList.toggle('teclea', t && innerHeight < alto - 120); });
++    let alto = 0, ancho = 0; const teclea = () => { if (innerWidth !== ancho) { ancho = innerWidth; alto = 0; } alto = Math.max(alto, innerHeight); const a = document.activeElement; document.body.classList.toggle('teclea', innerHeight < alto - 120 && /^(INPUT|TEXTAREA)$/.test(a && a.tagName) && a.type !== 'checkbox'); };
++    teclea(); addEventListener('resize', teclea); addEventListener('focusout', () => setTimeout(teclea, 500)); // con la espera, el menú no vuelve debajo del dedo que está tocando la casilla
      const pone = (e) => { this.instalar = e; this.pinta(); Cartera.cambia(); }; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); if (Cartera.android) pone(e); }); addEventListener('appinstalled', () => { Cartera.puso = true; pone(null); }); // en un ordenador no se ofrece: la tarjeta se lleva en el móvil
      document.addEventListener('click', (e) => this.toca(e));
      const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; // el botón de volver de Android
-@@ -291,7 +293,7 @@ const Club = {
+@@ -291,7 +294,7 @@ const Club = {
      cuenta() {
        const y = this.yo, donde = CLUB.donde ? CLUB.donde(this) : '';
        const suyo = CLUB.miCuenta ? CLUB.miCuenta(this) : '', legales = `<section class="caja">${[['condiciones', CLUB.condiciones || 'Condiciones del club'], ['privacidad', 'Privacidad'], ['ayuda', 'Ayuda'], ...(y ? [] : [['borrar-cuenta', this.cerrado ? 'Borrar mis datos' : 'Cómo borrar mi cuenta']])].map(([p, t]) => `<a class="fila" href="${legal(p)}" target="_blank" rel="noopener"><b>${t}</b></a>`).join('')}</section>`;
@@ -1598,18 +1576,6 @@ index cf17c03..724ed44 100644
        if (this.cerrado && !y) return `<h1>Mi cuenta</h1>${suyo}${this.numero || !CLUB.hazte ? '' : CLUB.hazte(this)}${Tarjeta.cuenta()}${inst}${donde}${legales}`;
        if (!y) return `<h1>Mi cuenta</h1>${CLUB.bienvenida(this)}${suyo}${inst}${donde}${legales}`;
        // qué pasó en cada línea; debajo, cuánto fue o por qué, y la fecha
-diff --git a/web/kebab.html b/web/kebab.html
-index 788c45f..3187824 100644
---- a/web/kebab.html
-+++ b/web/kebab.html
-@@ -68,6 +68,7 @@ body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not
- /* iOS 12 a 14.4 y Chrome 80 a 83 no separan con gap lo que va en fila: ahí se separa con márgenes. Y en Chrome hasta 82 un botón no puede ser rejilla: los redondos y los renglones del kiosco, con flex. En los demás esto no hace nada */
- .pl-v,.hs{align-items:stretch}/* y en Chrome viejo un botón con flex encoge lo que lleva dentro: cada foto salía de un ancho */
- @supports (not (inset:0)) and (not (appearance:none)){.hero>*+*,.fila>*+*,.chk>*+*,.precios li>*+*,.vl>*+*,.hi-v>*+*,.ex>*+*,.alm>*+*,#barra>*+*{margin-left:12px}.pls>*+*,.act>*+*,.lp .l>b+b{margin-left:14px}.cats>*+*,.club .f>*+*,.li-a>*+*,.desp summary>*+*{margin-left:10px}.filtros>*+*,.cab .d>*+*,.cuales>*+*{margin-left:8px}.dots>*+*{margin-left:7px}.rail>*+*{margin-left:4px}.alto>.redondo{margin-right:14px}.pie>.cuenta,.gr header>h2,.sobre>h2{margin-right:12px}.hi>.hi-v,.fi-p>b,.fi-p>s,.portada.baja>p,.cta>svg:first-child{margin-right:10px}.hs .ab>u,.saldo .n>b,.pvp>:not(:last-child),.pill>i,.pill>svg{margin-right:8px}.pl-p i{margin-right:6px}.pl-p s{margin-left:6px}.chip{margin:0 9px 9px 0}.dosb{margin-left:-5px;margin-right:-5px}.dosb>.cta{margin-left:5px;margin-right:5px}.rail img,.nav .cod span{margin-bottom:5px}.nav svg{margin-bottom:4px}.of .abre .b>*+*{margin-top:5px}.portada.baja>h1:nth-last-child(3){margin-bottom:12px}.pl-m,.redondo,.cuenta button,.op-q,.yo,#codigo .x{display:flex;align-items:center;justify-content:center}.kl{display:flex}.kl>img{flex:none;margin-right:14px}.kl>span{flex:1;min-width:0}.kl>u{flex:none;margin-left:14px}}
-+@supports not (width:min(1px,2px)){body .portada.baja img{width:28vw;max-width:104px}.mini{width:250px;max-width:76vw}}/* Chrome 74 a 78 */
- </style></head>
- <body>
- <div class="app"><header class="cab"><img src="img/logo-kebab.webp" alt="Kebab Suhail" width="480" height="298"></header></div>
 diff --git a/web/kebab.webmanifest b/web/kebab.webmanifest
 index c3fa649..e692022 100644
 --- a/web/kebab.webmanifest
