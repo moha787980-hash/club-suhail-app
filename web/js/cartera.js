@@ -9,7 +9,7 @@ const Cartera = {
   get apple() { const u = navigator.userAgent; return /iP(hone|ad|od)/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }, // el iPad dice que es un Mac
   get android() { return /Android/.test(navigator.userAgent); },
   get marco() { return window !== window.top; }, // la muestra va dentro de otra página: ahí el navegador no deja ni compartir ni descargar
-  get puesta() { return !this.marco && !!(window.Capacitor || navigator.standalone || matchMedia('(display-mode:standalone)').matches); }, // la app ya está con las demás del móvil: no se borra
+  get puesta() { return !this.marco && !!(window.Capacitor || navigator.standalone || matchMedia('(display-mode:standalone)').matches || /^android-app:\/\/es\.suhail\./.test(document.referrer)); }, // la app ya está con las demás del móvil: no se borra. Un Chrome viejo no dice que está puesta, pero sí que la abre la de Google Play
   comparte(a) { try { return !this.marco && !!navigator.share && navigator.canShare({ files: [a] }); } catch (e) { return false; } },
 
   // ---- los botones ----
