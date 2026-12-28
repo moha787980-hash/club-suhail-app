@@ -69,7 +69,7 @@ h2{font:var(--h2);color:var(--h2c);text-wrap:balance}
 /* barra de abajo, con «Mi código» en el centro */
 .nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:480px;z-index:20;display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;align-items:end;background:var(--nav);color:var(--nav-ink);padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-top:var(--nav-borde)}
 .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;font-size:14px;font-weight:700;line-height:1}.nav svg{width:26px;height:26px}
-.nav [aria-current=page]{color:var(--nav-on)}
+.nav [aria-current=page]{color:var(--nav-on)}.teclea .nav{display:none}
 .nav .cod{align-self:end;font-size:14.5px;gap:5px}.nav .cod span{display:grid;place-items:center;width:74px;height:74px;margin-top:-36px;border-radius:50%;background:var(--cod);color:var(--cod-ink);border:5px solid var(--nav)}.nav .cod svg{width:36px;height:36px}
 .nav .cod i{position:absolute;margin:-36px 0 0 58px;min-width:26px;height:26px;border-radius:99px;background:#0C7A3E;color:#fff;font:700 15px/26px var(--txt);text-align:center}
 

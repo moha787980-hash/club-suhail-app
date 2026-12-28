@@ -37,7 +37,7 @@ h1{margin:10px 0 14px;overflow-wrap:anywhere}.enlace{color:var(--blue);text-deco
 .of .abre{position:relative}.ver{position:relative}.et{position:absolute;left:0;top:10px;background:var(--red);color:#fff;font-size:13px;font-weight:700;line-height:1.2;padding:6px 10px;border-radius:0 6px 6px 0}.of .ca{margin-top:auto}.of .ca+.pvp{margin-top:-1px}.of .b>.pvp:nth-child(2){margin-top:auto}.ver .ca{font-size:17px;color:var(--mut);margin-top:4px}.of .pvp s{font-size:14.5px}
 .cta.sec[data-codigo]{background:var(--verde)}
 /* tu tarjeta, roja como la de plástico: los puntos, el código de barras y, abajo, lo que ya puedes usar o lo que te falta */
-.tt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:3px 2px 9px}.tt h1{flex:1;min-width:0;margin:0;color:#fff;font-size:20px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt .cs{flex:none;width:122px}
+.tt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:3px 2px 9px}.tt h1{flex:1;min-width:0;margin:0;color:#fff;font-size:20px;line-height:1.2;overflow-wrap:anywhere}.tt .cs{flex:none;width:122px}
 .tar{border-radius:20px;background:var(--ese) 0 0/54.25% auto no-repeat,var(--club);color:#fff;padding:12px 16px 14px;margin:4px 0 12px;overflow:hidden}
 .tar .n{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;padding:0 2px}.tar .n b{color:#fff;font:800 44px/1 Montserrat,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.tar .n span{font-weight:700;font-size:17px}.tar .n .vale{margin-left:auto;color:#fff;font-weight:600;font-size:15.5px}
 .tar .k{display:block;width:100%;margin-top:9px;padding:10px 8px 8px;border-radius:12px;background:#fff;color:var(--ink);text-align:center}.tar .k svg{display:block;width:100%;height:70px}.tar .k text{display:none}.tar .k span{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 8px;font-weight:600;font-size:15px}.tar .k u{text-decoration:none;color:var(--blue);font-weight:700}
@@ -54,6 +54,7 @@ h1{margin:10px 0 14px;overflow-wrap:anywhere}.enlace{color:var(--blue);text-deco
 .ofs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.ofs .g{grid-column:1/-1}.ofs .of2:not(.g) .pt{padding:6px 10px 7px}.ofs .of2:not(.g) .pt b{font-size:29px}.ofs .of2:not(.g) .pt s,.ofs .of2:not(.g) .pt i{font-size:13px}.ofs .of2:not(.g) .et{font-size:13px;padding:6px 9px}.ofs .of2:not(.g) .o-b{padding:0 12px 14px}.ofs .of2:not(.g) .o-b>span:first-child b{font-size:15.5px}.ofs .of2:not(.g) .foto{height:152px}.ofs .of2:last-child:nth-child(even){grid-column:1/-1}.ofs .of2:last-child:nth-child(even) .foto{height:200px}
 .ver .pt{width:max-content;margin:14px 0 4px}/* Chrome hasta el 87 mide la etiqueta unas décimas de menos y bajaba el precio a otra línea: ahí, dos píxeles de sobra al final */@supports not (aspect-ratio:1){.pt::after,.pt span::after{content:"";width:2px;flex:0 0 0px;min-width:0;margin-left:-9px}.pt span::after{margin-left:-7px}}.ver .et{font-style:normal;font-size:15px;padding:7px 12px}.ver .foto{height:240px}/* abierta, igual de grande que en su ficha */@media(min-height:500px){.ver .foto.apoya img{object-fit:cover;padding:18px 0 0}}
 /* en los móviles bajitos, todo un poco más junto: que se vea ya el precio de la primera oferta */
+@media(max-width:389px){.tt h1{font-size:18px}.tt .cs{width:100px}}
 @media(max-height:700px){.tt{margin:1px 2px 6px}.tt h1{font-size:18px}.tt .cs{width:108px}.tar .k svg{height:54px}.sobre{margin-top:18px}.vitr .of2 .foto{height:126px}.vitr .of2 .et{top:8px;font-size:13.5px;padding:5px 10px}.ver .foto{height:24vh;height:24dvh}}
 /* las pantallas de dentro: título con su flecha de volver */
 .arr2{display:flex;align-items:center;gap:4px;margin:0 0 6px -8px}.arr2 h1{flex:1;margin:0 8px 0 0;font-size:clamp(19px,5.6vw,22px)}.volver:empty{flex:none;justify-content:center;width:46px;margin:0}.volver:empty::before{margin-left:5px}
@@ -148,7 +149,7 @@ window.CLUB_CONFIG_APP='cliente';
 window.CLUB={tickets:true,rotulo:'Ofertas',unete:'Crear mi cuenta',logo:'img/logo-super.svg',nif:'B93031128',pronto:'img/puerta-super.webp',edad:18,club:'supermercado',nombre:'Supermercado Suhail',titular:'Carnicerías Suhail SL',barras:true,ensena:'Enséñalo en caja al pagar',tope:'hasta la mitad de la compra',comoEn:'premios',whatsapp:'34624701719',
   guarda:['./','img/mont.woff2','img/icon-192.png','manifest.webmanifest','img/puerta-super.webp','img/logo-super.svg']};
 </script>
-<script src="js/config.js"></script><script src="js/api.js?2"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js?2"></script><script src="js/cartera.js"></script><script src="js/compra.js"></script>
+<script src="js/config.js"></script><script src="js/api.js?2"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js?3"></script><script src="js/cartera.js?2"></script><script src="js/compra.js"></script>
 <script>
 {
 // La portada: la ve quien no tiene cuenta cada vez que abre la app. Es una pantalla más, así que con el botón de atrás se vuelve a ella. El cartel de la tienda (#super) va directo a crear la cuenta
@@ -186,7 +187,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,cu=(D.ofertas||[]).filter(o=>o
     +(cu.length?sobre('Cupones para ti','ofertas')+tira(cu.map(o=>this.oferta(o))):'')
     +Super.ultima()
     +(pr.length?sobre('Cambia tus puntos','premios')+tira(pr.map(x=>`<button class="caja pmini" data-premio="${x.id}">${this.imagen(x.foto_url)}<span class="b">${moneda} <b>${num(x.puntos)}</b> puntos<small>${uni(x.nombre)}</small></span></button>`)):'')
-    +CLUB.donde(this,true)+(y?'':`${this.instalar?'<button class="cta dos" data-instala>Poner la app en mi móvil</button>':''}<p class="leg">${enlaza('condiciones','Condiciones')}${enlaza('privacidad','Privacidad')}${enlaza('ayuda','Ayuda')}</p>`)};
+    +CLUB.donde(this,true)+(y?'':`${Cartera.suelto('dos')}<p class="leg">${enlaza('condiciones','Condiciones')}${enlaza('privacidad','Privacidad')}${enlaza('ayuda','Ayuda')}</p>`)};
 // ---- ofertas y cupones ----
 // hasta qué día vale, dicho con el día: «Quedan 5 días» obliga a hacer la cuenta
 Club.plazo=o=>{if(!o.hasta)return '';const d=Math.round((new Date(o.hasta)-new Date(new Date().toLocaleDateString('sv-SE')))/864e5);return d<0?'Ya ha terminado':!d?'Último día':d===1?'Solo hasta mañana':`Hasta el ${dia(o.hasta).slice(0,d<300?5:10)}`};
