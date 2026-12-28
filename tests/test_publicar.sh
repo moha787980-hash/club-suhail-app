@@ -7,7 +7,7 @@ D=$(mktemp -d); git worktree add -q --detach "$D/antes" "${ANTES:-origin/main}" 
 cp -r web "$D/nueva"; N="$D/nueva"; if [ "$1" = solo ]; then sh supabase/publicar/solo_super.sh "$N" || { git worktree remove --force "$D/antes"; exit 1; }
   # archivo por archivo: de la app del súper solo cambia la portada, que ya no lleva a la del Kebab
   C=$(cd web && find . -type f | sort | while read -r f; do if [ ! -f "$N/$f" ]; then echo "${f#./} fuera"; elif ! cmp -s "$f" "$N/$f"; then echo "${f#./} cambia"; fi; done | grep -v '^[a-z-]*-kebab\.html fuera$' | tr '\n' ',')
-  [ "$C" = "index.html cambia,kebab.html cambia,kebab.webmanifest fuera," ] && echo '  OK   solo el súper: de su app no cambia nada más que la portada' || echo "  FALLO solo el súper: ha cambiado algo más: $C"
+  [ "$C" = "index.html cambia,kebab.html cambia," ] && echo '  OK   solo el súper: de su app no cambia nada más que la portada, y del Kebab queda la carta' || echo "  FALLO solo el súper: ha cambiado algo más: $C"
 fi
 # una marca en cada una, para saber cuál está viendo cada móvil
 for x in antes/web nueva; do sed -i "s|</title>|</title><meta name=\"prueba\" content=\"${x%/web}\">|" "$D/$x/index.html" "$D/$x/kebab.html"; done
