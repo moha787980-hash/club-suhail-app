@@ -75,7 +75,8 @@ body[data-en=inicio] .estado{margin-bottom:14px}body[data-en=inicio] .estado:not
 <div class="app"><header class="cab"><img src="img/logo-kebab.webp" alt="Kebab Suhail" width="480" height="298"></header></div>
 <script>
 window.CLUB_CONFIG_APP='kebab';
-window.CLUB={pronto:'img/k/alitas-5.webp',edad:15,club:'kebab',nombre:'Kebab Suhail',titular:'[FALTA: titular]',barras:false,get ensena(){return Club.cerrado?'Pásala por el lector del kiosco':'Pásalo por el lector al pedir'},condiciones:'Condiciones',avisos:'De tus pedidos y tus puntos. Las ofertas, solo si las quieres',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
+window.CLUB={soloCarta:false, // al publicar con SOLO_SUPER, solo_super.sh lo pone en true: la carta y el pedido para el kiosco, sin tarjeta ni cuenta hasta tener el enlace de HioPOS y el titular
+  pronto:'img/k/alitas-5.webp',edad:15,club:'kebab',nombre:'Kebab Suhail',titular:'[FALTA: titular]',barras:false,get ensena(){return Club.cerrado?'Pásala por el lector del kiosco':'Pásalo por el lector al pedir'},condiciones:'Condiciones',avisos:'De tus pedidos y tus puntos. Las ofertas, solo si las quieres',glovo:'https://glovoapp.com/es/es/fuengirola/stores/kebab-suhail-fuengirola',
   guarda:['img/rubik.woff2','img/icon-kebab-192.png','kebab.webmanifest','js/lector/zxing.js','img/k/kebabs.webp','img/k/box-pollo.webp']};
 </script>
 <script src="js/config.js"></script><script src="js/api.js?2"></script><script src="js/qr.js"></script><script src="js/lector.js"></script><script src="js/club.js?3"></script><script src="js/cartera.js?2"></script><script src="js/catalogo.js"></script><script src="js/pedir.js"></script>
@@ -134,8 +135,13 @@ const olvida=Club.olvida;Club.olvida=function(){Cesta.olvida();return olvida.cal
 CLUB.padres.premios='ofertas';
 CLUB.nav=(C,b)=>{const l=C.listos().length;return `${b('inicio','Inicio')}${b('ofertas','Ofertas')}<button class="cod" data-ve="carta"><span>${ico(pide()?'pedir':'carta')}</span>${pide()?'Pedir':'Carta'}</button><button data-codigo${/^tarjeta/.test(C.en)?' aria-current="page"':''}>${ico('codigo')}${C.cerrado?'Mi tarjeta':'Mi código'}${l?`<i aria-label="${l} por usar">${l}</i>`:''}</button>${b('cuenta','Mi cuenta')}`};
 // arriba a la derecha: los puntos, o entrar. Con los puntos en el kiosco, hacerse la tarjeta
-CLUB.arriba=C=>{$('meta[name=theme-color]').content=C.abierto?'#F8D056':'#FFFFFF';const y=C.yo,tj=C.cerrado&&!Carta.manda,va=y?'premios':tj?'tarjeta':'entrar',t=y?(C.cerrado?'':plural(y.puntos,'punto','puntos')):C.en===va||tj&&/^(cuenta|entrar|tarjeta-)/.test(C.en)?'':tj?(CLUB.hazte(C)?'Hacerme la tarjeta':''):C.cuentas&&C.D.negocio?'Entrar':'';
+CLUB.arriba=C=>{$('meta[name=theme-color]').content=C.abierto?'#F8D056':'#FFFFFF';if(CLUB.soloCarta){Pedir.barra();return Pedir.luz()}const y=C.yo,tj=C.cerrado&&!Carta.manda,va=y?'premios':tj?'tarjeta':'entrar',t=y?(C.cerrado?'':plural(y.puntos,'punto','puntos')):C.en===va||tj&&/^(cuenta|entrar|tarjeta-)/.test(C.en)?'':tj?(CLUB.hazte(C)?'Hacerme la tarjeta':''):C.cuentas&&C.D.negocio?'Entrar':'';
   let b=$('.pill');if(!t){if(b)b.remove()}else{if(!b){b=document.createElement('button');$('.cab').append(b)}b.className='pill'+(va==='entrar'?' entrar':'');b.dataset.ve=va;b.textContent=t}Pedir.barra();Pedir.luz()};
+
+// ---- solo la carta: ni tarjeta ni cuenta. Un enlace viejo a esas pantallas (#tarjeta, el del cartel) abre el inicio ----
+if(CLUB.soloCarta){delete CLUB.pantallas.tarjeta;delete CLUB.pantallas._tarjeta;delete CLUB.hazte;Object.defineProperty(Club,'yo',{get:()=>null});Club.P.entrar=function(){return this.P.inicio.call(this)};
+  CLUB.nav=(C,b)=>`${b('inicio','Inicio')}${b('ofertas','Ofertas')}<button class="cod" data-ve="carta"><span>${ico(pide()?'pedir':'carta')}</span>${pide()?'Pedir':'Carta'}</button><button data-ve="pedido">${ico('lista')}Mi pedido${Cesta.n?`<i aria-label="${Cesta.n} en tu pedido">${Cesta.n}</i>`:''}</button><button data-ve="cuenta">${ico('sitio')}El local</button>`;
+  Club.P.cuenta=function(){return `<h1>El local</h1>${CLUB.donde(this)}${CLUB.miCuenta(this)}${Cartera.suelto('sec')}<section class="caja"><div class="b"><h2>Quiénes somos</h2><p class="mt">clubsuhail.com es la web de Carnicerías Suhail SL, NIF B93031128, Av. Conde San Isidro 47, 29640 Fuengirola (Málaga). Correo: supermercadosuhail@gmail.com.</p><p class="mt">Aquí no te pedimos ningún dato. Lo que pones en «Mi pedido» se queda en tu móvil.</p></div></section>`}}
 
 // ---- inicio: la foto y pedir, lo tuyo, lo que vendemos y la tienda. Cada plato sale una sola vez, y lo que no tiene nada dentro no sale ----
 // Debajo del nombre, qué es o qué lleva: lo escrito en Gestión; si no, la primera frase del plato o la nota de su apartado
@@ -162,7 +168,7 @@ Club.P.inicio=function(){const y=this.yo,D=this.D,hola=`<h1>${y?`Hola, ${esc(y.n
   const fila=(t,l)=>{l=l.filter(p=>!vistos.has(p.ref)&&!Carta.agotado(p)).slice(0,8);if(l.length<2)return '';l.forEach(p=>vistos.add(p.ref));return Pedir.fila(t,l.map(p=>p.seccion==='menus'&&!p.detalle?{...p,detalle:(Carta.seccion('menus')||{}).nota}:p))}; // fuera de su apartado, un menú tiene que decir qué lleva
   return hola+(Carta.kiosco||/ para"/.test(como)||!(D.comandas||[]).length?como:'')+(hay?portada(l)+cats():sinCarta(this))+(Carta.enciende?'':CLUB.donde(this))
     +(y?this.avisos().map(m=>`<section class="caja" style="margin-top:20px"><div class="b"><p class="info">${fecha(m.creado)}</p><h2>${esc(m.titulo)}</h2><p class="mt" style="white-space:pre-line">${esc(m.texto)}</p></div></section>`).join(''):'')
-    +Pedir.repite(this)+(!D.negocio?'':this.cerrado?plastico(this):y?saldo(this):CLUB.bienvenida(this)) // la primera vez sin internet no se sabe si hay puntos: no se dice nada
+    +Pedir.repite(this)+(!D.negocio||CLUB.soloCarta?'':this.cerrado?plastico(this):y?saldo(this):CLUB.bienvenida(this)) // la primera vez sin internet no se sabe si hay puntos: no se dice nada
     +(of.length?`<div class="sobre"><h2>${cu.length?'Cupones y ofertas':'Ofertas'}</h2><button class="enlace" data-ve="ofertas">Ver todo</button></div><div class="tira">${of.map(o=>this.oferta(o)).join('')}</div>`:'')
     +((top.length>=4&&fila('Los más pedidos',top))||fila('Te recomendamos',Carta.con('recomendado')))+fila('Novedades',Carta.con('novedad'))
     +(hay?'<button class="cta dos" data-ve="carta">Ver toda la carta</button>':'')+(Carta.enciende?CLUB.donde(this):'')};
