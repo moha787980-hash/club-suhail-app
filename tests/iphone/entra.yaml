@@ -1,0 +1,16 @@
+# Entrar con el teléfono y las 4 últimas cifras de la tarjeta. Así los recorridos de después no dependen de que haya ido bien el de crear la cuenta
+appId: com.apple.mobilesafari
+---
+- tapOn: 'Ya soy socio'
+- extendedWaitUntil: { visible: 'Las 4 últimas cifras.*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: 'Teléfono móvil'
+- inputText: '${TEL}'
+- tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
+- scrollUntilVisible: { element: 'Las 4 últimas cifras.*', timeout: 15000, speed: 30, centerElement: true }
+- tapOn: 'Las 4 últimas cifras.*'
+- inputText: '${CUATRO}'
+- tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
+- scrollUntilVisible: { element: 'Entrar', timeout: 15000, speed: 30, centerElement: true }
+- takeScreenshot: entra-con-4-cifras
+- runFlow: { file: toca.yaml, env: { QUE: 'Entrar', SALE: 'Hola, Carmen.*' } }

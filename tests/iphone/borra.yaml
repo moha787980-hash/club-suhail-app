@@ -1,0 +1,17 @@
+# Desde Inicio, con la cuenta abierta: Mi cuenta, bajar, borrarla y decir que sí. FIN es lo que se ve cuando ya no hay cuenta; P, el principio del nombre de las capturas
+appId: es.suhail.club
+---
+- waitForAnimationToEnd: { timeout: 9000 }
+- tapOn: 'Mi cuenta'
+- extendedWaitUntil: { visible: 'Acaba en.*', timeout: 25000 }   # el final de su teléfono
+- waitForAnimationToEnd: { timeout: 4000 }
+- scrollUntilVisible: { element: 'Borrar mi cuenta', timeout: 25000, speed: 30, centerElement: true }
+- takeScreenshot: '${P}-borrar-mi-cuenta'
+- tapOn: 'Borrar mi cuenta'
+- extendedWaitUntil: { visible: '¿Borrar tu cuenta.*', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: '${P}-seguro'
+- tapOn: 'Borrar mi cuenta'   # con la ventana abierta, lo de detrás no está para Maestro: es el botón de la ventana
+- extendedWaitUntil: { visible: '${FIN}', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: '${P}-borrada'

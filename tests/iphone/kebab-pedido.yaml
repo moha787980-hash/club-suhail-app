@@ -1,0 +1,44 @@
+# El cliente del Kebab mira la carta y lleva el pedido preparado al kiosco. Vale con tarjeta y sin ella
+appId: com.apple.mobilesafari
+---
+- openLink: '${BASE}/kebab.html#inicio'
+- extendedWaitUntil: { visible: 'Carta|.*marcadores.*', timeout: 60000 }
+- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
+- extendedWaitUntil: { visible: 'Carta', timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: k10-inicio
+- tapOn: 'Carta'
+- extendedWaitUntil: { visible: 'Packs Suhail', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: k11-carta
+- tapOn: 'Kebabs'   # el apartado de la fila de arriba. En la carta hay un «Pack Suhail Ternera» que lleva «Kebab de ternera» en su lista: por eso no se busca por ahí
+- waitForAnimationToEnd: { timeout: 4000 }
+- scrollUntilVisible: { element: 'Kebab ternera.*', timeout: 20000, speed: 30, centerElement: true }
+- tapOn: 'Kebab ternera.*'
+- extendedWaitUntil: { visible: 'Falta elegir.*', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: k12-plato
+- scrollUntilVisible: { element: 'Pita.*', timeout: 20000, speed: 30, centerElement: true }
+- tapOn: 'Pita.*'
+- scrollUntilVisible: { element: 'Fanta.*', timeout: 20000, speed: 30, centerElement: true }
+- tapOn: 'Fanta.*'
+- extendedWaitUntil: { visible: 'Añadir.*€.*', timeout: 15000 }   # con el pan y la bebida elegidos, el botón deja de decir «Falta elegir»
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: k13-elegido
+- runFlow: { file: toca.yaml, env: { QUE: 'Añadir.*€.*', SALE: '.*Mi pedido.*' } }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: k14-en-la-carta-con-pedido
+- runFlow: { file: toca.yaml, env: { QUE: '.*Mi pedido.*', SALE: 'Ya estoy en el kiosco' } }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: k15-pedido
+- runFlow: { file: toca.yaml, env: { QUE: 'Ya estoy en el kiosco', SALE: 'Toca esto en el kiosco' } }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: k16-en-el-kiosco
+- scrollUntilVisible: { element: '.*Kebab ternera.*', timeout: 20000, speed: 30, centerElement: true }
+- tapOn: '.*Kebab ternera.*'
+- extendedWaitUntil: { visible: '1 de 1', timeout: 15000 }
+- takeScreenshot: k17-ya-tocado
+- scrollUntilVisible: { element: 'Ya he pedido', timeout: 20000, speed: 30, centerElement: true }
+- runFlow: { file: toca.yaml, env: { QUE: 'Ya he pedido', SALE: 'Mis pedidos' } }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: k18-mis-pedidos

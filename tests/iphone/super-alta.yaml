@@ -1,48 +1,40 @@
-# Un cliente nuevo del súper: portada, ofertas, crear la cuenta y guardar la tarjeta en sus fotos
+# Un cliente nuevo del súper: portada, ofertas, crear la cuenta, guardar la tarjeta en sus fotos y ver su código
 appId: com.apple.mobilesafari
 ---
 - openLink: '${BASE}/'
+- extendedWaitUntil: { visible: 'Crear mi cuenta|.*marcadores.*', timeout: 60000 }
+- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
 - extendedWaitUntil: { visible: 'Crear mi cuenta', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: s01-portada
 - tapOn: 'Ver las ofertas'
-- extendedWaitUntil: { visible: '.*Dátiles.*', timeout: 20000 }
+- extendedWaitUntil: { visible: '.*Playadito.*', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: s02-ofertas
 - openLink: '${BASE}/#super'
-- extendedWaitUntil: { visible: 'Crea tu cuenta', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Crea tu cuenta', timeout: 40000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: s03-alta
 - tapOn: 'Nombre'
 - inputText: 'Carmen'
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s04-alta-teclado
+- tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }   # con el teclado fuera se ve lo de abajo: si no, el toque cae en una tecla
+- scrollUntilVisible: { element: 'Teléfono móvil', timeout: 15000, speed: 30, centerElement: true }
 - tapOn: 'Teléfono móvil'
 - inputText: '600111222'
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s05-alta-telefono
 - tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
-- scrollUntilVisible: { element: 'Tengo 18 años.*', timeout: 15000, speed: 30 }
+- scrollUntilVisible: { element: 'Tengo 18 años.*', timeout: 15000, speed: 30, centerElement: true }
 - tapOn: 'Tengo 18 años.*'
-- scrollUntilVisible: { element: { text: 'Crear mi cuenta' }, timeout: 15000, speed: 30 }
+- scrollUntilVisible: { element: 'Crear mi cuenta', timeout: 15000, speed: 30, centerElement: true }
 - takeScreenshot: s06-alta-lista
-- tapOn: 'Crear mi cuenta'
-- extendedWaitUntil: { visible: 'Ya eres socio', timeout: 30000 }
+- runFlow: { file: toca.yaml, env: { QUE: 'Crear mi cuenta', SALE: 'Ya eres socio' } }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: s07-ya-eres-socio
-- scrollUntilVisible: { element: 'Guardar en mi móvil', timeout: 15000, speed: 30 }
-- takeScreenshot: s08-boton-guardar
-- tapOn: 'Guardar en mi móvil'
-- extendedWaitUntil: { visible: 'Guardar imagen|Save Image', timeout: 20000 }
+- runFlow: { file: guarda-foto.yaml, env: { P: s08-foto } }
+- scrollUntilVisible: { element: 'Ver mi código', timeout: 15000, speed: 30 }
+- runFlow: { file: toca.yaml, env: { QUE: 'Ver mi código', SALE: 'Enséñalo en caja.*' } }
 - waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: s09-menu-de-compartir
-- tapOn: 'Guardar imagen|Save Image'
-- waitForAnimationToEnd: { timeout: 5000 }
-- takeScreenshot: s10-despues-de-guardar
-- tapOn: { text: 'Permitir|Allow|OK|Permitir acceso a todas las fotos', optional: true }
-- extendedWaitUntil: { visible: 'Hecho.*', timeout: 15000 }
-- takeScreenshot: s11-hecho
-- tapOn: 'Ver mi código'
-- extendedWaitUntil: { visible: 'Mi código', timeout: 10000 }
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: s12-mi-codigo
+- takeScreenshot: s09-mi-codigo

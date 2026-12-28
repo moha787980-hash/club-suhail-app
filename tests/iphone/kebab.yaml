@@ -1,53 +1,30 @@
-# Un cliente del Kebab: la tarjeta desde el cartel, guardarla, la carta y el pedido preparado para el kiosco
+# Un cliente del Kebab que llega por el cartel: se hace la tarjeta, la guarda en sus fotos y ve su código
 appId: com.apple.mobilesafari
 ---
 - openLink: '${BASE}/kebab.html#tarjeta'
-- extendedWaitUntil: { visible: 'Crear mi tarjeta', timeout: 60000 }
+- extendedWaitUntil: { visible: 'Nombre|.*marcadores.*', timeout: 60000 }   # «Crear mi tarjeta» no vale para esperar: en un iPhone pequeño queda debajo de lo que se ve
+- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
+- extendedWaitUntil: { visible: 'Nombre', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: k01-tarjeta
 - tapOn: 'Nombre'
 - inputText: 'Karim'
+- tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
+- scrollUntilVisible: { element: 'Teléfono móvil', timeout: 15000, speed: 30, centerElement: true }
 - tapOn: 'Teléfono móvil'
 - inputText: '600333444'
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: k02-alta-telefono
 - tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
-- scrollUntilVisible: { element: 'Tengo 15 años.*', timeout: 15000, speed: 30 }
+- scrollUntilVisible: { element: 'Tengo 15 años.*', timeout: 15000, speed: 30, centerElement: true }
 - tapOn: 'Tengo 15 años.*'
-- scrollUntilVisible: { element: 'Crear mi tarjeta', timeout: 15000, speed: 30 }
-- takeScreenshot: k02-alta-lista
-- tapOn: 'Crear mi tarjeta'
-- extendedWaitUntil: { visible: 'Ya tienes tu tarjeta', timeout: 30000 }
+- scrollUntilVisible: { element: 'Crear mi tarjeta', timeout: 15000, speed: 30, centerElement: true }
+- takeScreenshot: k03-alta-lista
+- runFlow: { file: toca.yaml, env: { QUE: 'Crear mi tarjeta', SALE: 'Ya tienes tu tarjeta' } }
 - waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: k03-ya-tienes
-- scrollUntilVisible: { element: 'Guardar en mi móvil', timeout: 15000, speed: 30 }
-- tapOn: 'Guardar en mi móvil'
-- extendedWaitUntil: { visible: 'Guardar imagen|Save Image', timeout: 20000 }
-- tapOn: 'Guardar imagen|Save Image'
-- extendedWaitUntil: { visible: 'Hecho.*', timeout: 15000 }
-- takeScreenshot: k04-guardada
-- openLink: '${BASE}/kebab.html#inicio'
-- extendedWaitUntil: { visible: 'Inicio', timeout: 30000 }
+- takeScreenshot: k04-ya-tienes
+- runFlow: { file: guarda-foto.yaml, env: { P: k05-foto } }
+- scrollUntilVisible: { element: 'Ver mi código', timeout: 15000, speed: 30 }
+- runFlow: { file: toca.yaml, env: { QUE: 'Ver mi código', SALE: 'Cerrar' } }
 - waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: k05-inicio
-- openLink: '${BASE}/kebab.html#carta'
-- extendedWaitUntil: { visible: '.*Hamburguesas.*', timeout: 30000 }
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: k06-carta
-- openLink: '${BASE}/kebab.html#plato-kebab-ternera'
-- extendedWaitUntil: { visible: 'Añadir.*', timeout: 30000 }
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: k07-plato
-- scrollUntilVisible: { element: 'Pita.*', timeout: 10000, speed: 30, optional: true }
-- tapOn: { text: 'Pita.*', optional: true }
-- scrollUntilVisible: { element: 'Fanta.*', timeout: 10000, speed: 30, optional: true }
-- tapOn: { text: 'Fanta.*', optional: true }
-- tapOn: 'Añadir.*'
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: k08-elegido
-- openLink: '${BASE}/kebab.html#pedido'
-- extendedWaitUntil: { visible: 'Ya estoy en el kiosco', timeout: 30000 }
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: k09-pedido
-- tapOn: 'Ya estoy en el kiosco'
-- extendedWaitUntil: { visible: 'Ya he pedido', timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: k10-en-el-kiosco
+- takeScreenshot: k06-mi-tarjeta

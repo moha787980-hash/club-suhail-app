@@ -1,26 +1,32 @@
-# La misma clienta después de comprar 50 €: sus puntos, su ticket y los premios
+# La misma clienta después de comprar 50 €: sus puntos, su ticket, los premios y su cuenta
 appId: com.apple.mobilesafari
 ---
 - openLink: '${BASE}/#inicio'
-- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 60000 }
+- extendedWaitUntil: { visible: 'Hola, Carmen.*|Ya soy socio|.*marcadores.*', timeout: 60000 }
+- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
+- runFlow: { when: { visible: 'Ya soy socio' }, file: entra.yaml }   # solo si el recorrido de crear la cuenta no llegó al final
+- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 40000 }
+- waitForAnimationToEnd: { timeout: 3000 }   # pone el reloj a cero para el plazo de después
+- extendedWaitUntil: { visible: 'Ya puedes pedir:.*', timeout: 9000, optional: true }   # la celebración de los puntos nuevos tapa la pantalla dos segundos y medio
+- takeScreenshot: s19-puntos-nuevos
+- extendedWaitUntil: { notVisible: 'Ya puedes pedir:.*', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: s20-inicio
 - scroll
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s21-inicio-abajo
-- tapOn: 'Tickets'
-- extendedWaitUntil: { visible: '.*50,42.*', timeout: 15000 }
+- runFlow: { file: toca.yaml, env: { QUE: 'Tickets', SALE: '[a-z]+ 20[0-9][0-9]' } }   # el mes: «50,42» ya se veía en Inicio
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s22-tickets
 - tapOn: '.*50,42.*'
-- extendedWaitUntil: { visible: '.*Goul-Ih.*', timeout: 15000 }
+- extendedWaitUntil: { visible: 'NIF.*', timeout: 25000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s23-ticket
 - openLink: '${BASE}/#premios'
-- extendedWaitUntil: { visible: '.*puntos.*', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Descuentos en tu compra', timeout: 40000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s24-premios
 - openLink: '${BASE}/#cuenta'
-- extendedWaitUntil: { visible: '.*Carmen.*', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Mi tarjeta|Acaba en.*', timeout: 40000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s25-cuenta

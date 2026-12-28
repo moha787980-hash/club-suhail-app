@@ -1,0 +1,10 @@
+# Lo primero de todo: una página que no importa. Aquí arranca Maestro (tarda unos minutos) y aquí saca Safari su consejo de la primera vez, y no encima de los botones de la app
+appId: com.apple.mobilesafari
+---
+- openLink: '${BASE}/ayuda-supermercado.html'
+- extendedWaitUntil: { visible: 'Ayuda de Supermercado Suhail|.*marcadores.*', timeout: 120000 }
+- waitForAnimationToEnd: { timeout: 8000 }   # pone el reloj a cero: en Maestro los plazos cuentan desde la última orden que mueve algo, y Safari puede haber tardado mucho en abrirse
+- extendedWaitUntil: { visible: '.*marcadores.*', timeout: 20000, optional: true }
+- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
+- extendedWaitUntil: { visible: 'Ayuda de Supermercado Suhail', timeout: 30000 }
+- takeScreenshot: c02-sin-consejo

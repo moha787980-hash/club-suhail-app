@@ -1,15 +1,43 @@
-# La app del Kebab ya instalada: inicio, carta, un plato, el pedido para el kiosco y la tarjeta
+# La app del Kebab recién instalada, sin tarjeta: inicio, carta, un plato, el pedido y la pantalla para enseñar en el kiosco. No toca «Ya he pedido»: el pedido se queda para app-kebab-tarjeta
 appId: es.suhail.kebab
 ---
 - launchApp: { clearState: true }
-- extendedWaitUntil: { visible: 'Carta', timeout: 120000 }
+- extendedWaitUntil: { visible: 'Carta', timeout: 180000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ficha-1-inicio
 - tapOn: 'Carta'
-- extendedWaitUntil: { visible: '.*Hamburguesas.*', timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 4000 }
+- extendedWaitUntil: { visible: 'Packs Suhail', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ficha-2-carta
-- tapOn: { text: 'Kebab de ternera.*' }
-- extendedWaitUntil: { visible: 'Añadir.*', timeout: 20000 }
+- tapOn: 'Kebabs'   # el apartado de la fila de arriba. «Kebab de ternera» sale antes, dentro de lo que lleva un pack: por ahí se abría el pack
 - waitForAnimationToEnd: { timeout: 4000 }
+- scrollUntilVisible: { element: 'Kebab ternera.*', timeout: 20000, speed: 30, centerElement: true }
+- takeScreenshot: a30-kebabs
+- tapOn: 'Kebab ternera.*'
+- extendedWaitUntil: { visible: 'Falta elegir.*', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: ficha-3-plato
+- scrollUntilVisible: { element: 'Pita.*', timeout: 20000, speed: 30, centerElement: true }
+- tapOn: 'Pita.*'
+- scrollUntilVisible: { element: 'Fanta.*', timeout: 20000, speed: 30, centerElement: true }
+- tapOn: 'Fanta.*'
+- extendedWaitUntil: { visible: 'Añadir.*€.*', timeout: 15000 }   # con el pan y la bebida elegidos, el botón deja de decir «Falta elegir»
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: a31-elegido
+- tapOn: 'Añadir.*€.*'
+- extendedWaitUntil: { visible: '.*Mi pedido.*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a32-anadido
+- tapOn: '.*Mi pedido.*'
+- extendedWaitUntil: { visible: 'Ya estoy en el kiosco', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ficha-4-pedido
+- tapOn: 'Ya estoy en el kiosco'
+- extendedWaitUntil: { visible: 'Toca esto en el kiosco', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a33-en-el-kiosco-sin-tarjeta
+- scrollUntilVisible: { element: '.*Kebab ternera.*', timeout: 20000, speed: 30, centerElement: true }
+- tapOn: '.*Kebab ternera.*'
+- extendedWaitUntil: { visible: '1 de 1', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: a34-ya-tocado-en-el-kiosco

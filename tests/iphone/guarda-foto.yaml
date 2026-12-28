@@ -1,0 +1,39 @@
+# Guardar la tarjeta en las fotos del iPhone, como un cliente. P es el nombre de las capturas.
+# Maestro toca donde vio el botón ANTES de que la pantalla se quede quieta: si la hoja de compartir aún sube, el toque cae fuera, la cierra, y Safari contesta «AbortError». Por eso se espera, se hace una captura antes y otra después, y hay un segundo intento
+appId: com.apple.mobilesafari
+---
+- scrollUntilVisible: { element: 'Guardar en mi móvil', timeout: 20000, speed: 30 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: '${P}-1-boton'
+- runFlow: { file: toca.yaml, env: { QUE: 'Guardar en mi móvil', SALE: 'Guardar imagen|Save Image|Copiar|Copy|AirDrop', ESPERA: '25000' } }   # la primera vez, la hoja tarda
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: '${P}-2-hoja-de-compartir'
+- repeat:   # en un iPhone pequeño la hoja sale a medias y «Guardar imagen» queda más abajo
+    while: { notVisible: 'Guardar imagen|Save Image' }
+    times: 3
+    commands:
+      - swipe: { start: '50%,88%', end: '50%,40%', duration: 700 }
+      - waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: '${P}-3-antes-de-tocar'
+- tapOn: 'Guardar imagen|Save Image'
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: '${P}-4-despues-de-tocar'
+- extendedWaitUntil: { visible: 'Hecho.*|Permitir.*|Allow.*', timeout: 12000, optional: true }
+- runFlow:   # por si el iPhone pide permiso para entrar en las fotos
+    when: { visible: 'Permitir.*|Allow.*' }
+    commands:
+      - takeScreenshot: '${P}-5-pide-permiso'
+      - tapOn: 'Permitir.*|Allow.*'
+      - extendedWaitUntil: { visible: 'Hecho.*', timeout: 12000, optional: true }
+- runFlow:   # si la foto se guardó, el botón ya no pone esto
+    when: { visible: 'Guardar en mi móvil|Guardar imagen|Save Image' }
+    commands:
+      - runFlow: { when: { visible: 'Guardar en mi móvil' }, commands: [ { tapOn: 'Guardar en mi móvil' } ] }
+      - extendedWaitUntil: { visible: 'Guardar imagen|Save Image', timeout: 30000 }
+      - waitForAnimationToEnd: { timeout: 10000 }
+      - takeScreenshot: '${P}-6-segundo-intento-antes'
+      - tapOn: 'Guardar imagen|Save Image'
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - takeScreenshot: '${P}-7-segundo-intento-despues'
+- extendedWaitUntil: { visible: 'Hecho.*', timeout: 20000 }
+- takeScreenshot: '${P}-8-hecho'

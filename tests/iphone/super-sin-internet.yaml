@@ -1,11 +1,12 @@
-# Con el servidor apagado: la app se tiene que abrir igual, con su código
+# Con el servidor apagado: la app se tiene que abrir igual, con su código. Necesita que super-socio haya dejado la cuenta abierta
 appId: com.apple.mobilesafari
 ---
 - openLink: '${BASE}/#inicio'
-- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 40000 }
-- extendedWaitUntil: { visible: '.*Sin internet.*', timeout: 20000 }
+- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 60000 }
+- extendedWaitUntil: { visible: '.*Sin internet.*', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: s30-sin-internet
 - tapOn: 'Mi código'
+- extendedWaitUntil: { visible: 'Enséñalo en caja.*', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: s31-codigo-sin-internet

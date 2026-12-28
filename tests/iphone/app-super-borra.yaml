@@ -1,0 +1,8 @@
+# Borrar la cuenta del súper desde la propia app: Apple lo exige. Va aparte para que se pruebe aunque falle el paseo de antes
+appId: es.suhail.club
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: 'Hola, Carmen.*|Ya soy socio', timeout: 180000 }
+- runFlow: { when: { visible: 'Ya soy socio' }, file: entra.yaml }
+- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 40000 }
+- runFlow: { file: borra.yaml, env: { P: a30, FIN: 'Ver las ofertas' } }   # sin cuenta, el súper vuelve a la portada

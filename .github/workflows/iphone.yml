@@ -1,16 +1,17 @@
-# Prueba las apps en iPhones simulados, con el Safari de Apple, y comprueba que las dos apps de la App Store se compilan. En un Mac gratuito de GitHub.
-# No publica ni firma nada, y a la web de verdad solo la mira. Para repetirla: Actions → Probar en iPhone → Run workflow
+# Prueba las apps en iPhones simulados, con el Safari de Apple, y comprueba que las dos apps de la App Store se compilan y funcionan. En Macs gratuitos de GitHub.
+# No publica ni firma nada, y a la web de verdad solo la mira. Para repetirla: subir algo a esta rama, sin «[skip ci]» en la primera línea del mensaje.
+# Son cuatro tareas a la vez: ninguna espera a otra, si una falla las demás siguen, y al subir algo nuevo cada una quita solo a la suya de antes. Al final de cada registro, una línea por recorrido: BIEN o MAL y dónde
 name: Probar en iPhone
 on:
   push: { branches: [claude/iphone-prueba] }
   workflow_dispatch: {}
 permissions: { contents: read }
-concurrency: { group: 'iphone-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   safari:
     name: Safari en ${{ matrix.movil }} con iOS ${{ matrix.ios }}
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 60
+    timeout-minutes: 60   # pasa.sh se para solo a los 50, para que dé tiempo a escribir el resumen
+    concurrency: { group: 'iphone-${{ github.ref }}-${{ matrix.movil }}', cancel-in-progress: true }
     strategy:
       fail-fast: false
       matrix:
@@ -28,7 +29,8 @@ jobs:
   app:
     name: App ${{ matrix.tienda }} para la App Store
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 55   # app.sh se para solo a los 42
+    concurrency: { group: 'iphone-${{ github.ref }}-app-${{ matrix.tienda }}', cancel-in-progress: true }
     strategy:
       fail-fast: false
       matrix: { include: [ { tienda: supermercado, id: es.suhail.club }, { tienda: kebab, id: es.suhail.kebab } ] }
@@ -38,7 +40,10 @@ jobs:
         with: { node-version: '22' }
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
-      - name: Preparar
-        run: bash tests/iphone/instala.sh & (cd app-movil && npm ci --no-audit --no-fund && node preparar.mjs ${{ matrix.tienda }} ios) && wait
-      - name: Compilar
+      - name: Preparar   # las dos cosas a la vez; «wait» con su número, que a secas da por bueno lo que haya fallado
+        run: |
+          bash tests/iphone/instala.sh & P=$!
+          (cd app-movil && npm ci --no-audit --no-fund && node preparar.mjs ${{ matrix.tienda }} ios)
+          wait $P
+      - name: Compilar y recorrer la app
         run: bash tests/iphone/app.sh ${{ matrix.tienda }} ${{ matrix.id }}

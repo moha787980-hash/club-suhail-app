@@ -1,0 +1,12 @@
+# Tocar QUE y esperar a que salga SALE; si no sale, tocar otra vez. En Safari, con su barra encogida (al bajar por la página), el primer toque de la parte de abajo solo la saca y no llega al botón. ESPERA, si se da, son los milisegundos hasta el segundo toque
+appId: com.apple.mobilesafari
+---
+- evalScript: ${output.sale = false}
+- tapOn: '${QUE}'
+- extendedWaitUntil: { visible: '${SALE}', timeout: '${ESPERA || 12000}', optional: true }
+- runFlow: { when: { visible: '${SALE}' }, commands: [ { evalScript: '${output.sale = true}' } ] }
+- runFlow:
+    when: { true: '${!output.sale}' }
+    commands:
+      - tapOn: { text: '${QUE}', optional: true }
+- extendedWaitUntil: { visible: '${SALE}', timeout: 40000 }

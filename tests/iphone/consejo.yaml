@@ -1,0 +1,17 @@
+# El consejo que Safari enseña una vez en iOS 26 («Accede a tus marcadores…»): tapa los botones y esconde la página a Maestro. Se cierra con su X; si no se deja, tocando donde está la X, y si tampoco, tocando fuera
+appId: com.apple.mobilesafari
+---
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: c01-consejo-de-safari
+- tapOn: { text: 'Cerrar|Close|Descartar|Dismiss', optional: true }
+- extendedWaitUntil: { notVisible: '.*marcadores.*', timeout: 5000, optional: true }
+- runFlow:
+    when: { visible: '.*marcadores.*' }
+    commands:
+      - tapOn: { point: '91%,64%' }
+      - extendedWaitUntil: { notVisible: '.*marcadores.*', timeout: 5000, optional: true }
+- runFlow:
+    when: { visible: '.*marcadores.*' }
+    commands:
+      - tapOn: { point: '50%,20%' }
+- extendedWaitUntil: { notVisible: '.*marcadores.*', timeout: 10000 }

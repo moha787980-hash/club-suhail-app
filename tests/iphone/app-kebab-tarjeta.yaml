@@ -1,0 +1,55 @@
+# La app del Kebab: hacerse la tarjeta, ver su QR, enseñarla en el kiosco con el pedido que haya y mirar la cuenta. Va aparte para que un fallo en el pedido no la deje sin probar
+appId: es.suhail.kebab
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: 'Mi tarjeta', timeout: 180000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: 'Mi tarjeta'
+- extendedWaitUntil: { visible: 'Nombre', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a40-mi-tarjeta
+- tapOn: 'Nombre'
+- inputText: 'Karim'
+- tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
+- scrollUntilVisible: { element: 'Teléfono móvil', timeout: 15000, speed: 30, centerElement: true }
+- tapOn: 'Teléfono móvil'
+- inputText: '600333444'
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: a41-teclado
+- tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
+- scrollUntilVisible: { element: 'Tengo 15 años.*', timeout: 15000, speed: 30, centerElement: true }
+- tapOn: 'Tengo 15 años.*'
+- scrollUntilVisible: { element: 'Crear mi tarjeta', timeout: 15000, speed: 30, centerElement: true }
+- takeScreenshot: a42-alta-lista
+- tapOn: 'Crear mi tarjeta'
+- extendedWaitUntil: { visible: 'Ya tienes tu tarjeta', timeout: 40000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a43-ya-tienes
+- tapOn: 'Ver mi código'
+- extendedWaitUntil: { visible: 'Cerrar', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ficha-6-tarjeta
+- tapOn: 'Cerrar'
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: 'Carta'
+- extendedWaitUntil: { visible: 'Kebabs', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- runFlow:   # solo si app-kebab dejó un pedido
+    when: { visible: '.*Mi pedido.*' }
+    commands:
+      - tapOn: '.*Mi pedido.*'
+      - extendedWaitUntil: { visible: 'Ya estoy en el kiosco', timeout: 30000 }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - tapOn: 'Ya estoy en el kiosco'
+      - extendedWaitUntil: { visible: 'Toca esto en el kiosco', timeout: 30000 }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: ficha-5-en-el-kiosco
+      - scrollUntilVisible: { element: 'Ya he pedido', timeout: 20000, speed: 30, centerElement: true }
+      - tapOn: 'Ya he pedido'
+      - extendedWaitUntil: { visible: 'Mis pedidos', timeout: 30000 }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: a44-mis-pedidos
+- tapOn: 'Mi cuenta'
+- extendedWaitUntil: { visible: 'Karim', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: a45-cuenta

@@ -1,39 +1,39 @@
-# La misma clienta abre la app después de su compra: sigue dentro, ve sus puntos y su ticket, y al final borra su cuenta desde la app, como pide Apple
+# La misma clienta abre la app después de su compra: sigue dentro, ve sus puntos, su código, su ticket, las ofertas, los premios y su cuenta
 appId: es.suhail.club
 ---
 - launchApp: { clearState: false }
-- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 60000 }
+- extendedWaitUntil: { visible: 'Hola, Carmen.*|Ya soy socio', timeout: 180000 }
+- runFlow: { when: { visible: 'Ya soy socio' }, file: entra.yaml }   # solo si el recorrido de crear la cuenta no llegó al final
+- extendedWaitUntil: { visible: 'Hola, Carmen.*', timeout: 40000 }
+- waitForAnimationToEnd: { timeout: 3000 }   # pone el reloj a cero para el plazo de después
+- extendedWaitUntil: { visible: 'Ya puedes pedir:.*', timeout: 9000, optional: true }   # la celebración de los puntos nuevos tapa la pantalla, y el menú, dos segundos y medio
+- takeScreenshot: ficha-7-puntos-nuevos
+- extendedWaitUntil: { notVisible: 'Ya puedes pedir:.*', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 9000 }
 - takeScreenshot: ficha-1-inicio
 - tapOn: 'Mi código'
-- extendedWaitUntil: { visible: 'Enséñalo.*', timeout: 10000 }
+- extendedWaitUntil: { visible: 'Enséñalo en caja.*', timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: ficha-2-codigo
 - tapOn: 'Cerrar'
-- tapOn: 'Ofertas'
-- extendedWaitUntil: { visible: '.*Goul-Ih.*', timeout: 15000 }
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: ficha-3-ofertas
+- waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: 'Tickets'
-- extendedWaitUntil: { visible: '.*50,42.*', timeout: 15000 }
+- extendedWaitUntil: { visible: '[a-z]+ 20[0-9][0-9]', timeout: 25000 }   # el mes: «50,42» ya se veía en Inicio
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: a20-tickets
 - tapOn: '.*50,42.*'
-- extendedWaitUntil: { visible: '.*Playadito.*', timeout: 15000 }
+- extendedWaitUntil: { visible: 'NIF.*', timeout: 25000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: ficha-4-ticket
-- tapOn: 'Cerrar'
+- tapOn: 'Ofertas'   # desde aquí y no desde Inicio: allí hay un título «Ofertas» antes que el botón del menú, y Maestro toca el primero
+- extendedWaitUntil: { visible: 'Dátil a granel.*€', timeout: 25000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ficha-3-ofertas
 - tapOn: 'Premios'
-- extendedWaitUntil: { visible: '.*10 puntos.*', timeout: 15000 }
+- extendedWaitUntil: { visible: 'Descuentos en tu compra', timeout: 25000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: ficha-5-premios
 - tapOn: 'Mi cuenta'
+- extendedWaitUntil: { visible: 'Mi tarjeta', timeout: 25000 }
 - waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: a20-cuenta
-- scrollUntilVisible: { element: 'Borrar mi cuenta', timeout: 20000, speed: 30 }
-- tapOn: 'Borrar mi cuenta'
-- extendedWaitUntil: { visible: '¿Borrar tu cuenta\?', timeout: 10000 }
-- waitForAnimationToEnd: { timeout: 3000 }
-- takeScreenshot: a21-borrar
-- tapOn: { text: 'Borrar mi cuenta', index: 0 }
-- extendedWaitUntil: { visible: 'Ver las ofertas', timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 3000 }
-- takeScreenshot: a22-borrada
+- takeScreenshot: a21-cuenta

@@ -1,0 +1,6 @@
+# Borrar la cuenta del Kebab desde la propia app: Apple lo exige. Necesita que app-kebab-tarjeta haya creado la tarjeta
+appId: es.suhail.kebab
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: 'Hola, Karim.*', timeout: 180000 }
+- runFlow: { file: borra.yaml, env: { P: a60, FIN: '¿Qué te apetece.*' } }

@@ -1,28 +1,33 @@
-# El encargado en su iPhone: entrar en Gestión y buscar a una clienta
+# El encargado en su iPhone: entrar en Gestión, buscar a una clienta y ver su ficha
 appId: com.apple.mobilesafari
 ---
 - openLink: '${BASE}/admin.html'
+- extendedWaitUntil: { visible: 'Contraseña|.*marcadores.*', timeout: 60000 }
+- runFlow: { when: { visible: '.*marcadores.*' }, file: consejo.yaml }
 - extendedWaitUntil: { visible: 'Contraseña', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: g01-entrar
 - tapOn: 'Correo.*'
 - inputText: 'encargado@x.es'
+- tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
 - tapOn: 'Contraseña'
 - inputText: 'clave1234'
 - tapOn: { text: 'Listo|Done|OK|Aceptar', optional: true }
 - tapOn: 'Entrar'
-- tapOn: { text: 'Ahora no|Not Now', optional: true }
-- extendedWaitUntil: { visible: 'Más', timeout: 30000 }
+- runFlow: ahora-no.yaml   # «¿Guardar contraseña?»: el 28-12 salió al cambiar de pantalla, no al entrar. Por eso se mira las dos veces
+- extendedWaitUntil: { visible: 'Más', timeout: 40000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: g02-hoy
 - tapOn: 'Clientes'
-- extendedWaitUntil: { visible: '.*Carmen.*', timeout: 20000 }
+- runFlow: ahora-no.yaml
+- extendedWaitUntil: { visible: '.*Carmen.*', timeout: 40000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: g03-clientes
 - tapOn: '.*Carmen.*'
+- extendedWaitUntil: { visible: 'Llamar', timeout: 25000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: g04-clienta
 - openLink: '${BASE}/admin.html#mas'
-- extendedWaitUntil: { visible: 'Más', timeout: 20000 }
+- extendedWaitUntil: { visible: 'Premios.*', timeout: 40000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: g05-mas
