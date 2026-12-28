@@ -1,0 +1,15 @@
+# La app del Kebab ya instalada: inicio, carta, un plato, el pedido para el kiosco y la tarjeta
+appId: es.suhail.kebab
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: 'Carta', timeout: 120000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: ficha-1-inicio
+- tapOn: 'Carta'
+- extendedWaitUntil: { visible: '.*Hamburguesas.*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ficha-2-carta
+- tapOn: { text: 'Kebab de ternera.*' }
+- extendedWaitUntil: { visible: 'Añadir.*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: ficha-3-plato

@@ -9,11 +9,11 @@ appId: com.apple.mobilesafari
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s21-inicio-abajo
 - tapOn: 'Tickets'
-- extendedWaitUntil: { visible: '.*50,00.*', timeout: 15000 }
+- extendedWaitUntil: { visible: '.*50,42.*', timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s22-tickets
-- tapOn: '.*50,00.*'
-- extendedWaitUntil: { visible: '.*Leche entera.*', timeout: 15000 }
+- tapOn: '.*50,42.*'
+- extendedWaitUntil: { visible: '.*Goul-Ih.*', timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: s23-ticket
 - openLink: '${BASE}/#premios'

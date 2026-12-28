@@ -1,6 +1,6 @@
 /* Va dentro de las páginas solo en la prueba del iPhone: le cuenta al servidor los errores y cómo se ve la página en Safari, que desde fuera no se sabe */
 (function () {
-  function di(t) { try { var x = new XMLHttpRequest(); x.open('POST', '/apunta'); x.setRequestHeader('Content-Type', 'text/plain'); x.send(location.pathname + location.hash + ' · ' + t); } catch (e) {} }
+  function di(t) { try { var x = new XMLHttpRequest(); x.open('POST', (window.ESPIA || '') + '/apunta'); x.setRequestHeader('Content-Type', 'text/plain'); x.send(location.pathname + location.hash + ' · ' + t); } catch (e) {} }
   addEventListener('error', function (e) { di('ERROR ' + (e.message || 'no se ha podido cargar ' + ((e.target && (e.target.src || e.target.href)) || '?')) + ' ' + (e.filename || '') + ':' + (e.lineno || '')); }, true);
   addEventListener('unhandledrejection', function (e) { var r = e.reason; di('ERROR promesa ' + ((r && (r.name + ': ' + r.message)) || r)); });
   ['error', 'warn'].forEach(function (k) { var f = console[k]; console[k] = function () { di((k === 'error' ? 'ERROR ' : 'AVISO ') + 'consola ' + [].slice.call(arguments).join(' ')); f.apply(console, arguments); }; });
