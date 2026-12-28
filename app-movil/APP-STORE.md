@@ -228,7 +228,7 @@ Con la app puedes:
 - Usar tus cupones y tus premios.
 - Hacer tu lista de la compra.
 
-Las ofertas se ven sin cuenta. Para sumar puntos, crea la tuya con tu nombre y tu teléfono, sin contraseñas. Hay que tener 18 años o más. La puedes borrar desde la app cuando quieras.
+Para ver las ofertas y sumar puntos, crea tu cuenta con tu nombre y tu teléfono, sin contraseñas. Hay que tener 18 años o más. La puedes borrar desde la app cuando quieras.
 
 Supermercado Suhail
 Av. Conde San Isidro, 47, 29640 Fuengirola (Málaga)
@@ -264,7 +264,7 @@ https://clubsuhail.com/privacidad-supermercado.html
 Club Suhail Supermercado is the loyalty card app of our supermarket in Fuengirola (Málaga, Spain). The app is in Spanish. It sells nothing and takes no payments: customers shop and pay in the store.
 
 NO LOGIN NEEDED
-The offers can be seen without an account. On the first screen, tap "Ver las ofertas".
+The rewards, the points rules and the store information can be seen without an account: on the first screen, tap "Ahora no". The offers need an account, because they are a benefit of the loyalty club.
 
 HOW TO CREATE A TEST ACCOUNT (no password, no SMS, no e-mail)
 1. On the first screen, tap "Crear mi cuenta".

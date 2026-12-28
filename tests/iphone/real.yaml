@@ -5,13 +5,10 @@ appId: com.apple.mobilesafari
 - extendedWaitUntil: { visible: 'Crear mi cuenta', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: r01-portada
-- tapOn: 'Ver las ofertas'
-- extendedWaitUntil: { visible: '.*Playadito.*', timeout: 30000 }
+- tapOn: 'Ahora no'
+- extendedWaitUntil: { visible: '.*Con tu cuenta.*', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: r02-ofertas
-- tapOn: '.*Playadito.*'
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: r03-una-oferta
+- takeScreenshot: r02-sin-cuenta
 - openLink: 'https://clubsuhail.com/#super'
 - extendedWaitUntil: { visible: 'Crea tu cuenta', timeout: 30000 }
 - extendedWaitUntil: { visible: '.*50.*1.*descuento.*', timeout: 20000 }
