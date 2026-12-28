@@ -1,0 +1,37 @@
+# Compila la app de iPhone de una tienda, la firma en la nube de Apple y la deja en App Store Connect, lista para mandarla a revisar. En un Mac gratuito de GitHub.
+# Solo a mano: Actions → Subir a la App Store → Run workflow. No publica nada: eso se hace después en la ficha. Todos los pasos, en app-movil/APP-STORE.md
+# Usa tres secretos: APPLE_KEY_P8 (el archivo .p8 entero), APPLE_KEY_ID y APPLE_ISSUER_ID. Si falta uno, se para al principio y dice cuál. APPLE_TEAM_ID solo hace falta si él mismo lo pide
+name: Subir a la App Store
+on:
+  workflow_dispatch:
+    inputs:
+      tienda: { description: '¿Qué app?', type: choice, options: [supermercado, kebab], default: supermercado }
+      ensayo: { description: 'Ensayo: lo hace todo menos firmar y subir', type: boolean, default: false }
+permissions: { contents: read }
+concurrency: { group: 'app-store-${{ inputs.tienda }}', cancel-in-progress: false } # dos subidas a la vez de la misma app se pisarían
+jobs:
+  subir:
+    name: ${{ inputs.ensayo && 'Ensayo' || 'Subir' }} · ${{ inputs.tienda }}
+    runs-on: macos-26 # trae Xcode 26, el mínimo que pide Apple desde el 28 de abril de 2026
+    timeout-minutes: 45
+    env: { TIENDA: '${{ inputs.tienda }}', ENSAYO: '${{ inputs.ensayo }}' }
+    defaults: { run: { working-directory: app-movil } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      # La llave solo la ven este paso y el último: ni npm ni la compilación
+      - name: Preguntar a Apple
+        id: apple
+        env: { APPLE_KEY_P8: '${{ secrets.APPLE_KEY_P8 }}', APPLE_KEY_ID: '${{ secrets.APPLE_KEY_ID }}', APPLE_ISSUER_ID: '${{ secrets.APPLE_ISSUER_ID }}', APPLE_TEAM_ID: '${{ secrets.APPLE_TEAM_ID }}' }
+        run: node apple.mjs "$TIENDA"
+      - name: Preparar y compilar
+        env: { FICHA: '${{ steps.apple.outputs.version }}' }
+        run: |
+          export VERSION=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT)) # Apple no admite dos veces el mismo número de subida
+          npm ci --no-audit --no-fund && node preparar.mjs "$TIENDA" ios && bash subir.sh archiva "$TIENDA"
+      - name: Firmar y subir
+        if: ${{ !inputs.ensayo }}
+        env: { APPLE_KEY_P8: '${{ secrets.APPLE_KEY_P8 }}', APPLE_KEY_ID: '${{ secrets.APPLE_KEY_ID }}', APPLE_ISSUER_ID: '${{ secrets.APPLE_ISSUER_ID }}', EQUIPO: '${{ steps.apple.outputs.equipo }}' }
+        run: bash subir.sh sube "$TIENDA"
