@@ -27,7 +27,7 @@ const TIENDAS = {
     buscar: 'Muestra para tocar de la app de socios de un supermercado, junto a la caja de la tienda y la app del encargado. Se crea la cuenta en el móvil y sale sola en la caja, se pasa su código, se cobra una compra y los puntos y el ticket llegan al móvil. También están las cinco ofertas de la semana. Datos inventados, sin conexión con la tienda de verdad.',
     frases: ['Crea tu cuenta en el móvil del cliente: sale sola en tu caja y en Gestión.', 'Pasa su código por la caja, mete una compra y cobra: los puntos y el ticket llegan al móvil.', 'Mira tus cinco ofertas en el móvil y cámbialas desde Gestión.'],
     nota: 'Los clientes y las compras son inventados. Lo que hagas aquí ' + NOTA,
-    movil: { pagina: 'index.html', guarda: { 'clubSuhail.lado': '"super"' } }, sobran: /^img\/k\//,     // sobran: las de la puerta que pregunta qué tienda quieres, que aquí no sale
+    movil: { pagina: 'index.html', guarda: { 'clubSuhail.lado': '"super"' } }, quita: /\s*<a class="pkeb"[^>]*>[^<]*<\/a>/,     // el enlace de la portada a la app del Kebab: esta es solo del súper
     gestion: { guarda: { 'clubSuhail.gestion': 'supermercado' } },
   },
 };
@@ -58,6 +58,7 @@ async function monta() {
   const legales = fs.readdirSync(WEB).filter((f) => T.legales.test(f)), piezas = new Set();
   for (const f of [...T.paginas, ...legales]) {
     let t = lee(`${WEB}/${f}`).replace(',viewport-fit=cover', '').replace(/<link rel="manifest"[^>]*>/, '').replace(/(\.(?:js|css))\?\d+"/g, '$1"');   // la muestra no llega hasta los bordes ni se instala, y nadie tiene una de antes guardada: sobra el «?2»
+    if (T.quita && f === T.movil.pagina) { if (!T.quita.test(t)) para(`web/${f} ya no tiene lo que aquí se quita: ${T.quita}`); t = t.replace(T.quita, ''); }
     const cabeza = t.match(/<head(?:\s[^>]*)?>/g) || []; if (cabeza.length !== 1) para(`web/${f} no tiene un <head>, y ahí va el guion de la muestra`);
     pon('app/' + f, t.replace(cabeza[0], () => cabeza[0] + '<script src="../muestra/marco.js"></script>'));
     for (const m of t.matchAll(/(?:src|href)="((?:js|css)\/[^"?#]+)"/g)) piezas.add(m[1]);
@@ -103,7 +104,7 @@ async function monta() {
   const escrito = (f) => /\.(html|css|js)$/.test(f) && !/^(base|muestra)\//.test(f) && !/caja-suhail/.test(f), FOTO = /img\/[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:webp|jpe?g|png|svg|woff2)/g;
   const enCodigo = todos(D).filter(escrito).flatMap((f) => lee(`${D}/${f}`).match(FOTO) || []), enBase = base.texto.match(FOTO) || [];
   if (piezas.has('js/catalogo.js') && !/mini[^\n]*?replace\([^\n]*?-t\.webp/.test(lee(WEB + '/js/catalogo.js'))) avisos.push('en js/catalogo.js ya no veo cómo se llaman las fotos pequeñas (mini, «-t.webp»): mira que salgan todas');
-  const fotos = new Set([T.icono, T.letra, T.logo, ...enCodigo, ...enBase].filter((f) => !(T.sobran && T.sobran.test(f)))); let faltan = 0;
+  const fotos = new Set([T.icono, T.letra, T.logo, ...enCodigo, ...enBase]); let faltan = 0;
   for (const f of [...fotos]) if (/^img\/k\/.*\.webp$/.test(f) && !/-t\.webp$/.test(f)) fotos.add(f.replace(/\.webp$/, '-t.webp'));
   for (const f of fotos) {
     if (fs.existsSync(`${WEB}/${f}`)) copia(`${WEB}/${f}`, 'app/' + f);
