@@ -7,7 +7,7 @@ Del 1 al 6 es para ti. Lo técnico va al final, para quien publica.
 ## 1. Lo que falta de ti
 
 - **El titular del Kebab:** nombre, NIF, domicilio y correo. Lo pide la ley. Hasta entonces sale solo la app del Supermercado, y el cartel del Kebab no se pone.
-- **La Caja Suhail 14.6** en el ordenador del súper (5 minutos). Extrae el zip y doble clic en `INSTALAR.bat`. Te llega por el chat, porque lleva la clave de la caja.
+- **La Caja Suhail 14.7** en el ordenador del súper (5 minutos). Extrae el zip y doble clic en `INSTALAR.bat`. Si ya pusiste la 14.6, se pone encima igual. Te llega por el chat, porque lleva la clave de la caja.
 - **El Asad Black a 19,99 €** en la caja, como en la app. Está a 23,99 €: botón Perfumes, escribe «asad», pon 19,99 y Guardar.
 - **Un cartel de privacidad** en la caja del súper: que los datos son solo para el Club Suhail, y cómo pedir que se borren. Enséñaselo a tu gestor.
 - **En Gestión, con calma:** el producto gratis de cada semana o cada mes (Premios), las fotos de las ofertas de la caja (sin foto no salen) y los alérgenos de la carta del Kebab (mientras falten, la app dice que se pregunte al personal).
@@ -68,7 +68,7 @@ Si Mosaico te dio un enlace, los pasos 2 y 3 son los de su página. **Cuando el 
 
 ## 5. El primer día
 
-- **La caja del súper** suma igual que siempre. Con la 14.6, los socios de la app salen solos en la caja, y los tickets y las ofertas llegan a la app. Con una anterior, no imprimas el papel con el código de socio: dice «1 punto por cada euro».
+- **La caja del súper** suma igual que siempre. Con la 14.7, los socios de la app salen solos en la caja, y los tickets y las ofertas llegan a la app. Con la 14.5, no imprimas el papel con el código de socio: dice «1 punto por cada euro».
 - **Quien tiene la tarjeta de plástico del súper** entra en la app con un código que da la caja: se pasa la tarjeta y se toca «App». Vale una vez y dura 15 minutos.
 - **Si a alguien que nunca se ha apuntado le sale «Ese teléfono ya tiene cuenta»**, otra persona escribió su número por error. No le des un código. En Gestión → Clientes, busca ese teléfono: «Corregir sus datos» para poner el de esa persona, o «Dar de baja» si no ha comprado nada. Después, que se apunte.
 - **El personal del Kebab** entra en `clubsuhail.com/caja.html` para marcar lo que se acaba. En el kiosco se marca aparte. Quién entra, en Gestión → Personal.

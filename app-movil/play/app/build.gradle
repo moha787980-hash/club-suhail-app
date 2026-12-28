@@ -1,0 +1,20 @@
+// Las dos apps de Google Play. Cada una abre clubsuhail.com a pantalla completa con el Chrome del móvil (Google lo llama Trusted Web Activity):
+// lo que se publica en la web le llega al cliente solo, sin volver a subir nada, y quien ya tenía su cuenta en Chrome sigue dentro.
+plugins { id 'com.android.application' }
+def version = (System.getenv('VERSION') ?: '1') as int, llave = System.getenv('LLAVE')
+android {
+  namespace 'es.suhail.tienda'
+  compileSdk 36
+  defaultConfig { minSdk 24; targetSdk 36; versionCode version; versionName "1.$version" }
+  flavorDimensions 'tienda'
+  // el identificador no se puede cambiar después de publicar
+  productFlavors {
+    supermercado { applicationId 'es.suhail.club'; resValue 'string', 'nombre', 'Súper Suhail'; resValue 'string', 'inicio', 'https://clubsuhail.com/index.html#inicio' }
+    kebab { applicationId 'es.suhail.kebab'; resValue 'string', 'nombre', 'Kebab Suhail'; resValue 'string', 'inicio', 'https://clubsuhail.com/kebab.html#inicio' }
+  }
+  signingConfigs { subida { if (llave) { storeFile file(llave); storePassword System.getenv('CLAVE'); keyAlias 'suhail'; keyPassword System.getenv('CLAVE') } } }
+  buildTypes { release { minifyEnabled true; shrinkResources true; if (llave) signingConfig signingConfigs.subida } }
+  androidResources { localeFilters += ['es'] }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

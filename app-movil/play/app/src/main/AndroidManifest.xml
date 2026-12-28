@@ -1,0 +1,37 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- los avisos los pide la web cuando el cliente toca «Activar»; al abrir la app no se pregunta nada -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <application android:label="@string/nombre" android:icon="@mipmap/ic_launcher" android:theme="@style/Entrada" android:allowBackup="false" android:supportsRtl="false">
+    <!-- la app dice de qué web es; la web dice cuál es su app en .well-known/assetlinks.json. Sin las dos cosas sale la barra con la dirección -->
+    <meta-data android:name="asset_statements" android:resource="@string/web" />
+    <activity android:name=".Entrada" android:exported="true" android:alwaysRetainTaskState="true">
+      <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/inicio" />
+      <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/fondo" />
+      <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK" android:resource="@color/fondo" />
+      <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/fondo" />
+      <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK" android:resource="@color/fondo" />
+      <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/logo" />
+      <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/fondo" />
+      <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="200" />
+      <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="${applicationId}.archivos" />
+      <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="portrait" />
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
+    <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
+    <!-- los avisos de la web salen con el nombre y el dibujo de la app, no con los de Chrome -->
+    <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:exported="true">
+      <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/aviso" />
+      <intent-filter>
+        <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </service>
+    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.archivos" android:grantUriPermissions="true" android:exported="false">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/archivos" />
+    </provider>
+  </application>
+</manifest>

@@ -240,7 +240,7 @@ const Pedir = {
     const v = (id) => ($('#' + id) || {}).value || '', tel = v('pT').replace(/\D/g, '');
     const falta = v('pN').trim().length < 2 ? ['Escribe tu nombre.', 'pN'] : tel.length < 9 ? ['Escribe tu teléfono, con sus 9 cifras.', 'pT'] : !$('#pC').checked ? ['Acepta las condiciones para seguir.', 'pC'] : null;
     if (falta) { const c = $('#' + falta[1]), l = c.closest('label'); l.classList.add('mal2'); l.dataset.falta = falta[0]; this.di(falta[0]); c.focus({ preventScroll: true }); l.scrollIntoView({ block: 'center', behavior: quieto() ? 'auto' : 'smooth' }); return false; }
-    if (!Api.ses) await Api.entrarAnonimo();
+    await Api.refreshIfNeeded(true); if (!Api.ses) await Api.entrarAnonimo(); // como en Club.entra(): una sesión que ya no se renueva no sirve para abrir la cuenta
     const r = await Api.rpc('app_alta', { p_nombre: v('pN').trim(), p_telefono: tel, p_acepta_datos: true, p_acepta_ofertas: $('#pO').checked, p_cumple: null, p_club: CLUB.club, p_codigo: (!Club.cerrado && Club.plast) || null });
     if (r.error && Club.plast && /tarjeta no se puede usar/.test(r.error)) { Club.plastico = null; er('Tu tarjeta de plástico no se puede usar. Toca «Pedir» otra vez para seguir sin ella, y pregunta en el mostrador.'); return false; }
     if (r.error) { er(r.error); if (!/ya tiene una cuenta/i.test(r.error)) return false; }
