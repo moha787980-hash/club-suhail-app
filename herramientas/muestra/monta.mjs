@@ -23,7 +23,7 @@ const TIENDAS = {
   },
   super: {
     negocio: 'supermercado', sitio: 'sitio-super', titulo: 'App Supermercado Suhail', nombre: 'Supermercado Suhail', tienda: 'Tu caja', paginas: ['index.html', 'admin.html'], legales: /-supermercado\.html$/,
-    logo: 'img/logo-super.webp', icono: 'img/icon-192.png', letra: 'img/mont.woff2', marca: '#022794', boton: '#fcce06',
+    logo: 'img/logo-super.svg', icono: 'img/icon-192.png', letra: 'img/mont.woff2', marca: '#022794', boton: '#fcce06',
     buscar: 'Muestra para tocar de la app de socios de un supermercado, junto a la caja de la tienda y la app del encargado. Se crea la cuenta en el móvil y sale sola en la caja, se pasa su código, se cobra una compra y los puntos y el ticket llegan al móvil. También están las cinco ofertas de la semana. Datos inventados, sin conexión con la tienda de verdad.',
     frases: ['Crea tu cuenta en el móvil del cliente: sale sola en tu caja y en Gestión.', 'Pasa su código por la caja, mete una compra y cobra: los puntos y el ticket llegan al móvil.', 'Mira tus cinco ofertas en el móvil y cámbialas desde Gestión.'],
     nota: 'Los clientes y las compras son inventados. Lo que hagas aquí ' + NOTA,
