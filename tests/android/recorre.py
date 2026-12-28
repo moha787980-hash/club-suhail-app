@@ -21,9 +21,9 @@ dice = lambda s: f"((e)=>e?e.innerText.replace(/[\\s\\u00a0]+/g,' ').trim():'')(
 
 def abre(url, cond='', s=40, foto='', app=''):
     """abre la dirección como la cámara y espera a que se vea eso. Dice cuánto ha tardado"""
-    t = time.time(); m.abre(url, app); fin = t + s; vez = 0
+    m.vieja(); t = time.time(); m.abre(url, app); fin = t + s; vez = 0
     while time.time() < fin:
-        if m.hasta("document.readyState==='complete' && typeof Club!=='undefined'" + (f' && {cond}' if cond else ''), 6): return round(time.time() - t, 1)
+        if m.hasta("document.readyState==='complete' && typeof Club!=='undefined'" + ' && !window.__vieja' * (time.time() < t + 5) + (f' && {cond}' if cond else ''), 6): return round(time.time() - t, 1)
         vez += 1; vez < 5 and m.despeja(foto)
     raise Falla(f'{url} no llega a enseñar lo que toca. En la pantalla: {m.encima()} {m.dicen()[:14]}')
 def opciones(mas=''): cierra(); sh(f"echo '_ --disable-fre --no-first-run --no-default-browser-check --disable-search-engine-choice-screen {mas}' >/data/local/tmp/chrome-command-line")
@@ -39,14 +39,23 @@ def prepara():
     m.casa(); m.foto('00-inicio-del-movil'); m.di('se ve', m.dicen()[:30])
 
 # ---- 1. la web de verdad, solo mirando ----
+def viejisimo():
+    """un Chrome de antes del 73, el de fábrica de un Android 9, no trae Object.fromEntries, y la app lo usa al pintar cada pantalla: se apunta qué sale, y lo demás se prueba en la web con el arreglo puesto"""
+    global B, P
+    if m.chrome >= 73 or P == P2: return False
+    for k, u in (('14-verdad', WEB), ('14-pruebas', B)):
+        cierra(); m.abre(u + '#super'); time.sleep(16); m.despeja('14'); m.foto(f'{k}-cartel'); m.dato(f'{u} se ve', m.web("document.body.innerText.replace(/\\s+/g,' ').trim().slice(0,240)")); m.dato('el menú de abajo', m.web("document.querySelector('.nav').innerText.replace(/\\s+/g,' ').trim()||'vacío'")); bien = m.fallos(f'el cartel con un Chrome {m.chrome}, en {u}')
+    if bien: return False # ya está arreglado en la app
+    P = P2; B = f'http://localhost:{P}/'; adb('reverse', f'tcp:{P}', f'tcp:{P}'); m.di('OJO   lo que sigue, con el arreglo puesto'); return True
 def verdad():
+    if viejisimo(): return
     s = abre(WEB, "!document.querySelector('#portada').hidden", foto='10'); m.lista(); m.quieta('10-verdad-portada', 2.5); m.dato('la portada de verdad, desde que se abre el enlace', f'{s} s'); m.dato('versión publicada', m.web('caches.keys().then(k=>k.join())'))
     m.mira('la portada roja sale con sus tres botones', m.web("[...document.querySelectorAll('.bot a')].filter(a=>a.offsetHeight).map(a=>a.innerText.trim()).join('|')").startswith('Crear mi cuenta|Ya soy socio|Ver las ofertas'), m.web("[...document.querySelectorAll('.bot a')].filter(a=>a.offsetHeight).map(a=>a.innerText.trim()).join('|')")); m.dato('barra de Chrome', m.dicen()[:10]); m.fallos('la portada de verdad')
     m.pulsa('=Ver las ofertas'); m.mira('«Ver las ofertas» lleva a las ofertas', m.hasta("Club.en==='ofertas' && document.querySelectorAll('.of2').length>0", 25), m.web('Club.en')); m.quieta('11-verdad-ofertas', 2.5); fin()
     m.mira('las ofertas de verdad salen todas con su foto', m.web("(l=>l.length>0&&l.every(b=>{const i=b.querySelector('img');return i&&i.complete&&i.naturalWidth>50}))([...document.querySelectorAll('.of2')])"), m.web("[...document.querySelectorAll('.of2')].map(b=>b.innerText.replace(/[\\s\\u00a0]+/g,' ').trim()+' ('+((b.querySelector('img')||{}).naturalWidth||0)+')').join(' · ')")); m.quieta('12-verdad-ofertas-abajo')
     m.pulsa('.of2'); m.hasta(esta('#mod.on'), 6); m.quieta('13-verdad-oferta'); m.atras(); m.mira('atrás cierra la oferta y sigue en la app', m.web(f"!document.querySelector('#mod.on')&&Club.en==='ofertas'")); m.fallos('las ofertas de verdad')
     # el cartel: con Chrome cerrado del todo, como quien apunta con la cámara
-    cierra(); s = abre(WEB + '#super', esta('#fEntrar'), foto='14'); m.quieta('14-verdad-cartel', 2); m.mira('el QR del cartel abre «Crea tu cuenta»', 'Crea tu cuenta' in m.web(dice('h1:not(#portada h1)')) or 'Crea tu cuenta' in m.web(dice('#pantalla')), m.web('location.href')); m.dato('del QR al formulario, con Chrome cerrado', f'{s} s'); m.fallos('el cartel de verdad')
+    cierra(); s = abre(WEB + '#super', esta('#fEntrar'), foto='14'); m.quieta('14-verdad-cartel', 2); m.mira('el QR del cartel abre «Crea tu cuenta»', 'Crea tu cuenta' in m.web(dice('#pantalla')), m.web('location.href')); m.dato('del QR al formulario, con Chrome cerrado', f'{s} s'); m.fallos('el cartel de verdad')
 def fin():
     """baja hasta el final de la página con el dedo, para que carguen todas las fotos"""
     for _ in range(14):
@@ -114,7 +123,8 @@ def instala_verdad():
 
 # ---- 2. la cuenta, con el teclado del móvil ----
 def alta():
-    adb('reverse', f'tcp:{P}', f'tcp:{P}'); cierra(); s = abre(B + '#super', f"({esta('#fEntrar')}||!!Club.yo)", foto='20'); m.dato('del QR al formulario, en la de pruebas', f'{s} s')
+    adb('reverse', f'tcp:{P}', f'tcp:{P}'); abre(otro('teclado') + '#super', esta('#fEntrar')); m.pulsa('#aN'); time.sleep(1.5); m.escribe('a'); m.foto('19-teclado-estrenado'); m.pulsa('#aT'); time.sleep(1) # el teclado de Google enseña una vez su bienvenida encima de las teclas: se gasta aquí
+    cierra(); s = abre(B + '#super', f"({esta('#fEntrar')}||!!Club.yo)", foto='20'); m.dato('del QR al formulario, en la de pruebas', f'{s} s')
     if not m.web('!!Club.yo'): rellena()
     C = hecho['super'] = tarjeta(TEL, 'supermercado'); m.quieta('25-inicio-con-cuenta')
     m.pulsa('.nav .cod'); m.hasta("!document.querySelector('#codigo').hidden", 6); f = m.quieta('26-mi-codigo', 1.5); m.mira('«Mi código» se lee en la pantalla', C and C in m.lee(f), f'{m.lee(f)} {C}'); m.atras(); m.mira('atrás cierra «Mi código» y no se sale', m.web("document.querySelector('#codigo').hidden&&Club.en==='inicio'"), m.encima())
@@ -140,6 +150,7 @@ def entra_en(base, con=''):
     """deja abierta la cuenta de Francisco en esa dirección, entrando con su teléfono y sus 4 cifras si hace falta"""
     C = cuenta_de(); abre(base + '#cuenta', "Club.D.negocio", 40, app=con); time.sleep(1); return entra('entrar', TEL, C)
 def entra(donde, tl, C):
+    m.hasta("typeof Club!=='undefined'&&Club.D.negocio", 15)
     if m.web('!!Club.yo'): return C
     m.web(f"Club.ve('{donde}')"); m.pulsa('[data-alta=ya]'); m.pulsa('#aT'); m.escribe(tl); m.pulsa('#aU'); m.escribe(C[-4:]); m.pulsa('#fEntrar .cta')
     if not m.hasta('!!Club.yo', 25): raise Falla('no puede entrar con sus 4 cifras: ' + str(m.web(dice('#aE'))))
@@ -248,10 +259,11 @@ def kebab():
 def pedido(K, n):
     """de la carta al kiosco, con el dedo"""
     s = abre(K + '#carta', esta('.pl')); m.dato('la carta, desde que se abre', f'{s} s'); m.quieta(f'{n}0-carta', 2); m.mira('cada plato de la carta sale con su foto', m.web("(l=>l.length>5&&l.every(b=>b.offsetHeight>40))([...document.querySelectorAll('.pl .pl-f')])"), m.web("[...document.querySelectorAll('.pl .pl-f')].slice(0,3).map(b=>b.offsetWidth+'x'+b.offsetHeight).join()")); m.fallos('la carta')
-    abre(K + '#plato-kebab-ternera', esta('#g-pan .op')); m.quieta(f'{n}1-plato', 1.5); m.pulsa('#g-pan .op'); m.pulsa('[data-p="op:bebida:fanta"]'); m.quieta(f'{n}2-elegido'); m.pulsa('#fiC'); m.hasta(esta('#barra'), 8); m.quieta(f'{n}3-anadido')
+    abre(K + '#plato-kebab-ternera', esta('#g-pan .op')); m.quieta(f'{n}1-plato', 1.5); m.pulsa('#g-pan .op'); m.pulsa('[data-p="op:bebida:fanta"]'); m.quieta(f'{n}2-elegido'); m.pulsa('#fiC'); m.hasta(esta('#barra'), 8); m.quieta(f'{n}3-anadido'); time.sleep(2); m.foto(f'{n}3-anadido-a-los-3-s')
     m.pulsa('#barra'); m.hasta(esta('.kio'), 10); m.quieta(f'{n}4-pedido'); m.pulsa('.kio'); m.hasta(esta('.kl'), 10); m.quieta(f'{n}5-en-el-kiosco-sin-tarjeta'); m.mira('en el kiosco sale lo que hay que tocar', 'Kebab ternera' in m.web(dice('#pantalla')) and 'Fanta' in m.web(dice('#pantalla')), m.web(dice('.kl')))
+def MENU(): return m.web("(e=>getComputedStyle(e).display==='none'?'no está':e.getBoundingClientRect().bottom<=visualViewport.offsetTop+visualViewport.height+2?'se queda encima de las teclas':'queda debajo de las teclas')(document.querySelector('.nav'))")
 def rellena_kebab():
-    m.quieta('76-alta'); m.pulsa('#aN'); m.escribe('Karim'); m.pulsa('#aT'); m.escribe(TELK); m.quieta('77-teclado'); m.pulsa('#aC'); m.pulsa('#fEntrar .cta')
+    m.quieta('76-alta'); m.pulsa('#aN'); m.escribe('Karim'); m.pulsa('#aT'); m.escribe(TELK); m.mira('Kebab: el teclado no tapa el teléfono', ve('#aT')); m.dato('Kebab: con el teclado abierto, el menú de abajo', MENU()); m.quieta('77-teclado'); m.pulsa('#aC'); m.pulsa('#fEntrar .cta')
     m.mira('Kebab: la tarjeta se crea y sale «Ya tienes tu tarjeta»', m.hasta("(document.querySelector('#mod.on h3')||{}).innerText==='Ya tienes tu tarjeta'", 25), m.web(dice('#aE'))); f = m.quieta('78-ya-tienes-tu-tarjeta', 1.5); m.dato('los botones de la ventana', m.web("[...document.querySelectorAll('#mod .cta')].map(b=>b.innerText).join('|')")); m.atras(); m.mira('Kebab: atrás cierra la ventana y no se sale', m.web("!document.querySelector('#mod.on')"), m.encima())
 def las_dos():
     """las dos apps puestas a la vez: cada icono abre la suya, con su cuenta, y no se pisan"""
@@ -301,17 +313,19 @@ def arreglo():
     A = lambda x='': f"http://{x}{'.' if x else ''}localhost:{P2}/"
     try: urllib.request.urlopen(A(), timeout=5).read(9)
     except Exception as e: return m.di('no hay web con el arreglo: o no entra o ya está puesto', e)
+    if P == P2: return m.di('en este móvil ya se ha probado todo con el arreglo')
     adb('reverse', f'tcp:{P2}', f'tcp:{P2}'); quita_iconos(); cierra()
     for k, (n, url, donde) in {'86': (SUPER, A() + '#ofertas', 'inicio'), '87': (KEBAB, A() + 'kebab.html#carta', 'cuenta')}.items():
         abre(url, 'Club.D.negocio'); time.sleep(2); m.web(f"Club.ve('{donde}')"); t = espera_boton()
         if not m.mira(f'arreglo, «{n}»: Chrome ofrece poner la app', t, porque()): continue
         m.dato(f'arreglo, «{n}» queda como', pon(n, f'{k}-arreglo')); m.mira(f'arreglo, «{n}»: sin cuenta también dice que ya está', m.hasta(f"/Hecho. «{n}» está con las demás/.test(document.querySelector('#pantalla').innerText)", 8)); m.quieta(f'{k}-arreglo-dicho'); m.mira(f'arreglo, «{n}»: queda su icono', icono(n, f'{k}-arreglo')); m.fallos('el arreglo')
-    if m.chrome >= 108: return
+    compra(cuenta_de()); C = entra_en(A()); desde_icono(SUPER, '88-arreglo', "!!Club.yo&&Club.yo.nombre==='Francisco'", 'arreglo: desde el icono sale con su cuenta, y su nombre entero'); m.fallos('el arreglo'); K = tarjeta(TELK, 'kebab')
+    if m.chrome >= 108 or not K: return
+    abre(A() + 'kebab.html#tarjeta', f"({esta('#fEntrar')}||!!Club.yo)"); m.quieta('A6-alta-kebab')
+    if not m.web('!!Club.yo'): m.pulsa('#aT'); time.sleep(1.5); m.mira('arreglo: al escribir, el menú de abajo se quita', MENU() == 'no está' and ve('#aT'), MENU()); m.quieta('A6-alta-kebab-con-teclado'); m.atras(1.5); m.mira('arreglo: al cerrar el teclado, el menú vuelve', MENU() == 'queda debajo de las teclas' or m.web("getComputedStyle(document.querySelector('.nav')).display") != 'none', MENU()); entra('tarjeta', TELK, K)
+    if m.chrome >= 79: return m.fallos('el arreglo')
     abre(A('nuevo'), "!document.querySelector('#portada').hidden"); m.quieta('A0-portada', 1.5); m.pulsa('=Crear mi cuenta'); m.hasta(esta('#fEntrar'), 8); m.quieta('A1-alta'); m.pulsa('#aN'); m.escribe('Lucia'); m.quieta('A1-alta-con-teclado')
-    compra(cuenta_de()); C = entra_en(A()); pantallas('A2', C, 'inicio codigo ofertas oferta tickets ticket premios cuenta lista'); pedido(A() + 'kebab.html', 'K')
-    K = tarjeta(TELK, 'kebab'); abre(A() + 'kebab.html#tarjeta', f"({esta('#fEntrar')}||!!Club.yo)"); m.quieta('A6-alta-kebab')
-    if not m.web('!!Club.yo'): m.pulsa('#aT'); m.quieta('A6-alta-kebab-con-teclado'); entra('tarjeta', TELK, K)
-    pantallas('A8', K, 'inicio codigo carta tarjeta kiosco cuenta precios'); m.fallos('el arreglo')
+    entra_en(A()); pantallas('A2', C, 'inicio codigo ofertas oferta tickets ticket premios cuenta lista'); pedido(A() + 'kebab.html', 'K'); pantallas('A8', K, 'inicio codigo carta tarjeta kiosco cuenta precios'); m.fallos('el arreglo')
 
 def firefox():
     """el cartel abierto con un navegador que no es de Google. Aquí no hay cable con la página: se mira y se toca como lo que hay en la pantalla"""
@@ -324,8 +338,17 @@ def firefox():
         b = next((x for x in L if re.fullmatch(NO, x.t, re.I)), None); m.foto(f'55-firefox-ventana-{i}'); m.di('Firefox enseña', [x.t for x in L if x.t][:14]); b and m.toca(b); time.sleep(4)
     m.foto('55-firefox-alta')
     if not m.mira('el cartel se abre también con Firefox', n, [x.t for x in m.arbol() if x.t][:14]): return
-    m.toca(n); time.sleep(2); m.escribe('Nadia'); m.tecla(61); m.escribe(tel('600444555')); m.foto('56-firefox-teclado'); m.atras(1.5); b = caja_('aC'); m.toca(b) if b else m.di('no se ve la casilla'); time.sleep(1); b = m.busca('crear (mi )?cuenta|crear mi tarjeta', clase='Button')
-    if not b: m.desliza(m.alto * .4); b = m.busca('crear (mi )?cuenta|crear mi tarjeta', clase='Button')
+    m.toca(n); time.sleep(2); m.escribe('Nadia'); m.tecla(61); m.escribe(tel('600444555')); time.sleep(1); m.foto('56-firefox-teclado'); CREAR = 'crear (mi )?cuenta|crear mi tarjeta'; tope = lambda: m.alto * (.6 if m.teclado() else .94)
+    for _ in range(4):
+        b = caja_('aC')
+        if b and re.search(r'resource-id="aC"[^>]*checked="true"', m.xml): break
+        if b and b.Y < tope(): m.toca(b); time.sleep(1.5)
+        else: m.desliza(m.alto * .15, m.alto * .2, m.alto * .5)
+    m.mira('en Firefox la casilla de las condiciones se marca', b and 'checked="true"' in (re.search(r'resource-id="aC"[^>]*', m.xml) or [''])[0])
+    for _ in range(4):
+        b = m.busca(CREAR, clase='Button')
+        if b and b.Y < tope(): break
+        m.desliza(m.alto * .15, m.alto * .2, m.alto * .5)
     m.foto('56-firefox-relleno'); b and m.toca(b); time.sleep(6); f = m.foto('57-firefox-ya-eres-socio'); c = tarjeta(tel('600444555'), 'supermercado'); m.mira('en Firefox la cuenta se crea y su código se lee', c and c in m.lee(f), f'{c} {m.lee(f)}'); m.dato('en Firefox la ventana dice', [x.t for x in m.arbol() if x.t][-14:])
     b = m.busca('guardar en mi móvil|poner la app en mi móvil', clase='Button')
     if b:
@@ -342,7 +365,7 @@ for i, x in enumerate(L):
         print(f'::group::{x}{" otra vez" * (vez == 2)}', flush=True); t = time.time(); v = m.version(); marca = len(m.mal); otra_mas = False
         try: PARTES[x]()
         except Exception as e:
-            por = f'{type(e).__name__}: {str(e)[:400]}'; print(por, ''.join(traceback.format_tb(e.__traceback__)[-3:]), sep='\n', flush=True)
+            por = f'{type(e).__name__}: {str(e)[:400]}'; print(por, ''.join(traceback.format_tb(e.__traceback__)[-3:]), sep='\n', flush=True); q = m.autopsia(); q and print('Chrome se ha cerrado solo. Android decía:', *q, sep='\n  ', flush=True)
             try: m.foto(f'{x}-donde-se-paro-{vez}'); m.di('en la pantalla', m.encima(), m.dicen()[:30]); m.di('errores', m.fallos(x))
             except Exception as e2: m.di('ni la captura', e2)
             if not m.vivo(): open(f'{SALE}/faltan', 'w').write(','.join(L[i:])); m.di('EL MÓVIL SE HA CAÍDO en', x); print('::endgroup::', flush=True); m.revela(); print(f'==== {m.nombre} hasta que se cayó: {m.bien} bien y {marca} mal ====', *m.mal[:marca], sep='\nMAL   '); sys.exit(99)

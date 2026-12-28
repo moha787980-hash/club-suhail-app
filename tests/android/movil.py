@@ -76,7 +76,7 @@ NO = r"no,? (gracias|thanks).*|ahora no|not now|más tarde|later|entendido|got i
 
 class Movil:
     def __init__(self, nombre):
-        self.nombre = nombre; self.p = None; self.pag = {}; self.marcos = {}; self.mal = []; self.bien = 0; self.t0 = time.time(); self.errores = []; self.fotos = []; self.sordas = {}; self.vistos = set()
+        self.nombre = nombre; self.p = None; self.pag = {}; self.marcos = {}; self.mal = []; self.bien = 0; self.t0 = time.time(); self.errores = []; self.fotos = []; self.sordas = {}; self.vistos = set(); self.sitio = {}; self.fallan = []; self.dicha = ''
         self.ancho, self.alto = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1]); self.dens = int(re.findall(r'\d+', sh('wm density'))[-1]) / 160; self.api = int(sh('getprop ro.build.version.sdk') or 0)
         self.enchufes = [CDP]; adb('forward', f'tcp:{CDP}', 'localabstract:chrome_devtools_remote')
     def enchufa(self, socket): p = CDP + len(self.enchufes); adb('forward', f'tcp:{p}', f'localabstract:{socket}'); self.enchufes.append(p) # el WebView de otra app tiene el suyo
@@ -141,6 +141,11 @@ class Movil:
     def encima(self): return ' '.join(sorted(set(re.findall(r'[\w.]+/[\w.$]+', sh("dumpsys activity activities | grep -E 'ResumedActivity'"))))) or '?'
     def version(self, p='com.android.chrome'): return (re.findall(r'versionName=(\S+)', sh(f'dumpsys package {p}')) or ['no está'])[0]
     def muertes(self): return [x[:190] for x in adb('logcat', '-b', 'events', '-d', '-v', 'time', t=40).split('\n') if re.search(r'am_(proc_died|kill|crash|anr)|boot_progress_start', x) and re.search(r'com\.android\.chrome[,\]]|system_server|boot_progress', x) and 'due to from pid' not in x] # «from pid» es la prueba, que lo cierra ella
+    def autopsia(self):
+        """si Chrome se ha cerrado solo, lo que decía Android en ese momento: que se estaba poniendo al día, que faltaba memoria o que ha fallado"""
+        s = lambda x: (lambda v: int(v[1]) * 3600 + int(v[2]) * 60 + float(v[3]) if v else -99)(re.match(r'\d\d-\d\d (\d\d):(\d\d):(\d\d\.\d+)', x)); M = [x for x in self.muertes() if re.search('am_(proc_died|crash|anr)', x)]
+        if not M or M[-1] == self.dicha: return []
+        self.dicha = M[-1]; h = s(M[-1]); return [x[6:230] for x in adb('logcat', '-b', 'main,system,crash,events', '-d', '-v', 'time', t=60).split('\n') if h - 4 < s(x) < h + 1 and re.search(r'exited|signal|lowmemory|lmkd|killinfo|crash|AndroidRuntime|has died|am_(kill|proc_died|low_mem)|PackageManager|installd|dexopt|Finsky|force.?stop', x, re.I)][-24:]
     def vivo(self): return adb('get-state', t=20) == 'device' and sh('getprop sys.boot_completed', t=20) == '1' and 'found' in sh('service check window', t=20)
     def teclado(self): return 'mInputShown=true' in sh("dumpsys input_method | grep mInputShown")
 
@@ -158,6 +163,10 @@ class Movil:
         A = arriba or self.alto * .3; B = abajo or self.alto * .8; dy = max(-(B - A) * .9, min((B - A) * .9, dy)); y = (B if dy > 0 else A); sh(f'input swipe {self.ancho // 2} {int(y)} {self.ancho // 2} {int(y - dy)} {max(350, int(abs(dy) * .9))}'); time.sleep(.7)
 
     # ---- la página, por dentro ----
+    def vieja(self):
+        """marca la página que se ve, para no confundirla con la que se va a abrir"""
+        try: self.p and self.p.js('window.__vieja=1', 3)
+        except Exception: self.p = None
     def abre(self, url, app=''):
         """como cuando la cámara lee el QR: le pide a Android que abra esa dirección, y Android elige con qué"""
         r = sh(f"am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d {shlex.quote(url)} {app}"); self.p = None
@@ -218,15 +227,17 @@ class Movil:
     def donde(self, q): return self.web(DONDE % json.dumps(q, ensure_ascii=False))
     def marco(self, r):
         """en qué punto de la pantalla empieza la página: debajo de la barra de Chrome, o arriba del todo si está puesta como app"""
-        k = (self.p.id, r['alto'], round(r['k'], 3))
+        z = round(r['k'], 3); k = (self.p.id, r['alto'], z); a = self.sitio.get((r['solo'], z, self.ancho))
         if k not in self.marcos:
-            for _ in range(3):
-                L = self.arbol(); w = next((n for n in L if n.clase.endswith('WebView') and n.Y - n.y > 100), None) or next((n for n in L if n.id.endswith('id/control_container')), None)
+            for i in range(1 if a else 3):
+                i and time.sleep(1); L = self.arbol(); w = next((n for n in L if n.clase.endswith('WebView') and n.Y - n.y > 100), None) or next((n for n in L if n.id.endswith('id/control_container')), None)
                 if w: break
-                time.sleep(1)
-            if not w: y = 24 if r['solo'] else 80; self.di(f'Android no dice dónde empieza la página: se prueba a {y} puntos de arriba, y el primer toque lo corrige')
-            self.marcos[k] = (w.x, w.y if w.clase.endswith('WebView') else w.Y) if w else (0, y * self.dens)
+            if w: self.marcos[k] = (w.x, w.y if w.clase.endswith('WebView') else w.Y)
+            else: # a ratos Chrome no le cuenta a Android dónde está la página. Cuando se esconde su barra, la página crece por arriba lo que medía la barra: sale con lo último que se supo. Y si no, se prueba debajo de la barra y arriba del todo
+                d = (r['alto'] - a[0]) * z if a else 0; C = ([(a[1], a[2] - (d if abs(d) < 70 * self.dens else 0))] if a else []) + [(0, y * self.dens) for y in ((24,) if r['solo'] else (80, 24))]
+                self.marcos[k] = next((c for c in C if not any(abs(c[1] - y) < 9 for y in self.fallan)), C[0]); self.di(f'Android no dice dónde empieza la página: se prueba a {self.marcos[k][1] / self.dens:.0f} puntos de arriba')
         return self.marcos[k]
+    def llega(self, r, x, y): self.fallan = []; self.sitio[(r['solo'], round(r['k'], 3), self.ancho)] = (r['alto'], x, y); self.marcos[(self.p.id, r['alto'], round(r['k'], 3))] = (x, y) # un toque ha llegado: ya se sabe seguro dónde empieza la página
     def pulsa(self, q, s=12, baja=True):
         """busca eso en la página, baja con el dedo hasta verlo y lo toca. Falla si no sale o si hay algo encima"""
         fin = time.time() + s; r = {'nada': True}; tapado = 0
@@ -238,7 +249,7 @@ class Movil:
                 time.sleep(.4); continue
             x0, y0 = self.marco(r); m = 10 * self.dens; y = r['y']
             if baja and (y < m or y > r['vh'] - m or r['tapa']) and tapado < 9: # como lo haría cualquiera: lo pone en medio de lo que se ve
-                tapado += 1; falta = y - r['vh'] * .5; self.desliza(falta if abs(falta) > 60 else 60 * (1 if falta >= 0 else -1), y0 + r['vh'] * .15, y0 + r['vh'] * .85); fin = max(fin, time.time() + 4); continue
+                tapado += 1; falta = y - r['vh'] * .5; tapado == 5 and self.despeja(); self.desliza(falta if abs(falta) > 60 else 60 * (1 if falta >= 0 else -1), y0 + r['vh'] * .15, y0 + r['vh'] * .78); fin = max(fin, time.time() + 4); continue # más abajo del 78 % puede estar el aviso de Chrome, y ahí el dedo no mueve la página
             if r['tapa']: raise Falla(f"{q} está tapado por {r['tapa']}")
             try: self.web('window.__t=null;window.__m=1')
             except Falla: continue
@@ -247,13 +258,14 @@ class Movil:
             except Exception: self.p = None; return r # el toque ha llevado a otra página
             if t and t.get('otra'): return r
             if not t:
-                tapado += 3; self.di(f'el toque en {q} no ha llegado a la página'); self.despeja(f'estorbo-{int(time.time() - self.t0)}')
+                tapado += 3; self.fallan.append(y0); self.di(f'el toque en {q} no ha llegado a la página'); self.despeja(f'estorbo-{int(time.time() - self.t0)}')
                 if tapado > 9: raise Falla(f'el toque en {q} no llega a la página: algo de Chrome o de Android lo tapa')
                 self.marcos.clear(); time.sleep(.6); continue
             dx, dy = r['cx'] - t['x'], r['cy'] - t['y']
             if abs(dx) > 6 or abs(dy) > 6: # la barra de Chrome se ha movido mientras tanto: se corrige con lo que ha dicho la página
-                self.marcos[(self.p.id, r['alto'], round(r['k'], 3))] = (x0 + dx * r['k'], y0 + dy * r['k'])
+                self.llega(r, x0 + dx * r['k'], y0 + dy * r['k'])
                 if abs(dx * r['k']) * 2 > r['w'] or abs(dy * r['k']) * 2 > r['h']: self.di(f"el dedo iba a {q} y ha caído {dx:.0f},{dy:.0f} más allá, en {t['q']}"); tapado += 2; time.sleep(.5); continue
+            else: self.llega(r, x0, y0)
             return r
     def quieta(self, n, s=.8):
         """una captura, cuando ya está todo pintado, con lo que se ve mal, si hay algo"""

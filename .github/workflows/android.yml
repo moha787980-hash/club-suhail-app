@@ -22,6 +22,7 @@ jobs:
           - { movil: android-15, api: '35', img: google_apis_playstore, pantalla: 1080 2400 420, ram: 4096 }
           - { movil: android-12-barato, api: '31', img: google_apis_playstore, pantalla: 720 1600 320, ram: 3072 }
           - { movil: android-10-viejo, api: '29', img: google_apis_playstore, pantalla: 720 1280 320, ram: 2048 }
+          - { movil: android-9-viejo, api: '28', img: google_apis_playstore, pantalla: 720 1280 320, ram: 2048 } # hasta aquí Chrome pide permiso para guardar archivos
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
