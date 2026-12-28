@@ -59,6 +59,7 @@ async function monta() {
   for (const f of [...T.paginas, ...legales]) {
     let t = lee(`${WEB}/${f}`).replace(',viewport-fit=cover', '').replace(/<link rel="manifest"[^>]*>/, '').replace(/(\.(?:js|css))\?\d+"/g, '$1"');   // la muestra no llega hasta los bordes ni se instala, y nadie tiene una de antes guardada: sobra el «?2»
     if (T.quita && f === T.movil.pagina) { if (!T.quita.test(t)) para(`web/${f} ya no tiene lo que aquí se quita: ${T.quita}`); t = t.replace(T.quita, ''); }
+    t = t.replace("titular:'[FALTA: titular]'", "titular:'Kebab Suhail'");   // mientras no esté puesto a nombre de quién va el Kebab, la muestra no enseña el hueco
     const cabeza = t.match(/<head(?:\s[^>]*)?>/g) || []; if (cabeza.length !== 1) para(`web/${f} no tiene un <head>, y ahí va el guion de la muestra`);
     pon('app/' + f, t.replace(cabeza[0], () => cabeza[0] + '<script src="../muestra/marco.js"></script>'));
     for (const m of t.matchAll(/(?:src|href)="((?:js|css)\/[^"?#]+)"/g)) piezas.add(m[1]);
