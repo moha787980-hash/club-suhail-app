@@ -1,16 +1,18 @@
 """Recorre las dos apps en un Android como un cliente: con el dedo, el teclado del móvil, el botón de atrás y los iconos. Lo lanza pasa.sh.
 Uso: SALE=/tmp/android python3 tests/android/recorre.py «nombre del móvil» [partes, por ejemplo verdad,alta]
 Cada comprobación sale en una línea con BIEN o MAL, y al final el resumen. Si una parte se para, saca la captura y lo que había en la pantalla y la repite una vez: en un móvil recién encendido, la Play Store cierra Chrome para ponerlo al día. Sale con 99 si se ha caído el móvil entero."""
-import os, re, subprocess, sys, time, traceback, urllib.request
+import json, os, re, subprocess, sys, time, traceback, urllib.request
 from PIL import Image, ImageStat
 from movil import Movil, Falla, SALE, NO, MIRA, adb, sh, limpio
 
 WEB = 'https://clubsuhail.com/'; P = os.environ.get('PUERTO') or '8899'; B = f'http://localhost:{P}/'; otro = lambda x: f'http://{x}.localhost:{P}/' # la misma tienda con otro nombre: para Chrome es otra web, así que sirve de móvil recién comprado o de otra persona
 P2 = os.environ.get('PUERTO2') or '8898'; vez = 1; nuevo = lambda x: otro(x + '2' * (vez == 2)); tel = lambda t: t[:-1] + '9' if vez == 2 else t # al repetir una parte, otra persona en otro móvil
-BD = os.environ.get('BD') or 'android'; SUPER, KEBAB = 'Súper Suhail', 'Kebab Suhail'; TEL, TELK = '600111222', '600333444'
+BD = os.environ.get('BD') or 'android'; TEL, TELK = '600111222', '600333444'
 CHROME = 'com.android.chrome'; m = Movil(sys.argv[1] if len(sys.argv) > 1 else 'movil'); hecho = {}
 
 def sql(q): r = subprocess.run(['psql', '-h', '/tmp', '-p', '5499', '-U', 'postgres', '-d', BD, '-qAt', '-v', 'ON_ERROR_STOP=1', '-c', q], capture_output=True, text=True); return r.stdout.strip() if not r.returncode else m.di('la base dice', r.stderr.strip()[:200]) or ''
+corto = lambda f, r=os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../web/'): json.loads((urllib.request.urlopen(r + f, timeout=30).read() if '://' in r else open(r + f, 'rb').read()).decode())['short_name'] # lo que pone debajo del icono
+SUPER, KEBAB = corto('manifest.webmanifest'), corto('kebab.webmanifest')
 m.chrome = int((re.findall(r'versionName=(\d+)', sh(f'dumpsys package {CHROME}')) or [999])[0])
 def tarjeta(tel, club): return sql(f"select t.codigo from tarjetas t join clientes c on c.id=t.cliente_id where c.telefono='{tel}' and c.club='{club}' and c.baja is null and t.estado='activa' order by t.asignada desc limit 1")
 caja = lambda q: sql(f"begin; set local request.jwt.claim.role='service_role'; select {q}; commit")
@@ -118,9 +120,9 @@ def instala_verdad():
     if hecho.get('rota'): return m.di('la de verdad no arranca en este Chrome: ya lo ha dicho «verdad»')
     quita_iconos(); cierra(); abre(WEB + '#ofertas', esta('.of2')); m.pulsa('.nav [data-ve=inicio]'); t = espera_boton(); m.mira('la web de verdad: Chrome ofrece poner la app', t, f'a los {t} s de abrir la página'); m.dato('ya puestas', f'{puestas()} {atajos()}'); m.dato('Chrome', porque())
     if not t: return
-    q = pon(SUPER, '15-verdad'); m.dato('LO QUE QUEDA al poner la app desde la web de verdad', q); m.foto('15-verdad-despues'); m.dato('lo que dice la app', m.web("[...document.querySelectorAll('.hecho,#toast.on')].map(e=>e.innerText).join('|')")); hecho['verdad'] = q
+    S = corto('manifest.webmanifest', WEB); q = pon(S, '15-verdad'); m.dato('LO QUE QUEDA al poner la app desde la web de verdad', q); m.foto('15-verdad-despues'); m.dato('lo que dice la app', m.web("[...document.querySelectorAll('.hecho,#toast.on')].map(e=>e.innerText).join('|')")); hecho['verdad'] = q
     if q == 'nada': return m.mira('la app de verdad se pone en el móvil', False, m.dicen()[:12])
-    desde_icono(SUPER, '16-verdad', "document.querySelector('#portada')&&!document.querySelector('#portada').hidden", 'desde el icono, sin cuenta, sale la portada roja')
+    desde_icono(S, '16-verdad', "document.querySelector('#portada')&&!document.querySelector('#portada').hidden", 'desde el icono, sin cuenta, sale la portada roja')
     m.casa(); abre(WEB + '#super', esta('#fEntrar')); m.quieta('17-verdad-cartel-con-la-app-puesta', 2.5); m.dato('con la app puesta, el QR del cartel se abre en', f"{m.encima()} {m.web(MODO)} {m.dicen()[:6]}")
 
 # ---- 2. la cuenta, con el teclado del móvil ----

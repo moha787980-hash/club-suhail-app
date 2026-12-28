@@ -1,2 +1,2 @@
 {"id":"kebab","name":"Kebab Suhail","short_name":"Kebab Suhail","start_url":"./kebab.html#inicio","scope":"./kebab.html","display":"standalone","background_color":"#FFFFFF","theme_color":"#FFFFFF","lang":"es",
- "icons":[{"src":"img/icon-kebab-192.png","sizes":"192x192","type":"image/png"},{"src":"img/icon-kebab-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+ "icons":[{"src":"img/icon-kebab-192.png","sizes":"192x192","type":"image/png"},{"src":"img/icon-kebab-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"img/icon-kebab-m-192.png","sizes":"192x192","type":"image/png","purpose":"maskable"},{"src":"img/icon-kebab-m-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
