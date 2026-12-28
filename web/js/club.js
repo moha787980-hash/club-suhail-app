@@ -334,7 +334,7 @@ const Club = {
   abreCodigo(cual) {
     if (!this.numero) return this.yo && !this.cerrado ? toast(`No tienes ninguna tarjeta activa. ${CLUB.club === 'kebab' ? 'Pregunta al personal' : 'Pídela en caja'}.`, true) : this.ve(this.cerrado ? 'tarjeta' : 'entrar');
     if (!this.abierto) this.vino = senas(document.activeElement) || (cual ? `#pantalla [data-codigo="${cual}"]` : ''); $('.app').inert = true; // lo de detrás no se toca con el teclado
-    this.abierto = true; this.cual = cual || 'tarjeta'; this.visto = null; $('#codigo').hidden = false; Capas.abre(); document.body.style.overflow = 'hidden'; this.pintaCodigo(); this.despierta();
+    this.abierto = true; this.cual = cual || 'tarjeta'; this.visto = null; $('#codigo').hidden = false; if (CLUB.arriba) CLUB.arriba(this); /* la barra del móvil, del color del código */ Capas.abre(); document.body.style.overflow = 'hidden'; this.pintaCodigo(); this.despierta();
     clearInterval(this.reloj); this.reloj = setInterval(() => this.tic(), 1000);
     clearInterval(this.oye); if (!this.cerrado) { this.pulso(); this.oye = setInterval(() => this.pulso(), 2500); }
     $('#codigo .x').focus();
