@@ -270,7 +270,7 @@ async function cobra(v,btn){
   try{
     const r=await Api.rpc('caja_compra',{p_codigo:v.codigo,p_importe_cent:v.amt,p_ticket:v.ticket,p_usar_puntos:v.usar,p_negocio:v.neg}),c=r.cliente,g=r.ganados+(r.regalo||0),raya='--------------------------------';
     Pend.v=null;
-    $('#ticket').textContent=[raya,'CLUB SUHAIL '+(v.neg==='kebab'?'KEBAB':'SUPERMERCADO'),c.nombre,'Ticket '+v.ticket,r.descuento_cent?'Descuento con puntos: -'+eur(r.descuento_cent):null,'Total pagado: '+eur(r.total_cent??v.amt-r.descuento_cent),
+    $('#ticket').textContent=[raya,'CLUB SUHAIL '+(v.neg==='kebab'?'KEBAB':'SUPERMERCADO'),c.nombre,'Ticket '+v.ticket,r.descuento_cent?'Descuento con puntos: -'+eur(r.descuento_cent):null,'Total pagado: '+eur(r.total_cent!=null?r.total_cent:v.amt-r.descuento_cent),
       r.ganados?'¡Has conseguido '+pts(r.ganados)+'!':null,r.regalo?'Regalo: '+pts(r.regalo):null,'Puntos acumulados: '+num(c.puntos),'Tu saldo equivale a '+eur(c.valor_cent),'para futuras compras.',raya].filter(Boolean).join('\n');
     toast(r.repetido?'Este ticket ya estaba apuntado: no suma otra vez':'Cobrado '+eur(r.total_cent)+'. +'+pts(g),r.repetido);
     if(n!==vez||actual&&actual.codigo!==v.codigo){ultimas();return} // mientras contestaba se ha pasado la tarjeta del siguiente: lo suyo no se borra

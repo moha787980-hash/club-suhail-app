@@ -27,7 +27,7 @@ table.t td{padding:9px 8px;border-bottom:1px solid var(--line);font-weight:600;v
 table.t td.n{text-align:right;white-space:nowrap}
 .f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 14px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar.plazo,.bar.par{padding:0;margin:8px 0 4px;background:none}.bar.par{margin:14px 0 0}.bar input,.bar select{padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:16px;flex:1;min-width:180px}
-.foto{display:flex;align-items:center;gap:16px;margin-top:12px;padding:12px;border:2px dashed #B9C6E2;border-radius:16px;cursor:pointer;position:relative;color:var(--blue)}.foto .thumb[style=""]{display:none}.foto input[type=file]{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;cursor:pointer}.foto:focus-within{outline:3px solid var(--blue)}
+.foto{display:flex;align-items:center;gap:16px;margin-top:12px;padding:12px;border:2px dashed #B9C6E2;border-radius:16px;cursor:pointer;position:relative;color:var(--blue)}.foto .thumb[style=""]{display:none}.foto input[type=file]{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer}.foto:focus-within{outline:3px solid var(--blue)}
 .encuadre{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;background:rgba(10,18,40,.75);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}.encuadre>div{background:#fff;border-radius:22px;padding:18px;width:100%;max-width:440px}.encuadre canvas{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);margin-top:10px;touch-action:none;cursor:grab}.encuadre input{width:100%;padding:0;height:40px}
 details.mas{margin-top:14px}details.mas summary{font-weight:800;padding:12px 0;cursor:pointer}
 .thumb{flex:none;width:96px;height:96px;border-radius:10px;background:#fff center/contain no-repeat}
@@ -459,7 +459,7 @@ V.copias=async()=>{const cs=await Api.rpc('admin_copias'),cuanto=c=>`${num(c.soc
         modal(`<h3>Hecho en ${String(r.segundos).replace('.',',')} segundos</h3><p class="info">${t?'Todo está como en esa copia':v.length?'Ha vuelto':'No faltaba nada'}${v.length?': '+v.join(', '):''}.</p><button class="cta" onclick="cerrarModal()">Entendido</button>`);pinta()}
       finally{if(e.target.isConnected)e.target.textContent='Recuperar'}},e.target)};
   $('#ya').onclick=e=>seguro(async()=>{await Api.rpc('admin_copia_ahora');toast('Copia guardada');pinta()},e.target);
-  $('#ar').onchange=e=>{const f=e.target.files[0];if(!f)return;$('#arT').textContent='Leyendo el archivo…';seguro(async()=>{try{let x;try{x=JSON.parse(await f.text())}catch(er){throw new Error('Ese archivo no es una copia de la caja')}
+  $('#ar').onchange=e=>{const f=e.target.files[0];if(!f)return;$('#arT').textContent='Leyendo el archivo…';seguro(async()=>{try{let x;try{x=JSON.parse(await new Response(f).text())}catch(er){throw new Error('Ese archivo no es una copia de la caja')}
       const k=x&&(x.club||(x.datos&&x));if(!k||!k.datos)throw new Error('Ese archivo no lleva dentro la app. Elige uno más nuevo.');
       const id=await Api.rpc('admin_meter_copia',{p_copia:{club:k}});await pinta();const c=(await Api.rpc('admin_copias')).find(z=>z.id===id);if(c)rec(c)}finally{const t=$('#arT');if(t)t.textContent='Elegir el archivo';e.target.value=''}})};
   $('#body').onclick=e=>{const b=e.target.closest('[data-r]');if(b)rec(cs.find(x=>x.id==b.dataset.r))};

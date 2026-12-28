@@ -334,7 +334,7 @@ const Club = {
   abreCodigo(cual) {
     if (!this.numero) return this.yo && !this.cerrado ? toast(`No tienes ninguna tarjeta activa. ${CLUB.club === 'kebab' ? 'Pregunta al personal' : 'Pídela en caja'}.`, true) : this.ve(this.cerrado ? 'tarjeta' : 'entrar');
     if (!this.abierto) this.vino = senas(document.activeElement) || (cual ? `#pantalla [data-codigo="${cual}"]` : ''); $('.app').inert = true; // lo de detrás no se toca con el teclado
-    this.abierto = true; this.cual = cual || 'tarjeta'; this.visto = null; $('#codigo').hidden = false; Capas.abre(); document.body.style.overflow = 'hidden'; this.pintaCodigo(); this.despierta();
+    this.abierto = true; this.cual = cual || 'tarjeta'; this.visto = null; $('#codigo').hidden = false; if (CLUB.arriba) CLUB.arriba(this); /* la barra del móvil, del color del código */ Capas.abre(); document.body.style.overflow = 'hidden'; this.pintaCodigo(); this.despierta();
     clearInterval(this.reloj); this.reloj = setInterval(() => this.tic(), 1000);
     clearInterval(this.oye); if (!this.cerrado) { this.pulso(); this.oye = setInterval(() => this.pulso(), 2500); }
     $('#codigo .x').focus();
@@ -463,7 +463,9 @@ const Club = {
 document.addEventListener('submit', (e) => { if (e.target.id === 'fEntrar') { e.preventDefault(); Club.entra(e.target); } });
 // En cuanto lo corrige, el error se quita: con la casilla ya marcada no puede seguir diciendo que la marque
 for (const t of ['input', 'change']) document.addEventListener(t, ({ target: i }) => { const f = i.closest('#fEntrar'), mal = f && $('[aria-invalid]', f); if (f && (!mal || mal === i)) { $('#aE', f).textContent = ''; i.removeAttribute('aria-invalid'); } });
-document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true); // una foto que no llega (sin internet) deja su hueco limpio, sin el dibujo de foto rota
+// una foto que no llega (sin internet) deja su hueco limpio, sin el dibujo de foto rota. iOS 12 y 13 no entienden .webp: ahí el logo del Kebab va en png. Y se repasan las que fallaron antes de llegar a esta línea
+const sinFoto = (i) => { if (/logo-kebab\.webp$/.test(i.src)) i.src = i.src.replace(/webp$/, 'png'); else i.style.visibility = 'hidden'; };
+document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') sinFoto(e.target); }, true); $$('img').forEach((i) => { if (/\.webp$/.test(i.src) && i.complete && !i.naturalWidth) sinFoto(i); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('#mod.on')) cerrarModal(); else if (Club.abierto) Club.cierraCodigo(); } });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'optIn') seguro(async () => { const v = e.target.checked; try { await Api.rpc('app_preferencias', { p_acepta_ofertas: v }); Club.yo.acepta_ofertas = v; Club.guarda(); toast(v ? 'Recibirás nuestras ofertas' : 'Ya no te enviaremos ofertas'); } catch (x) { e.target.checked = !v; throw x; } });
