@@ -20,9 +20,12 @@ const Cartera = {
     const quien = de.normalize('NFC').replace(/[^\p{L}\p{M} .'’-]/gu, '').replace(/\.(?=\p{L}{2})/gu, '. ').replace(/^[^\p{L}]+/u, '').trim().slice(0, 60); // en la cartera el nombre solo puede llevar letras (supabase/functions/cartera): con un número o un dibujo no la daría
     const antes = cual ? `<a class="oficial" href="${esc(`${CFG.url}/functions/v1/cartera?en=${cual}&n=${n}&de=${encodeURIComponent(quien)}`)}"><img src="img/wallet-${cual}.svg" alt="${cual === 'apple' ? 'Añadir a Cartera de Apple' : 'Añadir a la Cartera de Google'}"></a>`
       : this.android && Club.instalar ? '<button class="cta" data-instala>Poner la app en mi móvil</button>' : '';
-    const foto = this.ya.get(n), ya = foto || (this.puso && `Hecho. «${CLUB.club === 'kebab' ? 'Kebab' : 'Club'} Suhail» está con las demás aplicaciones de tu móvil.`), menu = !antes && !ya && this.apple && this.comparte(new File([''], 'a.png', { type: 'image/png' })); // el nombre es el que lleva debajo del icono (manifest)
+    const foto = this.ya.get(n), ya = foto || this.dicho, menu = !antes && !ya && this.apple && this.comparte(new File([''], 'a.png', { type: 'image/png' }));
     return `${antes}${ya ? `<p class="hecho" role="status">${ya}</p>` : ''}<button class="cta${antes || ya ? ' dos' : ''}" data-cartera>${foto ? 'Guardarla otra vez' : antes || ya ? 'Guardar una foto de la tarjeta' : this.apple || this.android ? 'Guardar en mi móvil' : 'Descargar mi tarjeta'}</button>${menu ? '<p class="info">Después toca «Guardar imagen».</p>' : ''}`;
   },
+  get dicho() { return this.puso ? `«${CLUB.club === 'kebab' ? 'Kebab' : 'Club'} Suhail» está con las demás aplicaciones. Si el móvil pregunta, toca «Añadir».` : ''; }, // el nombre es el que lleva debajo del icono (manifest). Chrome dice que ya está antes de que Android haga su segunda pregunta: sin «Añadir» no queda nada
+  // Quien aún no tiene tarjeta también puede poner la app: el botón y, cuando la ha puesto, dónde está
+  suelto(clase) { return Club.instalar ? `<button class="cta ${clase}" data-instala>Poner la app en mi móvil</button>` : this.dicho && `<div class="guarda"><p class="hecho" role="status">${this.dicho}</p></div>`; },
   // El aviso de instalar llega cuando quiere, y al guardarla se dice ahí mismo: los botones que ya están en una ventana cambian solos
   cambia() { for (const g of $$('#mod .guarda')) redibuja(g, this.botones(g.dataset.n, g.dataset.de)); },
 
@@ -34,7 +37,7 @@ const Cartera = {
     if (this.apple && this.comparte(a)) try { await navigator.share({ files: [a] }); return hecho('Hecho. Si has tocado «Guardar imagen», está en tus fotos.'); } catch (e) { if (/Abort|InvalidState/.test(e.name)) return; } // también la puede haber mandado por WhatsApp, y eso no lo dice el móvil. Si falla con uno de esos dos, ha cerrado el menú o ya estaba abierto
     if (this.marco || this.apple || /; wv\)/.test(navigator.userAgent)) return this.enGrande(a); // dentro de otra app (Facebook, Instagram) tampoco se descarga nada
     const l = document.createElement('a'), u = URL.createObjectURL(a); l.href = u; l.download = a.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
-    hecho('Foto guardada. Está en Descargas.');
+    hecho('Búscala en Descargas. Si no está, guárdala otra vez.'); // el móvil no dice si se ha guardado: sin permiso (Android 9) no queda nada
   },
   // Lo que funciona en cualquier sitio: la foto a la vista y el dedo encima
   async enGrande(a) {

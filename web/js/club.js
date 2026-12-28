@@ -56,6 +56,9 @@ const Club = {
     addEventListener('hashchange', () => { if (this.abierto) this.cierraCodigo(); this.ve(location.hash.slice(1), true); });
     addEventListener('online', () => this.trae()); addEventListener('offline', () => { this.sinRed = true; this.pinta(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.trae(); if (this.abierto) this.despierta(); } });
+    // hasta Chrome 107 el teclado encoge la página: el menú de abajo se subía encima de él y tapaba lo que se escribe. Mientras se escribe, se quita
+    let alto = 0, ancho = 0; const teclea = () => { if (innerWidth !== ancho) { ancho = innerWidth; alto = 0; } alto = Math.max(alto, innerHeight); const a = document.activeElement; document.body.classList.toggle('teclea', innerHeight < alto - 120 && /^(INPUT|TEXTAREA)$/.test(a && a.tagName) && a.type !== 'checkbox'); };
+    teclea(); addEventListener('resize', teclea); addEventListener('focusout', () => setTimeout(teclea, 500)); // con la espera, el menú no vuelve debajo del dedo que está tocando la casilla
     const pone = (e) => { this.instalar = e; this.pinta(); Cartera.cambia(); }; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); if (Cartera.android) pone(e); }); addEventListener('appinstalled', () => { Cartera.puso = true; pone(null); }); // en un ordenador no se ofrece: la tarjeta se lleva en el móvil
     document.addEventListener('click', (e) => this.toca(e));
     const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; // el botón de volver de Android
@@ -291,7 +294,7 @@ const Club = {
     cuenta() {
       const y = this.yo, donde = CLUB.donde ? CLUB.donde(this) : '';
       const suyo = CLUB.miCuenta ? CLUB.miCuenta(this) : '', legales = `<section class="caja">${[['condiciones', CLUB.condiciones || 'Condiciones del club'], ['privacidad', 'Privacidad'], ['ayuda', 'Ayuda'], ...(y ? [] : [['borrar-cuenta', this.cerrado ? 'Borrar mis datos' : 'Cómo borrar mi cuenta']])].map(([p, t]) => `<a class="fila" href="${legal(p)}" target="_blank" rel="noopener"><b>${t}</b></a>`).join('')}</section>`;
-      const inst = this.instalar && !this.numero ? '<button class="cta sec" data-instala>Poner la app en mi móvil</button>' : ''; // con tarjeta ya va debajo de su número
+      const inst = this.numero ? '' : Cartera.suelto('sec'); // con tarjeta ya va debajo de su número
       if (this.cerrado && !y) return `<h1>Mi cuenta</h1>${suyo}${this.numero || !CLUB.hazte ? '' : CLUB.hazte(this)}${Tarjeta.cuenta()}${inst}${donde}${legales}`;
       if (!y) return `<h1>Mi cuenta</h1>${CLUB.bienvenida(this)}${suyo}${inst}${donde}${legales}`;
       // qué pasó en cada línea; debajo, cuánto fue o por qué, y la fecha
