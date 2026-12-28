@@ -1,5 +1,6 @@
 /* Club Suhail · conexión con Supabase (REST directo, sin librerías). Las páginas lo piden como «js/api.js?2»: con el nombre a secas, el navegador de quien acaba de abrir la app de antes les daría la suya, que guarda 10 minutos, y no arrancan */
 const CFG = window.CLUB_CONFIG;
+if (!Object.fromEntries) Object.fromEntries = (p) => { const o = {}; for (const [k, v] of p) o[k] = v; return o; }; // Chrome 72 y iOS 12.1 no lo traen, y la app se quedaba en blanco
 const SKEY = 'clubSuhail.sesion.' + (CFG.app || 'app');
 
 const bonito = (t) => (/[A-ZÁÉÍÓÚÑ]{2}/.test(t) && t === t.toUpperCase() ? (t[0] + t.slice(1).toLowerCase()).replace(/\d ?l(?![\wáéíóúñ])/g, (x) => x.toUpperCase()) : t); // la caja tiene productos en mayúsculas, y mezclados con los demás parecen gritos
@@ -65,7 +66,7 @@ const Api = {
   async verificarCodigo(email, token) { const s = await this.req('POST', '/auth/v1/verify', { type: 'email', email, token }); this.save(s); return s; },
   async entrarPassword(email, password) { const s = await this.req('POST', '/auth/v1/token?grant_type=password', { email, password }); this.save(s); return s; },
   // Sale al momento, haya internet o no, y solo en este aparato: si no, al salir en el móvil se cerraba también la tableta de la tienda
-  async salir() { if (this.ses) fetch(CFG.url + '/auth/v1/logout?scope=local', { method: 'POST', headers: this.headers(), keepalive: true }).catch(() => {}); this.save(null); },
+  async salir() { if (this.ses) { const h = this.headers(), sal = (mas) => fetch(CFG.url + '/auth/v1/logout?scope=local', { method: 'POST', headers: h, ...mas }); sal({ keepalive: true }).catch(() => sal()).catch(() => {}); } this.save(null); },
   // ---- Datos ----
   rpc(fn, args) { return this.req('POST', '/rest/v1/rpc/' + fn, args || {}); },
   sel(tabla, query) { return this.req('GET', '/rest/v1/' + tabla + '?' + (query || 'select=*')); },
@@ -89,7 +90,7 @@ const eur = (cent) => ((cent || 0) / 100).toFixed(2).replace('.', ',').replace(/
 const num = (n) => Number(n || 0).toLocaleString('es-ES');
 const fecha = (f) => f ? new Date(f).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; // la hora de la tienda, esté el móvil donde esté
 const fechaHora = (f) => f ? new Date(f).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', ...(new Date(f).getFullYear() !== new Date().getFullYear() && { year: '2-digit' }), hour: '2-digit', minute: '2-digit' }) : ''; // el año, solo si no es este
-function toast(t, mal) { let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.appendChild(e); } e.textContent = t; e.className = mal ? 'mal on' : 'on'; clearTimeout(e._t); e._t = setTimeout(() => e.className = '', Math.max(3200, String(t).length * 75)); } // lo largo, más rato: hay quien lee despacio
+function toast(t, mal) { let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.appendChild(e); } e.textContent = t; e.className = (mal ? 'mal on' : 'on') + ($('#mod.on') ? ' alto' : ''); clearTimeout(e._t); e._t = setTimeout(() => e.className = '', Math.max(3200, String(t).length * 75)); } // lo largo, más rato: hay quien lee despacio
 function modal(html) { let m = $('#mod'); if (!m) { m = document.createElement('div'); m.id = 'mod'; m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m) cerrarModal(); }); } if (!m.classList.contains('on')) m.antes = document.activeElement; $('.sheet', m).innerHTML = html; const h = $('h2,h3', m); if (h) $('.sheet', m).setAttribute('aria-label', h.textContent); m.classList.add('on'); Capas.abre(); $('.sheet', m).focus({ preventScroll: true }); m.scrollTop = $('.sheet', m).scrollTop = 0; return $('.sheet', m); }
 function cerrarModal() { const m = $('#mod'); if (m) { m.classList.remove('on'); $('.sheet', m).innerHTML = ''; const a = m.antes; m.antes = null; if (a && a.isConnected && a !== document.body) a.focus({ preventScroll: true }); Capas.cierra(); } }
 /* Lo que se abre encima (una ventana, el código, la cámara) deja una marca en el historial. Así el botón de atrás del móvil cierra eso y nada más: sin la marca, se llevaba al cliente a otra pantalla o lo echaba de la app. Solo en las apps de los clientes: Gestión lleva su propia cuenta de las pantallas. */

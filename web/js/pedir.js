@@ -304,7 +304,8 @@ const Pedir = {
     this.ojo = new IntersectionObserver((es) => { const v = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (v && !this.salta) marca(v.target.id.slice(2)); }, { rootMargin: '-170px 0px -60% 0px' });
     $$('.fam').forEach((s) => this.ojo.observe(s)); this.marca = marca; if (!$('[aria-current]', rail)) marca($('.fam').id.slice(2));
   },
-  vaA(ref) { const s = $('#f-' + ref); if (!s) return; this.salta = true; if (this.marca) this.marca(ref); s.scrollIntoView({ behavior: quieto() || Math.abs(s.getBoundingClientRect().top) > 3000 ? 'auto' : 'smooth' }); clearTimeout(this.ts); this.ts = setTimeout(() => { this.salta = false; }, 900); },
+  // con scrollTo y no con scrollIntoView: en Chrome hasta el 88, el movimiento de la tira cortaba el de la página y no se bajaba. Y iOS hasta 14.4 no entiende scroll-margin
+  vaA(ref) { const s = $('#f-' + ref); if (!s) return; this.salta = true; if (this.marca) this.marca(ref); const y = s.getBoundingClientRect().top - (parseFloat(getComputedStyle(s).scrollMarginTop) || 86); scrollTo({ top: scrollY + y, behavior: quieto() || Math.abs(y) > 3000 ? 'auto' : 'smooth' }); clearTimeout(this.ts); this.ts = setTimeout(() => { this.salta = false; }, 900); },
 
   // ---- la barra del carrito, siempre a mano ----
   barra() {
