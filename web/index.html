@@ -223,7 +223,7 @@ document.addEventListener('input',e=>{if(e.target.id==='aN')enTarjeta()});
 
 // ---- la tienda ----
 CLUB.donde=(C,foto)=>{const b=C.D.negocio||{direccion:'Avenida Conde San Isidro, 47 · 29640 Fuengirola',telefono:'952 58 72 92'},t=(b.telefono||'').replace(/\D/g,'');
-  return `<section class="tda">${foto?CLUB.roja():''}<div class="b"><h2>Tu tienda</h2><p class="mt">${esc(b.direccion||'').split(' · ').join('<br>')}</p><p class="info mt">${esc(b.horario||'De 10:00 a 20:00')}</p><a class="cta" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Supermercado Suhail, Av. Conde San Isidro 47, 29640 Fuengirola')}" target="_blank" rel="noopener">Cómo llegar</a><div class="dosb">${t?`<a class="cta dos" href="tel:+34${t}">Llamar</a>`:''}<a class="cta dos" href="https://wa.me/${CLUB.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></div></div></section>`};
+  return `<section class="tda">${foto?CLUB.roja():''}<div class="b"><h2>Tu tienda</h2><p class="mt">${esc(b.direccion||'').split(' · ').join('<br>')}</p><p class="info mt">${esc(b.horario||'De 9:00 a 21:00')}</p><a class="cta" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Supermercado Suhail, Av. Conde San Isidro 47, 29640 Fuengirola')}" target="_blank" rel="noopener">Cómo llegar</a><div class="dosb">${t?`<a class="cta dos" href="tel:+34${t}">Llamar</a>`:''}<a class="cta dos" href="https://wa.me/${CLUB.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></div></div></section>`};
 if(window.yaEra)Club.alta='ya';Club.empieza();
 }
 </script>
