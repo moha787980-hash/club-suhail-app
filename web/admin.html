@@ -390,7 +390,7 @@ V.ofertas=async()=>{const [todas,ngs,off]=await Promise.all([Gestion.todas('ofer
 
 // Solo lo que enseña cada app. Lo demás que hubiera guardado se queda como está
 V.negocios=async()=>{const ns=(await Api.sel('negocios','select=*&order=orden.asc')).filter(n=>NOMBRE[n.id]),kb=n=>n.id==='kebab',manda=n=>['llegar','antes'].includes(n.pedidos),wa=v=>String(v||'').replace(/\D/g,'').replace(/^(00)?34(?=\d{9}$)/,'');
-  const hora=n=>n.horario||(kb(n)?'':'De 10:00 a 20:00'); // lo que dice la app del súper mientras no se ponga otro
+  const hora=n=>n.horario||(kb(n)?'':'De 9:00 a 21:00'); // lo que dice la app del súper mientras no se ponga otro
   const ve=n=>[['Dirección',n.direccion],['Horario',hora(n)],...(kb(n)?[['Glovo',(n.enlaces||{}).glovo||'El de siempre'],['Google Maps',(n.enlaces||{}).maps||'El de siempre'],...(manda(n)?[['WhatsApp',tlf(wa((n.enlaces||{}).whatsapp))]]:[])]:[['Teléfono',tlf(n.telefono)]])];
   B().innerHTML=`${titulo('Tiendas','Lo que se lee en cada app sobre la tienda.')}<div class="dobla">${ns.map(n=>`<div class="panel"><h3>${esc(n.nombre)}</h3>${ve(n).map(([k,v])=>dato(k,v?esc(v):'<span class="g-sin">sin poner</span>')).join('')}<button class="cta ghost" data-e="${n.id}">Cambiar</button></div>`).join('')}</div>`;
   const form=n=>{const en=n.enlaces||{},s=modal(`<h3>${esc(n.nombre)}</h3><label class="fld"><span>Dirección</span><input id="di" value="${esc(n.direccion||'')}"></label><label class="fld"><span>Horario, como quieres que se lea</span><input id="ho" value="${esc(hora(n))}"></label>
