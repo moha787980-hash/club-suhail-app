@@ -70,6 +70,7 @@ def dos(sql, *a):
     res.clear(); th = [threading.Thread(target=a_la_vez, args=(sql, *a)) for _ in range(4)]; [t.start() for t in th]; [t.join() for t in th]
 dos("select caja_compra(%s,1000,'K2',0,'kebab')", tk); check('el mismo ticket 4 veces a la vez suma una', pts(tk) == 20 and sum(not x['repetido'] for x in res) == 1, res)
 hoy = S("select hoy()")
+OTRO = '06-15' if hoy.strftime('%m-%d') == '01-01' else '01-01'  # un cumpleaños que no sea el de hoy
 S("update reglas set fechas_dobles=jsonb_build_object(%s,2) where negocio='kebab'", str(hoy))
 r = q(CK, "select caja_compra(%s,1000,'K3',0,'kebab')", tk); check('día de puntos dobles', r['ganados'] == 20, r)
 S("update reglas set fechas_dobles='{}' where negocio='kebab'")
@@ -134,7 +135,7 @@ check('poner hoy el cumpleaños no da el regalo hasta el año que viene', q(ANA,
 S("update clientes set cumple_premiado=null where telefono='600111222' and club='supermercado'")
 y = q(ANA, "select app_yo()"); check('regalo de cumpleaños al abrir la app', y['puntos'] == a + 5, y['puntos'])
 check('una vez al año', q(ANA, "select app_yo()")['puntos'] == a + 5)
-check('no puede cambiarse el cumpleaños para repetir', 'en caja' in err(ANA, "select app_datos(null,'01-01')"))
+check('no puede cambiarse el cumpleaños para repetir', 'en caja' in err(ANA, f"select app_datos(null,'{OTRO}')"))
 S("update clientes set ultima_compra=now()-interval '12 months'+interval '10 days' where telefono='600111222' and club='supermercado'")
 y = q(ANA, "select app_yo()"); check('avisa antes de caducar', y['caduca_pronto'] and y['caduca'], y.get('caduca'))
 check('un cliente no puede lanzar la caducidad', 'solo administrador' in err(ANA, "select caducar_puntos()") and 'solo administrador' in err(CS, "select tarea_diaria()"))
@@ -356,7 +357,7 @@ check('con las de la vieja no, y le manda al personal, que en el Kebab no hay ca
 check('en el súper sí hay caja, y es donde se pide', entrar('0000', '600111222', 'supermercado') == {'error': 'Los datos no coinciden. Pide en caja un código para entrar.'})
 k = q(CK, "select caja_codigo_app(%s,'kebab')", lib)['codigo']; r = entrar(k); check('el código de 6 cifras de la tienda entra una vez, con los puntos apagados', r.get('tarjeta') == lib and 'error' in entrar(k) and 'no válida' in err(CK, "select caja_codigo_app(%s,'kebab')", v), r)
 i = q(CK, "select caja_identificar(%s,'kebab')", lib); check('la tienda reconoce la nueva, y la vieja sale bloqueada', i['tipo'] == 'cliente' and i['cliente']['id'] == id1 and q(CK, "select caja_identificar(%s,'kebab')", v)['tipo'] == 'bloqueada', i)
-check('el cumpleaños: en el Kebab, al personal; en el súper, en caja', q(s, "select app_datos(null,'03-15')") and err(s, "select app_datos(null,'04-16')") == 'el cumpleaños ya está puesto. Para cambiarlo, pregunta al personal' and 'en caja' in err(ANA, "select app_datos(null,'01-01')"))
+check('el cumpleaños: en el Kebab, al personal; en el súper, en caja', q(s, "select app_datos(null,'03-15')") and err(s, "select app_datos(null,'04-16')") == 'el cumpleaños ya está puesto. Para cambiarlo, pregunta al personal' and 'en caja' in err(ANA, f"select app_datos(null,'{OTRO}')"))
 otra = S("select codigo from tarjetas where movil and estado='disponible' limit 1"); suya = S("select codigo from tarjetas where cliente_id=%s", de('691000001')); rs = juntos([lambda x=x: q(conn(ids['admin']), "select admin_tarjeta(%s,'sustituir',%s)", x, otra) for x in (lib, suya)])
 check('el mismo número para dos clientes a la vez: se lo lleva uno', sum('ok' in r for r in rs) == 1 and any('no está disponible' in r.get('error', '') for r in rs), rs)
 
