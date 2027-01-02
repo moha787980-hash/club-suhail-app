@@ -162,6 +162,15 @@ ofe(OF + [MAS('una'), MAS('dos')]); q(T, "select caja_oferta_foto('oferta:dos','
 check('una lista que no es una lista, no', all(err(T, "select caja_ofertas(%s)", z) for z in ('{}', 'null', '"a"', json.dumps([OF[0]] * 301))) and S("select count(*) from ofertas where activa and caja_ref is not null") == 1)
 check('la lista vacía las quita todas', ofe([])['en_la_app'] == 0 and app() == []); ofe(OF)
 check('solo la caja las puede mandar', all('permission denied' in err(c, "select caja_ofertas('[]')") and 'permission denied' in err(c, "select caja_oferta_foto('visor:o01','a','b')") for c in (LUIS, C, ANON)))
+# solo el fin de semana: se cambia el día de la base, y se deja como estaba
+hoy_ = lambda d: S("create or replace function hoy() returns date language sql stable as $$ select %s $$; select 1" % (f"'{d}'::date" if d else "(now() at time zone 'Europe/Madrid')::date"))
+def dia_(d): hoy_(d); r = (set(app()), set(app(ANON))); hoy_(None); return r
+S("update ofertas set desde='2026-12-01' where caja_ref is not null"); S("update ofertas set siempre=true where caja_ref='visor:o01'"); TODAS = set(app()); SIN = dia_('2027-01-04')
+S("update negocios set ofertas_finde=true where id='supermercado'"); F = {d: dia_('2027-01-' + d) for d in ('01', '02', '03', '04', '07')}
+check('ofertas solo el fin de semana: viernes, lunes y jueves solo salen las de todos los días; sábado y domingo, todas', SIN == (TODAS, TODAS) and len(TODAS) > 1 and all(F[d] == ({'visor:o01'}, {'visor:o01'}) for d in ('01', '04', '07')) and all(F[d] == (TODAS, TODAS) for d in ('02', '03')), (TODAS, SIN, F))
+q(T, "select caja_ofertas(%s)", json.dumps(OF)); check('la caja las manda otra vez y la de todos los días lo sigue siendo', S("select siempre from ofertas where caja_ref='visor:o01'") is True)
+k_ = S("insert into ofertas(negocio,titulo,cupon,foto_url,desde) values ('supermercado','Cupón de entre semana',true,'x.webp','2026-12-01') returning id"); hoy_('2027-01-04'); ve_ = S("select count(*) from app_ofertas() where id=%s", k_); hoy_(None); S("delete from ofertas where id=%s", k_)
+check('los cupones salen también entre semana, y el Kebab no cambia', ve_ == 1 and S("select not ofertas_finde from negocios where id='kebab'") is True); S("update negocios set ofertas_finde=false where id='supermercado'"); S("update ofertas set siempre=false")
 S("update ofertas set hasta = current_date - 1 where caja_ref='visor:o02'"); check('pasada su fecha, se quita sola', 'visor:o02' not in app())
 
 print('Las copias y volver atrás')
