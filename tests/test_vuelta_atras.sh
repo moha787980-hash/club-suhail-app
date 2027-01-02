@@ -3,7 +3,7 @@
 # las pruebas de la versión de antes (9fe89ff, la que estuvo puesta hasta el 27-12-2026) tienen que pasar enteras. Se prueba con la hora de la tienda: esa versión miraba el día en la del servidor, y pasada la medianoche de aquí le faltaban las ofertas. Y otro día se publica otra vez.
 export BD=${BD:-club} PGTZ=Europe/Madrid; P="psql -h /tmp -p 5499 -U postgres -v ON_ERROR_STOP=1 -q -d $BD"; D="$P -At"; Q=supabase/publicar; T=$(mktemp -d)
 di() { [ "$2" = "$3" ] && echo "  OK   $1" || { echo "  FALLO $1: $2"; exit 1; }; }
-pasa() { for f in 005_carta_kebab 006_club_puntos 008_caja_y_app 009_copias 011_productos_y_pedidos 012_catalogo; do $P -f supabase/migrations/$f.sql 2>/dev/null || { echo "  FALLO la $f"; exit 1; }; done; }
+pasa() { for f in 005_carta_kebab 006_club_puntos 008_caja_y_app 009_copias 011_productos_y_pedidos 012_catalogo 013_ofertas_finde; do $P -f supabase/migrations/$f.sql 2>/dev/null || { echo "  FALLO la $f"; exit 1; }; done; }
 mira() { $D -f $Q/2_comprobar.sql 2>/dev/null | awk -F'|' '{n++; if($2=="t")t++; else printf "%s: ",$1} END{print t" de "n}'; }   # lo que dice que no, y cuántas dicen que sí
 vecina() { $D -c "select md5(concat((select string_agg(p::text,'|') from pedidos p),(select string_agg(tgname,'|') from pg_trigger where tgrelid='pedidos'::regclass),(select string_agg(p.proname||p.prosrc||array_to_string(array(select x::text from unnest(p.proacl) x where x::text !~ '^service_role' order by 1),','),'|' order by p.proname) from pg_proc p where p.proname ~ '^(web_|admin_pedido)'), (select prosrc from pg_proc where proname='tg_pedidos')))"; }
 sh tests/reset_db.sh antes 2>/dev/null || exit 1; $P -c "update reglas set centimos_por_tramo=1000 where negocio='supermercado'"; V=$(vecina)
