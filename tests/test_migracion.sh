@@ -11,7 +11,7 @@ select caja_compra(codigo,(random()*30000)::int,'T'||codigo||g) from tarjetas, g
 insert into canjes(codigo,cliente_id,recompensa_id,puntos) select 'ABCDEF', cliente_id, (select min(id) from recompensas), 5 from tarjetas where codigo='9620000009001';
 S
 foto() { $D -c "select md5(string_agg(t,'|' order by t)) from (select concat_ws(',',c.id,c.nombre,c.telefono,c.puntos,c.resto_cent,c.tipo) t from clientes c union all select concat_ws(',',codigo,serie,estado,cliente_id) from tarjetas union all select concat_ws(',',id,cliente_id,tipo,puntos,importe_cent,ticket) from movimientos union all select concat_ws(',',codigo,cliente_id,puntos,estado) from canjes union all select p::text from pedidos p) x"; }
-pasa() { for f in 005_carta_kebab 006_club_puntos 008_caja_y_app 009_copias 011_productos_y_pedidos 012_catalogo; do $P -f supabase/migrations/$f.sql 2>/dev/null || { echo "  FALLO la $f no se puede pasar"; exit 1; }; done; }
+pasa() { for f in 005_carta_kebab 006_club_puntos 008_caja_y_app 009_copias 011_productos_y_pedidos 012_catalogo 013_ofertas_finde; do $P -f supabase/migrations/$f.sql 2>/dev/null || { echo "  FALLO la $f no se puede pasar"; exit 1; }; done; }
 A=$(foto); pasa; B=$(foto)
 [ "$A" = "$B" ] && echo "  OK   clientes, puntos, tarjetas, compras y premios quedan igual" || { echo "  FALLO algo ha cambiado al aplicar lo nuevo"; exit 1; }
 R=$($D <<'S'
